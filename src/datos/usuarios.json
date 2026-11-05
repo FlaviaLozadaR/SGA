@@ -1,0 +1,84 @@
+[
+  {
+    "id": "u-lucia",
+    "nombre": "Lucía Mamani Rojas",
+    "area": "Archivo Central",
+    "roles": [
+      "archivo_central"
+    ],
+    "activo": true
+  },
+  {
+    "id": "u-hernan",
+    "nombre": "Hernán Quispe Vargas",
+    "area": "Archivo Central",
+    "roles": [
+      "archivo_central"
+    ],
+    "activo": true
+  },
+  {
+    "id": "u-daniela",
+    "nombre": "Daniela Flores Antelo",
+    "area": "Producción",
+    "roles": [
+      "produccion",
+      "digitalizacion"
+    ],
+    "activo": true
+  },
+  {
+    "id": "u-marco",
+    "nombre": "Marco Choque Salazar",
+    "area": "Producción",
+    "roles": [
+      "produccion"
+    ],
+    "activo": true
+  },
+  {
+    "id": "u-ruben",
+    "nombre": "Rubén Condori Paz",
+    "area": "Digitalización",
+    "roles": [
+      "digitalizacion"
+    ],
+    "activo": true
+  },
+  {
+    "id": "u-silvia",
+    "nombre": "Silvia Gutiérrez Justiniano",
+    "area": "Control de calidad",
+    "roles": [
+      "calidad"
+    ],
+    "activo": true
+  },
+  {
+    "id": "u-andrea",
+    "nombre": "Andrea Rivero Céspedes",
+    "area": "Finanzas",
+    "roles": [
+      "usuario_final"
+    ],
+    "activo": true
+  },
+  {
+    "id": "u-oscar",
+    "nombre": "Óscar Suárez Montaño",
+    "area": "Mantenimiento",
+    "roles": [
+      "usuario_final"
+    ],
+    "activo": true
+  },
+  {
+    "id": "u-paola",
+    "nombre": "Paola Aguilera Vaca",
+    "area": "Sistemas",
+    "roles": [
+      "administrador"
+    ],
+    "activo": true
+  }
+]

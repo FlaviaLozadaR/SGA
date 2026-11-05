@@ -1,0 +1,70 @@
+import type {
+  Caja,
+  Campo,
+  ConfiguracionEjemplo,
+  Documento,
+  EventoHistorial,
+  Gerencia,
+  Lote,
+  Observacion,
+  OrdenRecogida,
+  OrdenTransporte,
+  Pagina,
+  Permiso,
+  Prestamo,
+  Proveedor,
+  Solicitud,
+  TablaRetencion,
+  TipoDocumental,
+  Usuario,
+  Vinculo,
+} from '@/modelo'
+import type { EjemploOcr } from '@/servicios/ocr/ocr-simulado'
+import cajas from './cajas.json'
+import campos from './campos.json'
+import configuracion from './configuracion.json'
+import documentos from './documentos.json'
+import ejemplosOcr from './ejemplos-ocr.json'
+import gerencias from './gerencias.json'
+import historial from './historial.json'
+import lotes from './lotes.json'
+import observaciones from './observaciones.json'
+import ordenesRecogida from './ordenes-recogida.json'
+import ordenesTransporte from './ordenes-transporte.json'
+import paginas from './paginas.json'
+import permisos from './permisos.json'
+import prestamos from './prestamos.json'
+import proveedores from './proveedores.json'
+import retencion from './retencion.json'
+import solicitudes from './solicitudes.json'
+import tiposDocumentales from './tipos-documentales.json'
+import usuarios from './usuarios.json'
+import vinculos from './vinculos.json'
+
+/**
+ * Datos de ejemplo, editables. El JSON no conoce los tipos de unión del modelo:
+ * esta conversión es el único lugar donde se confía en él, y `datos.test.ts`
+ * comprueba estados, referencias y formatos.
+ */
+export const datos = {
+  cajas: cajas as Caja[],
+  campos: campos as Campo[],
+  configuracion: configuracion as ConfiguracionEjemplo,
+  documentos: documentos as unknown as Documento[],
+  ejemplosOcr: ejemplosOcr as EjemploOcr[],
+  gerencias: gerencias as Gerencia[],
+  historial: historial as EventoHistorial[],
+  lotes: lotes as Lote[],
+  observaciones: observaciones as Observacion[],
+  ordenesRecogida: ordenesRecogida as OrdenRecogida[],
+  ordenesTransporte: ordenesTransporte as OrdenTransporte[],
+  paginas: paginas as Pagina[],
+  permisos: permisos as Permiso[],
+  prestamos: prestamos as Prestamo[],
+  proveedores: proveedores as Proveedor[],
+  retencion: retencion as TablaRetencion[],
+  solicitudes: solicitudes as Solicitud[],
+  tiposDocumentales: tiposDocumentales as TipoDocumental[],
+  usuarios: usuarios as Usuario[],
+  vinculos: vinculos as Vinculo[],
+}

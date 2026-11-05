@@ -1,0 +1,58 @@
+[
+  {
+    "tipoDocumentalId": "td-bm",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-pedido",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 0,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-fisc",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-factura",
+    "tiempoAI": 12,
+    "tiempoAC": 60,
+    "tiempoCE": 60,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-contrato",
+    "tiempoAI": 36,
+    "tiempoAC": 120,
+    "tiempoCE": 240,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-adenda",
+    "tiempoAI": 36,
+    "tiempoAC": 120,
+    "tiempoCE": 240,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-libro",
+    "tiempoAI": 12,
+    "tiempoAC": 120,
+    "tiempoCE": 0,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-legajo",
+    "tiempoAI": 60,
+    "tiempoAC": 120,
+    "tiempoCE": 360,
+    "unidad": "meses"
+  }
+]

@@ -1,0 +1,103 @@
+import type { FechaHoraISO, Id, ProcesoArchivo, Rol } from './comunes'
+
+export interface Usuario {
+  id: Id
+  nombre: string
+  area: string
+  /** Un usuario puede tener varios roles: el equipo es chico. */
+  roles: Rol[]
+  activo: boolean
+}
+
+/** Árbol de hasta cuatro niveles, por ejemplo PEB / CORP / CAS. */
+export interface Gerencia {
+  id: Id
+  codigo: string
+  nombre: string
+  padreId: Id | null
+  nivel: 1 | 2 | 3 | 4
+}
+
+export interface Permiso {
+  usuarioId: Id
+  gerenciaId: Id
+  principal: boolean
+  entregar: boolean
+  buscar: boolean
+  verImagen: boolean
+  prestar: boolean
+}
+
+export interface Proveedor {
+  id: Id
+  codigo: string
+  empresa: string
+  nombre: string
+}
+
+export const TIPOS_CAMPO = ['texto', 'numero', 'casilla', 'lista', 'fecha'] as const
+export type TipoCampo = (typeof TIPOS_CAMPO)[number]
+
+/** Pieza reutilizable de formulario. */
+export interface Campo {
+  id: Id
+  nombre: string
+  tipo: TipoCampo
+  catalogo: string
+  /** Solo para campos de tipo `lista`. */
+  opciones?: string[]
+}
+
+export interface CampoDeTipo {
+  campoId: Id
+  orden: number
+  obligatorio: boolean
+  /** Sirve para carga masiva. Lectura de la columna "G" del SGA, sin confirmar. */
+  cargaMasiva: boolean
+  /** El administrador lo marca para avisar de posibles duplicados. */
+  identificador: boolean
+}
+
+/** Define qué campos pide un documento: el formulario de registro es dinámico. */
+export interface TipoDocumental {
+  id: Id
+  nombre: string
+  gerenciaIds: Id[]
+  campos: CampoDeTipo[]
+}
+
+/**
+ * Tiempos de cada proceso por tipo documental. Un tiempo de 0 en CE significa
+ * que el tipo no llega a custodia externa. La unidad está sin confirmar: por eso
+ * vive en los datos y no en el código.
+ */
+export interface TablaRetencion {
+  tipoDocumentalId: Id
+  tiempoAI: number
+  tiempoAC: number
+  tiempoCE: number
+  unidad: string
+}
+
+export const ENTIDADES_AUDITADAS = ['solicitud', 'documento', 'caja', 'lote', 'prestamo', 'orden'] as const
+export type EntidadAuditada = (typeof ENTIDADES_AUDITADAS)[number]
+
+/** Bitácora de solo agregar: quién, qué, cuándo, sobre qué, valor antes y después. */
+export interface EventoHistorial {
+  id: Id
+  entidad: EntidadAuditada
+  entidadId: Id
+  usuarioId: Id
+  accion: string
+  fecha: FechaHoraISO
+  valorAnterior: string | null
+  valorNuevo: string | null
+}
+
+/** Valores que el contexto deja sin confirmar: se editan en `datos/configuracion.json`. */
+export interface ConfiguracionEjemplo {
+  tiposContenedor: string[]
+  ubicacionesTemporales: string[]
+  unidadRetencionPorDefecto: string
+  procesos: ProcesoArchivo[]
+}

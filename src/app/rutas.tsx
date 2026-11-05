@@ -1,0 +1,66 @@
+import { createBrowserRouter, Link, useRouteError } from 'react-router-dom'
+import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
+import { MensajeError } from '@/components/comunes/MensajeError'
+import { PantallaPendiente } from '@/components/comunes/PantallaPendiente'
+import { AppShell } from '@/components/layout/AppShell'
+import { Button } from '@/components/ui/button'
+import { ETIQUETAS_ROL } from '@/modelo'
+import { PANTALLAS, type Pantalla } from '@/navegacion/pantallas'
+import { useSesion } from '@/sesion/sesion'
+
+export const router = createBrowserRouter([
+  {
+    element: <AppShell />,
+    errorElement: <PantallaError />,
+    children: [
+      ...PANTALLAS.map((pantalla) => ({
+        path: pantalla.ruta,
+        handle: { pantalla },
+        element: <GuardaRol pantalla={pantalla} />,
+      })),
+      { path: '*', element: <NoEncontrada /> },
+    ],
+  },
+])
+
+/** Control de acceso por rol. Cuando una pantalla se construya, se monta aquí en lugar del marcador. */
+function GuardaRol({ pantalla }: { pantalla: Pantalla }) {
+  const { rol } = useSesion()
+  if (!pantalla.roles.includes(rol)) {
+    return (
+      <AvisoConRegreso
+        titulo="Esta pantalla no está disponible para tu rol"
+        descripcion={`${pantalla.titulo} es para: ${pantalla.roles.map((r) => ETIQUETAS_ROL[r]).join(', ')}. Tu rol actual es ${ETIQUETAS_ROL[rol]}.`}
+      />
+    )
+  }
+  return <PantallaPendiente pantalla={pantalla} />
+}
+
+function NoEncontrada() {
+  return <AvisoConRegreso titulo="No encontramos esta página" descripcion="Puede que el enlace esté mal escrito o ya no exista." />
+}
+
+function AvisoConRegreso({ titulo, descripcion }: { titulo: string; descripcion: string }) {
+  return (
+    <div className="space-y-6">
+      <EncabezadoPagina titulo={titulo} descripcion={descripcion} />
+      <Button asChild>
+        <Link to="/">Ir al inicio</Link>
+      </Button>
+    </div>
+  )
+}
+
+function PantallaError() {
+  const error = useRouteError()
+  return (
+    <div className="mx-auto max-w-lg p-8">
+      <MensajeError error={error}>
+        <Button asChild variant="outline" size="sm">
+          <a href="/">Volver al inicio</a>
+        </Button>
+      </MensajeError>
+    </div>
+  )
+}

@@ -1,0 +1,1138 @@
+[
+  {
+    "id": "d-0016-p001",
+    "documentoId": "d-0016",
+    "numero": 1,
+    "archivo": "014230116_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p002",
+    "documentoId": "d-0016",
+    "numero": 2,
+    "archivo": "014230116_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p003",
+    "documentoId": "d-0016",
+    "numero": 3,
+    "archivo": "014230116_0003.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p004",
+    "documentoId": "d-0016",
+    "numero": 4,
+    "archivo": "014230116_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p005",
+    "documentoId": "d-0016",
+    "numero": 5,
+    "archivo": "014230116_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p006",
+    "documentoId": "d-0016",
+    "numero": 6,
+    "archivo": "014230116_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p007",
+    "documentoId": "d-0016",
+    "numero": 7,
+    "archivo": "014230116_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p008",
+    "documentoId": "d-0016",
+    "numero": 8,
+    "archivo": "014230116_0008.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p009",
+    "documentoId": "d-0016",
+    "numero": 9,
+    "archivo": "014230116_0009.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p010",
+    "documentoId": "d-0016",
+    "numero": 10,
+    "archivo": "014230116_0010.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0016-p011",
+    "documentoId": "d-0016",
+    "numero": 11,
+    "archivo": "014230116_0011.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0017-p001",
+    "documentoId": "d-0017",
+    "numero": 1,
+    "archivo": "014230117_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0017-p002",
+    "documentoId": "d-0017",
+    "numero": 2,
+    "archivo": "014230117_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0017-p003",
+    "documentoId": "d-0017",
+    "numero": 3,
+    "archivo": "014230117_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0017-p004",
+    "documentoId": "d-0017",
+    "numero": 4,
+    "archivo": "014230117_0004.png",
+    "estadoLimpieza": "dudosa",
+    "motivoDuda": "Enderezado con poca certeza"
+  },
+  {
+    "id": "d-0017-p005",
+    "documentoId": "d-0017",
+    "numero": 5,
+    "archivo": "014230117_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0017-p006",
+    "documentoId": "d-0017",
+    "numero": 6,
+    "archivo": "014230117_0006.png",
+    "estadoLimpieza": "dudosa",
+    "motivoDuda": "Borde negro persistente"
+  },
+  {
+    "id": "d-0018-p001",
+    "documentoId": "d-0018",
+    "numero": 1,
+    "archivo": "014230118_0001.png",
+    "estadoLimpieza": "dudosa",
+    "motivoDuda": "Página casi en blanco"
+  },
+  {
+    "id": "d-0018-p002",
+    "documentoId": "d-0018",
+    "numero": 2,
+    "archivo": "014230118_0002.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p003",
+    "documentoId": "d-0018",
+    "numero": 3,
+    "archivo": "014230118_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p004",
+    "documentoId": "d-0018",
+    "numero": 4,
+    "archivo": "014230118_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p005",
+    "documentoId": "d-0018",
+    "numero": 5,
+    "archivo": "014230118_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p006",
+    "documentoId": "d-0018",
+    "numero": 6,
+    "archivo": "014230118_0006.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p007",
+    "documentoId": "d-0018",
+    "numero": 7,
+    "archivo": "014230118_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p008",
+    "documentoId": "d-0018",
+    "numero": 8,
+    "archivo": "014230118_0008.png",
+    "estadoLimpieza": "dudosa",
+    "motivoDuda": "Página casi en blanco"
+  },
+  {
+    "id": "d-0018-p009",
+    "documentoId": "d-0018",
+    "numero": 9,
+    "archivo": "014230118_0009.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p010",
+    "documentoId": "d-0018",
+    "numero": 10,
+    "archivo": "014230118_0010.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p011",
+    "documentoId": "d-0018",
+    "numero": 11,
+    "archivo": "014230118_0011.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p012",
+    "documentoId": "d-0018",
+    "numero": 12,
+    "archivo": "014230118_0012.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0018-p013",
+    "documentoId": "d-0018",
+    "numero": 13,
+    "archivo": "014230118_0013.png",
+    "estadoLimpieza": "dudosa",
+    "motivoDuda": "Mancha de grapa sin resolver"
+  },
+  {
+    "id": "d-0018-p014",
+    "documentoId": "d-0018",
+    "numero": 14,
+    "archivo": "014230118_0014.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0019-p001",
+    "documentoId": "d-0019",
+    "numero": 1,
+    "archivo": "014230119_0001.png",
+    "estadoLimpieza": "dudosa",
+    "motivoDuda": "Página casi en blanco"
+  },
+  {
+    "id": "d-0019-p002",
+    "documentoId": "d-0019",
+    "numero": 2,
+    "archivo": "014230119_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0019-p003",
+    "documentoId": "d-0019",
+    "numero": 3,
+    "archivo": "014230119_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0019-p004",
+    "documentoId": "d-0019",
+    "numero": 4,
+    "archivo": "014230119_0004.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0019-p005",
+    "documentoId": "d-0019",
+    "numero": 5,
+    "archivo": "014230119_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0019-p006",
+    "documentoId": "d-0019",
+    "numero": 6,
+    "archivo": "014230119_0006.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0019-p007",
+    "documentoId": "d-0019",
+    "numero": 7,
+    "archivo": "014230119_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0019-p008",
+    "documentoId": "d-0019",
+    "numero": 8,
+    "archivo": "014230119_0008.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0019-p009",
+    "documentoId": "d-0019",
+    "numero": 9,
+    "archivo": "014230119_0009.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0019-p010",
+    "documentoId": "d-0019",
+    "numero": 10,
+    "archivo": "014230119_0010.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p001",
+    "documentoId": "d-0020",
+    "numero": 1,
+    "archivo": "014230120_0001.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p002",
+    "documentoId": "d-0020",
+    "numero": 2,
+    "archivo": "014230120_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p003",
+    "documentoId": "d-0020",
+    "numero": 3,
+    "archivo": "014230120_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p004",
+    "documentoId": "d-0020",
+    "numero": 4,
+    "archivo": "014230120_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p005",
+    "documentoId": "d-0020",
+    "numero": 5,
+    "archivo": "014230120_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p006",
+    "documentoId": "d-0020",
+    "numero": 6,
+    "archivo": "014230120_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p007",
+    "documentoId": "d-0020",
+    "numero": 7,
+    "archivo": "014230120_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p008",
+    "documentoId": "d-0020",
+    "numero": 8,
+    "archivo": "014230120_0008.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p009",
+    "documentoId": "d-0020",
+    "numero": 9,
+    "archivo": "014230120_0009.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p010",
+    "documentoId": "d-0020",
+    "numero": 10,
+    "archivo": "014230120_0010.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p011",
+    "documentoId": "d-0020",
+    "numero": 11,
+    "archivo": "014230120_0011.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0020-p012",
+    "documentoId": "d-0020",
+    "numero": 12,
+    "archivo": "014230120_0012.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0021-p001",
+    "documentoId": "d-0021",
+    "numero": 1,
+    "archivo": "014230121_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0021-p002",
+    "documentoId": "d-0021",
+    "numero": 2,
+    "archivo": "014230121_0002.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0021-p003",
+    "documentoId": "d-0021",
+    "numero": 3,
+    "archivo": "014230121_0003.png",
+    "estadoLimpieza": "dudosa",
+    "motivoDuda": "Mancha de grapa sin resolver"
+  },
+  {
+    "id": "d-0021-p004",
+    "documentoId": "d-0021",
+    "numero": 4,
+    "archivo": "014230121_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0021-p005",
+    "documentoId": "d-0021",
+    "numero": 5,
+    "archivo": "014230121_0005.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0021-p006",
+    "documentoId": "d-0021",
+    "numero": 6,
+    "archivo": "014230121_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0021-p007",
+    "documentoId": "d-0021",
+    "numero": 7,
+    "archivo": "014230121_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0022-p001",
+    "documentoId": "d-0022",
+    "numero": 1,
+    "archivo": "014230122_0001.png",
+    "estadoLimpieza": "dudosa",
+    "motivoDuda": "Enderezado con poca certeza"
+  },
+  {
+    "id": "d-0022-p002",
+    "documentoId": "d-0022",
+    "numero": 2,
+    "archivo": "014230122_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0022-p003",
+    "documentoId": "d-0022",
+    "numero": 3,
+    "archivo": "014230122_0003.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0022-p004",
+    "documentoId": "d-0022",
+    "numero": 4,
+    "archivo": "014230122_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0022-p005",
+    "documentoId": "d-0022",
+    "numero": 5,
+    "archivo": "014230122_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0022-p006",
+    "documentoId": "d-0022",
+    "numero": 6,
+    "archivo": "014230122_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0023-p001",
+    "documentoId": "d-0023",
+    "numero": 1,
+    "archivo": "014230123_0001.png",
+    "estadoLimpieza": "dudosa",
+    "motivoDuda": "Página casi en blanco"
+  },
+  {
+    "id": "d-0023-p002",
+    "documentoId": "d-0023",
+    "numero": 2,
+    "archivo": "014230123_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0023-p003",
+    "documentoId": "d-0023",
+    "numero": 3,
+    "archivo": "014230123_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0023-p004",
+    "documentoId": "d-0023",
+    "numero": 4,
+    "archivo": "014230123_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0023-p005",
+    "documentoId": "d-0023",
+    "numero": 5,
+    "archivo": "014230123_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0023-p006",
+    "documentoId": "d-0023",
+    "numero": 6,
+    "archivo": "014230123_0006.png",
+    "estadoLimpieza": "pendiente",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0023-p007",
+    "documentoId": "d-0023",
+    "numero": 7,
+    "archivo": "014230123_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0024-p001",
+    "documentoId": "d-0024",
+    "numero": 1,
+    "archivo": "014230124_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0024-p002",
+    "documentoId": "d-0024",
+    "numero": 2,
+    "archivo": "014230124_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0024-p003",
+    "documentoId": "d-0024",
+    "numero": 3,
+    "archivo": "014230124_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0024-p004",
+    "documentoId": "d-0024",
+    "numero": 4,
+    "archivo": "014230124_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0024-p005",
+    "documentoId": "d-0024",
+    "numero": 5,
+    "archivo": "014230124_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0024-p006",
+    "documentoId": "d-0024",
+    "numero": 6,
+    "archivo": "014230124_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0024-p007",
+    "documentoId": "d-0024",
+    "numero": 7,
+    "archivo": "014230124_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0024-p008",
+    "documentoId": "d-0024",
+    "numero": 8,
+    "archivo": "014230124_0008.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p001",
+    "documentoId": "d-0025",
+    "numero": 1,
+    "archivo": "014230125_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p002",
+    "documentoId": "d-0025",
+    "numero": 2,
+    "archivo": "014230125_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p003",
+    "documentoId": "d-0025",
+    "numero": 3,
+    "archivo": "014230125_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p004",
+    "documentoId": "d-0025",
+    "numero": 4,
+    "archivo": "014230125_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p005",
+    "documentoId": "d-0025",
+    "numero": 5,
+    "archivo": "014230125_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p006",
+    "documentoId": "d-0025",
+    "numero": 6,
+    "archivo": "014230125_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p007",
+    "documentoId": "d-0025",
+    "numero": 7,
+    "archivo": "014230125_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p008",
+    "documentoId": "d-0025",
+    "numero": 8,
+    "archivo": "014230125_0008.png",
+    "estadoLimpieza": "corregida",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p009",
+    "documentoId": "d-0025",
+    "numero": 9,
+    "archivo": "014230125_0009.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0025-p010",
+    "documentoId": "d-0025",
+    "numero": 10,
+    "archivo": "014230125_0010.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0026-p001",
+    "documentoId": "d-0026",
+    "numero": 1,
+    "archivo": "014230126_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0026-p002",
+    "documentoId": "d-0026",
+    "numero": 2,
+    "archivo": "014230126_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0026-p003",
+    "documentoId": "d-0026",
+    "numero": 3,
+    "archivo": "014230126_0003.png",
+    "estadoLimpieza": "corregida",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0026-p004",
+    "documentoId": "d-0026",
+    "numero": 4,
+    "archivo": "014230126_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0026-p005",
+    "documentoId": "d-0026",
+    "numero": 5,
+    "archivo": "014230126_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0026-p006",
+    "documentoId": "d-0026",
+    "numero": 6,
+    "archivo": "014230126_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p001",
+    "documentoId": "d-0027",
+    "numero": 1,
+    "archivo": "014230127_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p002",
+    "documentoId": "d-0027",
+    "numero": 2,
+    "archivo": "014230127_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p003",
+    "documentoId": "d-0027",
+    "numero": 3,
+    "archivo": "014230127_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p004",
+    "documentoId": "d-0027",
+    "numero": 4,
+    "archivo": "014230127_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p005",
+    "documentoId": "d-0027",
+    "numero": 5,
+    "archivo": "014230127_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p006",
+    "documentoId": "d-0027",
+    "numero": 6,
+    "archivo": "014230127_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p007",
+    "documentoId": "d-0027",
+    "numero": 7,
+    "archivo": "014230127_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p008",
+    "documentoId": "d-0027",
+    "numero": 8,
+    "archivo": "014230127_0008.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p009",
+    "documentoId": "d-0027",
+    "numero": 9,
+    "archivo": "014230127_0009.png",
+    "estadoLimpieza": "corregida",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p010",
+    "documentoId": "d-0027",
+    "numero": 10,
+    "archivo": "014230127_0010.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p011",
+    "documentoId": "d-0027",
+    "numero": 11,
+    "archivo": "014230127_0011.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0027-p012",
+    "documentoId": "d-0027",
+    "numero": 12,
+    "archivo": "014230127_0012.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0028-p001",
+    "documentoId": "d-0028",
+    "numero": 1,
+    "archivo": "014230128_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0028-p002",
+    "documentoId": "d-0028",
+    "numero": 2,
+    "archivo": "014230128_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0028-p003",
+    "documentoId": "d-0028",
+    "numero": 3,
+    "archivo": "014230128_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0028-p004",
+    "documentoId": "d-0028",
+    "numero": 4,
+    "archivo": "014230128_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0028-p005",
+    "documentoId": "d-0028",
+    "numero": 5,
+    "archivo": "014230128_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0028-p006",
+    "documentoId": "d-0028",
+    "numero": 6,
+    "archivo": "014230128_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0029-p001",
+    "documentoId": "d-0029",
+    "numero": 1,
+    "archivo": "014230129_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0029-p002",
+    "documentoId": "d-0029",
+    "numero": 2,
+    "archivo": "014230129_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0029-p003",
+    "documentoId": "d-0029",
+    "numero": 3,
+    "archivo": "014230129_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0029-p004",
+    "documentoId": "d-0029",
+    "numero": 4,
+    "archivo": "014230129_0004.png",
+    "estadoLimpieza": "corregida",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p001",
+    "documentoId": "d-0030",
+    "numero": 1,
+    "archivo": "014230130_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p002",
+    "documentoId": "d-0030",
+    "numero": 2,
+    "archivo": "014230130_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p003",
+    "documentoId": "d-0030",
+    "numero": 3,
+    "archivo": "014230130_0003.png",
+    "estadoLimpieza": "corregida",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p004",
+    "documentoId": "d-0030",
+    "numero": 4,
+    "archivo": "014230130_0004.png",
+    "estadoLimpieza": "corregida",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p005",
+    "documentoId": "d-0030",
+    "numero": 5,
+    "archivo": "014230130_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p006",
+    "documentoId": "d-0030",
+    "numero": 6,
+    "archivo": "014230130_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p007",
+    "documentoId": "d-0030",
+    "numero": 7,
+    "archivo": "014230130_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p008",
+    "documentoId": "d-0030",
+    "numero": 8,
+    "archivo": "014230130_0008.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p009",
+    "documentoId": "d-0030",
+    "numero": 9,
+    "archivo": "014230130_0009.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p010",
+    "documentoId": "d-0030",
+    "numero": 10,
+    "archivo": "014230130_0010.png",
+    "estadoLimpieza": "corregida",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p011",
+    "documentoId": "d-0030",
+    "numero": 11,
+    "archivo": "014230130_0011.png",
+    "estadoLimpieza": "corregida",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0030-p012",
+    "documentoId": "d-0030",
+    "numero": 12,
+    "archivo": "014230130_0012.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0031-p001",
+    "documentoId": "d-0031",
+    "numero": 1,
+    "archivo": "014230131_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0031-p002",
+    "documentoId": "d-0031",
+    "numero": 2,
+    "archivo": "014230131_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0031-p003",
+    "documentoId": "d-0031",
+    "numero": 3,
+    "archivo": "014230131_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0031-p004",
+    "documentoId": "d-0031",
+    "numero": 4,
+    "archivo": "014230131_0004.png",
+    "estadoLimpieza": "corregida",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0031-p005",
+    "documentoId": "d-0031",
+    "numero": 5,
+    "archivo": "014230131_0005.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0031-p006",
+    "documentoId": "d-0031",
+    "numero": 6,
+    "archivo": "014230131_0006.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0031-p007",
+    "documentoId": "d-0031",
+    "numero": 7,
+    "archivo": "014230131_0007.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0032-p001",
+    "documentoId": "d-0032",
+    "numero": 1,
+    "archivo": "014230132_0001.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0032-p002",
+    "documentoId": "d-0032",
+    "numero": 2,
+    "archivo": "014230132_0002.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0032-p003",
+    "documentoId": "d-0032",
+    "numero": 3,
+    "archivo": "014230132_0003.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  },
+  {
+    "id": "d-0032-p004",
+    "documentoId": "d-0032",
+    "numero": 4,
+    "archivo": "014230132_0004.png",
+    "estadoLimpieza": "limpia",
+    "motivoDuda": null
+  }
+]

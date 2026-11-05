@@ -1,0 +1,101 @@
+[
+  {
+    "usuarioId": "u-lucia",
+    "gerenciaId": "g-peb",
+    "principal": true,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-hernan",
+    "gerenciaId": "g-peb",
+    "principal": false,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-daniela",
+    "gerenciaId": "g-corp",
+    "principal": true,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-daniela",
+    "gerenciaId": "g-ope",
+    "principal": false,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-marco",
+    "gerenciaId": "g-ope",
+    "principal": true,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-marco",
+    "gerenciaId": "g-sup",
+    "principal": false,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-ruben",
+    "gerenciaId": "g-peb",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-silvia",
+    "gerenciaId": "g-peb",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-andrea",
+    "gerenciaId": "g-fin",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-oscar",
+    "gerenciaId": "g-mant",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": false,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-paola",
+    "gerenciaId": "g-peb",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": false,
+    "prestar": false
+  }
+]

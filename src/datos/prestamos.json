@@ -1,0 +1,47 @@
+[
+  {
+    "id": "pm-1",
+    "documentoId": "d-0039",
+    "solicitanteId": "u-andrea",
+    "estado": "por_enviar",
+    "fechaEnvio": null,
+    "fechaDevolucion": null,
+    "proceso": "AI"
+  },
+  {
+    "id": "pm-2",
+    "documentoId": "d-0040",
+    "solicitanteId": "u-andrea",
+    "estado": "en_proceso",
+    "fechaEnvio": "2026-11-03",
+    "fechaDevolucion": null,
+    "proceso": "AI"
+  },
+  {
+    "id": "pm-3",
+    "documentoId": "d-0062",
+    "solicitanteId": "u-oscar",
+    "estado": "en_mi_poder",
+    "fechaEnvio": "2026-10-21",
+    "fechaDevolucion": null,
+    "proceso": "AC"
+  },
+  {
+    "id": "pm-4",
+    "documentoId": "d-0063",
+    "solicitanteId": "u-andrea",
+    "estado": "devuelto",
+    "fechaEnvio": "2026-09-30",
+    "fechaDevolucion": "2026-10-15",
+    "proceso": "AC"
+  },
+  {
+    "id": "pm-5",
+    "documentoId": "d-0065",
+    "solicitanteId": "u-oscar",
+    "estado": "cancelado",
+    "fechaEnvio": "2026-10-12",
+    "fechaDevolucion": null,
+    "proceso": "AC"
+  }
+]

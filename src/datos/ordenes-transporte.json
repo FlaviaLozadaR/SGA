@@ -1,0 +1,36 @@
+[
+  {
+    "id": "ot-1",
+    "numero": "OT-2026-0031",
+    "fecha": "2026-10-20",
+    "origen": "AI",
+    "destino": "AC",
+    "cajaIds": [
+      "cx-368",
+      "cx-355"
+    ],
+    "estado": "verificada"
+  },
+  {
+    "id": "ot-2",
+    "numero": "OT-2026-0034",
+    "fecha": "2026-11-02",
+    "origen": "AI",
+    "destino": "AC",
+    "cajaIds": [
+      "cx-380"
+    ],
+    "estado": "pendiente"
+  },
+  {
+    "id": "ot-3",
+    "numero": "OT-2026-0029",
+    "fecha": "2026-09-25",
+    "origen": "AC",
+    "destino": "CE",
+    "cajaIds": [
+      "cx-349"
+    ],
+    "estado": "anulada"
+  }
+]

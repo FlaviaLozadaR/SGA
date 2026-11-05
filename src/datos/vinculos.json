@@ -1,0 +1,40 @@
+[
+  {
+    "id": "v-1",
+    "nombre": "Auditoría 2026",
+    "descripcion": "Respaldo para la revisión interna de contrataciones.",
+    "propietarioId": "u-andrea",
+    "documentoIds": [
+      "d-0039",
+      "d-0040",
+      "d-0041",
+      "d-0042",
+      "d-0043",
+      "d-0044"
+    ]
+  },
+  {
+    "id": "v-2",
+    "nombre": "Mantenimiento de líneas",
+    "descripcion": "Boletines e informes del contrato de mantenimiento.",
+    "propietarioId": "u-oscar",
+    "documentoIds": [
+      "d-0049",
+      "d-0050",
+      "d-0057",
+      "d-0061",
+      "d-0077"
+    ]
+  },
+  {
+    "id": "v-3",
+    "nombre": "Por revisar",
+    "descripcion": "Documentos a confirmar con la gerencia.",
+    "propietarioId": "u-lucia",
+    "documentoIds": [
+      "d-0069",
+      "d-0070",
+      "d-0071"
+    ]
+  }
+]

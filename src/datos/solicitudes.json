@@ -1,0 +1,134 @@
+[
+  {
+    "id": "s-412",
+    "codigoGenerico": "SOL-2026-00412",
+    "fechaRecepcion": "2026-11-04",
+    "gerenciaId": "g-cas",
+    "solicitante": "Beatriz Paniagua",
+    "responsableId": null,
+    "estado": "recibida",
+    "ubicacionTemporal": "Vagón 2",
+    "cantidadDocumentos": 14
+  },
+  {
+    "id": "s-413",
+    "codigoGenerico": "SOL-2026-00413",
+    "fechaRecepcion": "2026-11-04",
+    "gerenciaId": "g-fin",
+    "solicitante": "Gonzalo Zeballos",
+    "responsableId": null,
+    "estado": "recibida",
+    "ubicacionTemporal": "Vagón 1",
+    "cantidadDocumentos": 3
+  },
+  {
+    "id": "s-409",
+    "codigoGenerico": "SOL-2026-00409",
+    "fechaRecepcion": "2026-11-03",
+    "gerenciaId": "g-mant",
+    "solicitante": "Iván Rojas",
+    "responsableId": "u-daniela",
+    "estado": "asignada",
+    "ubicacionTemporal": "Vagón 3",
+    "cantidadDocumentos": 8
+  },
+  {
+    "id": "s-405",
+    "codigoGenerico": "SOL-2026-00405",
+    "fechaRecepcion": "2026-10-30",
+    "gerenciaId": "g-sup",
+    "solicitante": "Claudia Rocabado",
+    "responsableId": "u-marco",
+    "estado": "en_proceso",
+    "ubicacionTemporal": "Vagón Producción",
+    "cantidadDocumentos": 12
+  },
+  {
+    "id": "s-404",
+    "codigoGenerico": "SOL-2026-00404",
+    "fechaRecepcion": "2026-10-29",
+    "gerenciaId": "g-rrhh",
+    "solicitante": "Mónica Arteaga",
+    "responsableId": null,
+    "estado": "anulada",
+    "ubicacionTemporal": null,
+    "cantidadDocumentos": 2
+  },
+  {
+    "id": "s-401",
+    "codigoGenerico": "SOL-2026-00401",
+    "fechaRecepcion": "2026-10-28",
+    "gerenciaId": "g-prod",
+    "solicitante": "Fernando Limachi",
+    "responsableId": "u-daniela",
+    "estado": "en_proceso",
+    "ubicacionTemporal": "Vagón Producción",
+    "cantidadDocumentos": 10
+  },
+  {
+    "id": "s-396",
+    "codigoGenerico": "SOL-2026-00396",
+    "fechaRecepcion": "2026-10-23",
+    "gerenciaId": "g-mant",
+    "solicitante": "Iván Rojas",
+    "responsableId": "u-marco",
+    "estado": "en_proceso",
+    "ubicacionTemporal": null,
+    "cantidadDocumentos": 8
+  },
+  {
+    "id": "s-390",
+    "codigoGenerico": "SOL-2026-00390",
+    "fechaRecepcion": "2026-10-20",
+    "gerenciaId": "g-cas",
+    "solicitante": "Beatriz Paniagua",
+    "responsableId": "u-daniela",
+    "estado": "en_proceso",
+    "ubicacionTemporal": null,
+    "cantidadDocumentos": 15
+  },
+  {
+    "id": "s-380",
+    "codigoGenerico": "SOL-2026-00380",
+    "fechaRecepcion": "2026-10-05",
+    "gerenciaId": "g-sup",
+    "solicitante": "Claudia Rocabado",
+    "responsableId": "u-marco",
+    "estado": "completada",
+    "ubicacionTemporal": null,
+    "cantidadDocumentos": 22
+  },
+  {
+    "id": "s-368",
+    "codigoGenerico": "SOL-2026-00368",
+    "fechaRecepcion": "2026-09-08",
+    "gerenciaId": "g-cont",
+    "solicitante": "Gonzalo Zeballos",
+    "responsableId": "u-daniela",
+    "estado": "completada",
+    "ubicacionTemporal": null,
+    "cantidadDocumentos": 18
+  },
+  {
+    "id": "s-355",
+    "codigoGenerico": "SOL-2026-00355",
+    "fechaRecepcion": "2026-08-11",
+    "gerenciaId": "g-mant",
+    "solicitante": "Iván Rojas",
+    "responsableId": "u-marco",
+    "estado": "completada",
+    "ubicacionTemporal": null,
+    "cantidadDocumentos": 20
+  },
+  {
+    "id": "s-349",
+    "codigoGenerico": "SOL-2026-00349",
+    "fechaRecepcion": "2026-07-21",
+    "gerenciaId": "g-rrhh",
+    "solicitante": "Mónica Arteaga",
+    "responsableId": "u-daniela",
+    "estado": "completada",
+    "ubicacionTemporal": null,
+    "cantidadDocumentos": 9
+  }
+]

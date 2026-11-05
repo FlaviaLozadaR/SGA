@@ -1,0 +1,79 @@
+[
+  {
+    "id": "g-peb",
+    "codigo": "PEB",
+    "nombre": "Gerencia general",
+    "padreId": null,
+    "nivel": 1
+  },
+  {
+    "id": "g-corp",
+    "codigo": "CORP",
+    "nombre": "Corporativo",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-cas",
+    "codigo": "CAS",
+    "nombre": "Centralización de Servicios",
+    "padreId": "g-corp",
+    "nivel": 3
+  },
+  {
+    "id": "g-arch",
+    "codigo": "ARCH",
+    "nombre": "Archivo y documentación",
+    "padreId": "g-cas",
+    "nivel": 4
+  },
+  {
+    "id": "g-fin",
+    "codigo": "FIN",
+    "nombre": "Finanzas",
+    "padreId": "g-corp",
+    "nivel": 3
+  },
+  {
+    "id": "g-cont",
+    "codigo": "CONT",
+    "nombre": "Contabilidad",
+    "padreId": "g-fin",
+    "nivel": 4
+  },
+  {
+    "id": "g-rrhh",
+    "codigo": "RRHH",
+    "nombre": "Recursos humanos",
+    "padreId": "g-corp",
+    "nivel": 3
+  },
+  {
+    "id": "g-ope",
+    "codigo": "OPE",
+    "nombre": "Operaciones",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-prod",
+    "codigo": "PROD",
+    "nombre": "Producción de campo",
+    "padreId": "g-ope",
+    "nivel": 3
+  },
+  {
+    "id": "g-mant",
+    "codigo": "MANT",
+    "nombre": "Mantenimiento",
+    "padreId": "g-ope",
+    "nivel": 3
+  },
+  {
+    "id": "g-sup",
+    "codigo": "SUP",
+    "nombre": "Suministros y contrataciones",
+    "padreId": "g-peb",
+    "nivel": 2
+  }
+]

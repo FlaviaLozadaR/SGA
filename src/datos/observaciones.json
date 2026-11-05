@@ -1,0 +1,32 @@
+[
+  {
+    "id": "o-1",
+    "documentoId": "d-0027",
+    "tipoError": "datos",
+    "descripcion": "El número de pedido del registro no coincide con el del papel.",
+    "estado": "abierta",
+    "marcadaPorId": "u-silvia",
+    "fecha": "2026-11-03T10:24:00",
+    "paginaNumero": 1
+  },
+  {
+    "id": "o-2",
+    "documentoId": "d-0032",
+    "tipoError": "imagen",
+    "descripcion": "La página sale cortada en el margen derecho.",
+    "estado": "abierta",
+    "marcadaPorId": "u-silvia",
+    "fecha": "2026-11-03T11:02:00",
+    "paginaNumero": 2
+  },
+  {
+    "id": "o-3",
+    "documentoId": "d-0044",
+    "tipoError": "imagen",
+    "descripcion": "Mancha de grapa en la primera página.",
+    "estado": "resuelta",
+    "marcadaPorId": "u-silvia",
+    "fecha": "2026-10-14T09:40:00",
+    "paginaNumero": 1
+  }
+]

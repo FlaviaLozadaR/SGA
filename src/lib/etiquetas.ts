@@ -1,0 +1,73 @@
+import type {
+  EstadoCaja,
+  EstadoDocumento,
+  EstadoLimpieza,
+  EstadoLote,
+  EstadoOrdenTransporte,
+  EstadoPrestamo,
+  EstadoSolicitud,
+  NivelSeguridad,
+} from '@/modelo'
+
+export const ETIQUETAS_ESTADO_SOLICITUD: Record<EstadoSolicitud, string> = {
+  recibida: 'Recibida',
+  asignada: 'Asignada',
+  en_proceso: 'En proceso',
+  completada: 'Completada',
+  anulada: 'Anulada',
+}
+
+export const ETIQUETAS_ESTADO_DOCUMENTO: Record<EstadoDocumento, string> = {
+  borrador: 'Borrador',
+  por_digitalizar: 'Por digitalizar',
+  en_digitalizacion: 'En digitalización',
+  en_calidad: 'En calidad',
+  observado_datos: 'Observado: datos',
+  observado_imagen: 'Observado: imagen',
+  publicado: 'Publicado',
+  anulado: 'Anulado',
+}
+
+export const ETIQUETAS_ESTADO_CAJA: Record<EstadoCaja, string> = {
+  abierta: 'Abierta',
+  en_digitalizacion: 'En digitalización',
+  en_calidad: 'En calidad',
+  aprobada: 'Aprobada',
+  cerrada: 'Cerrada',
+}
+
+export const ETIQUETAS_ESTADO_LOTE: Record<EstadoLote, string> = {
+  en_digitalizacion: 'En digitalización',
+  en_calidad: 'En calidad',
+  aprobado: 'Aprobado',
+}
+
+export const ETIQUETAS_ESTADO_LIMPIEZA: Record<EstadoLimpieza, string> = {
+  pendiente: 'Pendiente',
+  limpia: 'Limpia',
+  dudosa: 'Dudosa',
+  corregida: 'Corregida',
+}
+
+export const ETIQUETAS_ESTADO_PRESTAMO: Record<EstadoPrestamo, string> = {
+  por_enviar: 'Por enviar',
+  en_proceso: 'En proceso',
+  en_mi_poder: 'En mi poder',
+  devuelto: 'Devuelto',
+  cancelado: 'Cancelado',
+}
+
+export const ETIQUETAS_ESTADO_ORDEN: Record<EstadoOrdenTransporte, string> = {
+  pendiente: 'Pendiente',
+  transferida: 'Transferida',
+  anulada: 'Anulada',
+  verificada: 'Verificada',
+}
+
+export const ETIQUETAS_SEGURIDAD: Record<NivelSeguridad, string> = {
+  publica: 'Pública',
+  corporativa: 'Corporativa',
+  reservada: 'Reservada',
+  confidencial: 'Confidencial',
+  secreta: 'Secreta',
+}

@@ -1,0 +1,21 @@
+{
+  "tiposContenedor": [
+    "Carpeta",
+    "Anillado",
+    "Sobre",
+    "CD"
+  ],
+  "ubicacionesTemporales": [
+    "Vagón 1",
+    "Vagón 2",
+    "Vagón 3",
+    "Vagón 4",
+    "Vagón Producción"
+  ],
+  "unidadRetencionPorDefecto": "meses",
+  "procesos": [
+    "AI",
+    "AC",
+    "CE"
+  ]
+}

@@ -1,0 +1,140 @@
+[
+  {
+    "id": "ocr-bm",
+    "tipoDocumentalId": "td-bm",
+    "campos": [
+      {
+        "campo": "numeroPedido",
+        "etiqueta": "Número de pedido",
+        "valor": "4500123456",
+        "confianza": 0.98
+      },
+      {
+        "campo": "numeroBoletin",
+        "etiqueta": "Número de boletín",
+        "valor": "BM-2417",
+        "confianza": 0.95
+      },
+      {
+        "campo": "detalleBoletin",
+        "etiqueta": "Detalle del boletín",
+        "valor": "Mantenimiento de líneas de recolección, 2026-09",
+        "confianza": 0.81
+      },
+      {
+        "campo": "ges",
+        "etiqueta": "GES",
+        "valor": "GES-2026-118",
+        "confianza": 0.92
+      },
+      {
+        "campo": "contratoMarco",
+        "etiqueta": "Contrato marco",
+        "valor": "CM-2024-017",
+        "confianza": 0.89
+      },
+      {
+        "campo": "proveedor",
+        "etiqueta": "Código de proveedor",
+        "valor": "100234",
+        "confianza": 0.96
+      },
+      {
+        "campo": "fechaInicio",
+        "etiqueta": "Fecha de inicio",
+        "valor": "2026-09-01",
+        "confianza": 0.74
+      },
+      {
+        "campo": "fechaFinal",
+        "etiqueta": "Fecha final",
+        "valor": "2026-09-30",
+        "confianza": 0.71
+      },
+      {
+        "campo": "c-fiscalizador",
+        "etiqueta": "Fiscalizador",
+        "valor": "Rodrigo Saavedra",
+        "confianza": 0.58
+      }
+    ]
+  },
+  {
+    "id": "ocr-pedido",
+    "tipoDocumentalId": "td-pedido",
+    "campos": [
+      {
+        "campo": "numeroPedido",
+        "etiqueta": "Número de pedido",
+        "valor": "4500142963",
+        "confianza": 0.99
+      },
+      {
+        "campo": "ges",
+        "etiqueta": "GES",
+        "valor": "GES-2026-163",
+        "confianza": 0.9
+      },
+      {
+        "campo": "contratoMarco",
+        "etiqueta": "Contrato marco",
+        "valor": "CM-2026-002",
+        "confianza": 0.86
+      },
+      {
+        "campo": "proveedor",
+        "etiqueta": "Código de proveedor",
+        "valor": "102310",
+        "confianza": 0.94
+      },
+      {
+        "campo": "c-monto",
+        "etiqueta": "Monto",
+        "valor": "128000",
+        "confianza": 0.67
+      },
+      {
+        "campo": "c-moneda",
+        "etiqueta": "Moneda",
+        "valor": "BOB",
+        "confianza": 0.91
+      }
+    ]
+  },
+  {
+    "id": "ocr-contrato",
+    "tipoDocumentalId": "td-contrato",
+    "campos": [
+      {
+        "campo": "contratoMarco",
+        "etiqueta": "Contrato marco",
+        "valor": "CM-2025-012",
+        "confianza": 0.93
+      },
+      {
+        "campo": "proveedor",
+        "etiqueta": "Código de proveedor",
+        "valor": "101963",
+        "confianza": 0.88
+      },
+      {
+        "campo": "fechaInicio",
+        "etiqueta": "Fecha de inicio",
+        "valor": "2026-01-15",
+        "confianza": 0.83
+      },
+      {
+        "campo": "fechaFinal",
+        "etiqueta": "Fecha final",
+        "valor": "2027-01-14",
+        "confianza": 0.79
+      },
+      {
+        "campo": "c-objeto",
+        "etiqueta": "Objeto del contrato",
+        "valor": "Fiscalización de obras civiles",
+        "confianza": 0.62
+      }
+    ]
+  }
+]

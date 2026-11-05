@@ -1,0 +1,77 @@
+import { Menu } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Outlet, useMatches } from 'react-router-dom'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { NOMBRE_PRODUCTO, type Pantalla } from '@/navegacion/pantallas'
+import { BarraLateral } from './BarraLateral'
+import { SelectorPerfil } from './SelectorPerfil'
+
+export function AppShell() {
+  const [menuAbierto, setMenuAbierto] = useState(false)
+  const pantalla = usePantallaActual()
+
+  useEffect(() => {
+    document.title = pantalla ? `${pantalla.titulo} · ${NOMBRE_PRODUCTO}` : NOMBRE_PRODUCTO
+  }, [pantalla])
+
+  return (
+    <div className="flex h-svh">
+      <aside className="hidden w-64 shrink-0 border-r lg:block">
+        <BarraLateral />
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4 lg:px-6">
+          <Sheet open={menuAbierto} onOpenChange={setMenuAbierto}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir menú">
+                <Menu className="size-5" aria-hidden />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 gap-0 p-0">
+              <SheetTitle className="sr-only">Menú</SheetTitle>
+              <SheetDescription className="sr-only">Pantallas disponibles para tu rol</SheetDescription>
+              <BarraLateral alNavegar={() => setMenuAbierto(false)} />
+            </SheetContent>
+          </Sheet>
+
+          <p className="min-w-0 truncate text-sm text-muted-foreground">
+            {pantalla && (
+              <>
+                {pantalla.seccion}
+                <span className="mx-1.5" aria-hidden>
+                  /
+                </span>
+                <span className="font-medium text-foreground">{pantalla.titulo}</span>
+              </>
+            )}
+          </p>
+
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            <Badge variant="outline" className="hidden font-normal text-muted-foreground sm:inline-flex">
+              Mockup · datos de ejemplo
+            </Badge>
+            <SelectorPerfil />
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
+
+function usePantallaActual(): Pantalla | undefined {
+  const matches = useMatches()
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const handle = matches[i]?.handle as { pantalla?: Pantalla } | undefined
+    if (handle?.pantalla) return handle.pantalla
+  }
+  return undefined
+}

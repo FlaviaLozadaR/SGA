@@ -1,0 +1,241 @@
+[
+  {
+    "id": "td-bm",
+    "nombre": "Boletín de medición",
+    "gerenciaIds": [
+      "g-prod",
+      "g-mant",
+      "g-sup",
+      "g-cas"
+    ],
+    "campos": [
+      {
+        "campoId": "c-periodo",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": true
+      },
+      {
+        "campoId": "c-fiscalizador",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": false
+      },
+      {
+        "campoId": "c-monto",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": false
+      },
+      {
+        "campoId": "c-moneda",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": false
+      }
+    ]
+  },
+  {
+    "id": "td-pedido",
+    "nombre": "Pedido de compra",
+    "gerenciaIds": [
+      "g-sup",
+      "g-mant",
+      "g-cas"
+    ],
+    "campos": [
+      {
+        "campoId": "c-monto",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": false
+      },
+      {
+        "campoId": "c-moneda",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": false
+      },
+      {
+        "campoId": "c-lugar",
+        "orden": 3,
+        "obligatorio": false,
+        "cargaMasiva": true,
+        "identificador": false
+      }
+    ]
+  },
+  {
+    "id": "td-fisc",
+    "nombre": "Informe de fiscalización",
+    "gerenciaIds": [
+      "g-prod",
+      "g-mant",
+      "g-cas"
+    ],
+    "campos": [
+      {
+        "campoId": "c-periodo",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": true
+      },
+      {
+        "campoId": "c-fiscalizador",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": false
+      },
+      {
+        "campoId": "c-lugar",
+        "orden": 3,
+        "obligatorio": false,
+        "cargaMasiva": true,
+        "identificador": false
+      }
+    ]
+  },
+  {
+    "id": "td-factura",
+    "nombre": "Factura de proveedor",
+    "gerenciaIds": [
+      "g-fin",
+      "g-cont",
+      "g-sup"
+    ],
+    "campos": [
+      {
+        "campoId": "c-factura",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": true
+      },
+      {
+        "campoId": "c-monto",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": false
+      },
+      {
+        "campoId": "c-moneda",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": false
+      }
+    ]
+  },
+  {
+    "id": "td-contrato",
+    "nombre": "Contrato de servicios",
+    "gerenciaIds": [
+      "g-sup",
+      "g-cas",
+      "g-mant"
+    ],
+    "campos": [
+      {
+        "campoId": "c-objeto",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-vigente",
+        "orden": 2,
+        "obligatorio": false,
+        "cargaMasiva": true,
+        "identificador": false
+      }
+    ]
+  },
+  {
+    "id": "td-adenda",
+    "nombre": "Adenda de contrato",
+    "gerenciaIds": [
+      "g-sup",
+      "g-cas"
+    ],
+    "campos": [
+      {
+        "campoId": "c-numero-adenda",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": true
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ]
+  },
+  {
+    "id": "td-libro",
+    "nombre": "Libro contable",
+    "gerenciaIds": [
+      "g-cont",
+      "g-fin"
+    ],
+    "campos": [
+      {
+        "campoId": "c-volumen",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": true
+      },
+      {
+        "campoId": "c-sociedad",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": true
+      },
+      {
+        "campoId": "c-ejercicio",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": true
+      }
+    ]
+  },
+  {
+    "id": "td-legajo",
+    "nombre": "Legajo de personal",
+    "gerenciaIds": [
+      "g-rrhh"
+    ],
+    "campos": [
+      {
+        "campoId": "c-ficha",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": true,
+        "identificador": true
+      },
+      {
+        "campoId": "c-fecha-ingreso",
+        "orden": 2,
+        "obligatorio": false,
+        "cargaMasiva": true,
+        "identificador": false
+      }
+    ]
+  }
+]
