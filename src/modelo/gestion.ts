@@ -21,6 +21,7 @@ export interface Vinculo {
   descripcion: string
   propietarioId: Id
   documentoIds: Id[]
+  fechaActualizacion: FechaISO
 }
 
 export interface OrdenRecogida {

@@ -22,11 +22,12 @@ El selector de la barra superior cambia de perfil para recorrer la demo como cad
 | Parte | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Base, datos de ejemplo, menú por rol y datos comunes | Lista |
-| 2 a 7 | Ver el orden de construcción en el contexto | Pendiente |
+| 2 | Inicio por rol, con bandeja, actividad, contadores y gráfico | Lista |
+| 3 a 7 | Ver el orden de construcción en el contexto | Pendiente |
 | 7b | Demo guiada de la solicitud a publicado, al terminar la parte 7 | Pendiente |
 | 8 a 10 | Ver el orden de construcción en el contexto | Pendiente |
 
-Las pantallas pendientes ya tienen ruta y menú, y muestran en qué parte se construyen.
+Las pantallas pendientes ya tienen ruta y menú, muestran en qué parte se construyen y aceptan por URL el filtro con el que se abren (por ejemplo, `/solicitudes?estado=recibida`).
 
 ## Decisión sobre el OCR: real, por etapas
 
@@ -61,7 +62,9 @@ src/
   lib/                Fechas en día/mes/año, etiquetas en español y utilidades
 ```
 
-Las pantallas nuevas van en `src/modulos/<módulo>/` (solicitudes, documentos, cajas, digitalización, calidad, búsqueda, panel, administración), a medida que se construyen.
+Las pantallas van en `src/modulos/<módulo>/` (inicio, solicitudes, documentos, cajas, digitalización, calidad, búsqueda, panel, administración), a medida que se construyen, y se registran en `PANTALLAS_CONSTRUIDAS` de [src/app/rutas.tsx](src/app/rutas.tsx).
+
+En el inicio, [pendientes.ts](src/modulos/inicio/pendientes.ts) define una sola vez cada conjunto de pendientes, y de ahí salen contadores y bandeja. Así un contador no puede contradecir a su bandeja.
 
 ## Cómo conectar una API real
 
@@ -90,9 +93,19 @@ Estos puntos son de ejemplo y se cambian sin tocar reglas de negocio:
 | Diferencia entre "aprobados" y "aceptados" en los lotes | `datos/lotes.json` |
 | Formato de códigos de solicitud, lote y órdenes | Datos de cada entidad |
 | Nombres y roles de las personas | `datos/usuarios.json` |
+| El "hoy" de la demo (`fechaReferencia`, 05/11/2026), fijo para que las cifras no cambien con el calendario | `datos/configuracion.json` |
+| Anticipación del aviso de cambio de proceso (90 días), días de actividad reciente (7) y semanas del gráfico (8) | `datos/configuracion.json` |
+| Errores registrados del sistema; el contexto no define esta entidad | `datos/errores.json` |
 
 Estas decisiones son propuestas de diseño de este prototipo, no reglas confirmadas:
 
 - **Estados y transiciones del documento:** están en `TRANSICIONES_DOCUMENTO`, en [src/modelo/flujo.ts](src/modelo/flujo.ts).
 - **Qué ve cada rol:** se define en el campo `roles` de [src/navegacion/pantallas.ts](src/navegacion/pantallas.ts). El contexto dice "usuario final y operativo" para búsqueda y panel. Aquí la búsqueda es para el usuario final y los roles operativos; la búsqueda operativa, para los roles operativos y el administrador; y el panel, solo para los roles operativos.
 - **Pantalla 10:** en el menú se llama "Subida a caja", porque la subida sustituye a la migración.
+- **"Cajas por aprobar" (Archivo Central):** son las cajas con su lote en calidad. El flujo propuesto tiene una sola aprobación, la del lote, así que este contador no agrega una aprobación de caja.
+- **Documentos por corregir (Producción):** cuenta borradores y observados por datos. Los observados por imagen vuelven a Digitalización, según el flujo.
+- **Cambio de proceso:** el tiempo se cuenta desde la fecha final del documento, y solo para documentos publicados. Ver [src/lib/retencion.ts](src/lib/retencion.ts).
+- **Cola de digitalización:** es del equipo, no de cada persona, e incluye por digitalizar, en curso y observados por imagen.
+- **Actividad por rol:** son los eventos de quienes tienen ese rol. Una persona con dos roles aparece en ambos. El usuario final ve lo que hizo y lo que pasó con sus solicitudes, préstamos y vínculos.
+- **Gráfico:** lotes aprobados por semana en Archivo Central y Calidad, documentos en Producción y páginas en Digitalización.
+- **"Mis solicitudes" del usuario final:** se agregó `solicitanteId` a la solicitud, porque antes el solicitante era solo un nombre. Falta confirmar si toda persona que solicita tendrá usuario en el sistema.

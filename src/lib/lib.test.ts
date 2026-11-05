@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
-import { formatearFecha, formatearFechaHora } from './fechas'
+import type { Caja, Documento, ProcesoArchivo, TablaRetencion } from '@/modelo'
+import { diferenciaDias, formatearFecha, formatearFechaHora, inicioSemana, sumarDias, sumarMeses } from './fechas'
 import { rutaGerencia } from './gerencias'
+import { calcularPasosDeProceso } from './retencion'
 
 describe('fechas', () => {
   it('muestra día/mes/año sin correr el día', () => {
@@ -18,6 +20,94 @@ describe('fechas', () => {
     expect(formatearFecha(null)).toBe('—')
     expect(formatearFecha('')).toBe('—')
     expect(formatearFecha('ayer')).toBe('—')
+  })
+})
+
+describe('aritmética de fechas', () => {
+  it('suma días cruzando meses y años', () => {
+    expect(sumarDias('2026-12-30', 3)).toBe('2027-01-02')
+    expect(sumarDias('2026-03-01', -1)).toBe('2026-02-28')
+  })
+
+  it('suma meses sin desbordar al mes siguiente', () => {
+    expect(sumarMeses('2026-01-31', 1)).toBe('2026-02-28')
+    expect(sumarMeses('2020-11-20', 72)).toBe('2026-11-20')
+  })
+
+  it('calcula la diferencia en días', () => {
+    expect(diferenciaDias('2026-10-22', '2026-11-05')).toBe(14)
+  })
+
+  it('encuentra el lunes de la semana', () => {
+    expect(inicioSemana('2026-11-05')).toBe('2026-11-02') // jueves
+    expect(inicioSemana('2026-11-02')).toBe('2026-11-02') // lunes
+    expect(inicioSemana('2026-11-08')).toBe('2026-11-02') // domingo
+  })
+})
+
+describe('pasos de proceso', () => {
+  const documento = (id: string, tipoDocumentalId: string, fechaFinal: string, cajaId: string) =>
+    ({ id, tipoDocumentalId, fechaFinal, fechaRegistro: fechaFinal, cajaId }) as Documento
+  const caja = (id: string, proceso: ProcesoArchivo) => ({ id, proceso }) as Caja
+  const fila = (tipoDocumentalId: string, tiempoCE: number, unidad = 'meses'): TablaRetencion => ({
+    tipoDocumentalId,
+    tiempoAI: 12,
+    tiempoAC: 60,
+    tiempoCE,
+    unidad,
+  })
+  const base = { hoy: '2026-11-05', ventanaDias: 90 }
+  const cajas = [caja('ai', 'AI'), caja('ac', 'AC'), caja('ce', 'CE')]
+
+  it('avisa de AI a AC y de AC a custodia dentro de la ventana', () => {
+    const pasos = calcularPasosDeProceso({
+      ...base,
+      cajas,
+      retencion: [fila('t', 12)],
+      documentos: [documento('a', 't', '2025-12-01', 'ai'), documento('b', 't', '2020-12-01', 'ac')],
+    })
+    expect(pasos.map((p) => [p.documento.id, p.desde, p.hacia, p.fechaLimite, p.vencido])).toEqual([
+      ['a', 'AI', 'AC', '2026-12-01', false],
+      ['b', 'AC', 'CE', '2026-12-01', false],
+    ])
+  })
+
+  it('marca como vencido lo que ya pasó la fecha, y deja fuera lo lejano', () => {
+    const pasos = calcularPasosDeProceso({
+      ...base,
+      cajas,
+      retencion: [fila('t', 12)],
+      documentos: [documento('viejo', 't', '2025-01-01', 'ai'), documento('lejos', 't', '2026-06-01', 'ai')],
+    })
+    expect(pasos.map((p) => [p.documento.id, p.vencido])).toEqual([['viejo', true]])
+  })
+
+  it('un tiempo de 0 en custodia significa que no llega allí', () => {
+    const pasos = calcularPasosDeProceso({
+      ...base,
+      cajas,
+      retencion: [fila('t', 0)],
+      documentos: [documento('a', 't', '2020-12-01', 'ac')],
+    })
+    expect(pasos).toEqual([])
+  })
+
+  it('ya en custodia externa no hay más pasos', () => {
+    const pasos = calcularPasosDeProceso({
+      ...base,
+      cajas,
+      retencion: [fila('t', 12)],
+      documentos: [documento('a', 't', '2000-01-01', 'ce')],
+    })
+    expect(pasos).toEqual([])
+  })
+
+  it('respeta la unidad, y una unidad desconocida no genera avisos', () => {
+    const documentos = [documento('a', 't', '2014-12-01', 'ai')]
+    const conUnidad = (unidad: string) =>
+      calcularPasosDeProceso({ ...base, cajas, documentos, retencion: [fila('t', 12, unidad)] })
+    expect(conUnidad('años')[0]?.fechaLimite).toBe('2026-12-01')
+    expect(conUnidad('siglos')).toEqual([])
   })
 })
 

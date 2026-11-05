@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ESTADOS_CAJA,
   ESTADOS_DOCUMENTO,
+  ESTADOS_ERROR,
   ESTADOS_LIMPIEZA,
   ESTADOS_LOTE,
   ESTADOS_ORDEN_TRANSPORTE,
@@ -202,6 +203,50 @@ describe('coherencia con el flujo', () => {
 
   it('solo las páginas dudosas explican el motivo', () => {
     for (const p of datos.paginas) expect(p.motivoDuda !== null, p.id).toBe(p.estadoLimpieza === 'dudosa')
+  })
+})
+
+describe('datos de la parte 2', () => {
+  const hoy = datos.configuracion.fechaReferencia
+  const usuarios = ids(datos.usuarios)
+
+  it('la auditoría y los errores nunca están en el futuro de la demo', () => {
+    for (const evento of datos.historial) expect(evento.fecha.slice(0, 10) <= hoy, evento.id).toBe(true)
+    for (const error of datos.errores) expect(error.fecha.slice(0, 10) <= hoy, error.id).toBe(true)
+  })
+
+  it('los errores son coherentes', () => {
+    const numeros = datos.errores.map((e) => e.numeroSeguimiento)
+    expect(new Set(numeros).size).toBe(numeros.length)
+    for (const error of datos.errores) {
+      expect(ESTADOS_ERROR).toContain(error.estado)
+      if (error.usuarioId) expect(usuarios).toContain(error.usuarioId)
+    }
+  })
+
+  it('el solicitante del sistema existe y su nombre coincide', () => {
+    for (const solicitud of datos.solicitudes) {
+      if (!solicitud.solicitanteId) continue
+      expect(datos.usuarios.find((u) => u.id === solicitud.solicitanteId)?.nombre).toBe(solicitud.solicitante)
+    }
+  })
+
+  it('las referencias de la auditoría existen', () => {
+    const conjuntos: Partial<Record<string, Set<string>>> = {
+      solicitud: ids(datos.solicitudes),
+      documento: ids(datos.documentos),
+      caja: ids(datos.cajas),
+      lote: ids(datos.lotes),
+      prestamo: ids(datos.prestamos),
+      vinculo: ids(datos.vinculos),
+      tipo_documental: ids(datos.tiposDocumentales),
+      usuario: usuarios,
+    }
+    for (const evento of datos.historial) expect(conjuntos[evento.entidad], evento.id).toContain(evento.entidadId)
+  })
+
+  it('hay usuarios inactivos que no cuentan como activos', () => {
+    expect(datos.usuarios.some((u) => !u.activo)).toBe(true)
   })
 })
 

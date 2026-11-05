@@ -1,0 +1,56 @@
+[
+  {
+    "id": "e-1",
+    "numeroSeguimiento": "ERR-MH2K4A7Q",
+    "fecha": "2026-11-04T16:12:00",
+    "modulo": "Búsqueda",
+    "mensaje": "Una consulta tardó más de lo permitido y se canceló.",
+    "usuarioId": "u-andrea",
+    "estado": "abierto"
+  },
+  {
+    "id": "e-2",
+    "numeroSeguimiento": "ERR-MH2H9C1T",
+    "fecha": "2026-11-04T10:48:00",
+    "modulo": "Digitalización",
+    "mensaje": "No se pudo guardar una página porque el archivo llegó incompleto.",
+    "usuarioId": "u-ruben",
+    "estado": "abierto"
+  },
+  {
+    "id": "e-3",
+    "numeroSeguimiento": "ERR-MH0ZX3LD",
+    "fecha": "2026-11-03T09:21:00",
+    "modulo": "Registro",
+    "mensaje": "El OCR no respondió a tiempo; se pidió llenar los campos a mano.",
+    "usuarioId": "u-marco",
+    "estado": "resuelto"
+  },
+  {
+    "id": "e-4",
+    "numeroSeguimiento": "ERR-MGZP2V8K",
+    "fecha": "2026-11-01T18:03:00",
+    "modulo": "Reportes",
+    "mensaje": "Una exportación grande no terminó de generarse.",
+    "usuarioId": "u-silvia",
+    "estado": "abierto"
+  },
+  {
+    "id": "e-5",
+    "numeroSeguimiento": "ERR-MGU41B6N",
+    "fecha": "2026-10-27T11:37:00",
+    "modulo": "Cajas",
+    "mensaje": "Un cambio de caja se rechazó porque la caja estaba cerrada.",
+    "usuarioId": "u-daniela",
+    "estado": "resuelto"
+  },
+  {
+    "id": "e-6",
+    "numeroSeguimiento": "ERR-MGN8E0RW",
+    "fecha": "2026-10-21T08:55:00",
+    "modulo": "Inicio de sesión",
+    "mensaje": "El directorio de la empresa no respondió durante unos minutos.",
+    "usuarioId": null,
+    "estado": "resuelto"
+  }
+]

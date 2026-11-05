@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
-import { servicios } from '.'
+import { listarTodo, servicios } from '.'
 import { ErrorServicio } from './errores'
 import { ErrorOcr } from './ocr/contrato'
 import { OcrSimulado } from './ocr/ocr-simulado'
@@ -17,6 +17,24 @@ describe('repositorio simulado', () => {
     const resultado = await servicios.solicitudes.listar({ filtros: { estado: 'recibida' } })
     expect(resultado.total).toBe(2)
     expect(resultado.elementos.every((s) => s.estado === 'recibida')).toBe(true)
+  })
+
+  it('filtra por una lista de valores', async () => {
+    const estados = ['recibida', 'asignada'] as const
+    const resultado = await servicios.solicitudes.listar({ filtros: { estado: estados } })
+    expect(resultado.total).toBe(datos.solicitudes.filter((s) => (estados as readonly string[]).includes(s.estado)).length)
+  })
+
+  it('ordena antes de paginar', async () => {
+    const { elementos } = await servicios.historial.listar({ tamanoPagina: 3, orden: { campo: 'fecha', direccion: 'desc' } })
+    const fechas = [...datos.historial.map((e) => e.fecha)].sort().reverse().slice(0, 3)
+    expect(elementos.map((e) => e.fecha)).toEqual(fechas)
+  })
+
+  it('listarTodo recorre todas las páginas', async () => {
+    const todo = await listarTodo(servicios.historial)
+    expect(todo).toHaveLength(datos.historial.length)
+    expect(datos.historial.length).toBeGreaterThan(500)
   })
 
   it('no entrega referencias a los datos originales', async () => {

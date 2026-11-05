@@ -9,7 +9,8 @@ import { OcrSimulado } from './ocr/ocr-simulado'
  */
 export const servicios = crearServiciosMock(new OcrSimulado(datos.ejemplosOcr))
 
-export type { Catalogos, Paginado, ParametrosLista, Repositorio, Servicios } from './contratos'
+export { listarTodo } from './contratos'
+export type { Catalogos, Filtros, Paginado, ParametrosLista, Repositorio, Servicios } from './contratos'
 export { ErrorServicio } from './errores'
 export type { CampoPropuesto, OcrService, OpcionesOcr, ResultadoOcr } from './ocr/contrato'
 export { ErrorOcr } from './ocr/contrato'

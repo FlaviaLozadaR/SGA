@@ -14,6 +14,7 @@ import type {
   Permiso,
   Prestamo,
   Proveedor,
+  RegistroError,
   Solicitud,
   TablaRetencion,
   TipoDocumental,
@@ -24,12 +25,16 @@ import type { OcrService } from './ocr/contrato'
 
 export const TAMANO_PAGINA_POR_DEFECTO = 25
 
+/** Por campo: un valor exacto o una lista de valores admitidos. */
+export type Filtros<T> = { [K in keyof T]?: T[K] | readonly T[K][] }
+
 export interface ParametrosLista<T> {
   /** Empieza en 1. */
   pagina?: number
   tamanoPagina?: number
-  /** Igualdad exacta por campo; en la API serán parámetros de consulta. */
-  filtros?: Partial<T>
+  /** En la API serán parámetros de consulta. */
+  filtros?: Filtros<T>
+  orden?: { campo: keyof T & string; direccion: 'asc' | 'desc' }
 }
 
 /** Las listas siempre vienen paginadas. */
@@ -44,6 +49,22 @@ export interface Repositorio<T> {
   listar(parametros?: ParametrosLista<T>): Promise<Paginado<T>>
   /** Rechaza con `ErrorServicio` si no existe. */
   obtener(id: Id): Promise<T>
+}
+
+/** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
+export async function listarTodo<T>(
+  repositorio: Repositorio<T>,
+  parametros: Omit<ParametrosLista<T>, 'pagina' | 'tamanoPagina'> = {},
+): Promise<T[]> {
+  const tamanoPagina = 500
+  const elementos: T[] = []
+  let pagina = 1
+  while (true) {
+    const resultado = await repositorio.listar({ ...parametros, pagina, tamanoPagina })
+    elementos.push(...resultado.elementos)
+    if (elementos.length >= resultado.total || resultado.elementos.length === 0) return elementos
+    pagina += 1
+  }
 }
 
 /**
@@ -66,6 +87,7 @@ export interface Servicios {
   lotes: Repositorio<Lote>
   observaciones: Repositorio<Observacion>
   historial: Repositorio<EventoHistorial>
+  errores: Repositorio<RegistroError>
   prestamos: Repositorio<Prestamo>
   vinculos: Repositorio<Vinculo>
   ordenesRecogida: Repositorio<OrdenRecogida>

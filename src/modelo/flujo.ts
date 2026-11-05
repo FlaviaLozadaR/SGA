@@ -12,6 +12,8 @@ export interface Solicitud {
   fechaRecepcion: FechaISO
   gerenciaId: Id
   solicitante: string
+  /** Usuario del sistema que la pidió; `null` si quien la pidió no tiene usuario. */
+  solicitanteId: Id | null
   responsableId: Id | null
   estado: EstadoSolicitud
   /** Vagón donde esperan los documentos. */

@@ -13,6 +13,7 @@ import type {
   Permiso,
   Prestamo,
   Proveedor,
+  RegistroError,
   Solicitud,
   TablaRetencion,
   TipoDocumental,
@@ -25,6 +26,7 @@ import campos from './campos.json'
 import configuracion from './configuracion.json'
 import documentos from './documentos.json'
 import ejemplosOcr from './ejemplos-ocr.json'
+import errores from './errores.json'
 import gerencias from './gerencias.json'
 import historial from './historial.json'
 import lotes from './lotes.json'
@@ -52,6 +54,7 @@ export const datos = {
   configuracion: configuracion as ConfiguracionEjemplo,
   documentos: documentos as unknown as Documento[],
   ejemplosOcr: ejemplosOcr as EjemploOcr[],
+  errores: errores as RegistroError[],
   gerencias: gerencias as Gerencia[],
   historial: historial as EventoHistorial[],
   lotes: lotes as Lote[],
@@ -68,3 +71,5 @@ export const datos = {
   usuarios: usuarios as Usuario[],
   vinculos: vinculos as Vinculo[],
 }
+
+export type DatosEjemplo = typeof datos

@@ -17,5 +17,9 @@
     "AI",
     "AC",
     "CE"
-  ]
+  ],
+  "fechaReferencia": "2026-11-05",
+  "ventanaRetencionDias": 90,
+  "ventanaActividadDias": 7,
+  "semanasGrafico": 8
 }

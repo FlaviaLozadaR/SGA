@@ -1,4 +1,4 @@
-import type { FechaHoraISO, Id, ProcesoArchivo, Rol } from './comunes'
+import type { FechaHoraISO, FechaISO, Id, ProcesoArchivo, Rol } from './comunes'
 
 export interface Usuario {
   id: Id
@@ -79,7 +79,17 @@ export interface TablaRetencion {
   unidad: string
 }
 
-export const ENTIDADES_AUDITADAS = ['solicitud', 'documento', 'caja', 'lote', 'prestamo', 'orden'] as const
+export const ENTIDADES_AUDITADAS = [
+  'solicitud',
+  'documento',
+  'caja',
+  'lote',
+  'prestamo',
+  'orden',
+  'vinculo',
+  'tipo_documental',
+  'usuario',
+] as const
 export type EntidadAuditada = (typeof ENTIDADES_AUDITADAS)[number]
 
 /** Bitácora de solo agregar: quién, qué, cuándo, sobre qué, valor antes y después. */
@@ -94,10 +104,32 @@ export interface EventoHistorial {
   valorNuevo: string | null
 }
 
+export const ESTADOS_ERROR = ['abierto', 'resuelto'] as const
+export type EstadoError = (typeof ESTADOS_ERROR)[number]
+
+/** Error registrado por el sistema, con el número de seguimiento que ve el usuario. */
+export interface RegistroError {
+  id: Id
+  numeroSeguimiento: string
+  fecha: FechaHoraISO
+  modulo: string
+  mensaje: string
+  /** `null` si no ocurrió durante el trabajo de una persona. */
+  usuarioId: Id | null
+  estado: EstadoError
+}
+
 /** Valores que el contexto deja sin confirmar: se editan en `datos/configuracion.json`. */
 export interface ConfiguracionEjemplo {
   tiposContenedor: string[]
   ubicacionesTemporales: string[]
   unidadRetencionPorDefecto: string
   procesos: ProcesoArchivo[]
+  /** El "hoy" de la demo, fijo para que las cifras no cambien con el calendario. */
+  fechaReferencia: FechaISO
+  /** Con cuántos días de anticipación se avisa que un documento debe pasar de proceso. */
+  ventanaRetencionDias: number
+  /** Cuántos días cuentan como "reciente" en los contadores. */
+  ventanaActividadDias: number
+  semanasGrafico: number
 }

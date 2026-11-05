@@ -13,11 +13,6 @@ const contar = <T>(listar: (parametros: { tamanoPagina: number }) => Promise<Pag
  * la capa de datos; cada entrada se borra cuando su pantalla queda construida.
  */
 export const MUESTRAS_POR_PANTALLA: Record<string, MuestraDatos[]> = {
-  inicio: [
-    { etiqueta: 'Solicitudes', consultar: contar((p) => servicios.solicitudes.listar(p)) },
-    { etiqueta: 'Documentos', consultar: contar((p) => servicios.documentos.listar(p)) },
-    { etiqueta: 'Cajas', consultar: contar((p) => servicios.cajas.listar(p)) },
-  ],
   'nueva-solicitud': [
     { etiqueta: 'Tipos documentales', consultar: contar((p) => servicios.tiposDocumentales.listar(p)) },
     { etiqueta: 'Gerencias', consultar: contar((p) => servicios.gerencias.listar(p)) },

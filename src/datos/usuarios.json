@@ -80,5 +80,14 @@
       "administrador"
     ],
     "activo": true
+  },
+  {
+    "id": "u-julio",
+    "nombre": "Julio Tórrez Ayala",
+    "area": "Digitalización",
+    "roles": [
+      "digitalizacion"
+    ],
+    "activo": false
   }
 ]

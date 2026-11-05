@@ -1,19 +1,43 @@
-import { Hammer } from 'lucide-react'
+import { Filter, Hammer } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ROL } from '@/modelo'
+import { describirFiltros } from '@/navegacion/destinos'
 import { MUESTRAS_POR_PANTALLA, type MuestraDatos } from '@/navegacion/muestras'
 import type { Pantalla } from '@/navegacion/pantallas'
+import { useDatosComunes } from '@/sesion/datos-comunes'
 import { EncabezadoPagina } from './EncabezadoPagina'
 import { MensajeError } from './MensajeError'
 
-/** Lugar reservado para una pantalla que todavía no se construye. */
+/** Lugar reservado para una pantalla que todavía no se construye. Ya acepta filtros por URL. */
 export function PantallaPendiente({ pantalla }: { pantalla: Pantalla }) {
   const muestras = MUESTRAS_POR_PANTALLA[pantalla.id] ?? []
+  const [parametros] = useSearchParams()
+  const { usuarios } = useDatosComunes()
+  const filtros = describirFiltros(parametros, usuarios)
+
   return (
     <div className="space-y-6">
       <EncabezadoPagina titulo={pantalla.titulo} descripcion={pantalla.descripcion} />
+
+      {filtros.length > 0 && (
+        <section aria-label="Filtro aplicado" className="rounded-lg border bg-card p-4">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <Filter className="size-4 text-primary" aria-hidden />
+            Filtro recibido
+          </p>
+          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {filtros.map((filtro) => (
+              <div key={filtro.nombre} className="flex gap-1.5">
+                <dt className="text-muted-foreground">{filtro.nombre}:</dt>
+                <dd className="font-medium">{filtro.valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       <Card>
         <CardContent className="space-y-6">

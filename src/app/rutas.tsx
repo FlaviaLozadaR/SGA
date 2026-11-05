@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react'
 import { createBrowserRouter, Link, useRouteError } from 'react-router-dom'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -5,6 +6,7 @@ import { PantallaPendiente } from '@/components/comunes/PantallaPendiente'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { ETIQUETAS_ROL } from '@/modelo'
+import { PantallaInicio } from '@/modulos/inicio/PantallaInicio'
 import { PANTALLAS, type Pantalla } from '@/navegacion/pantallas'
 import { useSesion } from '@/sesion/sesion'
 
@@ -23,7 +25,12 @@ export const router = createBrowserRouter([
   },
 ])
 
-/** Control de acceso por rol. Cuando una pantalla se construya, se monta aquí en lugar del marcador. */
+/** Pantallas ya construidas, por id. Las demás muestran el marcador. */
+const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
+  inicio: PantallaInicio,
+}
+
+/** Control de acceso por rol. */
 function GuardaRol({ pantalla }: { pantalla: Pantalla }) {
   const { rol } = useSesion()
   if (!pantalla.roles.includes(rol)) {
@@ -34,7 +41,8 @@ function GuardaRol({ pantalla }: { pantalla: Pantalla }) {
       />
     )
   }
-  return <PantallaPendiente pantalla={pantalla} />
+  const Construida = PANTALLAS_CONSTRUIDAS[pantalla.id]
+  return Construida ? <Construida /> : <PantallaPendiente pantalla={pantalla} />
 }
 
 function NoEncontrada() {

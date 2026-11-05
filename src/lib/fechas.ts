@@ -10,6 +10,39 @@ export function formatearFecha(iso: string | null | undefined): string {
   return `${dia}/${mes}/${anio}`
 }
 
+/** Día y mes, para espacios chicos como el eje de un gráfico. */
+export function formatearDiaMes(iso: string): string {
+  return formatearFecha(iso).slice(0, 5)
+}
+
+const MS_POR_DIA = 86_400_000
+const aMs = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`)
+const aIso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+export function sumarDias(iso: string, dias: number): string {
+  return aIso(aMs(iso) + dias * MS_POR_DIA)
+}
+
+/** Si el mes de destino no tiene ese día, usa su último día. */
+export function sumarMeses(iso: string, meses: number): string {
+  const base = new Date(aMs(iso))
+  const dia = base.getUTCDate()
+  const destino = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + meses, 1))
+  const ultimoDia = new Date(Date.UTC(destino.getUTCFullYear(), destino.getUTCMonth() + 1, 0)).getUTCDate()
+  destino.setUTCDate(Math.min(dia, ultimoDia))
+  return aIso(destino.getTime())
+}
+
+export function diferenciaDias(desde: string, hasta: string): number {
+  return Math.round((aMs(hasta) - aMs(desde)) / MS_POR_DIA)
+}
+
+/** Lunes de la semana de esa fecha. */
+export function inicioSemana(iso: string): string {
+  const diaSemana = new Date(aMs(iso)).getUTCDay()
+  return sumarDias(iso, -((diaSemana + 6) % 7))
+}
+
 export function formatearFechaHora(iso: string | null | undefined): string {
   const fecha = formatearFecha(iso)
   const coincidencia = /T(\d{2}:\d{2})/.exec(iso ?? '')

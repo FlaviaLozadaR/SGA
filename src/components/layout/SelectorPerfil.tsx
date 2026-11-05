@@ -40,7 +40,7 @@ export function SelectorPerfil() {
               {ETIQUETAS_ROL[opcion]}
             </DropdownMenuLabel>
             {usuarios
-              .filter((u) => u.roles.includes(opcion))
+              .filter((u) => u.activo && u.roles.includes(opcion))
               .map((u) => {
                 const actual = u.id === usuario.id && opcion === rol
                 return (

@@ -24,10 +24,11 @@ function leerPerfilGuardado(): { usuarioId: Id; rol: Rol } | null {
 
 function resolverPerfilInicial(usuarios: Usuario[]): { usuario: Usuario; rol: Rol } {
   const guardado = leerPerfilGuardado()
-  const usuario = usuarios.find((u) => u.id === guardado?.usuarioId)
+  const activos = usuarios.filter((u) => u.activo)
+  const usuario = activos.find((u) => u.id === guardado?.usuarioId)
   if (usuario && guardado && usuario.roles.includes(guardado.rol)) return { usuario, rol: guardado.rol }
 
-  const porDefecto = usuarios.find((u) => u.roles.includes('archivo_central')) ?? usuarios[0]
+  const porDefecto = activos.find((u) => u.roles.includes('archivo_central')) ?? activos[0]
   if (!porDefecto) throw new Error('Los datos de ejemplo no tienen usuarios')
   return { usuario: porDefecto, rol: porDefecto.roles[0] as Rol }
 }
