@@ -8,6 +8,7 @@ import {
   ESTADOS_ORDEN_TRANSPORTE,
   ESTADOS_PRESTAMO,
   ESTADOS_SOLICITUD,
+  FORMATOS_SOLICITUD,
   NIVELES_SEGURIDAD,
   PROCESOS_ARCHIVO,
   ROLES,
@@ -188,8 +189,35 @@ describe('coherencia con el flujo', () => {
 
   it('una solicitud sin asignar no tiene responsable, y una asignada sí', () => {
     for (const s of datos.solicitudes) {
-      const sinResponsable = s.estado === 'recibida' || s.estado === 'anulada'
+      if (s.estado === 'cancelada') continue // pudo cancelarse antes o después de asignarla
+      const sinResponsable = s.estado === 'enviada' || s.estado === 'recibida'
       expect(s.responsableId === null, s.id).toBe(sinResponsable)
+    }
+  })
+
+  it('las solicitudes tienen código con el formato del sistema, sin repetir', () => {
+    const codigos = datos.solicitudes.map((s) => s.codigoGenerico)
+    expect(new Set(codigos).size).toBe(codigos.length)
+    for (const codigo of codigos) expect(codigo).toMatch(/^SOL-\d{4}-\d{4}$/)
+  })
+
+  it('una solicitud cancelada tiene motivo, y las demás no', () => {
+    for (const s of datos.solicitudes) expect(s.motivoCancelacion !== null, s.id).toBe(s.estado === 'cancelada')
+  })
+
+  it('una solicitud física recibida está en un vagón', () => {
+    for (const s of datos.solicitudes) {
+      if (s.estado === 'recibida' && s.formato !== 'digital') expect(s.ubicacionTemporal, s.id).not.toBeNull()
+    }
+  })
+
+  it('las referencias de las solicitudes existen', () => {
+    const tipos = ids(datos.tiposDocumentales)
+    for (const s of datos.solicitudes) {
+      expect(FORMATOS_SOLICITUD).toContain(s.formato)
+      expect(NIVELES_SEGURIDAD).toContain(s.nivelSeguridad)
+      expect(s.tipoDocumentalIds.length, s.id).toBeGreaterThan(0)
+      for (const tipo of s.tipoDocumentalIds) expect(tipos).toContain(tipo)
     }
   })
 

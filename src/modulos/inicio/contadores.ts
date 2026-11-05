@@ -48,8 +48,8 @@ async function contadoresArchivoCentral(ctx: ContextoInicio): Promise<Contador[]
       id: 'solicitudes-por-asignar',
       etiqueta: 'Solicitudes por asignar',
       valor: solicitudes.length,
-      ayuda: 'Nuevas, sin responsable',
-      destino: { pantallaId: 'solicitudes', filtros: { estado: 'recibida' } },
+      ayuda: 'Enviadas o recibidas, sin responsable',
+      destino: { pantallaId: 'solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_POR_ASIGNAR } },
     },
     {
       id: 'prestamos-cancelados',
@@ -88,10 +88,7 @@ async function contadoresProduccion(ctx: ContextoInicio): Promise<Contador[]> {
       etiqueta: 'Mis solicitudes asignadas',
       valor: solicitudes.length,
       ayuda: 'Asignadas o en proceso',
-      destino: {
-        pantallaId: 'detalle-solicitud',
-        filtros: { responsable, estado: p.ESTADOS_SOLICITUD_ACTIVA_PRODUCCION },
-      },
+      destino: { pantallaId: 'mis-solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_ACTIVA_PRODUCCION } },
     },
     {
       id: 'documentos-por-corregir',
@@ -189,10 +186,7 @@ async function contadoresUsuarioFinal(ctx: ContextoInicio): Promise<Contador[]> 
       etiqueta: 'Mis solicitudes',
       valor: solicitudes.length,
       ayuda: 'En curso',
-      destino: {
-        pantallaId: 'prestamos',
-        filtros: { vista: 'solicitudes', solicitante, estado: p.ESTADOS_SOLICITUD_EN_CURSO },
-      },
+      destino: { pantallaId: 'mis-solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_EN_CURSO } },
     },
     {
       id: 'mis-prestamos',

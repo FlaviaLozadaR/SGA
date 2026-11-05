@@ -1,5 +1,6 @@
 import type { Caja, Documento, ProcesoArchivo, TablaRetencion } from '@/modelo'
 import { sumarDias, sumarMeses } from './fechas'
+import { normalizarTexto } from './texto'
 
 export interface PasoDeProceso {
   documento: Documento
@@ -11,11 +12,7 @@ export interface PasoDeProceso {
 
 /** La unidad está sin confirmar: una unidad desconocida no genera avisos. */
 function mesesPorUnidad(unidad: string): number | null {
-  const normal = unidad
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+  const normal = normalizarTexto(unidad)
   if (normal === 'meses') return 1
   if (normal === 'anos' || normal === 'anios') return 12
   return null

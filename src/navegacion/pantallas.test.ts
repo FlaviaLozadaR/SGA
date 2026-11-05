@@ -30,6 +30,16 @@ describe('catálogo de pantallas', () => {
     expect(delRol('administrador')).toEqual(['inicio', 'busqueda-operativa', 'vinculos', 'administracion'])
   })
 
+  it('el detalle de solicitud no está en el menú, pero sí sus listas', () => {
+    const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).flatMap((g) => g.pantallas.map((p) => p.id))
+    for (const rol of ROLES) expect(delRol(rol)).not.toContain('detalle-solicitud')
+    expect(delRol('produccion')).toContain('mis-solicitudes')
+    expect(delRol('usuario_final')).toEqual(expect.arrayContaining(['mis-solicitudes', 'nueva-solicitud']))
+    expect(delRol('archivo_central')).toEqual(expect.arrayContaining(['solicitudes', 'nueva-solicitud']))
+    expect(delRol('archivo_central')).not.toContain('mis-solicitudes')
+    expect(delRol('calidad')).not.toContain('nueva-solicitud')
+  })
+
   it('ninguna sección queda vacía', () => {
     for (const rol of ROLES) for (const grupo of menuParaRol(rol)) expect(grupo.pantallas.length).toBeGreaterThan(0)
   })

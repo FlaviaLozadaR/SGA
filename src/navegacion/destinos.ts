@@ -12,18 +12,25 @@ import { PANTALLAS } from './pantallas'
 /** Una pantalla más los filtros con los que debe abrirse. Las listas viajan separadas por coma. */
 export interface Destino {
   pantallaId: string
+  /** Valores para los `:parametros` de la ruta. */
+  parametros?: Record<string, string>
   filtros?: Record<string, string | readonly string[]>
 }
 
-export function rutaDe({ pantallaId, filtros = {} }: Destino): string {
+export function rutaDe({ pantallaId, parametros = {}, filtros = {} }: Destino): string {
   const pantalla = PANTALLAS.find((p) => p.id === pantallaId)
   if (!pantalla) throw new Error(`Pantalla desconocida: ${pantallaId}`)
-  const parametros = new URLSearchParams()
+  const ruta = pantalla.ruta.replace(/:(\w+)/g, (_, nombre: string) => {
+    const valor = parametros[nombre]
+    if (!valor) throw new Error(`Falta el parámetro ${nombre} de ${pantallaId}`)
+    return encodeURIComponent(valor)
+  })
+  const consulta = new URLSearchParams()
   for (const [nombre, valor] of Object.entries(filtros)) {
-    parametros.set(nombre, typeof valor === 'string' ? valor : valor.join(','))
+    consulta.set(nombre, typeof valor === 'string' ? valor : valor.join(','))
   }
-  const consulta = parametros.toString()
-  return `${pantalla.rutaMenu ?? pantalla.ruta}${consulta ? `?${consulta}` : ''}`
+  const texto = consulta.toString()
+  return `${ruta}${texto ? `?${texto}` : ''}`
 }
 
 export interface FiltroDescrito {

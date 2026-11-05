@@ -1,0 +1,22 @@
+import type { Tono } from '@/components/comunes/EstadoBadge'
+import type { EstadoDocumento, EstadoSolicitud } from '@/modelo'
+
+export const TONO_SOLICITUD: Record<EstadoSolicitud, Tono> = {
+  enviada: 'atencion',
+  recibida: 'atencion',
+  asignada: 'info',
+  en_proceso: 'info',
+  completada: 'exito',
+  cancelada: 'neutro',
+}
+
+export const TONO_DOCUMENTO: Record<EstadoDocumento, Tono> = {
+  borrador: 'neutro',
+  por_digitalizar: 'info',
+  en_digitalizacion: 'info',
+  en_calidad: 'info',
+  observado_datos: 'error',
+  observado_imagen: 'error',
+  publicado: 'exito',
+  anulado: 'neutro',
+}

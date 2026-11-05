@@ -53,7 +53,7 @@ describe('contadores de Archivo Central', () => {
     })
     expect(pasos.length).toBeGreaterThan(0)
     expect(valores(await cargarContadores(contexto('archivo_central')))).toEqual({
-      'solicitudes-por-asignar': datos.solicitudes.filter((s) => s.estado === 'recibida').length,
+      'solicitudes-por-asignar': datos.solicitudes.filter((s) => ['enviada', 'recibida'].includes(s.estado)).length,
       'prestamos-cancelados': datos.prestamos.filter((p) => p.estado === 'cancelado').length,
       'documentos-por-pasar': pasos.length,
       'cajas-por-aprobar': datos.cajas.filter((c) => c.estado === 'en_calidad').length,
@@ -153,7 +153,7 @@ describe('contadores de Usuario final', () => {
     for (const id of ['u-andrea', 'u-oscar']) {
       expect(valores(await cargarContadores(contexto('usuario_final', id)))).toEqual({
         'mis-solicitudes': datos.solicitudes.filter(
-          (s) => s.solicitanteId === id && ['recibida', 'asignada', 'en_proceso'].includes(s.estado),
+          (s) => s.solicitanteId === id && ['enviada', 'recibida', 'asignada', 'en_proceso'].includes(s.estado),
         ).length,
         'mis-prestamos': datos.prestamos.filter(
           (p) => p.solicitanteId === id && ['por_enviar', 'en_proceso', 'en_mi_poder'].includes(p.estado),
@@ -329,10 +329,15 @@ describe('filtros en la URL', () => {
     expect(rutaDe({ pantallaId: 'solicitudes', filtros: { estado: ['recibida', 'asignada'] } })).toBe(
       '/solicitudes?estado=recibida%2Casignada',
     )
-    expect(rutaDe({ pantallaId: 'detalle-solicitud', filtros: { responsable: 'u-marco' } })).toBe(
-      '/produccion/solicitudes?responsable=u-marco',
+    expect(rutaDe({ pantallaId: 'mis-solicitudes', filtros: { estado: 'asignada' } })).toBe(
+      '/mis-solicitudes?estado=asignada',
     )
     expect(rutaDe({ pantallaId: 'nueva-solicitud' })).toBe('/solicitudes/nueva')
+  })
+
+  it('llena los parámetros de la ruta y exige los que faltan', () => {
+    expect(rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: 's-405' } })).toBe('/solicitudes/s-405')
+    expect(() => rutaDe({ pantallaId: 'detalle-solicitud' })).toThrow(/parámetro id/)
   })
 
   it('rechaza una pantalla inexistente', () => {

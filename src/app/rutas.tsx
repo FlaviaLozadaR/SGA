@@ -7,6 +7,10 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { ETIQUETAS_ROL } from '@/modelo'
 import { PantallaInicio } from '@/modulos/inicio/PantallaInicio'
+import { PantallaDetalleSolicitud } from '@/modulos/solicitudes/PantallaDetalleSolicitud'
+import { PantallaMisSolicitudes } from '@/modulos/solicitudes/PantallaMisSolicitudes'
+import { PantallaNuevaSolicitud } from '@/modulos/solicitudes/PantallaNuevaSolicitud'
+import { PantallaSolicitudes } from '@/modulos/solicitudes/PantallaSolicitudes'
 import { PANTALLAS, type Pantalla } from '@/navegacion/pantallas'
 import { useSesion } from '@/sesion/sesion'
 
@@ -28,6 +32,10 @@ export const router = createBrowserRouter([
 /** Pantallas ya construidas, por id. Las demás muestran el marcador. */
 const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   inicio: PantallaInicio,
+  'nueva-solicitud': PantallaNuevaSolicitud,
+  solicitudes: PantallaSolicitudes,
+  'mis-solicitudes': PantallaMisSolicitudes,
+  'detalle-solicitud': PantallaDetalleSolicitud,
 }
 
 /** Control de acceso por rol. */

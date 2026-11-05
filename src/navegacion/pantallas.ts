@@ -24,11 +24,11 @@ import {
 } from 'lucide-react'
 import { ROLES, type Rol } from '@/modelo'
 
-export type SeccionMenu = 'General' | 'Recepción' | 'Registro' | 'Digitalización' | 'Calidad' | 'Consulta' | 'Archivo' | 'Sistema'
+export type SeccionMenu = 'General' | 'Solicitudes' | 'Registro' | 'Digitalización' | 'Calidad' | 'Consulta' | 'Archivo' | 'Sistema'
 
 export const ORDEN_SECCIONES: SeccionMenu[] = [
   'General',
-  'Recepción',
+  'Solicitudes',
   'Registro',
   'Digitalización',
   'Calidad',
@@ -43,8 +43,8 @@ export interface Pantalla {
   numero: number
   /** Ruta de React Router. */
   ruta: string
-  /** A dónde lleva el menú, si difiere de la ruta (por ejemplo, con parámetro opcional). */
-  rutaMenu?: string
+  /** No aparece en el menú: se llega desde otra pantalla. */
+  fueraDelMenu?: boolean
   titulo: string
   /** Texto corto para el menú, si el título no cabe o no se entiende fuera de contexto. */
   tituloMenu?: string
@@ -79,9 +79,9 @@ export const PANTALLAS: readonly Pantalla[] = [
     numero: 2,
     ruta: '/solicitudes/nueva',
     titulo: 'Nueva solicitud',
-    descripcion: 'Formulario con número de solicitud, gerencia y campos del documento.',
-    roles: ['archivo_central'],
-    seccion: 'Recepción',
+    descripcion: 'Agrupa los documentos que llegan juntos bajo un solo código, que el sistema genera.',
+    roles: ['archivo_central', 'usuario_final'],
+    seccion: 'Solicitudes',
     icono: FilePlus2,
     parte: 3,
   },
@@ -90,22 +90,32 @@ export const PANTALLAS: readonly Pantalla[] = [
     numero: 3,
     ruta: '/solicitudes',
     titulo: 'Solicitudes y asignación',
-    descripcion: 'Lista por gerencia; asignar un responsable pasa la solicitud a Producción.',
+    descripcion: 'Recibe solicitudes, asígnalas a Producción y organiza sus vagones.',
     roles: ['archivo_central'],
-    seccion: 'Recepción',
+    seccion: 'Solicitudes',
     icono: ClipboardList,
+    parte: 3,
+  },
+  {
+    id: 'mis-solicitudes',
+    numero: 4,
+    ruta: '/mis-solicitudes',
+    titulo: 'Mis solicitudes',
+    descripcion: 'Las solicitudes que te corresponden, con su estado.',
+    roles: ['produccion', 'usuario_final'],
+    seccion: 'Solicitudes',
+    icono: ListTodo,
     parte: 3,
   },
   {
     id: 'detalle-solicitud',
     numero: 4,
-    ruta: '/produccion/solicitudes/:id?',
-    rutaMenu: '/produccion/solicitudes',
+    ruta: '/solicitudes/:id',
+    fueraDelMenu: true,
     titulo: 'Detalle de solicitud',
-    tituloMenu: 'Mis solicitudes',
     descripcion: 'Documentos de la solicitud y el estado de cada uno.',
-    roles: ['produccion'],
-    seccion: 'Registro',
+    roles: ['archivo_central', 'produccion', 'usuario_final'],
+    seccion: 'Solicitudes',
     icono: ListTodo,
     parte: 3,
   },
@@ -296,7 +306,9 @@ export interface SeccionConPantallas {
 export function menuParaRol(rol: Rol): SeccionConPantallas[] {
   return ORDEN_SECCIONES.map((seccion) => ({
     seccion,
-    pantallas: PANTALLAS.filter((pantalla) => pantalla.seccion === seccion && pantalla.roles.includes(rol)),
+    pantallas: PANTALLAS.filter(
+      (pantalla) => !pantalla.fueraDelMenu && pantalla.seccion === seccion && pantalla.roles.includes(rol),
+    ),
   })).filter((grupo) => grupo.pantallas.length > 0)
 }
 

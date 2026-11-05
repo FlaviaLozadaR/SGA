@@ -102,6 +102,8 @@ export interface EventoHistorial {
   fecha: FechaHoraISO
   valorAnterior: string | null
   valorNuevo: string | null
+  /** Información adicional en lenguaje claro, como el motivo de una cancelación. */
+  detalle?: string
 }
 
 export const ESTADOS_ERROR = ['abierto', 'resuelto'] as const

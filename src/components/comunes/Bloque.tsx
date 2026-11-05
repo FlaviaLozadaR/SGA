@@ -24,7 +24,7 @@ export function EstadoBloque<T>({ consulta, esqueleto, esVacio, mensajeVacio, ch
       </MensajeError>
     )
   }
-  if (consulta.cargando || consulta.datos === null) {
+  if (consulta.datos === null) {
     return (
       <div role="status" aria-label="Cargando">
         {esqueleto}

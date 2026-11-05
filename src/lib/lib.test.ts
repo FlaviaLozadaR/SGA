@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import type { Caja, Documento, ProcesoArchivo, TablaRetencion } from '@/modelo'
-import { diferenciaDias, formatearFecha, formatearFechaHora, inicioSemana, sumarDias, sumarMeses } from './fechas'
+import { diferenciaDias, formatearFecha, formatearFechaHora, inicioSemana, interpretarFecha, sumarDias, sumarMeses } from './fechas'
 import { rutaGerencia } from './gerencias'
 import { calcularPasosDeProceso } from './retencion'
 
@@ -20,6 +20,19 @@ describe('fechas', () => {
     expect(formatearFecha(null)).toBe('—')
     expect(formatearFecha('')).toBe('—')
     expect(formatearFecha('ayer')).toBe('—')
+  })
+})
+
+describe('interpretar fechas escritas', () => {
+  it('convierte día/mes/año a ISO, con o sin ceros', () => {
+    expect(interpretarFecha('05/11/2026')).toBe('2026-11-05')
+    expect(interpretarFecha('5/1/2026')).toBe('2026-01-05')
+  })
+
+  it('rechaza lo que no es una fecha real', () => {
+    for (const texto of ['', '31/02/2026', '13/13/2026', '2026-11-05', 'ayer', '11/2026']) {
+      expect(interpretarFecha(texto), texto).toBeNull()
+    }
   })
 })
 

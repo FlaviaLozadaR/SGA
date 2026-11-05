@@ -17,14 +17,15 @@ export function demora<T>(valor: () => T): Promise<T> {
   })
 }
 
-export function crearRepositorio<T extends { id: Id }>(datos: readonly T[], nombre: string): Repositorio<T> {
+/** `leer` se consulta en cada llamada: los datos pueden haber cambiado. */
+export function crearRepositorio<T extends { id: Id }>(leer: () => readonly T[], nombre: string): Repositorio<T> {
   return {
     listar(parametros: ParametrosLista<T> = {}) {
-      return demora(() => paginar(ordenar(filtrar(datos, parametros.filtros), parametros.orden), parametros))
+      return demora(() => paginar(ordenar(filtrar(leer(), parametros.filtros), parametros.orden), parametros))
     },
     obtener(id) {
       return demora(() => {
-        const elemento = datos.find((dato) => dato.id === id)
+        const elemento = leer().find((dato) => dato.id === id)
         if (!elemento) throw new ErrorServicio('no_encontrado', `No se encontró ${nombre}.`)
         return structuredClone(elemento)
       })

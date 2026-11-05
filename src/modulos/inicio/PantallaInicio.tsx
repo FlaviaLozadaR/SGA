@@ -108,6 +108,12 @@ function BuscadorInicio({ titulo, descripcion }: { titulo: string; descripcion: 
           Buscar
         </Button>
       </form>
+      <p className="mt-4 text-sm text-muted-foreground">
+        ¿Tienes documentos para entregar?{' '}
+        <Link to={rutaDe({ pantallaId: 'nueva-solicitud' })} className="font-medium text-primary underline underline-offset-2">
+          Crear una nueva solicitud
+        </Link>
+      </p>
     </section>
   )
 }

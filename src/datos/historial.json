@@ -4941,6 +4941,17 @@
   },
   {
     "id": "h-00495",
+    "entidad": "solicitud",
+    "entidadId": "s-404",
+    "usuarioId": "u-lucia",
+    "accion": "Canceló la solicitud",
+    "fecha": "2026-10-30T11:20:00",
+    "valorAnterior": "recibida",
+    "valorNuevo": "cancelada",
+    "detalle": "Motivo: La gerencia retiró el pedido antes de entregar los documentos."
+  },
+  {
+    "id": "h-00496",
     "entidad": "documento",
     "entidadId": "d-0031",
     "usuarioId": "u-ruben",
@@ -4950,7 +4961,7 @@
     "valorNuevo": "en_calidad"
   },
   {
-    "id": "h-00496",
+    "id": "h-00497",
     "entidad": "documento",
     "entidadId": "d-0030",
     "usuarioId": "u-ruben",
@@ -4960,7 +4971,7 @@
     "valorNuevo": "en_calidad"
   },
   {
-    "id": "h-00497",
+    "id": "h-00498",
     "entidad": "caja",
     "entidadId": "cx-401b",
     "usuarioId": "u-ruben",
@@ -4970,7 +4981,7 @@
     "valorNuevo": "013000655"
   },
   {
-    "id": "h-00498",
+    "id": "h-00499",
     "entidad": "documento",
     "entidadId": "d-0034",
     "usuarioId": "u-ruben",
@@ -4980,7 +4991,7 @@
     "valorNuevo": "en_calidad"
   },
   {
-    "id": "h-00499",
+    "id": "h-00500",
     "entidad": "documento",
     "entidadId": "d-0029",
     "usuarioId": "u-ruben",
@@ -4990,7 +5001,7 @@
     "valorNuevo": "en_calidad"
   },
   {
-    "id": "h-00500",
+    "id": "h-00501",
     "entidad": "documento",
     "entidadId": "d-0032",
     "usuarioId": "u-ruben",
@@ -5000,7 +5011,7 @@
     "valorNuevo": "en_calidad"
   },
   {
-    "id": "h-00501",
+    "id": "h-00502",
     "entidad": "documento",
     "entidadId": "d-0033",
     "usuarioId": "u-ruben",
@@ -5010,7 +5021,7 @@
     "valorNuevo": "en_calidad"
   },
   {
-    "id": "h-00502",
+    "id": "h-00503",
     "entidad": "lote",
     "entidadId": "l-2026-0162",
     "usuarioId": "u-ruben",
@@ -5020,7 +5031,7 @@
     "valorNuevo": "en_calidad"
   },
   {
-    "id": "h-00503",
+    "id": "h-00504",
     "entidad": "usuario",
     "entidadId": "u-julio",
     "usuarioId": "u-paola",
@@ -5030,7 +5041,7 @@
     "valorNuevo": "inactivo"
   },
   {
-    "id": "h-00504",
+    "id": "h-00505",
     "entidad": "documento",
     "entidadId": "d-0035",
     "usuarioId": "u-ruben",
@@ -5040,7 +5051,7 @@
     "valorNuevo": "en_calidad"
   },
   {
-    "id": "h-00505",
+    "id": "h-00506",
     "entidad": "solicitud",
     "entidadId": "s-405",
     "usuarioId": "u-lucia",
@@ -5050,7 +5061,7 @@
     "valorNuevo": "recibida"
   },
   {
-    "id": "h-00506",
+    "id": "h-00507",
     "entidad": "documento",
     "entidadId": "d-0012",
     "usuarioId": "u-daniela",
@@ -5060,7 +5071,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00507",
+    "id": "h-00508",
     "entidad": "documento",
     "entidadId": "d-0008",
     "usuarioId": "u-daniela",
@@ -5070,7 +5081,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00508",
+    "id": "h-00509",
     "entidad": "documento",
     "entidadId": "d-0010",
     "usuarioId": "u-daniela",
@@ -5080,7 +5091,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00509",
+    "id": "h-00510",
     "entidad": "documento",
     "entidadId": "d-0009",
     "usuarioId": "u-daniela",
@@ -5090,7 +5101,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00510",
+    "id": "h-00511",
     "entidad": "documento",
     "entidadId": "d-0006",
     "usuarioId": "u-daniela",
@@ -5100,7 +5111,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00511",
+    "id": "h-00512",
     "entidad": "documento",
     "entidadId": "d-0012",
     "usuarioId": "u-daniela",
@@ -5110,7 +5121,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00512",
+    "id": "h-00513",
     "entidad": "documento",
     "entidadId": "d-0007",
     "usuarioId": "u-daniela",
@@ -5120,7 +5131,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00513",
+    "id": "h-00514",
     "entidad": "documento",
     "entidadId": "d-0009",
     "usuarioId": "u-daniela",
@@ -5130,7 +5141,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00514",
+    "id": "h-00515",
     "entidad": "documento",
     "entidadId": "d-0007",
     "usuarioId": "u-daniela",
@@ -5140,7 +5151,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00515",
+    "id": "h-00516",
     "entidad": "documento",
     "entidadId": "d-0014",
     "usuarioId": "u-daniela",
@@ -5150,7 +5161,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00516",
+    "id": "h-00517",
     "entidad": "documento",
     "entidadId": "d-0006",
     "usuarioId": "u-daniela",
@@ -5160,7 +5171,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00517",
+    "id": "h-00518",
     "entidad": "solicitud",
     "entidadId": "s-405",
     "usuarioId": "u-lucia",
@@ -5170,7 +5181,7 @@
     "valorNuevo": "u-marco"
   },
   {
-    "id": "h-00518",
+    "id": "h-00519",
     "entidad": "documento",
     "entidadId": "d-0014",
     "usuarioId": "u-daniela",
@@ -5180,7 +5191,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00519",
+    "id": "h-00520",
     "entidad": "documento",
     "entidadId": "d-0011",
     "usuarioId": "u-daniela",
@@ -5190,7 +5201,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00520",
+    "id": "h-00521",
     "entidad": "documento",
     "entidadId": "d-0008",
     "usuarioId": "u-daniela",
@@ -5200,7 +5211,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00521",
+    "id": "h-00522",
     "entidad": "documento",
     "entidadId": "d-0015",
     "usuarioId": "u-daniela",
@@ -5210,7 +5221,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00522",
+    "id": "h-00523",
     "entidad": "documento",
     "entidadId": "d-0010",
     "usuarioId": "u-daniela",
@@ -5220,7 +5231,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00523",
+    "id": "h-00524",
     "entidad": "documento",
     "entidadId": "d-0015",
     "usuarioId": "u-daniela",
@@ -5230,7 +5241,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00524",
+    "id": "h-00525",
     "entidad": "documento",
     "entidadId": "d-0011",
     "usuarioId": "u-daniela",
@@ -5240,7 +5251,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00525",
+    "id": "h-00526",
     "entidad": "documento",
     "entidadId": "d-0013",
     "usuarioId": "u-daniela",
@@ -5250,7 +5261,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00526",
+    "id": "h-00527",
     "entidad": "documento",
     "entidadId": "d-0013",
     "usuarioId": "u-daniela",
@@ -5260,7 +5271,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00527",
+    "id": "h-00528",
     "entidad": "prestamo",
     "entidadId": "pm-2",
     "usuarioId": "u-andrea",
@@ -5270,7 +5281,7 @@
     "valorNuevo": "por_enviar"
   },
   {
-    "id": "h-00528",
+    "id": "h-00529",
     "entidad": "tipo_documental",
     "entidadId": "td-libro",
     "usuarioId": "u-paola",
@@ -5280,7 +5291,7 @@
     "valorNuevo": null
   },
   {
-    "id": "h-00529",
+    "id": "h-00530",
     "entidad": "caja",
     "entidadId": "cx-405",
     "usuarioId": "u-marco",
@@ -5290,7 +5301,7 @@
     "valorNuevo": "013000515"
   },
   {
-    "id": "h-00530",
+    "id": "h-00531",
     "entidad": "vinculo",
     "entidadId": "v-1",
     "usuarioId": "u-andrea",
@@ -5300,7 +5311,7 @@
     "valorNuevo": null
   },
   {
-    "id": "h-00531",
+    "id": "h-00532",
     "entidad": "documento",
     "entidadId": "d-0005",
     "usuarioId": "u-marco",
@@ -5310,7 +5321,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00532",
+    "id": "h-00533",
     "entidad": "usuario",
     "entidadId": "u-oscar",
     "usuarioId": "u-paola",
@@ -5320,7 +5331,7 @@
     "valorNuevo": null
   },
   {
-    "id": "h-00533",
+    "id": "h-00534",
     "entidad": "documento",
     "entidadId": "d-0019",
     "usuarioId": "u-ruben",
@@ -5330,7 +5341,7 @@
     "valorNuevo": "en_digitalizacion"
   },
   {
-    "id": "h-00534",
+    "id": "h-00535",
     "entidad": "documento",
     "entidadId": "d-0023",
     "usuarioId": "u-ruben",
@@ -5340,7 +5351,7 @@
     "valorNuevo": "en_digitalizacion"
   },
   {
-    "id": "h-00535",
+    "id": "h-00536",
     "entidad": "solicitud",
     "entidadId": "s-409",
     "usuarioId": "u-lucia",
@@ -5350,7 +5361,7 @@
     "valorNuevo": "recibida"
   },
   {
-    "id": "h-00536",
+    "id": "h-00537",
     "entidad": "documento",
     "entidadId": "d-0022",
     "usuarioId": "u-ruben",
@@ -5360,7 +5371,7 @@
     "valorNuevo": "en_digitalizacion"
   },
   {
-    "id": "h-00537",
+    "id": "h-00538",
     "entidad": "documento",
     "entidadId": "d-0004",
     "usuarioId": "u-marco",
@@ -5370,7 +5381,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00538",
+    "id": "h-00539",
     "entidad": "documento",
     "entidadId": "d-0018",
     "usuarioId": "u-ruben",
@@ -5380,7 +5391,7 @@
     "valorNuevo": "en_digitalizacion"
   },
   {
-    "id": "h-00539",
+    "id": "h-00540",
     "entidad": "documento",
     "entidadId": "d-0027",
     "usuarioId": "u-silvia",
@@ -5390,7 +5401,7 @@
     "valorNuevo": "observado_datos"
   },
   {
-    "id": "h-00540",
+    "id": "h-00541",
     "entidad": "prestamo",
     "entidadId": "pm-2",
     "usuarioId": "u-lucia",
@@ -5400,7 +5411,7 @@
     "valorNuevo": "en_proceso"
   },
   {
-    "id": "h-00541",
+    "id": "h-00542",
     "entidad": "documento",
     "entidadId": "d-0004",
     "usuarioId": "u-marco",
@@ -5410,7 +5421,7 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00542",
+    "id": "h-00543",
     "entidad": "documento",
     "entidadId": "d-0021",
     "usuarioId": "u-ruben",
@@ -5420,7 +5431,7 @@
     "valorNuevo": "en_digitalizacion"
   },
   {
-    "id": "h-00543",
+    "id": "h-00544",
     "entidad": "documento",
     "entidadId": "d-0005",
     "usuarioId": "u-marco",
@@ -5430,7 +5441,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00544",
+    "id": "h-00545",
     "entidad": "documento",
     "entidadId": "d-0032",
     "usuarioId": "u-silvia",
@@ -5440,7 +5451,7 @@
     "valorNuevo": "observado_imagen"
   },
   {
-    "id": "h-00545",
+    "id": "h-00546",
     "entidad": "documento",
     "entidadId": "d-0016",
     "usuarioId": "u-ruben",
@@ -5450,7 +5461,7 @@
     "valorNuevo": "en_digitalizacion"
   },
   {
-    "id": "h-00546",
+    "id": "h-00547",
     "entidad": "documento",
     "entidadId": "d-0020",
     "usuarioId": "u-ruben",
@@ -5460,7 +5471,7 @@
     "valorNuevo": "en_digitalizacion"
   },
   {
-    "id": "h-00547",
+    "id": "h-00548",
     "entidad": "documento",
     "entidadId": "d-0017",
     "usuarioId": "u-ruben",
@@ -5470,7 +5481,7 @@
     "valorNuevo": "en_digitalizacion"
   },
   {
-    "id": "h-00548",
+    "id": "h-00549",
     "entidad": "solicitud",
     "entidadId": "s-409",
     "usuarioId": "u-lucia",
@@ -5480,7 +5491,7 @@
     "valorNuevo": "u-daniela"
   },
   {
-    "id": "h-00549",
+    "id": "h-00550",
     "entidad": "documento",
     "entidadId": "d-0001",
     "usuarioId": "u-marco",
@@ -5490,7 +5501,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00550",
+    "id": "h-00551",
     "entidad": "prestamo",
     "entidadId": "pm-1",
     "usuarioId": "u-andrea",
@@ -5500,7 +5511,7 @@
     "valorNuevo": "por_enviar"
   },
   {
-    "id": "h-00551",
+    "id": "h-00552",
     "entidad": "solicitud",
     "entidadId": "s-412",
     "usuarioId": "u-lucia",
@@ -5510,7 +5521,7 @@
     "valorNuevo": "recibida"
   },
   {
-    "id": "h-00552",
+    "id": "h-00553",
     "entidad": "documento",
     "entidadId": "d-0003",
     "usuarioId": "u-marco",
@@ -5520,7 +5531,7 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00553",
+    "id": "h-00554",
     "entidad": "solicitud",
     "entidadId": "s-413",
     "usuarioId": "u-lucia",
@@ -5530,7 +5541,7 @@
     "valorNuevo": "recibida"
   },
   {
-    "id": "h-00554",
+    "id": "h-00555",
     "entidad": "documento",
     "entidadId": "d-0002",
     "usuarioId": "u-marco",
@@ -5540,7 +5551,17 @@
     "valorNuevo": "borrador"
   },
   {
-    "id": "h-00555",
+    "id": "h-00556",
+    "entidad": "solicitud",
+    "entidadId": "s-414",
+    "usuarioId": "u-oscar",
+    "accion": "Creó la solicitud",
+    "fecha": "2026-11-04T15:32:00",
+    "valorAnterior": null,
+    "valorNuevo": "enviada"
+  },
+  {
+    "id": "h-00557",
     "entidad": "tipo_documental",
     "entidadId": "td-bm",
     "usuarioId": "u-paola",

@@ -1,0 +1,379 @@
+import { ArrowLeft, Check, CircleSlash, FileSearch } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { EstadoBloque } from '@/components/comunes/Bloque'
+import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
+import { EstadoBadge } from '@/components/comunes/EstadoBadge'
+import { MensajeError } from '@/components/comunes/MensajeError'
+import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
+import { Timeline } from '@/components/comunes/Timeline'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useConsulta } from '@/hooks/useConsulta'
+import {
+  ETIQUETAS_ESTADO_DOCUMENTO,
+  ETIQUETAS_ESTADO_SOLICITUD,
+  ETIQUETAS_FORMATO_SOLICITUD,
+  ETIQUETAS_SEGURIDAD,
+} from '@/lib/etiquetas'
+import { formatearFecha } from '@/lib/fechas'
+import { rutaGerencia } from '@/lib/gerencias'
+import { formatearEntero } from '@/lib/numeros'
+import { TONO_DOCUMENTO, TONO_SOLICITUD } from '@/lib/tonos'
+import { cn } from '@/lib/utils'
+import { motivoNoPermitido, puedeVerSolicitud, type Documento, type EventoHistorial, type Solicitud } from '@/modelo'
+import { describirFiltros, rutaDe } from '@/navegacion/destinos'
+import { ErrorServicio, listarTodo, servicios } from '@/servicios'
+import { useDatosComunes } from '@/sesion/datos-comunes'
+import { useActor } from '@/sesion/sesion'
+import { calcularAvance, type Avance } from './avance'
+import { DialogoAccion, type AccionConDialogo, type PeticionAccion } from './DialogoAccion'
+
+export function PantallaDetalleSolicitud() {
+  const { id = '' } = useParams()
+  const actor = useActor()
+  const consulta = useConsulta(() => servicios.solicitudes.obtener(id), `solicitud:${id}`)
+  const rutaLista = rutaDe({ pantallaId: actor.rol === 'archivo_central' ? 'solicitudes' : 'mis-solicitudes' })
+
+  const volver = (
+    <Button asChild variant="ghost" size="sm" className="-ml-2">
+      <Link to={rutaLista}>
+        <ArrowLeft aria-hidden />
+        Volver a la lista
+      </Link>
+    </Button>
+  )
+
+  if (consulta.error) {
+    const noExiste = consulta.error instanceof ErrorServicio && consulta.error.codigo === 'no_encontrado'
+    return (
+      <div className="space-y-4">
+        {volver}
+        <MensajeError error={consulta.error}>
+          {!noExiste && (
+            <Button variant="outline" size="sm" onClick={consulta.reintentar}>
+              Reintentar
+            </Button>
+          )}
+        </MensajeError>
+      </div>
+    )
+  }
+  if (!consulta.datos) {
+    return (
+      <div className="space-y-4" role="status" aria-label="Cargando">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    )
+  }
+  if (!puedeVerSolicitud(consulta.datos, actor)) {
+    return (
+      <div className="space-y-4">
+        {volver}
+        <EncabezadoPagina
+          titulo="No tienes acceso a esta solicitud"
+          descripcion="Solo pueden verla Archivo Central, la persona responsable y quien la pidió."
+        />
+      </div>
+    )
+  }
+  return <Detalle solicitud={consulta.datos} volver={volver} refrescar={consulta.reintentar} />
+}
+
+interface PropsDetalle {
+  solicitud: Solicitud
+  volver: ReactNode
+  refrescar: () => void
+}
+
+const COLUMNAS_DOCUMENTOS: ColumnaTabla<Documento>[] = [
+  { id: 'codigo', accessorKey: 'codigoBarras', header: 'Código de barras', sortFn: 'alphanumeric' },
+  { id: 'titulo', accessorKey: 'titulo', header: 'Documento', sortFn: 'text' },
+  {
+    id: 'contenedor',
+    accessorFn: (d) => d.contenedor ?? '',
+    header: 'Contenedor',
+    sortFn: 'text',
+    cell: ({ row }) => row.original.contenedor ?? '—',
+  },
+  { id: 'paginas', accessorKey: 'cantidadPaginas', header: 'Páginas', sortFn: 'alphanumeric' },
+  {
+    id: 'estado',
+    accessorFn: (d) => ETIQUETAS_ESTADO_DOCUMENTO[d.estado],
+    header: 'Estado',
+    sortFn: 'text',
+    filterFn: 'equals',
+    cell: ({ row }) => (
+      <EstadoBadge etiqueta={ETIQUETAS_ESTADO_DOCUMENTO[row.original.estado]} tono={TONO_DOCUMENTO[row.original.estado]} />
+    ),
+  },
+]
+
+function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
+  const { gerencias, usuarios, tiposDocumentales } = useDatosComunes()
+  const actor = useActor()
+  const navegar = useNavigate()
+  const [peticion, setPeticion] = useState<PeticionAccion | null>(null)
+  const [errorAccion, setErrorAccion] = useState<unknown>(null)
+  // Cambia con cada actualización de la solicitud, para que las consultas de abajo se renueven.
+  const version = JSON.stringify(solicitud)
+
+  const documentos = useConsulta(
+    () => listarTodo(servicios.documentos, { filtros: { solicitudId: solicitud.id } }),
+    `documentos:${solicitud.id}:${version}`,
+  )
+  const historial = useConsulta(
+    () =>
+      listarTodo(servicios.historial, {
+        filtros: { entidad: 'solicitud', entidadId: solicitud.id },
+        orden: { campo: 'id', direccion: 'desc' },
+      }),
+    `historial:${solicitud.id}:${version}`,
+  )
+
+  const avance = useMemo(() => calcularAvance(solicitud, documentos.datos ?? []), [solicitud, documentos.datos])
+  const nombreDe = (id: string | null) => usuarios.find((u) => u.id === id)?.nombre ?? null
+
+  /** Lo que el rol hace con esta solicitud; deshabilitado si el estado no lo permite. */
+  const accionesDelRol: { accion: AccionConDialogo; etiqueta: string; peligro?: boolean }[] =
+    actor.rol === 'archivo_central'
+      ? [
+          { accion: 'recibir', etiqueta: 'Recibir' },
+          { accion: 'asignar', etiqueta: solicitud.responsableId ? 'Reasignar' : 'Asignar responsable' },
+          { accion: 'cambiar_ubicacion', etiqueta: 'Cambiar vagón' },
+          { accion: 'cancelar', etiqueta: 'Cancelar solicitud', peligro: true },
+        ]
+      : actor.rol === 'usuario_final'
+        ? [{ accion: 'cancelar', etiqueta: 'Cancelar solicitud', peligro: true }]
+        : []
+
+  async function comenzarRegistro() {
+    setErrorAccion(null)
+    try {
+      await servicios.solicitudes.comenzarRegistro(solicitud.id, actor)
+      if (solicitud.estado === 'asignada') toast.success(`${solicitud.codigoGenerico}: registro comenzado.`)
+      navegar(rutaDe({ pantallaId: 'registro', filtros: { solicitud: solicitud.codigoGenerico } }))
+    } catch (error) {
+      setErrorAccion(error)
+    }
+  }
+
+  const motivos = [
+    ...accionesDelRol.map(({ accion, etiqueta }) => ({ etiqueta, motivo: motivoNoPermitido(accion, solicitud, actor) })),
+    ...(actor.rol === 'produccion'
+      ? [{ etiqueta: 'Comenzar registro', motivo: motivoNoPermitido('comenzar_registro', solicitud, actor) }]
+      : []),
+  ].filter((m): m is { etiqueta: string; motivo: string } => m.motivo !== null)
+
+  const describirCambio = (evento: EventoHistorial) => {
+    const legible = (valor: string | null) => {
+      if (!valor) return 'Sin definir'
+      return describirFiltros(new URLSearchParams({ valor }), usuarios)[0]?.valor ?? valor
+    }
+    if (evento.valorAnterior === null && evento.valorNuevo === null) return null
+    if (evento.valorAnterior === null) return legible(evento.valorNuevo)
+    return `${legible(evento.valorAnterior)} → ${legible(evento.valorNuevo)}`
+  }
+
+  return (
+    <div className="space-y-6">
+      {volver}
+
+      <EncabezadoPagina
+        titulo={solicitud.codigoGenerico}
+        descripcion={`${rutaGerencia(solicitud.gerenciaId, gerencias)} · Solicita ${solicitud.solicitante}`}
+        acciones={<EstadoBadge etiqueta={ETIQUETAS_ESTADO_SOLICITUD[solicitud.estado]} tono={TONO_SOLICITUD[solicitud.estado]} />}
+      />
+
+      <Card>
+        <CardContent className="space-y-5">
+          <IndicadorAvance avance={avance} />
+
+          {solicitud.estado === 'cancelada' && (
+            <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm">
+              <CircleSlash className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>
+                <span className="font-medium">Solicitud cancelada.</span> {solicitud.motivoCancelacion}
+              </span>
+            </p>
+          )}
+
+          {(accionesDelRol.length > 0 || actor.rol === 'produccion') && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {actor.rol === 'produccion' && (
+                  <Button onClick={comenzarRegistro} disabled={motivoNoPermitido('comenzar_registro', solicitud, actor) !== null}>
+                    <FileSearch aria-hidden />
+                    {solicitud.estado === 'en_proceso' ? 'Continuar registro' : 'Comenzar registro'}
+                  </Button>
+                )}
+                {accionesDelRol.map(({ accion, etiqueta, peligro }) => (
+                  <Button
+                    key={accion}
+                    variant="outline"
+                    className={peligro ? 'text-destructive' : undefined}
+                    disabled={motivoNoPermitido(accion, solicitud, actor) !== null}
+                    onClick={(evento) => setPeticion({ accion, solicitudes: [solicitud], origen: evento.currentTarget })}
+                  >
+                    {etiqueta}
+                  </Button>
+                ))}
+              </div>
+              {motivos.length > 0 && (
+                <ul className="text-xs text-muted-foreground">
+                  {motivos.map((m) => (
+                    <li key={m.etiqueta}>
+                      {m.etiqueta}: {m.motivo}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {errorAccion !== null && <MensajeError error={errorAccion} />}
+        </CardContent>
+      </Card>
+
+      <Tabs defaultValue="documentos">
+        <TabsList>
+          <TabsTrigger value="documentos">Documentos{documentos.datos ? ` (${documentos.datos.length})` : ''}</TabsTrigger>
+          <TabsTrigger value="datos">Datos de la solicitud</TabsTrigger>
+          <TabsTrigger value="historial">Historial</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="documentos">
+          <Card>
+            <CardContent className="space-y-3">
+              {documentos.datos && documentos.datos.length > 0 && documentos.datos.length < solicitud.cantidadDocumentos && (
+                <p className="text-sm text-muted-foreground">
+                  {documentos.datos.length} registrados, de {formatearEntero(solicitud.cantidadDocumentos)} esperados
+                  aproximadamente.
+                </p>
+              )}
+              <EstadoBloque
+                consulta={documentos}
+                esqueleto={<Skeleton className="h-40 w-full" />}
+                esVacio={(lista) => lista.length === 0}
+                mensajeVacio="Los documentos aparecerán aquí a medida que Producción los registre."
+              >
+                {(lista) => (
+                  <TablaDatos
+                    titulo="Documentos de la solicitud"
+                    datos={lista}
+                    columnas={COLUMNAS_DOCUMENTOS}
+                    tamanoPagina={8}
+                    filtro={{ columnaId: 'estado', etiqueta: 'Estado' }}
+                    mensajeVacio="Sin documentos."
+                  />
+                )}
+              </EstadoBloque>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="datos">
+          <Card>
+            <CardContent>
+              <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <Dato nombre="Fecha de recepción" valor={formatearFecha(solicitud.fechaRecepcion)} />
+                <Dato nombre="Gerencia" valor={rutaGerencia(solicitud.gerenciaId, gerencias)} />
+                <Dato nombre="Solicitante" valor={solicitud.solicitante} />
+                <Dato nombre="Responsable" valor={nombreDe(solicitud.responsableId) ?? 'Sin asignar'} />
+                <Dato nombre="Cantidad aproximada" valor={formatearEntero(solicitud.cantidadDocumentos)} />
+                <Dato nombre="Formato" valor={ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]} />
+                <Dato nombre="Seguridad predominante" valor={ETIQUETAS_SEGURIDAD[solicitud.nivelSeguridad]} />
+                <Dato nombre="Ubicación temporal" valor={solicitud.ubicacionTemporal ?? 'Sin ubicación'} />
+                <Dato
+                  nombre="Tipos documentales"
+                  valor={solicitud.tipoDocumentalIds
+                    .map((id) => tiposDocumentales.find((t) => t.id === id)?.nombre ?? id)
+                    .join(', ')}
+                />
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <Dato nombre="Observaciones" valor={solicitud.observaciones ?? 'Sin observaciones'} />
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="historial">
+          <Card>
+            <CardContent>
+              <EstadoBloque
+                consulta={historial}
+                esqueleto={<Skeleton className="h-40 w-full" />}
+                esVacio={(eventos) => eventos.length === 0}
+                mensajeVacio="Todavía no hay eventos registrados."
+              >
+                {(eventos) => (
+                  <Timeline
+                    entradas={eventos.map((evento) => ({
+                      id: evento.id,
+                      titulo: evento.accion,
+                      autor: nombreDe(evento.usuarioId) ?? 'Usuario desconocido',
+                      fecha: evento.fecha,
+                      cambio: describirCambio(evento),
+                      detalle: evento.detalle ?? null,
+                    }))}
+                  />
+                )}
+              </EstadoBloque>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {peticion && <DialogoAccion peticion={peticion} alCerrar={() => setPeticion(null)} alTerminar={refrescar} />}
+    </div>
+  )
+}
+
+function Dato({ nombre, valor }: { nombre: string; valor: string }) {
+  return (
+    <div>
+      <dt className="text-muted-foreground">{nombre}</dt>
+      <dd className="mt-0.5 font-medium whitespace-pre-line">{valor}</dd>
+    </div>
+  )
+}
+
+function IndicadorAvance({ avance }: { avance: Avance }) {
+  return (
+    <ol aria-label="Avance de la solicitud" className="grid gap-3 sm:grid-cols-5">
+      {avance.pasos.map((paso, indice) => (
+        <li
+          key={paso.nombre}
+          aria-current={paso.estado === 'actual' && !avance.detenida ? 'step' : undefined}
+          className="flex items-center gap-2 sm:flex-col sm:items-start"
+        >
+          <span
+            className={cn(
+              'grid size-7 shrink-0 place-items-center rounded-full border text-xs font-semibold',
+              paso.estado === 'hecho' && 'border-primary bg-primary text-primary-foreground',
+              paso.estado === 'actual' && !avance.detenida && 'border-primary text-primary ring-2 ring-primary/30',
+              paso.estado === 'actual' && avance.detenida && 'border-muted-foreground text-muted-foreground',
+              paso.estado === 'pendiente' && 'border-border text-muted-foreground',
+            )}
+          >
+            {paso.estado === 'hecho' ? <Check className="size-4" aria-hidden /> : indice + 1}
+          </span>
+          <span className="min-w-0 text-sm">
+            <span className={cn('block', paso.estado === 'actual' ? 'font-semibold' : 'font-medium')}>
+              {paso.nombre}
+              <span className="sr-only">
+                {paso.estado === 'hecho' ? ': hecho' : paso.estado === 'actual' ? ': paso actual' : ': pendiente'}
+              </span>
+            </span>
+            {paso.detalle && <span className="block text-xs text-muted-foreground">{paso.detalle}</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}

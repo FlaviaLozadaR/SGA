@@ -6,6 +6,7 @@ import {
   ETIQUETAS_ESTADO_PRESTAMO,
   ETIQUETAS_ESTADO_SOLICITUD,
 } from '@/lib/etiquetas'
+import { TONO_DOCUMENTO, TONO_SOLICITUD } from '@/lib/tonos'
 import type {
   Caja,
   Documento,
@@ -21,23 +22,6 @@ import { listarTodo } from '@/servicios'
 import * as p from './pendientes'
 import type { ContextoInicio, EstadoItem, ItemBandeja, TonoEstado } from './tipos'
 
-const TONO_SOLICITUD: Record<EstadoSolicitud, TonoEstado> = {
-  recibida: 'atencion',
-  asignada: 'info',
-  en_proceso: 'info',
-  completada: 'exito',
-  anulada: 'neutro',
-}
-const TONO_DOCUMENTO: Record<EstadoDocumento, TonoEstado> = {
-  borrador: 'neutro',
-  por_digitalizar: 'info',
-  en_digitalizacion: 'info',
-  en_calidad: 'info',
-  observado_datos: 'error',
-  observado_imagen: 'error',
-  publicado: 'exito',
-  anulado: 'neutro',
-}
 const TONO_CAJA: Record<EstadoCaja, TonoEstado> = {
   abierta: 'neutro',
   en_digitalizacion: 'info',
@@ -70,7 +54,7 @@ const estadoPrestamo = (estado: EstadoPrestamo): EstadoItem => ({
   tono: TONO_PRESTAMO[estado],
 })
 
-function filaSolicitud(solicitud: Solicitud, pantallaId: string, detalle: string): ItemBandeja {
+function filaSolicitud(solicitud: Solicitud, detalle: string): ItemBandeja {
   return {
     id: `solicitud:${solicitud.id}`,
     tipo: 'Solicitud',
@@ -78,7 +62,7 @@ function filaSolicitud(solicitud: Solicitud, pantallaId: string, detalle: string
     detalle,
     estado: estadoSolicitud(solicitud.estado),
     fecha: solicitud.fechaRecepcion,
-    destino: { pantallaId, filtros: { solicitud: solicitud.codigoGenerico } },
+    destino: { pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } },
   }
 }
 
@@ -172,7 +156,7 @@ async function bandejaArchivoCentral(ctx: ContextoInicio): Promise<ItemBandeja[]
   const codigos = await codigosDeDocumentos(ctx, prestamos)
   return [
     ...solicitudes.map((solicitud) =>
-      filaSolicitud(solicitud, 'solicitudes', `${solicitud.cantidadDocumentos} documentos de ${solicitud.solicitante}`),
+      filaSolicitud(solicitud, `${solicitud.cantidadDocumentos} documentos de ${solicitud.solicitante}`),
     ),
     ...prestamos.map((prestamo) => filaPrestamo(prestamo, codigos.get(prestamo.documentoId))),
     ...pasos.map(({ documento, desde, hacia, fechaLimite, vencido }) => ({
@@ -203,11 +187,7 @@ async function bandejaProduccion(ctx: ContextoInicio): Promise<ItemBandeja[]> {
   )
   return [
     ...solicitudes.map((solicitud, indice) =>
-      filaSolicitud(
-        solicitud,
-        'detalle-solicitud',
-        `${registrados[indice]?.total ?? 0} de ${solicitud.cantidadDocumentos} documentos registrados`,
-      ),
+      filaSolicitud(solicitud, `${registrados[indice]?.total ?? 0} de ${solicitud.cantidadDocumentos} documentos registrados`),
     ),
     ...documentos.map((documento) => filaDocumento(documento, 'registro')),
     ...cajas.map((caja) => filaCaja(caja, 'cajas')),
@@ -259,10 +239,7 @@ async function bandejaUsuarioFinal(ctx: ContextoInicio): Promise<ItemBandeja[]> 
   const [solicitudes, prestamos] = await Promise.all([p.misSolicitudesEnCurso(ctx), p.misPrestamosActivos(ctx)])
   const codigos = await codigosDeDocumentos(ctx, prestamos)
   return [
-    ...solicitudes.map((solicitud) => ({
-      ...filaSolicitud(solicitud, 'prestamos', `${solicitud.cantidadDocumentos} documentos pedidos`),
-      destino: { pantallaId: 'prestamos', filtros: { vista: 'solicitudes', solicitud: solicitud.codigoGenerico } },
-    })),
+    ...solicitudes.map((solicitud) => filaSolicitud(solicitud, `${solicitud.cantidadDocumentos} documentos pedidos`)),
     ...prestamos.map((prestamo) => filaPrestamo(prestamo, codigos.get(prestamo.documentoId))),
   ]
 }

@@ -1,146 +1,271 @@
 [
   {
+    "id": "s-414",
+    "codigoGenerico": "SOL-2026-0414",
+    "fechaRecepcion": "2026-11-04",
+    "gerenciaId": "g-mant",
+    "solicitante": "Óscar Suárez Montaño",
+    "solicitanteId": "u-oscar",
+    "tipoDocumentalIds": [
+      "td-bm",
+      "td-fisc"
+    ],
+    "cantidadDocumentos": 6,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": null,
+    "estado": "enviada",
+    "ubicacionTemporal": null,
+    "observaciones": "Boletines de septiembre del contrato de mantenimiento.",
+    "motivoCancelacion": null
+  },
+  {
     "id": "s-412",
-    "codigoGenerico": "SOL-2026-00412",
+    "codigoGenerico": "SOL-2026-0412",
     "fechaRecepcion": "2026-11-04",
     "gerenciaId": "g-cas",
     "solicitante": "Beatriz Paniagua",
     "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-bm",
+      "td-pedido"
+    ],
+    "cantidadDocumentos": 14,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
     "responsableId": null,
     "estado": "recibida",
     "ubicacionTemporal": "Vagón 2",
-    "cantidadDocumentos": 14
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-413",
-    "codigoGenerico": "SOL-2026-00413",
+    "codigoGenerico": "SOL-2026-0413",
     "fechaRecepcion": "2026-11-04",
     "gerenciaId": "g-fin",
     "solicitante": "Andrea Rivero Céspedes",
     "solicitanteId": "u-andrea",
+    "tipoDocumentalIds": [
+      "td-factura",
+      "td-libro"
+    ],
+    "cantidadDocumentos": 3,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
     "responsableId": null,
     "estado": "recibida",
     "ubicacionTemporal": "Vagón 1",
-    "cantidadDocumentos": 3
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-409",
-    "codigoGenerico": "SOL-2026-00409",
+    "codigoGenerico": "SOL-2026-0409",
     "fechaRecepcion": "2026-11-03",
     "gerenciaId": "g-mant",
     "solicitante": "Óscar Suárez Montaño",
     "solicitanteId": "u-oscar",
+    "tipoDocumentalIds": [
+      "td-bm",
+      "td-pedido"
+    ],
+    "cantidadDocumentos": 8,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
     "responsableId": "u-daniela",
     "estado": "asignada",
     "ubicacionTemporal": "Vagón 3",
-    "cantidadDocumentos": 8
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-405",
-    "codigoGenerico": "SOL-2026-00405",
+    "codigoGenerico": "SOL-2026-0405",
     "fechaRecepcion": "2026-10-30",
     "gerenciaId": "g-sup",
     "solicitante": "Claudia Rocabado",
     "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-factura",
+      "td-pedido",
+      "td-adenda",
+      "td-bm",
+      "td-contrato"
+    ],
+    "cantidadDocumentos": 12,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
     "responsableId": "u-marco",
     "estado": "en_proceso",
     "ubicacionTemporal": "Vagón Producción",
-    "cantidadDocumentos": 12
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-404",
-    "codigoGenerico": "SOL-2026-00404",
+    "codigoGenerico": "SOL-2026-0404",
     "fechaRecepcion": "2026-10-29",
     "gerenciaId": "g-rrhh",
     "solicitante": "Mónica Arteaga",
     "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-legajo"
+    ],
+    "cantidadDocumentos": 2,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
     "responsableId": null,
-    "estado": "anulada",
+    "estado": "cancelada",
     "ubicacionTemporal": null,
-    "cantidadDocumentos": 2
+    "observaciones": null,
+    "motivoCancelacion": "La gerencia retiró el pedido antes de entregar los documentos."
   },
   {
     "id": "s-401",
-    "codigoGenerico": "SOL-2026-00401",
+    "codigoGenerico": "SOL-2026-0401",
     "fechaRecepcion": "2026-10-28",
     "gerenciaId": "g-prod",
     "solicitante": "Fernando Limachi",
     "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-fisc",
+      "td-bm"
+    ],
+    "cantidadDocumentos": 10,
+    "formato": "mixto",
+    "nivelSeguridad": "corporativa",
     "responsableId": "u-daniela",
     "estado": "en_proceso",
     "ubicacionTemporal": "Vagón Producción",
-    "cantidadDocumentos": 10
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-396",
-    "codigoGenerico": "SOL-2026-00396",
+    "codigoGenerico": "SOL-2026-0396",
     "fechaRecepcion": "2026-10-23",
     "gerenciaId": "g-mant",
     "solicitante": "Iván Rojas",
     "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-pedido",
+      "td-bm",
+      "td-contrato"
+    ],
+    "cantidadDocumentos": 8,
+    "formato": "mixto",
+    "nivelSeguridad": "publica",
     "responsableId": "u-marco",
     "estado": "en_proceso",
     "ubicacionTemporal": null,
-    "cantidadDocumentos": 8
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-390",
-    "codigoGenerico": "SOL-2026-00390",
+    "codigoGenerico": "SOL-2026-0390",
     "fechaRecepcion": "2026-10-20",
     "gerenciaId": "g-cas",
     "solicitante": "Beatriz Paniagua",
     "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-fisc",
+      "td-bm",
+      "td-pedido",
+      "td-adenda"
+    ],
+    "cantidadDocumentos": 15,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
     "responsableId": "u-daniela",
     "estado": "en_proceso",
     "ubicacionTemporal": null,
-    "cantidadDocumentos": 15
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-380",
-    "codigoGenerico": "SOL-2026-00380",
+    "codigoGenerico": "SOL-2026-0380",
     "fechaRecepcion": "2026-10-05",
     "gerenciaId": "g-sup",
     "solicitante": "Claudia Rocabado",
     "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-bm",
+      "td-factura",
+      "td-contrato",
+      "td-pedido",
+      "td-adenda"
+    ],
+    "cantidadDocumentos": 22,
+    "formato": "mixto",
+    "nivelSeguridad": "corporativa",
     "responsableId": "u-marco",
     "estado": "completada",
     "ubicacionTemporal": null,
-    "cantidadDocumentos": 22
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-368",
-    "codigoGenerico": "SOL-2026-00368",
+    "codigoGenerico": "SOL-2026-0368",
     "fechaRecepcion": "2026-09-08",
     "gerenciaId": "g-cont",
     "solicitante": "Andrea Rivero Céspedes",
     "solicitanteId": "u-andrea",
+    "tipoDocumentalIds": [
+      "td-factura",
+      "td-libro"
+    ],
+    "cantidadDocumentos": 18,
+    "formato": "mixto",
+    "nivelSeguridad": "reservada",
     "responsableId": "u-daniela",
     "estado": "completada",
     "ubicacionTemporal": null,
-    "cantidadDocumentos": 18
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-355",
-    "codigoGenerico": "SOL-2026-00355",
+    "codigoGenerico": "SOL-2026-0355",
     "fechaRecepcion": "2026-08-11",
     "gerenciaId": "g-mant",
     "solicitante": "Óscar Suárez Montaño",
     "solicitanteId": "u-oscar",
+    "tipoDocumentalIds": [
+      "td-pedido",
+      "td-bm",
+      "td-contrato",
+      "td-fisc"
+    ],
+    "cantidadDocumentos": 20,
+    "formato": "mixto",
+    "nivelSeguridad": "corporativa",
     "responsableId": "u-marco",
     "estado": "completada",
     "ubicacionTemporal": null,
-    "cantidadDocumentos": 20
+    "observaciones": null,
+    "motivoCancelacion": null
   },
   {
     "id": "s-349",
-    "codigoGenerico": "SOL-2026-00349",
+    "codigoGenerico": "SOL-2026-0349",
     "fechaRecepcion": "2026-07-21",
     "gerenciaId": "g-rrhh",
     "solicitante": "Mónica Arteaga",
     "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-legajo"
+    ],
+    "cantidadDocumentos": 9,
+    "formato": "mixto",
+    "nivelSeguridad": "corporativa",
     "responsableId": "u-daniela",
     "estado": "completada",
     "ubicacionTemporal": null,
-    "cantidadDocumentos": 9
+    "observaciones": null,
+    "motivoCancelacion": null
   }
 ]

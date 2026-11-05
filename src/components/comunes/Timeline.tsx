@@ -6,6 +6,9 @@ export interface EntradaTimeline {
   referencia?: string | null
   autor: string
   fecha: string
+  /** Cambio de valor, ya en lenguaje claro: "Recibida → Asignada". */
+  cambio?: string | null
+  detalle?: string | null
 }
 
 /** Línea de tiempo, de lo más reciente a lo más antiguo. */
@@ -22,6 +25,8 @@ export function Timeline({ entradas }: { entradas: readonly EntradaTimeline[] })
             <span className="font-medium">{entrada.titulo}</span>
             {entrada.referencia && <span className="text-muted-foreground"> · {entrada.referencia}</span>}
           </p>
+          {entrada.cambio && <p className="text-sm text-muted-foreground">{entrada.cambio}</p>}
+          {entrada.detalle && <p className="text-sm text-muted-foreground">{entrada.detalle}</p>}
           <p className="text-xs text-muted-foreground">
             {entrada.autor} · <time dateTime={entrada.fecha}>{formatearFechaHora(entrada.fecha)}</time>
           </p>

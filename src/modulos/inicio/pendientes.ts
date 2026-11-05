@@ -11,14 +11,15 @@ export const ESTADOS_COLA_DIGITALIZACION = ['por_digitalizar', 'en_digitalizacio
 export const ESTADOS_PRODUCCION_POR_CORREGIR = ['borrador', 'observado_datos'] as const
 export const ESTADOS_DOCUMENTO_OBSERVADO = ['observado_datos', 'observado_imagen'] as const
 export const ESTADOS_SOLICITUD_ACTIVA_PRODUCCION = ['asignada', 'en_proceso'] as const
-export const ESTADOS_SOLICITUD_EN_CURSO = ['recibida', 'asignada', 'en_proceso'] as const
+export const ESTADOS_SOLICITUD_POR_ASIGNAR = ['enviada', 'recibida'] as const
+export const ESTADOS_SOLICITUD_EN_CURSO = ['enviada', 'recibida', 'asignada', 'en_proceso'] as const
 export const ESTADOS_PRESTAMO_ACTIVO = ['por_enviar', 'en_proceso', 'en_mi_poder'] as const
 export const ESTADOS_CAJA_EN_TRABAJO = ['abierta', 'en_digitalizacion', 'en_calidad'] as const
 
 // ---------- Archivo Central ----------
 
 export const solicitudesPorAsignar = ({ servicios }: ContextoInicio) =>
-  listarTodo(servicios.solicitudes, { filtros: { estado: 'recibida' } })
+  listarTodo(servicios.solicitudes, { filtros: { estado: ESTADOS_SOLICITUD_POR_ASIGNAR } })
 
 export const prestamosCancelados = ({ servicios }: ContextoInicio) =>
   listarTodo(servicios.prestamos, { filtros: { estado: 'cancelado' } })

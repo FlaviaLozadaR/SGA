@@ -1,4 +1,5 @@
 import type {
+  Actor,
   Caja,
   Campo,
   ConfiguracionEjemplo,
@@ -51,6 +52,35 @@ export interface Repositorio<T> {
   obtener(id: Id): Promise<T>
 }
 
+/** Lo que escribe quien crea una solicitud. El resto lo decide el sistema. */
+export type NuevaSolicitud = Pick<
+  Solicitud,
+  | 'fechaRecepcion'
+  | 'gerenciaId'
+  | 'solicitante'
+  | 'solicitanteId'
+  | 'tipoDocumentalIds'
+  | 'cantidadDocumentos'
+  | 'formato'
+  | 'nivelSeguridad'
+  | 'ubicacionTemporal'
+  | 'observaciones'
+>
+
+/**
+ * Las escrituras validan permiso y estado, y dejan su evento de auditoría.
+ * Las acciones en grupo se aplican enteras o no se aplican. Rechazan con
+ * `ErrorServicio` si la acción no está permitida.
+ */
+export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
+  crear(nueva: NuevaSolicitud, actor: Actor): Promise<Solicitud>
+  recibir(ids: readonly Id[], datos: { ubicacionTemporal: string | null }, actor: Actor): Promise<Solicitud[]>
+  asignar(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Solicitud[]>
+  cambiarUbicacion(ids: readonly Id[], ubicacionTemporal: string, actor: Actor): Promise<Solicitud[]>
+  cancelar(id: Id, motivo: string, actor: Actor): Promise<Solicitud>
+  comenzarRegistro(id: Id, actor: Actor): Promise<Solicitud>
+}
+
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
 export async function listarTodo<T>(
   repositorio: Repositorio<T>,
@@ -80,7 +110,7 @@ export interface Servicios {
   campos: Repositorio<Campo>
   tiposDocumentales: Repositorio<TipoDocumental>
   retencion: Repositorio<TablaRetencion & { id: Id }>
-  solicitudes: Repositorio<Solicitud>
+  solicitudes: RepositorioSolicitudes
   documentos: Repositorio<Documento>
   cajas: Repositorio<Caja>
   paginas: Repositorio<Pagina>
@@ -93,6 +123,8 @@ export interface Servicios {
   ordenesRecogida: Repositorio<OrdenRecogida>
   ordenesTransporte: Repositorio<OrdenTransporte>
   obtenerCatalogos(): Promise<Catalogos>
+  /** Vuelve a los datos de ejemplo iniciales. Solo existe en el mockup. */
+  restablecerDatos(): Promise<void>
   ocr: OcrService
 }
 

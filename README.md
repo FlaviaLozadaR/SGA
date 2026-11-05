@@ -23,7 +23,8 @@ El selector de la barra superior cambia de perfil para recorrer la demo como cad
 | --- | --- | --- |
 | 1 | Base, datos de ejemplo, menú por rol y datos comunes | Lista |
 | 2 | Inicio por rol, con bandeja, actividad, contadores y gráfico | Lista |
-| 3 a 7 | Ver el orden de construcción en el contexto | Pendiente |
+| 3 | Nueva solicitud, listado, asignación y detalle; persistencia y auditoría | Lista |
+| 4 a 7 | Ver el orden de construcción en el contexto | Pendiente |
 | 7b | Demo guiada de la solicitud a publicado, al terminar la parte 7 | Pendiente |
 | 8 a 10 | Ver el orden de construcción en el contexto | Pendiente |
 
@@ -75,7 +76,15 @@ Las pantallas solo conocen la interfaz `Servicios` de [src/servicios/contratos.t
 
 El contrato ya refleja lo que pide la arquitectura: listas siempre paginadas, y errores en lenguaje claro con número de seguimiento (`ErrorServicio`). Las operaciones de escritura se agregan en la parte que las necesita.
 
-**Compatibilidad con SQL Server.** El modelo es relacional: las referencias son ids y cada arreglo corresponde a una tabla aparte (`roles`, `documentoIds`, `cajaIds`, `gerenciaIds`, `campos` de un tipo). `valoresCampos` de un documento corresponde a una tabla documento-campo-valor. Las fechas viajan en ISO y solo se muestran en día/mes/año.
+**Reglas y escrituras.** Cada escritura pasa por el repositorio, que valida permiso y estado, registra el evento de auditoría y aplica el cambio a todo o nada, también en las acciones en grupo. Las pantallas no registran nada por su cuenta.
+
+- Los estados de la solicitud, sus transiciones y quién puede hacer cada acción están en un solo lugar: [src/modelo/solicitud.ts](src/modelo/solicitud.ts). Lo consultan las pantallas, para deshabilitar, y el repositorio, para rechazar. La API real deberá aplicar las mismas reglas en el servidor.
+- Cada escritura recibe un `Actor` (usuario y rol). Con la API real saldrá de la sesión, no del cliente.
+- Los filtros de la lista de solicitudes se aplican en el navegador, en [filtros.ts](src/modulos/solicitudes/filtros.ts), sobre lo que entrega el repositorio. Con muchos datos deben pasar al servidor.
+
+**Persistencia del mockup.** Los cambios se guardan en `localStorage` a través de los repositorios y sobreviven a recargar. "Restablecer datos de ejemplo", en la barra superior, vuelve al estado inicial. Si cambia la forma de los datos, hay que subir `VERSION_DATOS` en [almacen.ts](src/servicios/mock/almacen.ts); lo guardado antes se descarta.
+
+**Compatibilidad con SQL Server.** El modelo es relacional: las referencias son ids y cada arreglo corresponde a una tabla aparte (`roles`, `documentoIds`, `cajaIds`, `gerenciaIds`, `tipoDocumentalIds`, `campos` de un tipo). `valoresCampos` de un documento corresponde a una tabla documento-campo-valor. Las fechas viajan en ISO y solo se muestran en día/mes/año.
 
 ## Datos de ejemplo y lo que falta confirmar
 
@@ -101,6 +110,18 @@ Estas decisiones son propuestas de diseño de este prototipo, no reglas confirma
 
 - **Estados y transiciones del documento:** están en `TRANSICIONES_DOCUMENTO`, en [src/modelo/flujo.ts](src/modelo/flujo.ts).
 - **Qué ve cada rol:** se define en el campo `roles` de [src/navegacion/pantallas.ts](src/navegacion/pantallas.ts). El contexto dice "usuario final y operativo" para búsqueda y panel. Aquí la búsqueda es para el usuario final y los roles operativos; la búsqueda operativa, para los roles operativos y el administrador; y el panel, solo para los roles operativos.
+- **Quién crea una solicitud:** el usuario final (queda enviada) y Archivo Central (queda recibida).
+- **Estado "enviada":** se agregó para lo que pide un usuario final. Archivo Central la recibe e indica el vagón, y recién entonces se puede asignar. El contador "Solicitudes por asignar" del Inicio incluye enviadas y recibidas.
+- **Vagón:** lo define Archivo Central, no quien pide, y es obligatorio salvo en solicitudes solo digitales.
+- **Cancelar:** se puede hasta antes de comenzar el registro. Con el registro en marcha ya hay documentos, así que no se cancela la solicitud entera. Quien la pidió puede cancelarla solo mientras está enviada. Reemplaza al estado "anulada" de la parte 1.
+- **Reasignar:** Archivo Central puede cambiar de responsable también con el registro en marcha.
+- **Completar una solicitud:** ninguna persona lo hace a mano; la regla existe para cuando el sistema la cierre al publicarse el último documento.
+- **Acceso al detalle:** Archivo Central ve todas; Producción, las que tiene asignadas; el usuario final, las que pidió. Calidad y Digitalización no tienen esta pantalla.
+- **Pantalla 4:** se dividió en "Mis solicitudes" (lista de Producción y del usuario final) y el detalle, porque hace falta una lista desde donde llegar a él.
+- **Tipos documentales del formulario:** se ofrecen los de la gerencia elegida, sus subáreas y sus áreas superiores.
+- **Solicitante:** si Archivo Central escribe el nombre exacto de un usuario, la solicitud queda vinculada a esa persona.
+- **Código:** `SOL-AAAA-NNNN`, con numeración por año. Las solicitudes de ejemplo pasaron de 5 a 4 cifras para seguir este formato.
+- **Hora de la auditoría:** los eventos nuevos usan el "hoy" fijo de la demo con la hora real del equipo.
 - **Pantalla 10:** en el menú se llama "Subida a caja", porque la subida sustituye a la migración.
 - **"Cajas por aprobar" (Archivo Central):** son las cajas con su lote en calidad. El flujo propuesto tiene una sola aprobación, la del lote, así que este contador no agrega una aprobación de caja.
 - **Documentos por corregir (Producción):** cuenta borradores y observados por datos. Los observados por imagen vuelven a Digitalización, según el flujo.

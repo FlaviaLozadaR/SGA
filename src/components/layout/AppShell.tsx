@@ -1,11 +1,13 @@
 import { Menu } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Outlet, useMatches } from 'react-router-dom'
+import { toast, Toaster } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { NOMBRE_PRODUCTO, type Pantalla } from '@/navegacion/pantallas'
 import { BarraLateral } from './BarraLateral'
+import { BotonRestablecer, tomarAvisoPendiente } from './BotonRestablecer'
 import { SelectorPerfil } from './SelectorPerfil'
 
 export function AppShell() {
@@ -15,6 +17,11 @@ export function AppShell() {
   useEffect(() => {
     document.title = pantalla ? `${pantalla.titulo} · ${NOMBRE_PRODUCTO}` : NOMBRE_PRODUCTO
   }, [pantalla])
+
+  useEffect(() => {
+    const aviso = tomarAvisoPendiente()
+    if (aviso) toast.success(aviso)
+  }, [])
 
   return (
     <div className="flex h-svh">
@@ -53,6 +60,7 @@ export function AppShell() {
             <Badge variant="outline" className="hidden font-normal text-muted-foreground sm:inline-flex">
               Mockup · datos de ejemplo
             </Badge>
+            <BotonRestablecer />
             <SelectorPerfil />
           </div>
         </header>
@@ -63,6 +71,7 @@ export function AppShell() {
           </div>
         </main>
       </div>
+      <Toaster position="bottom-right" closeButton toastOptions={{ duration: 6000 }} />
     </div>
   )
 }

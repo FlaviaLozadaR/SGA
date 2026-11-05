@@ -5,6 +5,7 @@ import {
   createSortedRowModel,
   filterFn_equals,
   rowPaginationFeature,
+  rowSelectionFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_text,
@@ -12,10 +13,13 @@ import {
   useTable,
   type ColumnDef,
   type RowData,
+  type RowSelectionState,
+  type Updater,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { useId, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -23,6 +27,7 @@ export const funcionesTabla = tableFeatures({
   columnFilteringFeature,
   rowSortingFeature,
   rowPaginationFeature,
+  rowSelectionFeature,
   filteredRowModel: createFilteredRowModel(),
   sortedRowModel: createSortedRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
@@ -35,11 +40,23 @@ export type ColumnaTabla<T extends RowData> = ColumnDef<typeof funcionesTabla, T
 
 const TODOS = '__todos__'
 
+interface Seleccion<T> {
+  /** Ids de las filas elegidas. */
+  ids: ReadonlySet<string>
+  alCambiar: (ids: Set<string>) => void
+  /** Nombre de la fila para lectores de pantalla. */
+  etiquetaFila: (fila: T) => string
+}
+
 interface Props<T extends RowData> {
   /** Describe la tabla para lectores de pantalla. */
   titulo: string
   datos: readonly T[]
   columnas: ColumnaTabla<T>[]
+  /** Identificador estable de cada fila. Hace falta para seleccionar. */
+  idFila?: (fila: T) => string
+  /** Agrega una columna de casillas. */
+  seleccion?: Seleccion<T>
   /** Columna con la que se abre ordenada. */
   ordenInicial?: { id: string; desc: boolean }
   tamanoPagina?: number
@@ -52,6 +69,8 @@ export function TablaDatos<T extends RowData>({
   titulo,
   datos,
   columnas,
+  idFila,
+  seleccion,
   ordenInicial,
   tamanoPagina = 6,
   filtro,
@@ -59,14 +78,25 @@ export function TablaDatos<T extends RowData>({
 }: Props<T>) {
   const idFiltro = useId()
   const filas = useMemo(() => [...datos], [datos])
+  const estadoSeleccion = useMemo<RowSelectionState>(
+    () => Object.fromEntries([...(seleccion?.ids ?? [])].map((id) => [id, true])),
+    [seleccion?.ids],
+  )
 
   const tabla = useTable({
     features: funcionesTabla,
     columns: columnas,
     data: filas,
+    ...(idFila ? { getRowId: idFila } : {}),
     initialState: {
       sorting: ordenInicial ? [ordenInicial] : [],
       pagination: { pageIndex: 0, pageSize: tamanoPagina },
+    },
+    state: { rowSelection: estadoSeleccion },
+    onRowSelectionChange: (cambio: Updater<RowSelectionState>) => {
+      if (!seleccion) return
+      const nuevo = typeof cambio === 'function' ? cambio(estadoSeleccion) : cambio
+      seleccion.alCambiar(new Set(Object.keys(nuevo).filter((id) => nuevo[id])))
     },
   })
 
@@ -83,6 +113,9 @@ export function TablaDatos<T extends RowData>({
   const { pageIndex } = tabla.state.pagination
   const paginas = Math.max(tabla.getPageCount(), 1)
   const hayFiltro = valorFiltro !== TODOS
+  const columnasTotales = columnas.length + (seleccion ? 1 : 0)
+  const todaLaPagina = tabla.getIsAllPageRowsSelected()
+  const parteDeLaPagina = tabla.getIsSomePageRowsSelected()
 
   return (
     <div className="space-y-3">
@@ -115,6 +148,16 @@ export function TablaDatos<T extends RowData>({
         <TableHeader>
           {tabla.getHeaderGroups().map((grupo) => (
             <TableRow key={grupo.id}>
+              {seleccion && (
+                <TableHead className="w-8">
+                  <Checkbox
+                    aria-label="Seleccionar todas las filas de esta página"
+                    checked={todaLaPagina ? true : parteDeLaPagina ? 'indeterminate' : false}
+                    disabled={filasVisibles.length === 0}
+                    onCheckedChange={(marcada) => tabla.toggleAllPageRowsSelected(marcada === true)}
+                  />
+                </TableHead>
+              )}
               {grupo.headers.map((encabezado) => {
                 const orden = encabezado.column.getIsSorted()
                 const contenido = <tabla.FlexRender header={encabezado} />
@@ -146,13 +189,22 @@ export function TablaDatos<T extends RowData>({
         <TableBody>
           {filasVisibles.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={columnas.length} className="py-8 text-center whitespace-normal text-muted-foreground">
-                {hayFiltro ? 'Ningún pendiente coincide con el filtro elegido.' : mensajeVacio}
+              <TableCell colSpan={columnasTotales} className="py-8 text-center whitespace-normal text-muted-foreground">
+                {hayFiltro ? 'Ningún elemento coincide con el filtro elegido.' : mensajeVacio}
               </TableCell>
             </TableRow>
           ) : (
             filasVisibles.map((fila) => (
-              <TableRow key={fila.id}>
+              <TableRow key={fila.id} data-state={fila.getIsSelected() ? 'selected' : undefined}>
+                {seleccion && (
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Seleccionar ${seleccion.etiquetaFila(fila.original)}`}
+                      checked={fila.getIsSelected()}
+                      onCheckedChange={(marcada) => fila.toggleSelected(marcada === true)}
+                    />
+                  </TableCell>
+                )}
                 {fila.getAllCells().map((celda) => (
                   <TableCell key={celda.id} className="whitespace-normal">
                     <tabla.FlexRender cell={celda} />

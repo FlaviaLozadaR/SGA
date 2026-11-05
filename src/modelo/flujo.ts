@@ -1,26 +1,6 @@
 import type { FechaHoraISO, FechaISO, Id, NivelSeguridad, ProcesoArchivo } from './comunes'
 
-// ---------- Solicitud (paso 1) ----------
-
-export const ESTADOS_SOLICITUD = ['recibida', 'asignada', 'en_proceso', 'completada', 'anulada'] as const
-export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number]
-
-/** Agrupa los documentos que llegan juntos, con un código genérico. */
-export interface Solicitud {
-  id: Id
-  codigoGenerico: string
-  fechaRecepcion: FechaISO
-  gerenciaId: Id
-  solicitante: string
-  /** Usuario del sistema que la pidió; `null` si quien la pidió no tiene usuario. */
-  solicitanteId: Id | null
-  responsableId: Id | null
-  estado: EstadoSolicitud
-  /** Vagón donde esperan los documentos. */
-  ubicacionTemporal: string | null
-  /** Documentos que llegaron; pueden ser más que los ya registrados. */
-  cantidadDocumentos: number
-}
+// La solicitud (paso 1) y sus reglas están en `solicitud.ts`.
 
 // ---------- Documento (pasos 2 a 5) ----------
 

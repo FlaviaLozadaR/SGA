@@ -4,7 +4,8 @@ import { misPrestamosActivos, misSolicitudesEnCurso, misVinculos } from './pendi
 import type { ContextoInicio, EventoActividad } from './tipos'
 
 const LIMITE_POR_DEFECTO = 8
-const ORDEN_RECIENTE = { campo: 'fecha', direccion: 'desc' } as const
+/** El id de la bitácora sigue el orden de llegada, sin empates aunque coincida la hora. */
+const ORDEN_RECIENTE = { campo: 'id', direccion: 'desc' } as const
 
 /** Eventos crudos que corresponden al rol, del más reciente al más antiguo. */
 export async function eventosDelRol(ctx: ContextoInicio, limite: number): Promise<EventoHistorial[]> {
@@ -42,7 +43,7 @@ async function eventosDeUsuarioFinal(ctx: ContextoInicio, limite: number): Promi
     filtros: { entidadId: [...solicitudes, ...prestamos, ...vinculos].map((x) => x.id) },
   })
   const unicos = new Map([...propios.elementos, ...relacionados.elementos].map((evento) => [evento.id, evento]))
-  return [...unicos.values()].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, limite)
+  return [...unicos.values()].sort((a, b) => b.id.localeCompare(a.id)).slice(0, limite)
 }
 
 type Referencias = Partial<Record<EntidadAuditada, Map<Id, string>>>

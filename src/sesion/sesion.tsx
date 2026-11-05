@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import type { Id, Rol, Usuario } from '@/modelo'
+import type { Actor, Id, Rol, Usuario } from '@/modelo'
 import { useDatosComunes } from './datos-comunes'
 
 const CLAVE_ALMACEN = 'archivo-digital.sesion'
@@ -59,4 +59,10 @@ export function useSesion(): Sesion {
   const contexto = useContext(ContextoSesion)
   if (!contexto) throw new Error('useSesion debe usarse dentro de SesionProvider')
   return contexto
+}
+
+/** Quién hace las acciones que se envían a los repositorios. */
+export function useActor(): Actor {
+  const { usuario, rol } = useSesion()
+  return useMemo(() => ({ usuarioId: usuario.id, rol }), [usuario.id, rol])
 }

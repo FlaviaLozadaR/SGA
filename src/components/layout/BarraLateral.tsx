@@ -28,12 +28,11 @@ export function BarraLateral({ alNavegar }: Props) {
             <ul className="space-y-0.5">
               {pantallas.map((pantalla) => {
                 const Icono = pantalla.icono
-                const destino = pantalla.rutaMenu ?? pantalla.ruta
                 return (
                   <li key={pantalla.id}>
                     <NavLink
-                      to={destino}
-                      end={destino === pantalla.ruta}
+                      to={pantalla.ruta}
+                      end
                       onClick={alNavegar}
                       className={({ isActive }) =>
                         cn(

@@ -1,0 +1,694 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { datos as originales, type DatosEjemplo } from '@/datos'
+import { idsConSubareas, tipoAplicaAGerencia } from '@/lib/gerencias'
+import {
+  ACCIONES_SOLICITUD,
+  ESTADOS_SOLICITUD,
+  estadoInicialPara,
+  estadoTras,
+  motivoNoPermitido,
+  puedeAplicar,
+  puedeEjecutar,
+  puedeVerSolicitud,
+  type Actor,
+  type Documento,
+  type EstadoSolicitud,
+  type Solicitud,
+} from '@/modelo'
+import { cargarBandeja } from '@/modulos/inicio/bandeja'
+import { cargarContadores } from '@/modulos/inicio/contadores'
+import type { ContextoInicio } from '@/modulos/inicio/tipos'
+import { listarTodo, type NuevaSolicitud } from '@/servicios'
+import { ErrorServicio } from '@/servicios/errores'
+import { CLAVE_ALMACEN_DATOS, type Almacenamiento } from '@/servicios/mock/almacen'
+import { crearServiciosMock } from '@/servicios/mock'
+import { OcrSimulado } from '@/servicios/ocr/ocr-simulado'
+import { calcularAvance } from './avance'
+import { aNuevaSolicitud, crearEsquemaSolicitud, type ValoresSolicitud } from './esquema'
+import { contarPorEstado, filtrarSolicitudes, leerCriterios } from './filtros'
+
+const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'archivo_central' }
+const USUARIO_FINAL: Actor = { usuarioId: 'u-andrea', rol: 'usuario_final' }
+const OTRO_USUARIO: Actor = { usuarioId: 'u-oscar', rol: 'usuario_final' }
+const PRODUCCION: Actor = { usuarioId: 'u-marco', rol: 'produccion' }
+const OTRA_PRODUCCION: Actor = { usuarioId: 'u-daniela', rol: 'produccion' }
+
+const NUEVA: NuevaSolicitud = {
+  fechaRecepcion: '2026-11-05',
+  gerenciaId: 'g-cas',
+  solicitante: 'Andrea Rivero Céspedes',
+  solicitanteId: 'u-andrea',
+  tipoDocumentalIds: ['td-bm'],
+  cantidadDocumentos: 5,
+  formato: 'fisico',
+  nivelSeguridad: 'corporativa',
+  ubicacionTemporal: null,
+  observaciones: null,
+}
+
+let datos: DatosEjemplo
+
+function memoria(inicial: Record<string, string> = {}): Almacenamiento & { contenido: Record<string, string> } {
+  const contenido = { ...inicial }
+  return {
+    contenido,
+    getItem: (clave) => contenido[clave] ?? null,
+    setItem: (clave, valor) => {
+      contenido[clave] = valor
+    },
+    removeItem: (clave) => {
+      delete contenido[clave]
+    },
+  }
+}
+
+function crearServicios(almacenamiento: Almacenamiento | null = null) {
+  return crearServiciosMock(new OcrSimulado(datos.ejemplosOcr, 0), datos, {
+    almacenamiento,
+    ahora: () => '2026-11-05T10:30:00',
+  })
+}
+
+const solicitudEn = (estado: EstadoSolicitud, extra: Partial<Solicitud> = {}): Solicitud => ({
+  ...originales.solicitudes[0]!,
+  estado,
+  ...extra,
+})
+
+const rechazo = (promesa: Promise<unknown>) => promesa.then(() => null, (error: unknown) => error as ErrorServicio)
+
+beforeEach(() => {
+  datos = structuredClone(originales)
+})
+
+describe('reglas de estado', () => {
+  it('cada estado resultante existe', () => {
+    for (const accion of ACCIONES_SOLICITUD) {
+      for (const estado of ESTADOS_SOLICITUD) {
+        const destino = estadoTras(accion, estado)
+        if (destino) expect(ESTADOS_SOLICITUD).toContain(destino)
+        expect(puedeAplicar(accion, estado)).toBe(destino !== null)
+      }
+    }
+  })
+
+  it.each([
+    ['recibir', 'enviada', 'recibida'],
+    ['asignar', 'recibida', 'asignada'],
+    ['asignar', 'asignada', 'asignada'],
+    ['asignar', 'en_proceso', 'en_proceso'],
+    ['comenzar_registro', 'asignada', 'en_proceso'],
+    ['cancelar', 'enviada', 'cancelada'],
+    ['cancelar', 'recibida', 'cancelada'],
+    ['cancelar', 'asignada', 'cancelada'],
+    ['completar', 'en_proceso', 'completada'],
+  ] as const)('%s desde %s lleva a %s', (accion, desde, hacia) => {
+    expect(estadoTras(accion, desde)).toBe(hacia)
+  })
+
+  it.each([
+    ['recibir', 'recibida'],
+    ['asignar', 'enviada'],
+    ['asignar', 'completada'],
+    ['asignar', 'cancelada'],
+    ['cancelar', 'en_proceso'],
+    ['cancelar', 'completada'],
+    ['cancelar', 'cancelada'],
+    ['cambiar_ubicacion', 'completada'],
+    ['cambiar_ubicacion', 'cancelada'],
+    ['comenzar_registro', 'recibida'],
+  ] as const)('%s desde %s no se permite', (accion, estado) => {
+    expect(puedeAplicar(accion, estado)).toBe(false)
+  })
+
+  it('completada y cancelada son estados finales', () => {
+    for (const estado of ['completada', 'cancelada'] as const) {
+      for (const accion of ACCIONES_SOLICITUD) expect(puedeAplicar(accion, estado)).toBe(false)
+    }
+  })
+
+  it('el usuario final nace enviada, Archivo Central recibida y otros roles no crean', () => {
+    expect(estadoInicialPara('usuario_final')).toBe('enviada')
+    expect(estadoInicialPara('archivo_central')).toBe('recibida')
+    expect(estadoInicialPara('produccion')).toBeNull()
+    expect(estadoInicialPara('calidad')).toBeNull()
+    expect(estadoInicialPara('digitalizacion')).toBeNull()
+    expect(estadoInicialPara('administrador')).toBeNull()
+  })
+})
+
+describe('permisos por rol', () => {
+  it('solo Archivo Central recibe y asigna', () => {
+    const enviada = solicitudEn('enviada')
+    expect(puedeEjecutar('recibir', enviada, ARCHIVO)).toBe(true)
+    expect(puedeEjecutar('recibir', enviada, PRODUCCION)).toBe(false)
+    expect(puedeEjecutar('asignar', solicitudEn('recibida'), USUARIO_FINAL)).toBe(false)
+  })
+
+  it('quien pidió puede cancelar solo mientras está enviada', () => {
+    const mia = { solicitanteId: USUARIO_FINAL.usuarioId }
+    expect(puedeEjecutar('cancelar', solicitudEn('enviada', mia), USUARIO_FINAL)).toBe(true)
+    expect(puedeEjecutar('cancelar', solicitudEn('recibida', mia), USUARIO_FINAL)).toBe(false)
+    expect(puedeEjecutar('cancelar', solicitudEn('enviada', mia), OTRO_USUARIO)).toBe(false)
+  })
+
+  it('solo la persona responsable comienza el registro', () => {
+    const asignada = solicitudEn('asignada', { responsableId: PRODUCCION.usuarioId })
+    expect(puedeEjecutar('comenzar_registro', asignada, PRODUCCION)).toBe(true)
+    expect(puedeEjecutar('comenzar_registro', asignada, OTRA_PRODUCCION)).toBe(false)
+  })
+
+  it('ninguna persona completa una solicitud a mano', () => {
+    const enProceso = solicitudEn('en_proceso', { responsableId: PRODUCCION.usuarioId })
+    expect(puedeEjecutar('completar', enProceso, PRODUCCION)).toBe(false)
+    expect(puedeEjecutar('completar', enProceso, ARCHIVO)).toBe(false)
+  })
+
+  it('explica por qué no se puede, en lenguaje claro', () => {
+    expect(motivoNoPermitido('recibir', solicitudEn('enviada'), ARCHIVO)).toBeNull()
+    expect(motivoNoPermitido('cancelar', solicitudEn('en_proceso'), ARCHIVO)).toMatch(/antes de que empiece/)
+    expect(motivoNoPermitido('recibir', solicitudEn('enviada'), PRODUCCION)).toMatch(/Tu rol/)
+  })
+
+  it('cada rol ve solo lo que le corresponde', () => {
+    const ajena = solicitudEn('asignada', { responsableId: 'u-daniela', solicitanteId: 'u-oscar' })
+    expect(puedeVerSolicitud(ajena, ARCHIVO)).toBe(true)
+    expect(puedeVerSolicitud(ajena, OTRA_PRODUCCION)).toBe(true)
+    expect(puedeVerSolicitud(ajena, PRODUCCION)).toBe(false)
+    expect(puedeVerSolicitud(ajena, OTRO_USUARIO)).toBe(true)
+    expect(puedeVerSolicitud(ajena, USUARIO_FINAL)).toBe(false)
+    expect(puedeVerSolicitud(ajena, { usuarioId: 'u-silvia', rol: 'calidad' })).toBe(false)
+  })
+})
+
+describe('crear', () => {
+  it('genera el código solo, siguiendo la numeración', async () => {
+    const creada = await crearServicios().solicitudes.crear(NUEVA, USUARIO_FINAL)
+    expect(creada.codigoGenerico).toBe('SOL-2026-0415')
+    expect(creada.codigoGenerico).toMatch(/^SOL-\d{4}-\d{4}$/)
+  })
+
+  it('reinicia la numeración en otro año', async () => {
+    const creada = await crearServicios().solicitudes.crear({ ...NUEVA, fechaRecepcion: '2025-12-30' }, USUARIO_FINAL)
+    expect(creada.codigoGenerico).toBe('SOL-2025-0001')
+  })
+
+  it('dos solicitudes seguidas no repiten código ni id', async () => {
+    const servicios = crearServicios()
+    const primera = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const segunda = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    expect(segunda.codigoGenerico).not.toBe(primera.codigoGenerico)
+    expect(segunda.id).not.toBe(primera.id)
+  })
+
+  it('el usuario final la deja enviada y Archivo Central, recibida', async () => {
+    const servicios = crearServicios()
+    expect((await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)).estado).toBe('enviada')
+    expect((await servicios.solicitudes.crear({ ...NUEVA, ubicacionTemporal: 'Vagón 1' }, ARCHIVO)).estado).toBe('recibida')
+  })
+
+  it('rechaza a los roles que no crean, sin dejar rastro', async () => {
+    const servicios = crearServicios()
+    const antes = datos.solicitudes.length
+    const error = await rechazo(servicios.solicitudes.crear(NUEVA, PRODUCCION))
+    expect(error?.codigo).toBe('accion_no_permitida')
+    expect(await listarTodo(servicios.solicitudes)).toHaveLength(antes)
+    expect(await listarTodo(servicios.historial)).toHaveLength(datos.historial.length)
+  })
+
+  it('rechaza datos inválidos', async () => {
+    const servicios = crearServicios()
+    for (const invalida of [
+      { ...NUEVA, gerenciaId: 'no-existe' },
+      { ...NUEVA, tipoDocumentalIds: [] },
+      { ...NUEVA, cantidadDocumentos: 0 },
+    ]) {
+      expect((await rechazo(servicios.solicitudes.crear(invalida, USUARIO_FINAL)))?.codigo).toBe('datos_invalidos')
+    }
+  })
+
+  it('Archivo Central debe indicar el vagón de lo físico, pero no de lo digital', async () => {
+    const servicios = crearServicios()
+    expect((await rechazo(servicios.solicitudes.crear(NUEVA, ARCHIVO)))?.codigo).toBe('datos_invalidos')
+    const digital = await servicios.solicitudes.crear({ ...NUEVA, formato: 'digital' }, ARCHIVO)
+    expect(digital.ubicacionTemporal).toBeNull()
+  })
+})
+
+describe('rechazos en el repositorio', () => {
+  it('rechaza una acción desde un estado no permitido, sin cambiar nada', async () => {
+    const servicios = crearServicios()
+    const enviada = datos.solicitudes.find((s) => s.estado === 'enviada')!
+    const eventos = datos.historial.length
+    const error = await rechazo(servicios.solicitudes.asignar([enviada.id], 'u-marco', ARCHIVO))
+    expect(error).toBeInstanceOf(ErrorServicio)
+    expect(error?.codigo).toBe('accion_no_permitida')
+    expect(error?.message).toContain(enviada.codigoGenerico)
+    expect((await servicios.solicitudes.obtener(enviada.id)).estado).toBe('enviada')
+    expect(await listarTodo(servicios.historial)).toHaveLength(eventos)
+  })
+
+  it('rechaza a un rol sin permiso aunque el estado sí lo admita', async () => {
+    const servicios = crearServicios()
+    const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
+    expect((await rechazo(servicios.solicitudes.asignar([recibida.id], 'u-marco', PRODUCCION)))?.codigo).toBe('accion_no_permitida')
+    expect((await rechazo(servicios.solicitudes.cancelar(recibida.id, 'Motivo', PRODUCCION)))?.codigo).toBe('accion_no_permitida')
+  })
+
+  it('una acción en grupo con una solicitud no permitida no aplica a ninguna', async () => {
+    const servicios = crearServicios()
+    const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
+    const completada = datos.solicitudes.find((s) => s.estado === 'completada')!
+    const error = await rechazo(servicios.solicitudes.asignar([recibida.id, completada.id], 'u-marco', ARCHIVO))
+    expect(error?.codigo).toBe('accion_no_permitida')
+    expect((await servicios.solicitudes.obtener(recibida.id)).responsableId).toBeNull()
+    expect(await listarTodo(servicios.historial)).toHaveLength(datos.historial.length)
+  })
+
+  it('solo asigna a personas activas de Producción', async () => {
+    const servicios = crearServicios()
+    const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
+    for (const persona of ['u-ruben', 'u-silvia', 'no-existe']) {
+      expect((await rechazo(servicios.solicitudes.asignar([recibida.id], persona, ARCHIVO)))?.codigo).toBe('datos_invalidos')
+    }
+    datos.usuarios.find((u) => u.id === 'u-marco')!.activo = false
+    const conInactivo = crearServicios()
+    expect((await rechazo(conInactivo.solicitudes.asignar([recibida.id], 'u-marco', ARCHIVO)))?.codigo).toBe('datos_invalidos')
+  })
+
+  it('cancelar exige un motivo escrito', async () => {
+    const servicios = crearServicios()
+    const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
+    expect((await rechazo(servicios.solicitudes.cancelar(recibida.id, '   ', ARCHIVO)))?.codigo).toBe('datos_invalidos')
+    expect((await servicios.solicitudes.obtener(recibida.id)).estado).toBe('recibida')
+  })
+
+  it('recibir lo físico exige un vagón', async () => {
+    const servicios = crearServicios()
+    const enviada = datos.solicitudes.find((s) => s.estado === 'enviada')!
+    const error = await rechazo(servicios.solicitudes.recibir([enviada.id], { ubicacionTemporal: null }, ARCHIVO))
+    expect(error?.codigo).toBe('datos_invalidos')
+    expect((await servicios.solicitudes.obtener(enviada.id)).estado).toBe('enviada')
+  })
+
+  it('una solicitud inexistente da un error claro', async () => {
+    const error = await rechazo(crearServicios().solicitudes.asignar(['no-existe'], 'u-marco', ARCHIVO))
+    expect(error?.codigo).toBe('no_encontrado')
+  })
+})
+
+describe('auditoría automática', () => {
+  const ultimoEvento = async (servicios: ReturnType<typeof crearServicios>, entidadId: string) => {
+    const { elementos } = await servicios.historial.listar({
+      filtros: { entidad: 'solicitud', entidadId },
+      orden: { campo: 'id', direccion: 'desc' },
+      tamanoPagina: 1,
+    })
+    return elementos[0]!
+  }
+
+  it('crear deja quién, qué, cuándo, sobre qué y el valor', async () => {
+    const servicios = crearServicios()
+    const creada = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    expect(await ultimoEvento(servicios, creada.id)).toMatchObject({
+      entidad: 'solicitud',
+      entidadId: creada.id,
+      usuarioId: 'u-andrea',
+      accion: 'Creó la solicitud',
+      fecha: '2026-11-05T10:30:00',
+      valorAnterior: null,
+      valorNuevo: 'enviada',
+    })
+  })
+
+  it('recibir, asignar, cambiar ubicación y cancelar dejan su valor antes y después', async () => {
+    const servicios = crearServicios()
+    const { id } = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+
+    await servicios.solicitudes.recibir([id], { ubicacionTemporal: 'Vagón 2' }, ARCHIVO)
+    expect(await ultimoEvento(servicios, id)).toMatchObject({
+      accion: 'Recibió la solicitud',
+      usuarioId: 'u-lucia',
+      valorAnterior: 'enviada',
+      valorNuevo: 'recibida',
+    })
+
+    await servicios.solicitudes.asignar([id], 'u-marco', ARCHIVO)
+    expect(await ultimoEvento(servicios, id)).toMatchObject({
+      accion: 'Asignó la solicitud',
+      valorAnterior: null,
+      valorNuevo: 'u-marco',
+      detalle: 'La solicitud pasó a Asignada.',
+    })
+
+    await servicios.solicitudes.asignar([id], 'u-daniela', ARCHIVO)
+    expect(await ultimoEvento(servicios, id)).toMatchObject({
+      accion: 'Reasignó la solicitud',
+      valorAnterior: 'u-marco',
+      valorNuevo: 'u-daniela',
+    })
+
+    await servicios.solicitudes.cambiarUbicacion([id], 'Vagón 3', ARCHIVO)
+    expect(await ultimoEvento(servicios, id)).toMatchObject({
+      accion: 'Cambió la ubicación temporal',
+      valorAnterior: 'Vagón 2',
+      valorNuevo: 'Vagón 3',
+    })
+
+    await servicios.solicitudes.cancelar(id, 'Se retiró el pedido', ARCHIVO)
+    expect(await ultimoEvento(servicios, id)).toMatchObject({
+      accion: 'Canceló la solicitud',
+      valorAnterior: 'asignada',
+      valorNuevo: 'cancelada',
+      detalle: 'Motivo: Se retiró el pedido',
+    })
+  })
+
+  it('una acción en grupo deja un evento por solicitud', async () => {
+    const servicios = crearServicios()
+    const ids = datos.solicitudes.filter((s) => s.estado === 'recibida').map((s) => s.id)
+    expect(ids.length).toBeGreaterThan(1)
+    const antes = datos.historial.length
+    await servicios.solicitudes.asignar(ids, 'u-marco', ARCHIVO)
+    expect(await listarTodo(servicios.historial)).toHaveLength(antes + ids.length)
+    for (const id of ids) expect((await ultimoEvento(servicios, id)).accion).toBe('Asignó la solicitud')
+  })
+
+  it('un cambio que no cambia nada no genera evento', async () => {
+    const servicios = crearServicios()
+    const asignada = datos.solicitudes.find((s) => s.estado === 'asignada')!
+    const antes = datos.historial.length
+    await servicios.solicitudes.asignar([asignada.id], asignada.responsableId!, ARCHIVO)
+    expect(await listarTodo(servicios.historial)).toHaveLength(antes)
+  })
+
+  it('comenzar el registro deja evento la primera vez, no al continuar', async () => {
+    const servicios = crearServicios()
+    const asignada = datos.solicitudes.find((s) => s.estado === 'asignada')!
+    const actor: Actor = { usuarioId: asignada.responsableId!, rol: 'produccion' }
+    const antes = datos.historial.length
+    expect((await servicios.solicitudes.comenzarRegistro(asignada.id, actor)).estado).toBe('en_proceso')
+    await servicios.solicitudes.comenzarRegistro(asignada.id, actor)
+    expect(await listarTodo(servicios.historial)).toHaveLength(antes + 1)
+  })
+
+  it('la bitácora solo agrega: los eventos anteriores no cambian y los ids siguen en orden', async () => {
+    const servicios = crearServicios()
+    const previos = structuredClone(datos.historial)
+    await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const todos = await listarTodo(servicios.historial)
+    expect(todos.slice(0, previos.length)).toEqual(previos)
+    const ids = todos.map((e) => e.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(todos.at(-1)!.id > todos.at(-2)!.id).toBe(true)
+  })
+})
+
+describe('persistencia', () => {
+  it('los cambios sobreviven a recargar', async () => {
+    const almacenamiento = memoria()
+    const creada = await crearServicios(almacenamiento).solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const recargado = crearServicios(almacenamiento)
+    expect((await recargado.solicitudes.obtener(creada.id)).codigoGenerico).toBe(creada.codigoGenerico)
+    expect((await listarTodo(recargado.historial)).length).toBe(datos.historial.length + 1)
+  })
+
+  it('solo guarda las tablas que cambiaron', async () => {
+    const almacenamiento = memoria()
+    await crearServicios(almacenamiento).solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const { tablas } = JSON.parse(almacenamiento.contenido[CLAVE_ALMACEN_DATOS]!) as { tablas: object }
+    expect(Object.keys(tablas).sort()).toEqual(['historial', 'solicitudes'])
+  })
+
+  it('restablecer vuelve a los datos de ejemplo y borra lo guardado', async () => {
+    const almacenamiento = memoria()
+    const servicios = crearServicios(almacenamiento)
+    const creada = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    await servicios.restablecerDatos()
+    expect((await rechazo(servicios.solicitudes.obtener(creada.id)))?.codigo).toBe('no_encontrado')
+    expect(await listarTodo(servicios.solicitudes)).toHaveLength(datos.solicitudes.length)
+    expect(almacenamiento.contenido[CLAVE_ALMACEN_DATOS]).toBeUndefined()
+    const recargado = crearServicios(almacenamiento)
+    expect(await listarTodo(recargado.solicitudes)).toHaveLength(datos.solicitudes.length)
+  })
+
+  it('ignora lo guardado si está dañado o es de otra versión', async () => {
+    for (const guardado of ['no es json', JSON.stringify({ version: -1, tablas: { solicitudes: [] } })]) {
+      const almacenamiento = memoria({ [CLAVE_ALMACEN_DATOS]: guardado })
+      const servicios = crearServicios(almacenamiento)
+      expect(await listarTodo(servicios.solicitudes)).toHaveLength(datos.solicitudes.length)
+      expect(almacenamiento.contenido[CLAVE_ALMACEN_DATOS]).toBeUndefined()
+    }
+  })
+
+  it('si no se puede guardar, avisa y no aplica el cambio', async () => {
+    const lleno: Almacenamiento = {
+      getItem: () => null,
+      removeItem: () => {},
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+    }
+    const servicios = crearServicios(lleno)
+    const error = await rechazo(servicios.solicitudes.crear(NUEVA, USUARIO_FINAL))
+    expect(error?.codigo).toBe('sin_almacenamiento')
+    expect(await listarTodo(servicios.solicitudes)).toHaveLength(datos.solicitudes.length)
+    expect(await listarTodo(servicios.historial)).toHaveLength(datos.historial.length)
+  })
+
+  it('no modifica los datos de ejemplo originales', async () => {
+    const copia = structuredClone(datos.solicitudes)
+    await crearServicios().solicitudes.crear(NUEVA, USUARIO_FINAL)
+    expect(datos.solicitudes).toEqual(copia)
+  })
+})
+
+describe('el Inicio coincide con las listas después de cada cambio', () => {
+  const contexto = (servicios: ReturnType<typeof crearServicios>, actor: Actor): ContextoInicio => ({
+    servicios,
+    usuario: datos.usuarios.find((u) => u.id === actor.usuarioId)!,
+    rol: actor.rol,
+    usuarios: datos.usuarios,
+    configuracion: datos.configuracion,
+  })
+  const contador = async (servicios: ReturnType<typeof crearServicios>, actor: Actor, id: string) =>
+    (await cargarContadores(contexto(servicios, actor))).find((c) => c.id === id)!.valor!
+
+  it('crear como usuario final sube su contador y el de Archivo Central', async () => {
+    const servicios = crearServicios()
+    const misAntes = await contador(servicios, USUARIO_FINAL, 'mis-solicitudes')
+    const archivoAntes = await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')
+    const creada = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    expect(await contador(servicios, USUARIO_FINAL, 'mis-solicitudes')).toBe(misAntes + 1)
+    expect(await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')).toBe(archivoAntes + 1)
+    const bandeja = await cargarBandeja(contexto(servicios, ARCHIVO))
+    expect(bandeja.some((item) => item.referencia === creada.codigoGenerico)).toBe(true)
+  })
+
+  it('recibir no cambia por asignar; asignar lo baja y sube el de Producción', async () => {
+    const servicios = crearServicios()
+    const { id, codigoGenerico } = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const porAsignar = await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')
+    await servicios.solicitudes.recibir([id], { ubicacionTemporal: 'Vagón 1' }, ARCHIVO)
+    expect(await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')).toBe(porAsignar)
+
+    const deMarco = await contador(servicios, PRODUCCION, 'mis-solicitudes')
+    await servicios.solicitudes.asignar([id], PRODUCCION.usuarioId, ARCHIVO)
+    expect(await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')).toBe(porAsignar - 1)
+    expect(await contador(servicios, PRODUCCION, 'mis-solicitudes')).toBe(deMarco + 1)
+    const bandeja = await cargarBandeja(contexto(servicios, PRODUCCION))
+    expect(bandeja.some((item) => item.referencia === codigoGenerico)).toBe(true)
+    expect((await listarTodo(servicios.solicitudes, { filtros: { responsableId: PRODUCCION.usuarioId } })).some((s) => s.id === id)).toBe(true)
+  })
+
+  it('reasignar pasa la solicitud de una persona a otra', async () => {
+    const servicios = crearServicios()
+    const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
+    await servicios.solicitudes.asignar([recibida.id], PRODUCCION.usuarioId, ARCHIVO)
+    const deMarco = await contador(servicios, PRODUCCION, 'mis-solicitudes')
+    const deDaniela = await contador(servicios, OTRA_PRODUCCION, 'mis-solicitudes')
+    await servicios.solicitudes.asignar([recibida.id], OTRA_PRODUCCION.usuarioId, ARCHIVO)
+    expect(await contador(servicios, PRODUCCION, 'mis-solicitudes')).toBe(deMarco - 1)
+    expect(await contador(servicios, OTRA_PRODUCCION, 'mis-solicitudes')).toBe(deDaniela + 1)
+  })
+
+  it('cancelar la saca de los pendientes', async () => {
+    const servicios = crearServicios()
+    const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
+    const antes = await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')
+    await servicios.solicitudes.cancelar(recibida.id, 'Se retiró el pedido', ARCHIVO)
+    expect(await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')).toBe(antes - 1)
+    const bandeja = await cargarBandeja(contexto(servicios, ARCHIVO))
+    expect(bandeja.some((item) => item.referencia === recibida.codigoGenerico)).toBe(false)
+  })
+
+  it('el contador de la lista coincide con filtrar por los estados del destino', async () => {
+    const servicios = crearServicios()
+    const todas = await listarTodo(servicios.solicitudes)
+    const tarjeta = (await cargarContadores(contexto(servicios, ARCHIVO))).find((c) => c.id === 'solicitudes-por-asignar')!
+    const parametros = new URLSearchParams({ estado: (tarjeta.destino.filtros!.estado as readonly string[]).join(',') })
+    expect(filtrarSolicitudes(todas, leerCriterios(parametros), datos.gerencias)).toHaveLength(tarjeta.valor!)
+  })
+})
+
+describe('filtros de la lista', () => {
+  const todos = (texto = '') => leerCriterios(new URLSearchParams(texto))
+
+  it('lee varios estados de la URL e ignora los desconocidos', () => {
+    expect(todos('estado=enviada,recibida,inventado').estados).toEqual(['enviada', 'recibida'])
+  })
+
+  it('filtra por gerencia incluyendo sus subáreas', () => {
+    const resultado = filtrarSolicitudes(originales.solicitudes, todos('gerencia=g-corp'), originales.gerencias)
+    const area = idsConSubareas('g-corp', originales.gerencias)
+    expect(resultado.length).toBeGreaterThan(0)
+    expect(resultado).toHaveLength(originales.solicitudes.filter((s) => area.has(s.gerenciaId)).length)
+    expect(area.has('g-cas')).toBe(true)
+    expect(area.has('g-arch')).toBe(true)
+    expect(area.has('g-mant')).toBe(false)
+  })
+
+  it('filtra por responsable, incluido sin asignar', () => {
+    expect(filtrarSolicitudes(originales.solicitudes, todos('responsable=sin_asignar'), originales.gerencias).every((s) => s.responsableId === null)).toBe(true)
+    expect(filtrarSolicitudes(originales.solicitudes, todos('responsable=u-marco'), originales.gerencias).every((s) => s.responsableId === 'u-marco')).toBe(true)
+  })
+
+  it('filtra por rango de fechas, con los extremos incluidos', () => {
+    const resultado = filtrarSolicitudes(originales.solicitudes, todos('desde=2026-11-03&hasta=2026-11-04'), originales.gerencias)
+    expect(resultado.length).toBeGreaterThan(0)
+    expect(resultado.every((s) => s.fechaRecepcion >= '2026-11-03' && s.fechaRecepcion <= '2026-11-04')).toBe(true)
+    expect(resultado.map((s) => s.fechaRecepcion)).toContain('2026-11-03')
+  })
+
+  it('busca por texto sin importar tildes ni mayúsculas', () => {
+    const resultado = filtrarSolicitudes(originales.solicitudes, todos('q=OSCAR suarez'), originales.gerencias)
+    expect(resultado.length).toBeGreaterThan(0)
+    expect(resultado.every((s) => s.solicitante === 'Óscar Suárez Montaño')).toBe(true)
+    expect(filtrarSolicitudes(originales.solicitudes, todos('q=sol-2026-0412'), originales.gerencias)).toHaveLength(1)
+  })
+
+  it('los contadores por estado respetan los demás filtros, pero no el de estado', () => {
+    const conteo = contarPorEstado(originales.solicitudes, todos('estado=recibida&gerencia=g-mant'), originales.gerencias)
+    const area = idsConSubareas('g-mant', originales.gerencias)
+    for (const estado of ESTADOS_SOLICITUD) {
+      expect(conteo[estado]).toBe(originales.solicitudes.filter((s) => s.estado === estado && area.has(s.gerenciaId)).length)
+    }
+  })
+})
+
+describe('formulario', () => {
+  const esquema = crearEsquemaSolicitud({ hoy: '2026-11-05', exigeUbicacion: true })
+  const validos: ValoresSolicitud = {
+    fechaRecepcion: '05/11/2026',
+    gerenciaId: 'g-cas',
+    solicitante: 'Beatriz Paniagua',
+    tipoDocumentalIds: ['td-bm'],
+    cantidadDocumentos: '12',
+    formato: 'fisico',
+    nivelSeguridad: 'corporativa',
+    ubicacionTemporal: 'Vagón 1',
+    observaciones: '',
+  }
+  const mensajes = (valores: Partial<ValoresSolicitud>) => {
+    const resultado = esquema.safeParse({ ...validos, ...valores })
+    return resultado.success ? [] : resultado.error.issues.map((issue) => issue.message)
+  }
+
+  it('acepta un formulario correcto y lo convierte', () => {
+    const resultado = esquema.parse(validos)
+    expect(aNuevaSolicitud(resultado, null)).toEqual({
+      fechaRecepcion: '2026-11-05',
+      gerenciaId: 'g-cas',
+      solicitante: 'Beatriz Paniagua',
+      solicitanteId: null,
+      tipoDocumentalIds: ['td-bm'],
+      cantidadDocumentos: 12,
+      formato: 'fisico',
+      nivelSeguridad: 'corporativa',
+      ubicacionTemporal: 'Vagón 1',
+      observaciones: null,
+    })
+  })
+
+  it.each([
+    [{ fechaRecepcion: '' }, /Escribe la fecha/],
+    [{ fechaRecepcion: '31/02/2026' }, /fecha real/],
+    [{ fechaRecepcion: '2026-11-05' }, /fecha real/],
+    [{ fechaRecepcion: '06/11/2026' }, /no puede ser futura/],
+    [{ gerenciaId: '' }, /Elige la gerencia/],
+    [{ solicitante: 'Al' }, /al menos 3 letras/],
+    [{ tipoDocumentalIds: [] }, /al menos un tipo/],
+    [{ cantidadDocumentos: '' }, /cantidad aproximada/],
+    [{ cantidadDocumentos: '1.5' }, /números enteros/],
+    [{ cantidadDocumentos: '0' }, /al menos 1/],
+    [{ cantidadDocumentos: '5001' }, /hasta 5000/],
+    [{ ubicacionTemporal: '' }, /vagón/],
+    [{ observaciones: 'x'.repeat(501) }, /hasta 500/],
+  ] as [Partial<ValoresSolicitud>, RegExp][])('rechaza %j con un mensaje claro', (valores, esperado) => {
+    expect(mensajes(valores).join(' ')).toMatch(esperado)
+  })
+
+  it('lo digital no pide vagón, y el usuario final tampoco', () => {
+    expect(mensajes({ formato: 'digital', ubicacionTemporal: '' })).toEqual([])
+    const usuarioFinal = crearEsquemaSolicitud({ hoy: '2026-11-05', exigeUbicacion: false })
+    expect(usuarioFinal.safeParse({ ...validos, ubicacionTemporal: '' }).success).toBe(true)
+  })
+
+  it('al guardar, lo digital no conserva un vagón elegido antes', () => {
+    const nueva = aNuevaSolicitud(esquema.parse({ ...validos, formato: 'digital' }), null)
+    expect(nueva.ubicacionTemporal).toBeNull()
+  })
+
+  it('los tipos documentales dependen de la gerencia, incluidas subáreas y áreas superiores', () => {
+    const bm = originales.tiposDocumentales.find((t) => t.id === 'td-bm')!
+    const libro = originales.tiposDocumentales.find((t) => t.id === 'td-libro')!
+    expect(tipoAplicaAGerencia(bm.gerenciaIds, 'g-cas', originales.gerencias)).toBe(true)
+    expect(tipoAplicaAGerencia(bm.gerenciaIds, 'g-arch', originales.gerencias)).toBe(true) // subárea de CAS
+    expect(tipoAplicaAGerencia(bm.gerenciaIds, 'g-corp', originales.gerencias)).toBe(true) // área superior de CAS
+    expect(tipoAplicaAGerencia(libro.gerenciaIds, 'g-mant', originales.gerencias)).toBe(false)
+  })
+})
+
+describe('avance', () => {
+  const doc = (estado: Documento['estado']) => ({ ...originales.documentos[0]!, estado })
+  const estados = (avance: ReturnType<typeof calcularAvance>) => avance.pasos.map((paso) => paso.estado)
+  const conCantidad = (estado: EstadoSolicitud, cantidadDocumentos: number) => solicitudEn(estado, { cantidadDocumentos })
+
+  it('enviada y recibida van en Recepción', () => {
+    expect(estados(calcularAvance(conCantidad('enviada', 3), []))).toEqual(['actual', 'pendiente', 'pendiente', 'pendiente', 'pendiente'])
+    expect(calcularAvance(conCantidad('enviada', 3), []).pasos[0]!.detalle).toBe('Espera a Archivo Central')
+  })
+
+  it('asignada va en Registro', () => {
+    expect(estados(calcularAvance(conCantidad('asignada', 3), []))).toEqual(['hecho', 'actual', 'pendiente', 'pendiente', 'pendiente'])
+  })
+
+  it('en proceso sigue en Registro mientras falten documentos', () => {
+    expect(calcularAvance(conCantidad('en_proceso', 3), [doc('publicado')]).pasos[1]!.estado).toBe('actual')
+  })
+
+  it('avanza al ritmo del documento más atrasado', () => {
+    const solicitud = conCantidad('en_proceso', 2)
+    expect(estados(calcularAvance(solicitud, [doc('publicado'), doc('en_digitalizacion')]))[2]).toBe('actual')
+    expect(estados(calcularAvance(solicitud, [doc('en_calidad'), doc('publicado')]))[3]).toBe('actual')
+  })
+
+  it('una observación de datos vuelve a Registro y una de imagen, a Digitalización', () => {
+    const solicitud = conCantidad('en_proceso', 2)
+    expect(estados(calcularAvance(solicitud, [doc('en_calidad'), doc('observado_datos')]))[1]).toBe('actual')
+    expect(estados(calcularAvance(solicitud, [doc('en_calidad'), doc('observado_imagen')]))[2]).toBe('actual')
+  })
+
+  it('completada tiene todos los pasos hechos', () => {
+    expect(estados(calcularAvance(conCantidad('completada', 1), [doc('publicado')]))).toEqual(Array(5).fill('hecho'))
+  })
+
+  it('cancelada queda detenida', () => {
+    expect(calcularAvance(conCantidad('cancelada', 1), []).detenida).toBe(true)
+  })
+
+  it('cuenta los documentos de cada paso', () => {
+    const avance = calcularAvance(conCantidad('en_proceso', 4), [doc('borrador'), doc('por_digitalizar'), doc('en_calidad'), doc('publicado')])
+    expect(avance.pasos.map((paso) => paso.detalle).slice(1)).toEqual(['3 de 4', '2 de 4', '1 de 4', '1 de 4'])
+  })
+})

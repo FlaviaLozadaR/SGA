@@ -1,0 +1,204 @@
+import { ETIQUETAS_ESTADO_SOLICITUD } from '@/lib/etiquetas'
+import {
+  estadoInicialPara,
+  estadoTras,
+  motivoNoPermitido,
+  requiereUbicacion,
+  type AccionSolicitud,
+  type Actor,
+  type EventoHistorial,
+  type Id,
+  type Solicitud,
+} from '@/modelo'
+import type { NuevaSolicitud, RepositorioSolicitudes } from '../contratos'
+import { ErrorServicio } from '../errores'
+import type { Almacen } from './almacen'
+import { crearRepositorio, demora } from './repositorio'
+
+type EventoSinId = Omit<EventoHistorial, 'id' | 'entidad' | 'entidadId' | 'usuarioId' | 'fecha'>
+
+const accionNoPermitida = (mensaje: string) => new ErrorServicio('accion_no_permitida', mensaje)
+const datosInvalidos = (mensaje: string) => new ErrorServicio('datos_invalidos', mensaje)
+
+/**
+ * Único lugar que escribe solicitudes. Cada escritura valida el permiso y el
+ * estado, deja su evento de auditoría y se guarda a todo o nada.
+ */
+export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => string): RepositorioSolicitudes {
+  const base = crearRepositorio(() => almacen.datos.solicitudes, 'la solicitud')
+
+  function buscar(id: Id): Solicitud {
+    const solicitud = almacen.datos.solicitudes.find((s) => s.id === id)
+    if (!solicitud) throw new ErrorServicio('no_encontrado', 'No se encontró la solicitud.')
+    return solicitud
+  }
+
+  function exigirPermiso(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor) {
+    const motivo = motivoNoPermitido(accion, solicitud, actor)
+    if (motivo) throw accionNoPermitida(`${solicitud.codigoGenerico}: ${motivo}`)
+  }
+
+  function exigirUsuario(id: Id): void {
+    if (!almacen.datos.usuarios.some((u) => u.id === id)) throw datosInvalidos('El usuario indicado no existe.')
+  }
+
+  /** La bitácora solo agrega; nunca se edita. El id sigue el orden de llegada. */
+  function auditar(entidadId: Id, actor: Actor, evento: EventoSinId) {
+    const historial = almacen.datos.historial
+    const ultimo = historial.reduce((maximo, e) => Math.max(maximo, Number(e.id.slice(2)) || 0), 0)
+    almacen.datos.historial = [
+      ...historial,
+      {
+        id: `h-${String(ultimo + 1).padStart(5, '0')}`,
+        entidad: 'solicitud',
+        entidadId,
+        usuarioId: actor.usuarioId,
+        fecha: ahora(),
+        ...evento,
+      },
+    ]
+  }
+
+  function reemplazar(actualizada: Solicitud) {
+    almacen.datos.solicitudes = almacen.datos.solicitudes.map((s) => (s.id === actualizada.id ? actualizada : s))
+  }
+
+  /** Valida todas antes de tocar ninguna: una acción en grupo se aplica entera o no se aplica. */
+  function enGrupo(
+    ids: readonly Id[],
+    accion: AccionSolicitud,
+    actor: Actor,
+    aplicar: (solicitud: Solicitud, estadoNuevo: Solicitud['estado']) => void,
+  ): Promise<Solicitud[]> {
+    return demora(() =>
+      almacen.transaccion(['solicitudes', 'historial'], () => {
+        if (ids.length === 0) throw datosInvalidos('Elige al menos una solicitud.')
+        const solicitudes = ids.map(buscar)
+        for (const solicitud of solicitudes) exigirPermiso(accion, solicitud, actor)
+        for (const solicitud of solicitudes) {
+          aplicar(solicitud, estadoTras(accion, solicitud.estado) ?? solicitud.estado)
+        }
+        return structuredClone(ids.map(buscar))
+      }),
+    )
+  }
+
+  function siguienteCodigo(anio: string): string {
+    const prefijo = `SOL-${anio}-`
+    const numeros = almacen.datos.solicitudes
+      .filter((s) => s.codigoGenerico.startsWith(prefijo))
+      .map((s) => Number(s.codigoGenerico.slice(prefijo.length)) || 0)
+    return `${prefijo}${String(Math.max(0, ...numeros) + 1).padStart(4, '0')}`
+  }
+
+  function siguienteId(): Id {
+    const numeros = almacen.datos.solicitudes.map((s) => Number(s.id.slice(2)) || 0)
+    return `s-${Math.max(0, ...numeros) + 1}`
+  }
+
+  return {
+    ...base,
+
+    crear(nueva: NuevaSolicitud, actor: Actor) {
+      return demora(() =>
+        almacen.transaccion(['solicitudes', 'historial'], () => {
+          const estado = estadoInicialPara(actor.rol)
+          if (!estado) throw accionNoPermitida('Tu rol no permite crear solicitudes.')
+          if (!almacen.datos.gerencias.some((g) => g.id === nueva.gerenciaId)) {
+            throw datosInvalidos('La gerencia indicada no existe.')
+          }
+          if (nueva.tipoDocumentalIds.length === 0) throw datosInvalidos('Elige al menos un tipo documental.')
+          if (!Number.isInteger(nueva.cantidadDocumentos) || nueva.cantidadDocumentos < 1) {
+            throw datosInvalidos('La cantidad de documentos debe ser un número entero mayor que cero.')
+          }
+          if (estado === 'recibida' && requiereUbicacion(nueva.formato) && !nueva.ubicacionTemporal) {
+            throw datosInvalidos('Indica en qué vagón quedan los documentos físicos.')
+          }
+
+          const solicitud: Solicitud = {
+            ...nueva,
+            id: siguienteId(),
+            codigoGenerico: siguienteCodigo(nueva.fechaRecepcion.slice(0, 4)),
+            responsableId: null,
+            estado,
+            motivoCancelacion: null,
+          }
+          almacen.datos.solicitudes = [solicitud, ...almacen.datos.solicitudes]
+          auditar(solicitud.id, actor, { accion: 'Creó la solicitud', valorAnterior: null, valorNuevo: estado })
+          return structuredClone(solicitud)
+        }),
+      )
+    },
+
+    recibir(ids, { ubicacionTemporal }, actor) {
+      return enGrupo(ids, 'recibir', actor, (solicitud, estado) => {
+        const ubicacion = ubicacionTemporal ?? solicitud.ubicacionTemporal
+        if (requiereUbicacion(solicitud.formato) && !ubicacion) {
+          throw datosInvalidos(`${solicitud.codigoGenerico}: indica en qué vagón quedan los documentos físicos.`)
+        }
+        reemplazar({ ...solicitud, estado, ubicacionTemporal: requiereUbicacion(solicitud.formato) ? ubicacion : null })
+        auditar(solicitud.id, actor, {
+          accion: 'Recibió la solicitud',
+          valorAnterior: solicitud.estado,
+          valorNuevo: estado,
+          ...(ubicacion ? { detalle: `Ubicación temporal: ${ubicacion}` } : {}),
+        })
+      })
+    },
+
+    asignar(ids, responsableId, actor) {
+      return enGrupo(ids, 'asignar', actor, (solicitud, estado) => {
+        exigirUsuario(responsableId)
+        const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
+        if (!responsable?.activo || !responsable.roles.includes('produccion')) {
+          throw datosInvalidos('El responsable debe ser una persona activa de Producción.')
+        }
+        if (solicitud.responsableId === responsableId) return
+        reemplazar({ ...solicitud, estado, responsableId })
+        auditar(solicitud.id, actor, {
+          accion: solicitud.responsableId ? 'Reasignó la solicitud' : 'Asignó la solicitud',
+          valorAnterior: solicitud.responsableId,
+          valorNuevo: responsableId,
+          ...(estado !== solicitud.estado ? { detalle: `La solicitud pasó a ${ETIQUETAS_ESTADO_SOLICITUD[estado]}.` } : {}),
+        })
+      })
+    },
+
+    cambiarUbicacion(ids, ubicacionTemporal, actor) {
+      return enGrupo(ids, 'cambiar_ubicacion', actor, (solicitud) => {
+        if (!ubicacionTemporal.trim()) throw datosInvalidos('Indica la nueva ubicación temporal.')
+        if (solicitud.ubicacionTemporal === ubicacionTemporal) return
+        reemplazar({ ...solicitud, ubicacionTemporal })
+        auditar(solicitud.id, actor, {
+          accion: 'Cambió la ubicación temporal',
+          valorAnterior: solicitud.ubicacionTemporal,
+          valorNuevo: ubicacionTemporal,
+        })
+      })
+    },
+
+    async cancelar(id, motivo, actor) {
+      const [cancelada] = await enGrupo([id], 'cancelar', actor, (solicitud, estado) => {
+        const limpio = motivo.trim()
+        if (!limpio) throw datosInvalidos('Escribe el motivo de la cancelación.')
+        reemplazar({ ...solicitud, estado, motivoCancelacion: limpio })
+        auditar(solicitud.id, actor, {
+          accion: 'Canceló la solicitud',
+          valorAnterior: solicitud.estado,
+          valorNuevo: estado,
+          detalle: `Motivo: ${limpio}`,
+        })
+      })
+      return cancelada as Solicitud
+    },
+
+    async comenzarRegistro(id, actor) {
+      const [solicitud] = await enGrupo([id], 'comenzar_registro', actor, (actual, estado) => {
+        if (estado === actual.estado) return
+        reemplazar({ ...actual, estado })
+        auditar(actual.id, actor, { accion: 'Comenzó el registro', valorAnterior: actual.estado, valorNuevo: estado })
+      })
+      return solicitud as Solicitud
+    },
+  }
+}
