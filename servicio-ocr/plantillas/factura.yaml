@@ -1,0 +1,40 @@
+# Plantilla de ejemplo: la factura real todavía no está definida.
+id: td-factura
+nombre: Factura de proveedor
+deteccion: ["factura"]
+umbral_revision: 0.80
+campos:
+  - campo: c-factura
+    etiqueta: Número de factura
+    tipo: numero
+    regex: 'factura\s*N\W{0,3}\D{0,3}(?P<valor>\d{5})'
+    formato: '^\d{5}$'
+    zona: { x: 0, y: 0, ancho: 1, alto: 0.3 }
+  - campo: fechaInicio
+    etiqueta: Fecha de emisión
+    tipo: fecha
+    regex: 'emision\D{0,6}(?P<valor>\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{4})'
+  - campo: numeroPedido
+    etiqueta: Número de pedido
+    tipo: numero
+    regex: 'pedido\D{0,6}(?P<valor>\d{10})'
+    formato: '^\d{10}$'
+  - campo: proveedor
+    etiqueta: Código de proveedor
+    tipo: numero
+    regex: 'codigo\s*de\s*proveedor\D{0,6}(?P<valor>\d{6})'
+    formato: '^\d{6}$'
+  - campo: proveedorEmpresa
+    etiqueta: Empresa
+    tipo: texto
+    confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    regex: 'empresa\W*(?P<valor>\S.+)$'
+  - campo: c-monto
+    etiqueta: Total a pagar
+    tipo: monto
+    regex: 'total\s*a\s*pagar\D{0,6}(?P<valor>\d[\d.,]*\d)'
+  - campo: c-moneda
+    etiqueta: Moneda
+    tipo: lista
+    opciones: [BOB, USD]
+    regex: '(?P<valor>BOB|USD)\b'

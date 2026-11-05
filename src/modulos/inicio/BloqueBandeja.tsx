@@ -1,8 +1,8 @@
-import { Link } from 'react-router-dom'
 import { EstadoBloque, TarjetaBloque } from '@/components/comunes/Bloque'
+import { EnlaceTabla } from '@/components/comunes/EnlaceTabla'
+import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { formatearFecha } from '@/lib/fechas'
 import { rutaDe } from '@/navegacion/destinos'
@@ -17,13 +17,12 @@ const COLUMNAS: ColumnaTabla<ItemBandeja>[] = [
     header: 'Referencia',
     sortFn: 'alphanumeric',
     cell: ({ row }) => (
-      <Link
-        to={rutaDe(row.original.destino)}
-        aria-label={`Abrir ${row.original.tipo.toLowerCase()} ${row.original.referencia}`}
-        className="font-medium whitespace-nowrap text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      <EnlaceTabla
+        ruta={rutaDe(row.original.destino)}
+        etiqueta={`Abrir ${row.original.tipo.toLowerCase()} ${row.original.referencia}`}
       >
         {row.original.referencia}
-      </Link>
+      </EnlaceTabla>
     ),
   },
   {
@@ -63,13 +62,7 @@ export function BloqueBandeja({ ctx, clave, titulo, mensajeVacio }: Props) {
     <TarjetaBloque titulo={titulo}>
       <EstadoBloque
         consulta={consulta}
-        esqueleto={
-          <div className="space-y-2">
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        }
+        esqueleto={<EsqueletoFilas />}
       >
         {(items) => (
           <TablaDatos

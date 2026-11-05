@@ -1,7 +1,7 @@
 import { datos } from '@/datos'
 import type { Almacenamiento } from './mock/almacen'
 import { crearServiciosMock } from './mock'
-import { OcrSimulado } from './ocr/ocr-simulado'
+import { crearOcr } from './ocr'
 
 function almacenamientoDelNavegador(): Almacenamiento | null {
   try {
@@ -11,12 +11,17 @@ function almacenamientoDelNavegador(): Almacenamiento | null {
   }
 }
 
+const ocr = crearOcr({
+  modo: import.meta.env.VITE_OCR,
+  url: import.meta.env.VITE_OCR_URL,
+  ejemplos: datos.ejemplosOcr,
+})
+
 /**
- * Punto único de conexión. Para pasar a la API real solo cambia esta fábrica:
- * - OCR (parte 4): reemplazar `OcrSimulado` por el cliente del servicio FastAPI.
- * - Datos: reemplazar `crearServiciosMock` por una implementación HTTP de `Servicios`.
+ * Punto único de conexión. Para pasar a la API real, reemplazar `crearServiciosMock`
+ * por una implementación HTTP de `Servicios`. El OCR se elige con `VITE_OCR`.
  */
-export const servicios = crearServiciosMock(new OcrSimulado(datos.ejemplosOcr), datos, {
+export const servicios = crearServiciosMock(ocr, datos, {
   almacenamiento: almacenamientoDelNavegador(),
 })
 
@@ -32,5 +37,14 @@ export type {
   Servicios,
 } from './contratos'
 export { ErrorServicio } from './errores'
-export type { CampoPropuesto, OcrService, OpcionesOcr, ResultadoOcr } from './ocr/contrato'
+export type {
+  CampoPropuesto,
+  CodigoBarrasLeido,
+  EstadoOcr,
+  OcrService,
+  OpcionesOcr,
+  PaginaOcr,
+  PosicionOcr,
+  ResultadoOcr,
+} from './ocr/contrato'
 export { ErrorOcr } from './ocr/contrato'

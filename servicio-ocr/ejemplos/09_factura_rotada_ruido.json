@@ -1,0 +1,16 @@
+{
+  "archivo": "09_factura_rotada_ruido.jpg",
+  "variacion": "rotada, con ruido y sello azul",
+  "paginas": 1,
+  "tipoDocumentalId": "td-factura",
+  "codigoBarras": "014231233",
+  "campos": {
+    "c-factura": "75167",
+    "proveedorEmpresa": "Servicios Andinos de Ingeniería S.R.L.",
+    "proveedor": "100234",
+    "fechaInicio": "2026-01-15",
+    "numeroPedido": "4532334064",
+    "c-monto": "413864",
+    "c-moneda": "BOB"
+  }
+}

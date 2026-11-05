@@ -1,0 +1,50 @@
+# Plantilla de ejemplo: el formulario real de pedido todavía no está definido.
+id: td-pedido
+nombre: Pedido de compra
+deteccion: ["pedido de compra", "orden de pedido"]
+umbral_revision: 0.80
+campos:
+  - campo: numeroPedido
+    etiqueta: Número de pedido
+    tipo: numero
+    regex: 'pedido\D{0,6}(?P<valor>\d{10})'
+    formato: '^\d{10}$'
+    zona: { x: 0, y: 0, ancho: 1, alto: 0.4 }
+  - campo: fechaInicio
+    etiqueta: Fecha de emisión
+    tipo: fecha
+    regex: 'emision\D{0,6}(?P<valor>\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{4})'
+  - campo: ges
+    etiqueta: GES
+    tipo: codigo
+    regex: '(?P<valor>GES\s*-\s*\d{4}\s*-\s*\d{3})'
+    formato: '^GES-\d{4}-\d{3}$'
+  - campo: contratoMarco
+    etiqueta: Contrato marco
+    tipo: codigo
+    regex: '(?P<valor>CM\s*-\s*\d{4}\s*-\s*\d{3})'
+    formato: '^CM-\d{4}-\d{3}$'
+  - campo: proveedor
+    etiqueta: Código de proveedor
+    tipo: numero
+    regex: 'codigo\s*de\s*proveedor\D{0,6}(?P<valor>\d{6})'
+    formato: '^\d{6}$'
+  - campo: proveedorEmpresa
+    etiqueta: Empresa
+    tipo: texto
+    confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    regex: 'empresa\W*(?P<valor>\S.+)$'
+  - campo: c-lugar
+    etiqueta: Lugar de entrega
+    tipo: texto
+    confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    regex: 'lugar\s*de\s*entrega\W*(?P<valor>\S.+)$'
+  - campo: c-monto
+    etiqueta: Monto total
+    tipo: monto
+    regex: 'monto\s*total\D{0,6}(?P<valor>\d[\d.,]*\d)'
+  - campo: c-moneda
+    etiqueta: Moneda
+    tipo: lista
+    opciones: [BOB, USD]
+    regex: '(?P<valor>BOB|USD)\b'

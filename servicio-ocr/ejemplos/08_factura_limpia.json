@@ -1,0 +1,16 @@
+{
+  "archivo": "08_factura_limpia.png",
+  "variacion": "limpia",
+  "paginas": 1,
+  "tipoDocumentalId": "td-factura",
+  "codigoBarras": "014231096",
+  "campos": {
+    "c-factura": "70022",
+    "proveedorEmpresa": "Transportes del Oriente S.A.",
+    "proveedor": "100587",
+    "fechaInicio": "2026-02-17",
+    "numeroPedido": "4502449005",
+    "c-monto": "79097",
+    "c-moneda": "BOB"
+  }
+}

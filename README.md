@@ -10,10 +10,19 @@ Probado con Node 24.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm test           # pruebas
+npm run dev        # http://localhost:5173, con el OCR simulado
+npm test           # pruebas del frontend
 npm run build      # revisa los tipos y genera dist/
 ```
+
+Con el **OCR real** (requiere Python 3.10 o superior, sin permisos de administrador):
+
+```bash
+npm run ocr:instalar   # una sola vez: crea servicio-ocr/.venv e instala las dependencias (unos 300 MB)
+npm run dev:todo       # frontend + servicio de OCR; Ctrl+C detiene los dos
+```
+
+Si el puerto 5173 está ocupado, `dev:todo` usa el siguiente libre y lo avisa en la consola. Otros comandos: `npm run ocr:servicio` (solo el servicio), `npm run ocr:probar` (pruebas de Python) y `npm run ocr:medir` (precisión). Detalles, endpoints y resultados medidos en [servicio-ocr/README.md](servicio-ocr/README.md).
 
 El selector de la barra superior cambia de perfil para recorrer la demo como cada rol. No existe inicio de sesión.
 
@@ -24,7 +33,8 @@ El selector de la barra superior cambia de perfil para recorrer la demo como cad
 | 1 | Base, datos de ejemplo, menú por rol y datos comunes | Lista |
 | 2 | Inicio por rol, con bandeja, actividad, contadores y gráfico | Lista |
 | 3 | Nueva solicitud, listado, asignación y detalle; persistencia y auditoría | Lista |
-| 4 a 7 | Ver el orden de construcción en el contexto | Pendiente |
+| 4A | Servicio de OCR real, documentos de ejemplo y página de verificación `/dev/ocr` | Lista |
+| 4B a 7 | Ver el orden de construcción en el contexto (4B: pantalla de Registro con el OCR) | Pendiente |
 | 7b | Demo guiada de la solicitud a publicado, al terminar la parte 7 | Pendiente |
 | 8 a 10 | Ver el orden de construcción en el contexto | Pendiente |
 
@@ -32,38 +42,47 @@ Las pantallas pendientes ya tienen ruta y menú, muestran en qué parte se const
 
 ## Decisión sobre el OCR: real, por etapas
 
-- **Parte 1 (actual):** existe la interfaz `OcrService`, que recibe un archivo y devuelve los campos propuestos con su nivel de confianza. Detrás está `OcrSimulado`, que devuelve datos de ejemplo y no lee el archivo. No hace falta instalar Python ni Tesseract. Ninguna pantalla la usa todavía: la de Registro llega en la parte 4.
-- **Parte 4:** se reemplaza por un servicio real en FastAPI con Tesseract o PaddleOCR, sin tocar las pantallas.
+Las pantallas solo conocen la interfaz `OcrService` ([contrato.ts](src/servicios/ocr/contrato.ts)): recibe un archivo y devuelve los campos propuestos con su confianza, si requieren revisión y su posición en la página, más el código de barras y el texto leído.
 
-El resultado incluye `simulado` y `motor`, para que la pantalla nunca presente lo simulado como real.
+- **Parte 1:** `OcrSimulado`, con datos de ejemplo. No lee el archivo.
+- **Parte 4A (hecha):** servicio real en [servicio-ocr/](servicio-ocr/README.md) (FastAPI + RapidOCR), que corre solo en este computador. Lo usa `OcrReal`.
+- **Parte 4B (pendiente):** la pantalla de Registro mostrará estos campos para validarlos.
 
-Para hacer el cambio, se implementa `OcrService` en un cliente HTTP y se reemplaza `new OcrSimulado(...)` en [src/servicios/index.ts](src/servicios/index.ts). El contrato está en [src/servicios/ocr/contrato.ts](src/servicios/ocr/contrato.ts). Un servicio compatible respondería así (propuesta, a definir en la parte 4):
+**Cómo se elige.** La variable `VITE_OCR` (ver [.env.example](.env.example)) decide en un solo lugar, [src/servicios/ocr/index.ts](src/servicios/ocr/index.ts): `real` usa el servicio y `simulado` (o vacío) usa los datos de ejemplo. `npm run dev:todo` ya usa `real`.
+
+**Si el servicio no está activo**, con `VITE_OCR=real` el frontend cae solo al simulado y muestra un aviso discreto. La demo nunca se rompe, y el resultado dice que es simulado (`simulado: true`) para no presentar datos de ejemplo como leídos. Un archivo ilegible o un tipo desconocido **no** caen al simulado: se informan, porque no son una caída del servicio.
+
+**Ningún documento sale del computador:** el servicio escucha solo en `127.0.0.1`, no usa la nube y no guarda los archivos. Para cambiar el motor de OCR o las plantillas por tipo documental, ver el [README del servicio](servicio-ocr/README.md).
+
+Para verificar una lectura hay una página de desarrollo, `/dev/ocr`, que existe solo con `npm run dev` y no entra al build de producción.
+
+## Mapa de carpetas
 
 ```
-POST /api/v1/ocr   multipart/form-data: archivo, tipoDocumentalId (opcional)
-
-200 { "nombreArchivo": "boletin.pdf", "tipoDocumentalId": "td-bm", "motor": "tesseract", "simulado": false,
-      "campos": [{ "campo": "numeroPedido", "etiqueta": "Número de pedido", "valor": "4500123456", "confianza": 0.98 }] }
-```
-
-## Estructura
-
-```
-docs/contexto.md      Documento de contexto del proyecto
+docs/contexto.md           Documento de contexto del proyecto (no se edita)
+scripts/                   Comandos de npm: dev:todo y las tareas del servicio de OCR
+servicio-ocr/              Servicio de OCR en Python (FastAPI), con su propio README, plantillas y ejemplos
 src/
-  app/                Rutas y control de acceso por rol
-  components/ui/      Componentes base de shadcn/ui
-  components/layout/  Estructura: barra lateral, barra superior, selector de perfil
-  components/comunes/ Piezas compartidas por las pantallas
-  datos/              Datos de ejemplo en JSON, editables
-  modelo/             Tipos del dominio, estados y transiciones permitidas
-  navegacion/         Catálogo único de pantallas: de ahí salen menú, rutas y permisos
-  servicios/          Acceso a datos y OCR: contratos e implementación simulada
-  sesion/             Catálogos comunes y perfil activo
-  lib/                Fechas en día/mes/año, etiquetas en español y utilidades
+  app/                     Rutas y control de acceso por rol
+  components/ui/           Componentes base de shadcn/ui (generados; no se editan a mano salvo lo mínimo)
+  components/layout/       Estructura: barra lateral, barra superior, selector de perfil, restablecer datos
+  components/comunes/      Piezas compartidas por las pantallas: tablas, tarjetas, campos, errores, línea de tiempo
+  datos/                   Datos de ejemplo en JSON, editables
+  hooks/                   Hooks compartidos, como la carga de datos con estados de carga y error
+  lib/                     Fechas en día/mes/año, etiquetas en español, números, gerencias y retención
+  modelo/                  Tipos del dominio, estados, transiciones y permisos
+  modulos/<módulo>/        Cada módulo con sus pantallas, lógica, tipos y pruebas juntos
+    inicio/                Pantalla 1: contadores, bandeja, actividad y gráfico por rol
+    solicitudes/           Pantallas 2, 3 y 4: crear, listar y asignar, detalle
+    dev-ocr/               Verificación del OCR (solo en desarrollo)
+  navegacion/              Catálogo único de pantallas: de ahí salen menú, rutas y permisos
+  servicios/               Acceso a datos y OCR: contratos y sus implementaciones
+  servicios/mock/          Repositorios sobre el JSON, con persistencia, reglas y auditoría
+  servicios/ocr/           Contrato del OCR, simulado, real y la caída de uno al otro
+  sesion/                  Catálogos comunes y perfil activo
 ```
 
-Las pantallas van en `src/modulos/<módulo>/` (inicio, solicitudes, documentos, cajas, digitalización, calidad, búsqueda, panel, administración), a medida que se construyen, y se registran en `PANTALLAS_CONSTRUIDAS` de [src/app/rutas.tsx](src/app/rutas.tsx).
+Cada módulo nuevo va en `src/modulos/<módulo>/` con el mismo patrón, y se registra en `PANTALLAS_CONSTRUIDAS` de [src/app/rutas.tsx](src/app/rutas.tsx). Lo que usan varios módulos se sube a `components/comunes` o a `lib`, sin copiarlo.
 
 En el inicio, [pendientes.ts](src/modulos/inicio/pendientes.ts) define una sola vez cada conjunto de pendientes, y de ahí salen contadores y bandeja. Así un contador no puede contradecir a su bandeja.
 
@@ -105,6 +124,7 @@ Estos puntos son de ejemplo y se cambian sin tocar reglas de negocio:
 | El "hoy" de la demo (`fechaReferencia`, 05/11/2026), fijo para que las cifras no cambien con el calendario | `datos/configuracion.json` |
 | Anticipación del aviso de cambio de proceso (90 días), días de actividad reciente (7) y semanas del gráfico (8) | `datos/configuracion.json` |
 | Errores registrados del sistema; el contexto no define esta entidad | `datos/errores.json` |
+| Plantillas del OCR (zonas y expresiones por campo): los formularios reales no están definidos | `servicio-ocr/plantillas/*.yaml` |
 
 Estas decisiones son propuestas de diseño de este prototipo, no reglas confirmadas:
 
@@ -129,4 +149,6 @@ Estas decisiones son propuestas de diseño de este prototipo, no reglas confirma
 - **Cola de digitalización:** es del equipo, no de cada persona, e incluye por digitalizar, en curso y observados por imagen.
 - **Actividad por rol:** son los eventos de quienes tienen ese rol. Una persona con dos roles aparece en ambos. El usuario final ve lo que hizo y lo que pasó con sus solicitudes, préstamos y vínculos.
 - **Gráfico:** lotes aprobados por semana en Archivo Central y Calidad, documentos en Producción y páginas en Digitalización.
+- **OCR y revisión:** el umbral para «requiere revisión» es 0,80 de confianza, y el texto libre siempre la pide porque el motor pierde tildes y espacios con seguridad falsa. Ambos se ajustan en las plantillas.
+- **Número de soporte en los errores:** solo se ofrece cuando la persona no puede resolver el problema; un archivo ilegible o una acción no permitida ya dicen qué hacer.
 - **"Mis solicitudes" del usuario final:** se agregó `solicitanteId` a la solicitud, porque antes el solicitante era solo un nombre. Falta confirmar si toda persona que solicita tendrá usuario en el sistema.

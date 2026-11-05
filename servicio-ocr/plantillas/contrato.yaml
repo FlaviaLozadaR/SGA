@@ -1,0 +1,49 @@
+# Plantilla de ejemplo: el contrato real todavía no está definido.
+id: td-contrato
+nombre: Contrato de servicios
+deteccion: ["contrato de servicios"]
+umbral_revision: 0.80
+campos:
+  - campo: contratoMarco
+    etiqueta: Contrato marco
+    tipo: codigo
+    regex: '(?P<valor>CM\s*-\s*\d{4}\s*-\s*\d{3})'
+    formato: '^CM-\d{4}-\d{3}$'
+    zona: { x: 0, y: 0, ancho: 1, alto: 0.4 }
+  - campo: ges
+    etiqueta: GES
+    tipo: codigo
+    regex: '(?P<valor>GES\s*-\s*\d{4}\s*-\s*\d{3})'
+    formato: '^GES-\d{4}-\d{3}$'
+  - campo: proveedor
+    etiqueta: Código de proveedor
+    tipo: numero
+    regex: 'codigo\s*de\s*proveedor\D{0,6}(?P<valor>\d{6})'
+    formato: '^\d{6}$'
+  - campo: proveedorEmpresa
+    etiqueta: Empresa contratista
+    tipo: texto
+    confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    regex: 'contratista\W*(?P<valor>\S.+)$'
+  - campo: c-objeto
+    etiqueta: Objeto del contrato
+    tipo: texto
+    confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    regex: 'objeto(?:\s*del\s*contrato)?\W*(?P<valor>\S.+)$'
+  - campo: fechaInicio
+    etiqueta: Fecha de inicio
+    tipo: fecha
+    regex: 'vigencia\s*desde\D{0,6}(?P<valor>\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{4})'
+  - campo: fechaFinal
+    etiqueta: Fecha final
+    tipo: fecha
+    regex: 'vigencia\s*hasta\D{0,6}(?P<valor>\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{4})'
+  - campo: c-monto
+    etiqueta: Monto del contrato
+    tipo: monto
+    regex: 'monto\s*del\s*contrato\D{0,6}(?P<valor>\d[\d.,]*\d)'
+  - campo: c-moneda
+    etiqueta: Moneda
+    tipo: lista
+    opciones: [BOB, USD]
+    regex: '(?P<valor>BOB|USD)\b'

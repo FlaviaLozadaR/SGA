@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { CampoFecha } from '@/components/comunes/CampoFecha'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
-import { EstadoBadge } from '@/components/comunes/EstadoBadge'
+import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { StatCard } from '@/components/comunes/StatCard'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
@@ -23,16 +23,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_SOLICITUD } from '@/lib/etiquetas'
-import { formatearFecha } from '@/lib/fechas'
-import { rutaGerencia } from '@/lib/gerencias'
 import { formatearEntero } from '@/lib/numeros'
-import { TONO_SOLICITUD } from '@/lib/tonos'
 import { ESTADOS_SOLICITUD, motivoNoPermitido, puedeEjecutar, type Solicitud } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { DialogoAccion, type AccionConDialogo, type PeticionAccion } from './DialogoAccion'
+import { COLUMNA_CODIGO, COLUMNA_ESTADO, COLUMNA_FECHA, columnaGerencia } from './columnas'
+import { DialogoAccion } from './DialogoAccion'
+import type { AccionConDialogo, PeticionAccion } from './tipos'
 import { contarPorEstado, filtrarSolicitudes, hayCriterios, leerCriterios, SIN_RESPONSABLE } from './filtros'
 
 const TODOS = '__todos__'
@@ -90,34 +89,10 @@ export function PantallaSolicitudes() {
 
   const columnas = useMemo<ColumnaTabla<Solicitud>[]>(
     () => [
-      {
-        id: 'codigo',
-        accessorKey: 'codigoGenerico',
-        header: 'Código',
-        sortFn: 'alphanumeric',
-        cell: ({ row }) => (
-          <Link
-            to={rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: row.original.id } })}
-            className="font-medium whitespace-nowrap text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            {row.original.codigoGenerico}
-          </Link>
-        ),
-      },
-      {
-        id: 'gerencia',
-        accessorFn: (s) => rutaGerencia(s.gerenciaId, gerencias),
-        header: 'Gerencia',
-        sortFn: 'text',
-      },
+      COLUMNA_CODIGO,
+      columnaGerencia(gerencias),
       { id: 'solicitante', accessorKey: 'solicitante', header: 'Solicitante', sortFn: 'text' },
-      {
-        id: 'fecha',
-        accessorKey: 'fechaRecepcion',
-        header: 'Fecha',
-        sortFn: 'text',
-        cell: ({ row }) => <span className="whitespace-nowrap">{formatearFecha(row.original.fechaRecepcion)}</span>,
-      },
+      COLUMNA_FECHA,
       {
         id: 'cantidad',
         accessorKey: 'cantidadDocumentos',
@@ -125,15 +100,7 @@ export function PantallaSolicitudes() {
         sortFn: 'alphanumeric',
         cell: ({ row }) => <span className="tabular-nums">{formatearEntero(row.original.cantidadDocumentos)}</span>,
       },
-      {
-        id: 'estado',
-        accessorFn: (s) => ETIQUETAS_ESTADO_SOLICITUD[s.estado],
-        header: 'Estado',
-        sortFn: 'text',
-        cell: ({ row }) => (
-          <EstadoBadge etiqueta={ETIQUETAS_ESTADO_SOLICITUD[row.original.estado]} tono={TONO_SOLICITUD[row.original.estado]} />
-        ),
-      },
+      COLUMNA_ESTADO,
       {
         id: 'ubicacion',
         accessorFn: (s) => s.ubicacionTemporal ?? '',
@@ -294,13 +261,7 @@ export function PantallaSolicitudes() {
 
           <EstadoBloque
             consulta={consulta}
-            esqueleto={
-              <div className="space-y-2">
-                {Array.from({ length: 6 }, (_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            }
+            esqueleto={<EsqueletoFilas />}
           >
             {() => (
               <TablaDatos

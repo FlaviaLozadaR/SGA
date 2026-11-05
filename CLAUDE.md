@@ -15,7 +15,7 @@ Flujo (5 pasos, 1 sola aprobación):
 Con observaciones, vuelve al paso 2 (error de datos) o al 3 (error de imagen).
 
 ## Reglas del mockup
-- Sin backend real: datos de ejemplo en JSON local. Única excepción: el OCR, por etapas (ver Stack).
+- Sin backend real: datos de ejemplo en JSON local. Única excepción: el OCR (ver Stack). Ningún documento sale del computador: sin APIs en la nube.
 - El enlace suelto en la línea 235 de docs/contexto.md es un error: ignóralo.
 - Lo marcado como "lectura mía", "inferencia" o sin confirmar en el contexto es dato de ejemplo editable, nunca regla fija.
 - No usar el logo ni la marca de Petrobras.
@@ -23,7 +23,7 @@ Con observaciones, vuelve al paso 2 (error de datos) o al 3 (error de imagen).
 ## Stack
 - React + TypeScript + Vite (SPA, no Next.js); Tailwind y shadcn/ui; React Router.
 - TanStack Table (tablas editables), Recharts (panel), pdf.js (visor).
-- **Decisión OCR, por etapas:** interfaz `OcrService` (recibe un archivo, devuelve campos propuestos con su confianza). Parte 1: `OcrSimulado`, sin instalar Python ni Tesseract. Parte 4: servicio real en FastAPI con Tesseract o PaddleOCR, sin tocar las pantallas.
+- **OCR por etapas:** las pantallas solo usan `OcrService`. Hecho (4A): servicio real local en `servicio-ocr/` (FastAPI + RapidOCR), elegido con `VITE_OCR=real|simulado`; si no responde, cae al simulado. `npm run dev:todo` levanta todo. Falta usarlo en Registro (4B).
 - Backend y base de datos futuros sin decidir: el modelo debe ser compatible con SQL Server.
 
 ## Código

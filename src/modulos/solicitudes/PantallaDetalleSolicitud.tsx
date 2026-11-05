@@ -30,7 +30,8 @@ import { ErrorServicio, listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { calcularAvance, type Avance } from './avance'
-import { DialogoAccion, type AccionConDialogo, type PeticionAccion } from './DialogoAccion'
+import { DialogoAccion } from './DialogoAccion'
+import type { AccionConDialogo, PeticionAccion } from './tipos'
 
 export function PantallaDetalleSolicitud() {
   const { id = '' } = useParams()

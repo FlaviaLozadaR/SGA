@@ -1,0 +1,18 @@
+{
+  "archivo": "06_contrato_limpio.png",
+  "variacion": "limpio",
+  "paginas": 1,
+  "tipoDocumentalId": "td-contrato",
+  "codigoBarras": "014230822",
+  "campos": {
+    "contratoMarco": "CM-2024-030",
+    "ges": "GES-2026-453",
+    "proveedor": "101963",
+    "proveedorEmpresa": "Inspecciones Técnicas Sucre S.R.L.",
+    "c-objeto": "Mantenimiento de líneas de recolección",
+    "fechaInicio": "2026-03-19",
+    "fechaFinal": "2027-03-19",
+    "c-monto": "68185",
+    "c-moneda": "USD"
+  }
+}

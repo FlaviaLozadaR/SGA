@@ -10,10 +10,17 @@ const CLASES: Record<Tono, string> = {
   error: 'bg-red-100 text-red-900',
 }
 
+interface Props {
+  etiqueta: string
+  tono: Tono
+  /** Por ejemplo `whitespace-normal`, para que una etiqueta larga se parta en una columna angosta. */
+  className?: string
+}
+
 /** El significado siempre va en el texto; el color solo lo refuerza. */
-export function EstadoBadge({ etiqueta, tono }: { etiqueta: string; tono: Tono }) {
+export function EstadoBadge({ etiqueta, tono, className }: Props) {
   return (
-    <span className={cn('inline-flex rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap', CLASES[tono])}>
+    <span className={cn('inline-flex rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap', CLASES[tono], className)}>
       {etiqueta}
     </span>
   )

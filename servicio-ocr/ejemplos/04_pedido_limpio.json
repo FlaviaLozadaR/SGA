@@ -1,0 +1,18 @@
+{
+  "archivo": "04_pedido_limpio.png",
+  "variacion": "limpio",
+  "paginas": 1,
+  "tipoDocumentalId": "td-pedido",
+  "codigoBarras": "014230548",
+  "campos": {
+    "numeroPedido": "4506389657",
+    "fechaInicio": "2026-06-06",
+    "ges": "GES-2026-601",
+    "contratoMarco": "CM-2025-009",
+    "c-lugar": "Planta Norte",
+    "proveedor": "100587",
+    "proveedorEmpresa": "Transportes del Oriente S.A.",
+    "c-monto": "16891.25",
+    "c-moneda": "USD"
+  }
+}

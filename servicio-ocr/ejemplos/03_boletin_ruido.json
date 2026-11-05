@@ -1,0 +1,22 @@
+{
+  "archivo": "03_boletin_ruido.jpg",
+  "variacion": "con ruido y motas",
+  "paginas": 1,
+  "tipoDocumentalId": "td-bm",
+  "codigoBarras": "014230411",
+  "campos": {
+    "numeroBoletin": "BM-9990",
+    "numeroPedido": "4560474628",
+    "detalleBoletin": "Mantenimiento de líneas de recolección",
+    "ges": "GES-2026-328",
+    "contratoMarco": "CM-2025-025",
+    "proveedor": "101142",
+    "proveedorEmpresa": "Montajes Chaco Ltda.",
+    "fechaInicio": "2026-07-03",
+    "fechaFinal": "2026-07-28",
+    "c-periodo": "2026-07",
+    "c-fiscalizador": "Ángel Terrazas",
+    "c-monto": "449434",
+    "c-moneda": "BOB"
+  }
+}

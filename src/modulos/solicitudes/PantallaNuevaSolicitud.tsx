@@ -24,6 +24,7 @@ import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor, useSesion } from '@/sesion/sesion'
 import { aNuevaSolicitud, crearEsquemaSolicitud, MAXIMO_OBSERVACIONES, type ValoresSolicitud } from './esquema'
+import { SelectorVagon } from './SelectorVagon'
 
 export function PantallaNuevaSolicitud() {
   const { usuario, rol } = useSesion()
@@ -273,18 +274,7 @@ export function PantallaNuevaSolicitud() {
                       control={control}
                       name="ubicacionTemporal"
                       render={({ field }) => (
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger className="w-full" {...controlCampo}>
-                            <SelectValue placeholder="Elige un vagón" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {configuracion.ubicacionesTemporales.map((ubicacion) => (
-                              <SelectItem key={ubicacion} value={ubicacion}>
-                                {ubicacion}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <SelectorVagon valor={field.value} alCambiar={field.onChange} control={controlCampo} />
                       )}
                     />
                   )}

@@ -1,0 +1,22 @@
+{
+  "archivo": "02_boletin_rotado.png",
+  "variacion": "rotado 2,5 grados",
+  "paginas": 1,
+  "tipoDocumentalId": "td-bm",
+  "codigoBarras": "014230274",
+  "campos": {
+    "numeroBoletin": "BM-6117",
+    "numeroPedido": "4588700346",
+    "detalleBoletin": "Transporte de personal a campo",
+    "ges": "GES-2026-489",
+    "contratoMarco": "CM-2025-003",
+    "proveedor": "102310",
+    "proveedorEmpresa": "Suministros Industriales Tarija S.A.",
+    "fechaInicio": "2026-04-07",
+    "fechaFinal": "2026-04-28",
+    "c-periodo": "2026-04",
+    "c-fiscalizador": "Rodrigo Saavedra",
+    "c-monto": "364073.75",
+    "c-moneda": "BOB"
+  }
+}

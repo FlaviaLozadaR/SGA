@@ -13,19 +13,12 @@ import {
 } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { requiereUbicacion, type AccionSolicitud, type Solicitud } from '@/modelo'
+import { requiereUbicacion, type Solicitud } from '@/modelo'
 import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-
-export type AccionConDialogo = Extract<AccionSolicitud, 'recibir' | 'asignar' | 'cambiar_ubicacion' | 'cancelar'>
-
-export interface PeticionAccion {
-  accion: AccionConDialogo
-  solicitudes: Solicitud[]
-  /** El control desde el que se abrió: recibe el foco si se vuelve sin cambiar nada. */
-  origen?: HTMLElement | null
-}
+import { SelectorVagon } from './SelectorVagon'
+import type { AccionConDialogo, PeticionAccion } from './tipos'
 
 interface Props {
   peticion: PeticionAccion
@@ -65,7 +58,7 @@ export function DialogoAccion({ peticion, alCerrar, alTerminar }: Props) {
   const { accion, solicitudes, origen } = peticion
   const aplicado = useRef(false)
   const actor = useActor()
-  const { usuarios, configuracion } = useDatosComunes()
+  const { usuarios } = useDatosComunes()
   const [valor, setValor] = useState('')
   const [errorCampo, setErrorCampo] = useState<string>()
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
@@ -161,20 +154,7 @@ export function DialogoAccion({ peticion, alCerrar, alTerminar }: Props) {
 
           {pideVagon && (
             <Campo etiqueta="Vagón" obligatorio error={errorCampo}>
-              {(control) => (
-                <Select value={valor} onValueChange={setValor}>
-                  <SelectTrigger className="w-full" {...control}>
-                    <SelectValue placeholder="Elige un vagón" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {configuracion.ubicacionesTemporales.map((ubicacion) => (
-                      <SelectItem key={ubicacion} value={ubicacion}>
-                        {ubicacion}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+              {(control) => <SelectorVagon valor={valor} alCambiar={setValor} control={control} />}
             </Campo>
           )}
 

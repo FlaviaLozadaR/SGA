@@ -1,0 +1,74 @@
+# Plantilla de ejemplo: los formularios reales todavía no están definidos.
+# Las zonas van de 0 a 1 y son la altura de la página donde se espera el campo.
+# La regex se aplica a cada fila de texto, sin tildes y sin distinguir mayúsculas.
+# Debe tener el grupo (?P<valor>...). Se tolera que el OCR se coma espacios: de ahí los \s*.
+id: td-bm
+nombre: Boletín de medición
+deteccion: ["boletin de medicion"]
+umbral_revision: 0.80
+campos:
+  - campo: numeroBoletin
+    etiqueta: Número de boletín
+    tipo: codigo
+    regex: '(?P<valor>BM\s*-\s*\d{4})'
+    formato: '^BM-\d{4}$'
+    zona: { x: 0, y: 0, ancho: 1, alto: 0.3 }
+  - campo: numeroPedido
+    etiqueta: Número de pedido
+    tipo: numero
+    regex: 'pedido\D{0,6}(?P<valor>\d{10})'
+    formato: '^\d{10}$'
+    zona: { x: 0, y: 0.1, ancho: 1, alto: 0.5 }
+  - campo: detalleBoletin
+    etiqueta: Detalle del boletín
+    tipo: texto
+    confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    regex: 'detalle\W*(?P<valor>\S.+)$'
+    zona: { x: 0, y: 0.1, ancho: 1, alto: 0.5 }
+  - campo: ges
+    etiqueta: GES
+    tipo: codigo
+    regex: '(?P<valor>GES\s*-\s*\d{4}\s*-\s*\d{3})'
+    formato: '^GES-\d{4}-\d{3}$'
+  - campo: contratoMarco
+    etiqueta: Contrato marco
+    tipo: codigo
+    regex: '(?P<valor>CM\s*-\s*\d{4}\s*-\s*\d{3})'
+    formato: '^CM-\d{4}-\d{3}$'
+  - campo: proveedor
+    etiqueta: Código de proveedor
+    tipo: numero
+    regex: 'codigo\s*de\s*proveedor\D{0,6}(?P<valor>\d{6})'
+    formato: '^\d{6}$'
+  - campo: proveedorEmpresa
+    etiqueta: Empresa
+    tipo: texto
+    confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    regex: 'empresa\W*(?P<valor>\S.+)$'
+  - campo: fechaInicio
+    etiqueta: Fecha de inicio
+    tipo: fecha
+    regex: 'inicio\D{0,6}(?P<valor>\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{4})'
+  - campo: fechaFinal
+    etiqueta: Fecha final
+    tipo: fecha
+    regex: 'final\D{0,6}(?P<valor>\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{4})'
+  - campo: c-periodo
+    etiqueta: Periodo medido
+    tipo: codigo
+    regex: 'periodo(?:\s*medido)?\D{0,6}(?P<valor>\d{4}\s*-\s*\d{2})'
+    formato: '^\d{4}-\d{2}$'
+  - campo: c-fiscalizador
+    etiqueta: Fiscalizador
+    tipo: texto
+    confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    regex: 'fiscalizador\W*(?P<valor>\S.+)$'
+  - campo: c-monto
+    etiqueta: Monto
+    tipo: monto
+    regex: 'monto(?:\s*medido)?\D{0,6}(?P<valor>\d[\d.,]*\d)'
+  - campo: c-moneda
+    etiqueta: Moneda
+    tipo: lista
+    opciones: [BOB, USD]
+    regex: '(?P<valor>BOB|USD)\b'

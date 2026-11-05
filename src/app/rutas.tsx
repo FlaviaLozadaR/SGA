@@ -24,6 +24,8 @@ export const router = createBrowserRouter([
         handle: { pantalla },
         element: <GuardaRol pantalla={pantalla} />,
       })),
+      // Solo en desarrollo: en el build de producción esta ruta y su código no existen.
+      ...(import.meta.env.DEV ? [{ path: '/dev/ocr', lazy: () => import('@/modulos/dev-ocr/PantallaDevOcr') }] : []),
       { path: '*', element: <NoEncontrada /> },
     ],
   },

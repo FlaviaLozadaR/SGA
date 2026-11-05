@@ -1,0 +1,18 @@
+{
+  "archivo": "07_contrato_baja_calidad.jpg",
+  "variacion": "escaneo de baja calidad",
+  "paginas": 1,
+  "tipoDocumentalId": "td-contrato",
+  "codigoBarras": "014230959",
+  "campos": {
+    "contratoMarco": "CM-2025-016",
+    "ges": "GES-2026-310",
+    "proveedor": "100587",
+    "proveedorEmpresa": "Transportes del Oriente S.A.",
+    "c-objeto": "Fiscalización de obras civiles",
+    "fechaInicio": "2026-01-14",
+    "fechaFinal": "2027-01-14",
+    "c-monto": "193180.25",
+    "c-moneda": "BOB"
+  }
+}

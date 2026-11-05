@@ -1,0 +1,18 @@
+{
+  "archivo": "10_contrato_varias_paginas.pdf",
+  "variacion": "PDF de 3 páginas, objeto en dos renglones",
+  "paginas": 3,
+  "tipoDocumentalId": "td-contrato",
+  "codigoBarras": "014231370",
+  "campos": {
+    "contratoMarco": "CM-2026-039",
+    "ges": "GES-2026-587",
+    "proveedor": "101142",
+    "proveedorEmpresa": "Montajes Chaco Ltda.",
+    "c-objeto": "Inspección de ductos en planta y provisión de materiales, repuestos y mano de obra calificada",
+    "fechaInicio": "2026-02-06",
+    "fechaFinal": "2027-02-06",
+    "c-monto": "369718.25",
+    "c-moneda": "BOB"
+  }
+}

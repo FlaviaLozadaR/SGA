@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+rapidocr-onnxruntime
+opencv-python
+numpy
+pillow
+pypdfium2
+zxing-cpp
+pyyaml

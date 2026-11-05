@@ -1,0 +1,22 @@
+{
+  "archivo": "01_boletin_limpio.png",
+  "variacion": "limpio",
+  "paginas": 1,
+  "tipoDocumentalId": "td-bm",
+  "codigoBarras": "014230137",
+  "campos": {
+    "numeroBoletin": "BM-7649",
+    "numeroPedido": "4511856971",
+    "detalleBoletin": "Mantenimiento de líneas de recolección",
+    "ges": "GES-2026-236",
+    "contratoMarco": "CM-2024-001",
+    "proveedor": "100234",
+    "proveedorEmpresa": "Servicios Andinos de Ingeniería S.R.L.",
+    "fechaInicio": "2026-05-22",
+    "fechaFinal": "2026-05-28",
+    "c-periodo": "2026-05",
+    "c-fiscalizador": "Verónica Ibáñez",
+    "c-monto": "17664",
+    "c-moneda": "USD"
+  }
+}

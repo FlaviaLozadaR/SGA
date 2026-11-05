@@ -2,6 +2,7 @@ import type { Id } from '@/modelo'
 import {
   ErrorOcr,
   type CampoPropuesto,
+  type EstadoOcr,
   type OcrService,
   type OpcionesOcr,
   type ResultadoOcr,
@@ -10,16 +11,18 @@ import {
 export interface EjemploOcr {
   id: Id
   tipoDocumentalId: Id
-  campos: CampoPropuesto[]
+  campos: Pick<CampoPropuesto, 'campo' | 'etiqueta' | 'valor' | 'confianza'>[]
 }
 
 const TIPOS_ACEPTADOS = ['application/pdf', 'image/png', 'image/jpeg', 'image/tiff']
 const TAMANO_MAXIMO_BYTES = 50 * 1024 * 1024
+export const UMBRAL_REVISION = 0.8
+const MOTOR = 'Simulado (datos de ejemplo)'
 
 /**
  * No lee el archivo: devuelve un ejemplo fijo elegido por el nombre, de modo que
  * el mismo archivo da siempre el mismo resultado. Valida formato y tamaño para
- * que las pantallas ya manejen los errores que dará el servicio real.
+ * que las pantallas ya manejen los errores que da el servicio real.
  */
 export class OcrSimulado implements OcrService {
   private readonly ejemplos: EjemploOcr[]
@@ -45,9 +48,40 @@ export class OcrSimulado implements OcrService {
     return {
       nombreArchivo: archivo.name,
       tipoDocumentalId: ejemplo.tipoDocumentalId,
-      campos: ejemplo.campos.map((campo) => ({ ...campo })),
-      motor: 'Simulado (datos de ejemplo)',
+      tipoDetectado: !opciones.tipoDocumentalId,
+      campos: ejemplo.campos.map((campo) => ({
+        ...campo,
+        requiereRevision: campo.confianza < UMBRAL_REVISION,
+        posicion: null,
+      })),
+      codigoBarras: null,
+      paginas: [
+        {
+          numero: 1,
+          ancho: 0,
+          alto: 0,
+          anguloEnderezado: 0,
+          ruidoEliminado: false,
+          texto: 'Texto no disponible: estos datos son de ejemplo y no se leyeron del documento.',
+          duracionMs: this.demoraMs,
+          imagen: null,
+        },
+      ],
+      duracionMs: this.demoraMs,
+      motor: MOTOR,
       simulado: true,
+      aviso: null,
+    }
+  }
+
+  async estado(): Promise<EstadoOcr> {
+    const tipos = [...new Set(this.ejemplos.map((ejemplo) => ejemplo.tipoDocumentalId))]
+    return {
+      modo: 'simulado',
+      disponible: true,
+      motor: MOTOR,
+      tiposDocumentales: tipos.map((id) => ({ id, nombre: id })),
+      aviso: null,
     }
   }
 

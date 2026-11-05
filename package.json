@@ -8,7 +8,12 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:todo": "node scripts/dev-todo.mjs",
+    "ocr:instalar": "node scripts/ocr.mjs instalar",
+    "ocr:servicio": "node scripts/ocr.mjs servicio",
+    "ocr:probar": "node scripts/ocr.mjs probar",
+    "ocr:medir": "node scripts/ocr.mjs medir"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.3",

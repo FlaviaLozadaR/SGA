@@ -1,0 +1,62 @@
+// Tareas del servicio de OCR, iguales en cualquier sistema: instalar, servicio, probar y medir.
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const raiz = dirname(dirname(fileURLToPath(import.meta.url)))
+export const carpetaServicio = join(raiz, 'servicio-ocr')
+export const pythonDelServicio =
+  process.platform === 'win32'
+    ? join(carpetaServicio, '.venv', 'Scripts', 'python.exe')
+    : join(carpetaServicio, '.venv', 'bin', 'python')
+
+const ejecutar = (programa, argumentos) =>
+  spawnSync(programa, argumentos, { cwd: carpetaServicio, stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } }).status ?? 1
+
+function exigirInstalado() {
+  if (existsSync(pythonDelServicio)) return
+  console.error('El servicio de OCR no está instalado. Corre primero: npm run ocr:instalar')
+  process.exit(1)
+}
+
+function instalar() {
+  if (!existsSync(pythonDelServicio)) {
+    const programa = process.platform === 'win32' ? 'python' : 'python3'
+    const version = spawnSync(programa, ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'])
+    if (version.status !== 0) {
+      console.error('Hace falta Python 3.10 o superior. No se instaló nada.')
+      return 1
+    }
+    const creado = ejecutar(programa, ['-m', 'venv', '.venv'])
+    if (creado !== 0) return creado
+  }
+  return ejecutar(pythonDelServicio, ['-m', 'pip', 'install', '-r', 'requirements-dev.txt'])
+}
+
+const tareas = {
+  instalar,
+  servicio() {
+    exigirInstalado()
+    return ejecutar(pythonDelServicio, ['-m', 'app'])
+  },
+  probar() {
+    exigirInstalado()
+    return ejecutar(pythonDelServicio, ['-m', 'pytest', '-q'])
+  },
+  medir() {
+    exigirInstalado()
+    return ejecutar(pythonDelServicio, ['-W', 'ignore', 'medir.py'])
+  },
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const tarea = tareas[process.argv[2]]
+  if (!tarea) {
+    console.error(`Uso: node scripts/ocr.mjs <${Object.keys(tareas).join('|')}>`)
+    process.exit(1)
+  }
+  process.exit(tarea())
+}
+
+export { spawn }

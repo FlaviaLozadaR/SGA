@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import { listarTodo, servicios } from '.'
 import { ErrorServicio } from './errores'
-import { ErrorOcr } from './ocr/contrato'
+import { CODIGOS_ERROR_OCR, ErrorOcr } from './ocr/contrato'
 import { OcrSimulado } from './ocr/ocr-simulado'
 
 describe('repositorio simulado', () => {
@@ -48,6 +48,23 @@ describe('repositorio simulado', () => {
     expect(error).toBeInstanceOf(ErrorServicio)
     expect((error as ErrorServicio).message).toBe('No se encontró la caja.')
     expect((error as ErrorServicio).numeroSeguimiento).toMatch(/^ERR-/)
+  })
+})
+
+describe('número de soporte', () => {
+  it('se ofrece solo cuando la persona no puede resolver el problema', () => {
+    for (const codigo of ['archivo_ilegible', 'tipo_desconocido', 'accion_no_permitida', 'datos_invalidos', 'cancelado', 'servicio_no_disponible']) {
+      expect(new ErrorServicio(codigo, 'x').requiereSoporte, codigo).toBe(false)
+    }
+    for (const codigo of ['error_interno', 'sin_almacenamiento', 'algo_nuevo']) {
+      expect(new ErrorServicio(codigo, 'x').requiereSoporte, codigo).toBe(true)
+    }
+  })
+
+  it('los errores de OCR que arregla la persona están en la lista', () => {
+    for (const codigo of CODIGOS_ERROR_OCR) {
+      expect(new ErrorServicio(codigo, 'x').requiereSoporte, codigo).toBe(codigo === 'error_interno')
+    }
   })
 })
 
