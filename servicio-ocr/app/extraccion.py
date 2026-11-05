@@ -142,6 +142,8 @@ class CampoHallado:
     pagina: int | None
     # Polígono en píxeles de la imagen procesada.
     poligono: list[tuple[float, float]] | None
+    # La confianza antes del tope de la plantilla: se usa si el valor se confirma con una lista conocida.
+    confianza_sin_tope: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -199,6 +201,7 @@ def extraer_campo(campo: CampoPlantilla, paginas: list[PaginaLeida], umbral: flo
                     confianza *= FACTOR_FORMATO_INVALIDO
                 if not solo_en_zona:
                     confianza *= FACTOR_FUERA_DE_ZONA
+                sin_tope = confianza
                 if campo.confianza_maxima is not None:
                     confianza = min(confianza, campo.confianza_maxima)
                 return CampoHallado(
@@ -208,6 +211,7 @@ def extraer_campo(campo: CampoPlantilla, paginas: list[PaginaLeida], umbral: flo
                     requiere_revision=confianza < umbral,
                     pagina=pagina.numero,
                     poligono=poligono or None,
+                    confianza_sin_tope=round(sin_tope, 3),
                 )
     return CampoHallado(campo, "", 0.0, True, None, None)
 

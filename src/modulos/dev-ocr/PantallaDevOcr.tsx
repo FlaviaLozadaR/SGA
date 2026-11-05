@@ -1,50 +1,40 @@
 import { Barcode, RefreshCw, ScanText } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { AvisoOcr } from '@/components/comunes/AvisoOcr'
 import { Campo } from '@/components/comunes/Campo'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { MensajeError } from '@/components/comunes/MensajeError'
+import { VisorDocumento, type Resaltado } from '@/components/comunes/VisorDocumento'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useConsulta } from '@/hooks/useConsulta'
+import { tipoDeArchivo } from '@/lib/pdf'
 import { servicios, type ResultadoOcr } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { VisorPagina } from './VisorPagina'
 
 const AUTOMATICO = '__automatico__'
 
 const segundos = (ms: number) => `${(ms / 1000).toLocaleString('es-BO', { maximumFractionDigits: 1 })} s`
 
 /**
- * Página de desarrollo, para verificar el OCR antes de la pantalla de Registro.
+ * Página de desarrollo, para verificar el OCR sin pasar por el registro.
  * No está en el menú y no existe en el build de producción.
  */
 export function Component() {
-  const { tiposDocumentales } = useDatosComunes()
+  const { tiposDocumentales, proveedores } = useDatosComunes()
   const estado = useConsulta(() => servicios.ocr.estado(), 'estado-ocr')
   const [archivo, setArchivo] = useState<File | null>(null)
   const [tipo, setTipo] = useState(AUTOMATICO)
   const [leyendo, setLeyendo] = useState(false)
   const [resultado, setResultado] = useState<ResultadoOcr | null>(null)
   const [error, setError] = useState<unknown>(null)
-  const [paginaActual, setPaginaActual] = useState(1)
   const [campoActivo, setCampoActivo] = useState<string | null>(null)
-  const [urlArchivo, setUrlArchivo] = useState<string | null>(null)
+  const [paginaPedida, setPaginaPedida] = useState<{ pagina: number; vez: number } | null>(null)
   const control = useRef<AbortController | null>(null)
-
-  useEffect(() => {
-    if (!archivo || !archivo.type.startsWith('image/')) {
-      setUrlArchivo(null)
-      return
-    }
-    const url = URL.createObjectURL(archivo)
-    setUrlArchivo(url)
-    return () => URL.revokeObjectURL(url)
-  }, [archivo])
 
   async function leer(evento: FormEvent) {
     evento.preventDefault()
@@ -53,12 +43,12 @@ export function Component() {
     setLeyendo(true)
     setError(null)
     setResultado(null)
-    setPaginaActual(1)
     setCampoActivo(null)
     try {
       setResultado(
         await servicios.ocr.analizar(archivo, {
-          incluirImagenes: true,
+          incluirImagenes: tipoDeArchivo(archivo) === 'otro',
+          listas: { proveedores: proveedores.map((p) => p.empresa) },
           signal: control.current.signal,
           ...(tipo === AUTOMATICO ? {} : { tipoDocumentalId: tipo }),
         }),
@@ -71,7 +61,13 @@ export function Component() {
     }
   }
 
-  const pagina = resultado?.paginas.find((p) => p.numero === paginaActual) ?? null
+  const resaltados = useMemo<Resaltado[]>(
+    () =>
+      (resultado?.campos ?? []).flatMap((campo) =>
+        campo.posicion ? [{ clave: campo.campo, etiqueta: campo.etiqueta, posicion: campo.posicion, estado: campo.requiereRevision ? ('revisar' as const) : ('confiable' as const) }] : [],
+      ),
+    [resultado],
+  )
   const aviso = resultado?.aviso ?? estado.datos?.aviso ?? null
 
   return (
@@ -96,12 +92,7 @@ export function Component() {
           <form onSubmit={leer} className="grid items-start gap-4 md:grid-cols-[1fr_1fr_auto]">
             <Campo etiqueta="Documento" ayuda="PDF o imagen PNG, JPG o TIFF.">
               {(controlCampo) => (
-                <Input
-                  {...controlCampo}
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff"
-                  onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-                />
+                <Input {...controlCampo} type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
               )}
             </Campo>
             <Campo etiqueta="Tipo documental" ayuda="En automático, el sistema intenta reconocerlo.">
@@ -143,7 +134,7 @@ export function Component() {
       )}
       {error !== null && <MensajeError error={error} />}
 
-      {resultado && pagina && (
+      {resultado && (
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
@@ -151,36 +142,32 @@ export function Component() {
                 <h2 className="text-base font-semibold">Documento</h2>
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                {resultado.nombreArchivo} · {resultado.paginas.length === 1 ? '1 página' : `${resultado.paginas.length} páginas`} ·{' '}
-                {segundos(resultado.duracionMs)}
-                {pagina.anguloEnderezado !== 0 && ` · Enderezada ${pagina.anguloEnderezado.toLocaleString('es-BO')}°`}
-                {pagina.ruidoEliminado && ' · Ruido eliminado'}
+                {resultado.nombreArchivo} · {resultado.paginas.length === 1 ? '1 página' : `${resultado.paginas.length} páginas`} · {segundos(resultado.duracionMs)}
               </p>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {resultado.paginas.length > 1 && (
-                <nav aria-label="Páginas" className="flex gap-1">
-                  {resultado.paginas.map((p) => (
-                    <Button
-                      key={p.numero}
-                      size="sm"
-                      variant={p.numero === paginaActual ? 'default' : 'outline'}
-                      aria-current={p.numero === paginaActual ? 'page' : undefined}
-                      aria-label={`Página ${p.numero}`}
-                      onClick={() => setPaginaActual(p.numero)}
-                    >
-                      {p.numero}
-                    </Button>
-                  ))}
-                </nav>
-              )}
-              <VisorPagina
-                pagina={pagina}
-                imagen={pagina.imagen ?? urlArchivo}
-                campos={resultado.campos}
-                codigoBarras={resultado.codigoBarras}
-                campoActivo={campoActivo}
+            <CardContent>
+              <VisorDocumento
+                archivo={archivo}
+                vistasPrevias={resultado.paginas.map((p) => p.imagen)}
+                resaltados={resaltados}
+                codigoBarras={resultado.codigoBarras?.posicion ?? null}
+                claveActiva={campoActivo}
+                paginaPedida={paginaPedida}
+                alElegir={setCampoActivo}
+                className="h-[32rem]"
               />
+              {resultado.paginas.some((p) => p.anguloEnderezado !== 0 || p.ruidoEliminado) && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {resultado.paginas
+                    .map((p) =>
+                      [p.anguloEnderezado !== 0 ? `página ${p.numero} enderezada ${p.anguloEnderezado.toLocaleString('es-BO')}°` : '', p.ruidoEliminado ? `ruido eliminado en la página ${p.numero}` : '']
+                        .filter(Boolean)
+                        .join(', '),
+                    )
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              )}
             </CardContent>
           </Card>
 
@@ -237,7 +224,7 @@ export function Component() {
                     {resultado.campos.map((campo) => {
                       const enfocar = () => {
                         setCampoActivo(campo.campo)
-                        if (campo.posicion) setPaginaActual(campo.posicion.pagina)
+                        if (campo.posicion) setPaginaPedida((previa) => ({ pagina: campo.posicion!.pagina, vez: (previa?.vez ?? 0) + 1 }))
                       }
                       return (
                         <TableRow
@@ -251,7 +238,10 @@ export function Component() {
                           onBlur={() => setCampoActivo(null)}
                         >
                           <TableCell className="whitespace-normal">{campo.etiqueta}</TableCell>
-                          <TableCell className="font-medium whitespace-normal">{campo.valor || '—'}</TableCell>
+                          <TableCell className="font-medium whitespace-normal">
+                            {campo.valor || '—'}
+                            {campo.valorLeido && <span className="block text-xs font-normal text-muted-foreground">Leído: «{campo.valorLeido}»</span>}
+                          </TableCell>
                           <TableCell className="tabular-nums">{Math.round(campo.confianza * 100)} %</TableCell>
                           <TableCell className="whitespace-normal">
                             {campo.valor === '' ? (

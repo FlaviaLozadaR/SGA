@@ -74,6 +74,8 @@ class TestOcr:
             "confianza": 0.0,
             "requiereRevision": True,
             "posicion": None,
+            "valorLeido": None,
+            "coincidencia": None,
         }
 
     def test_detecta_el_tipo_si_no_se_indica(self, cliente):
@@ -94,6 +96,79 @@ class TestOcr:
     def test_incluye_la_vista_previa_solo_si_se_pide(self, cliente):
         cuerpo = enviar(cliente, png(), incluirImagenes="true").json()
         assert cuerpo["paginas"][0]["imagen"].startswith("data:image/jpeg;base64,")
+
+
+class TestListasConocidas:
+    """Corrección de lo leído con valores conocidos, por ejemplo los proveedores."""
+
+    PROVEEDORES = ["Servicios Andinos de Ingeniería S.R.L.", "Montajes Chaco Ltda."]
+
+    @staticmethod
+    def con_empresa(motor_falso, texto: str):
+        from .conftest import linea
+
+        motor_falso.lineas = [
+            linea("Boletín de medición", y=100),
+            linea(f"Empresa: {texto}", y=400, ancho=700, confianza=0.99),
+        ]
+
+    def leer(self, cliente, listas=None):
+        import json
+
+        datos = {"tipoDocumentalId": "td-bm"}
+        if listas is not None:
+            datos["listas"] = json.dumps(listas)
+        campos = {c["campo"]: c for c in enviar(cliente, png(), **datos).json()["campos"]}
+        return campos["proveedorEmpresa"]
+
+    def test_corrige_tildes_y_guarda_lo_leido(self, cliente, motor_falso):
+        self.con_empresa(motor_falso, "Servicios Andinos de Ingenieria S.R.L.")
+        campo = self.leer(cliente, {"proveedores": self.PROVEEDORES})
+        assert campo["valor"] == "Servicios Andinos de Ingeniería S.R.L."
+        assert campo["valorLeido"] == "Servicios Andinos de Ingenieria S.R.L."
+        assert campo["coincidencia"] == {"lista": "proveedores", "similitud": 1.0}
+
+    def test_lo_que_coincide_con_la_lista_deja_de_pedir_revision(self, cliente, motor_falso):
+        self.con_empresa(motor_falso, "Montajes Chaco Ltda.")
+        sin_lista = self.leer(cliente)
+        con_lista = self.leer(cliente, {"proveedores": self.PROVEEDORES})
+        assert sin_lista["requiereRevision"] is True  # El texto libre pide revisión: tiene tope de confianza.
+        assert con_lista["requiereRevision"] is False
+        assert con_lista["valorLeido"] is None  # No hubo nada que corregir
+        assert con_lista["coincidencia"]["similitud"] == 1.0
+
+    def test_sin_listas_no_cambia_nada(self, cliente, motor_falso):
+        self.con_empresa(motor_falso, "Servicios Andinos de Ingenieria S.R.L.")
+        campo = self.leer(cliente)
+        assert campo["valor"] == "Servicios Andinos de Ingenieria S.R.L."
+        assert campo["valorLeido"] is None and campo["coincidencia"] is None
+
+    def test_una_empresa_que_no_esta_en_la_lista_queda_como_se_leyo(self, cliente, motor_falso):
+        self.con_empresa(motor_falso, "Constructora Mamoré Ltda.")
+        campo = self.leer(cliente, {"proveedores": self.PROVEEDORES})
+        assert campo["valor"] == "Constructora Mamoré Ltda."
+        assert campo["valorLeido"] is None and campo["coincidencia"] is None
+        assert campo["requiereRevision"] is True
+
+    def test_una_correccion_que_cambia_letras_siempre_pide_revision(self, cliente, motor_falso):
+        self.con_empresa(motor_falso, "Montajes Chaoc Ltda.")
+        campo = self.leer(cliente, {"proveedores": self.PROVEEDORES})
+        assert campo["valor"] == "Montajes Chaco Ltda."
+        assert campo["valorLeido"] == "Montajes Chaoc Ltda."
+        assert campo["requiereRevision"] is True
+        assert 0.9 <= campo["coincidencia"]["similitud"] < 1.0
+
+    def test_una_lista_con_otro_nombre_no_se_usa(self, cliente, motor_falso):
+        self.con_empresa(motor_falso, "Servicios Andinos de Ingenieria S.R.L.")
+        campo = self.leer(cliente, {"gerencias": self.PROVEEDORES})
+        assert campo["valorLeido"] is None
+
+    @pytest.mark.parametrize("malo", ["no es json", "[1, 2]", '{"proveedores": "texto"}', '{"proveedores": [1]}'])
+    def test_listas_invalidas_dan_un_error_claro(self, cliente, malo):
+        respuesta = enviar(cliente, png(), tipoDocumentalId="td-bm", listas=malo)
+        assert respuesta.status_code == 422
+        assert respuesta.json()["codigo"] == "peticion_invalida"
+        assert "listas conocidas" in respuesta.json()["mensaje"]
 
 
 class TestErrores:

@@ -3,6 +3,8 @@ import type {
   Caja,
   Campo,
   ConfiguracionEjemplo,
+  DatosCaja,
+  DatosDocumento,
   Documento,
   EventoHistorial,
   Gerencia,
@@ -81,6 +83,25 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   comenzarRegistro(id: Id, actor: Actor): Promise<Solicitud>
 }
 
+/**
+ * Guardar y registrar crean el documento si no se indica `id`, o actualizan el que se indica. El código de
+ * barras, el gestor y la fecha de registro los pone el sistema. Validan permiso, estado y datos, y dejan su
+ * evento de auditoría. Rechazan con `ErrorServicio`.
+ */
+export interface RepositorioDocumentos extends Repositorio<Documento> {
+  /** Guarda como borrador (o actualiza uno): pide lo mínimo. */
+  guardar(datos: DatosDocumento, actor: Actor, id?: Id): Promise<Documento>
+  /** Guarda y lo pasa a su siguiente estado: pide todo lo obligatorio, caja y contenedor incluidos. */
+  registrar(datos: DatosDocumento, actor: Actor, id?: Id): Promise<Documento>
+  /** Otros documentos del mismo tipo que coinciden en todos sus campos identificadores. Solo avisa. */
+  buscarDuplicados(datos: DatosDocumento, excluirId?: Id): Promise<Documento[]>
+}
+
+export interface RepositorioCajas extends Repositorio<Caja> {
+  /** El número de 9 dígitos lo genera el sistema. */
+  crear(datos: DatosCaja, actor: Actor): Promise<Caja>
+}
+
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
 export async function listarTodo<T>(
   repositorio: Repositorio<T>,
@@ -111,8 +132,8 @@ export interface Servicios {
   tiposDocumentales: Repositorio<TipoDocumental>
   retencion: Repositorio<TablaRetencion & { id: Id }>
   solicitudes: RepositorioSolicitudes
-  documentos: Repositorio<Documento>
-  cajas: Repositorio<Caja>
+  documentos: RepositorioDocumentos
+  cajas: RepositorioCajas
   paginas: Repositorio<Pagina>
   lotes: Repositorio<Lote>
   observaciones: Repositorio<Observacion>

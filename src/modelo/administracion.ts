@@ -1,4 +1,6 @@
 import type { FechaHoraISO, FechaISO, Id, ProcesoArchivo, Rol } from './comunes'
+import type { CampoBase } from './documento'
+import type { ClaseDocumento } from './flujo'
 
 export interface Usuario {
   id: Id
@@ -58,11 +60,24 @@ export interface CampoDeTipo {
   identificador: boolean
 }
 
+/** Uno de los datos que todo documento puede tener (pedido, boletín, GES…): el tipo decide cuáles pide. */
+export interface CampoBaseDeTipo {
+  campo: CampoBase
+  obligatorio: boolean
+  /** Si coinciden en todos los campos identificadores, se avisa de un posible duplicado. */
+  identificador: boolean
+}
+
 /** Define qué campos pide un documento: el formulario de registro es dinámico. */
 export interface TipoDocumental {
   id: Id
   nombre: string
+  /** `null` en tipos que no son fiscalización ni contrato, como "Libro contable". */
+  clase: ClaseDocumento | null
   gerenciaIds: Id[]
+  /** Datos de la contratación (pedido, boletín, GES…) que pide este tipo. */
+  camposBase: CampoBaseDeTipo[]
+  /** Campos propios del tipo. */
   campos: CampoDeTipo[]
 }
 

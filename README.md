@@ -18,7 +18,7 @@ npm run build      # revisa los tipos y genera dist/
 Con el **OCR real** (requiere Python 3.10 o superior, sin permisos de administrador):
 
 ```bash
-npm run ocr:instalar   # una sola vez: crea servicio-ocr/.venv e instala las dependencias (unos 300 MB)
+npm run ocr:instalar   # una sola vez: crea servicio-ocr/.venv, instala las dependencias y baja el modelo latino (unos 300 MB)
 npm run dev:todo       # frontend + servicio de OCR; Ctrl+C detiene los dos
 ```
 
@@ -34,7 +34,8 @@ El selector de la barra superior cambia de perfil para recorrer la demo como cad
 | 2 | Inicio por rol, con bandeja, actividad, contadores y gráfico | Lista |
 | 3 | Nueva solicitud, listado, asignación y detalle; persistencia y auditoría | Lista |
 | 4A | Servicio de OCR real, documentos de ejemplo y página de verificación `/dev/ocr` | Lista |
-| 4B a 7 | Ver el orden de construcción en el contexto (4B: pantalla de Registro con el OCR) | Pendiente |
+| 4B | Registro de documento con OCR, caja y contenedor | Lista |
+| 4C a 7 | Ver el orden de construcción en el contexto (4C: registro por lote) | Pendiente |
 | 7b | Demo guiada de la solicitud a publicado, al terminar la parte 7 | Pendiente |
 | 8 a 10 | Ver el orden de construcción en el contexto | Pendiente |
 
@@ -46,7 +47,7 @@ Las pantallas solo conocen la interfaz `OcrService` ([contrato.ts](src/servicios
 
 - **Parte 1:** `OcrSimulado`, con datos de ejemplo. No lee el archivo.
 - **Parte 4A (hecha):** servicio real en [servicio-ocr/](servicio-ocr/README.md) (FastAPI + RapidOCR), que corre solo en este computador. Lo usa `OcrReal`.
-- **Parte 4B (pendiente):** la pantalla de Registro mostrará estos campos para validarlos.
+- **Parte 4B (hecha):** la pantalla de Registro ([src/modulos/documentos](src/modulos/documentos)) muestra estos campos como sugerencias con su confianza y se validan ahí. El servicio usa el modelo latino de PP-OCRv5 y corrige los proveedores con el catálogo; las cifras comparadas están en su README.
 
 **Cómo se elige.** La variable `VITE_OCR` (ver [.env.example](.env.example)) decide en un solo lugar, [src/servicios/ocr/index.ts](src/servicios/ocr/index.ts): `real` usa el servicio y `simulado` (o vacío) usa los datos de ejemplo. `npm run dev:todo` ya usa `real`.
 
@@ -74,6 +75,7 @@ src/
   modulos/<módulo>/        Cada módulo con sus pantallas, lógica, tipos y pruebas juntos
     inicio/                Pantalla 1: contadores, bandeja, actividad y gráfico por rol
     solicitudes/           Pantallas 2, 3 y 4: crear, listar y asignar, detalle
+    documentos/            Pantalla 5: registro de documento con OCR, caja y contenedor
     dev-ocr/               Verificación del OCR (solo en desarrollo)
   navegacion/              Catálogo único de pantallas: de ahí salen menú, rutas y permisos
   servicios/               Acceso a datos y OCR: contratos y sus implementaciones
@@ -149,6 +151,19 @@ Estas decisiones son propuestas de diseño de este prototipo, no reglas confirma
 - **Cola de digitalización:** es del equipo, no de cada persona, e incluye por digitalizar, en curso y observados por imagen.
 - **Actividad por rol:** son los eventos de quienes tienen ese rol. Una persona con dos roles aparece en ambos. El usuario final ve lo que hizo y lo que pasó con sus solicitudes, préstamos y vínculos.
 - **Gráfico:** lotes aprobados por semana en Archivo Central y Calidad, documentos en Producción y páginas en Digitalización.
-- **OCR y revisión:** el umbral para «requiere revisión» es 0,80 de confianza, y el texto libre siempre la pide porque el motor pierde tildes y espacios con seguridad falsa. Ambos se ajustan en las plantillas.
+- **OCR y revisión:** el umbral para «requiere revisión» es 0,80 de confianza, y el texto libre no supera 0,75 salvo que coincida exacto con una lista conocida. Se ajustan en las plantillas. En pantalla, «Confianza alta» es 0,90 o más.
 - **Número de soporte en los errores:** solo se ofrece cuando la persona no puede resolver el problema; un archivo ilegible o una acción no permitida ya dicen qué hacer.
 - **"Mis solicitudes" del usuario final:** se agregó `solicitanteId` a la solicitud, porque antes el solicitante era solo un nombre. Falta confirmar si toda persona que solicita tendrá usuario en el sistema.
+
+**Registro de documento (parte 4B).** Supuestos de este prototipo, no reglas confirmadas:
+
+- **Código de barras:** el sistema lo asigna al guardar el borrador por primera vez (el siguiente número de 9 dígitos) y nunca se escribe. Un adjunto recibe el suyo.
+- **Cajas:** el número lo asigna el sistema con 9 dígitos (prefijo `0130` para temporales y `02` para definitivas) y no repite uno existente. El «código anterior» es opcional y de 9 dígitos. La clave interna es aparte (`cx-N`), porque los números se reciclan.
+- **Contenedor:** es una referencia dentro de la caja (por ejemplo, «Carpeta 01»), no un estante. Sus tipos están en `datos/configuracion.json`.
+- **Aprobar el registro:** «Registrar» pasa el documento de borrador o «observado por datos» a «por digitalizar», o a «en calidad» si volvió de una observación de datos. «Guardar borrador» pide solo el tipo y la gerencia.
+- **Avance de la solicitud:** cuenta documentos registrados sobre el total declarado; los adjuntos y los borradores no cuentan. La solicitud pasa a «En proceso» al comenzar el registro.
+- **Duplicados:** un documento es posible duplicado si otro del mismo tipo, no anulado, tiene iguales todos sus campos identificadores (sin tildes ni mayúsculas) y no vacíos. No bloquea: para registrar se pide un motivo, que queda en el historial.
+- **El archivo no se guarda:** en la demo se lee con el OCR y se muestra, pero no se conserva al registrar. Con una API real se subiría al almacenamiento.
+- **Quién registra:** solo la persona de Producción responsable de la solicitud.
+- **Campos que se completan solos:** al escribir un número de pedido ya registrado se ofrece completar GES, contrato marco y proveedor con los de ese pedido; «Crear uno como este» copia los campos comunes y deja vacíos los identificadores.
+- **Sin guardia de cambios:** salir de la pantalla con cambios sin guardar no avisa todavía.

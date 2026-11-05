@@ -2,6 +2,8 @@ import { datos as datosEjemplo, type DatosEjemplo } from '@/datos'
 import type { OcrService } from '../ocr/contrato'
 import type { Servicios } from '../contratos'
 import { Almacen, type Almacenamiento } from './almacen'
+import { crearRepositorioCajas } from './cajas'
+import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
 import { crearRepositorioSolicitudes } from './solicitudes'
 
@@ -37,8 +39,8 @@ export function crearServiciosMock(
       'la fila de retención',
     ),
     solicitudes: crearRepositorioSolicitudes(almacen, ahora),
-    documentos: crearRepositorio(de('documentos'), 'el documento'),
-    cajas: crearRepositorio(de('cajas'), 'la caja'),
+    documentos: crearRepositorioDocumentos(almacen, ahora),
+    cajas: crearRepositorioCajas(almacen, ahora),
     paginas: crearRepositorio(de('paginas'), 'la página'),
     lotes: crearRepositorio(de('lotes'), 'el lote'),
     observaciones: crearRepositorio(de('observaciones'), 'la observación'),

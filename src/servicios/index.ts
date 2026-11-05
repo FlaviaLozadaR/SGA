@@ -33,6 +33,8 @@ export type {
   Paginado,
   ParametrosLista,
   Repositorio,
+  RepositorioCajas,
+  RepositorioDocumentos,
   RepositorioSolicitudes,
   Servicios,
 } from './contratos'

@@ -5,6 +5,7 @@ import { toast, Toaster } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { cn } from '@/lib/utils'
 import { NOMBRE_PRODUCTO, type Pantalla } from '@/navegacion/pantallas'
 import { BarraLateral } from './BarraLateral'
 import { BotonRestablecer, tomarAvisoPendiente } from './BotonRestablecer'
@@ -66,7 +67,7 @@ export function AppShell() {
         </header>
 
         <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+          <div className={cn('mx-auto w-full p-4 lg:p-8', pantalla?.anchoCompleto ? 'max-w-[1800px]' : 'max-w-6xl')}>
             <Outlet />
           </div>
         </main>

@@ -75,6 +75,15 @@ export interface Documento {
   documentoPadreId: Id | null
   /** Valores de los campos propios del tipo documental, por id de campo. */
   valoresCampos: Record<Id, string>
+  /** Código propio del documento (por ejemplo, un número de oficio). No es el código de barras. */
+  codigoDocumento: string | null
+  fechaDocumento: FechaISO | null
+  folio: string | null
+  observaciones: string | null
+  /** Sirve para las búsquedas. */
+  tema: string | null
+  /** Por qué se registró aunque ya existía otro igual (una copia, una versión…). */
+  motivoDuplicado: string | null
 }
 
 // ---------- Caja ----------

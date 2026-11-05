@@ -40,6 +40,7 @@ export class OcrReal implements OcrService {
     formulario.append('archivo', archivo, archivo.name)
     if (opciones.tipoDocumentalId) formulario.append('tipoDocumentalId', opciones.tipoDocumentalId)
     if (opciones.incluirImagenes) formulario.append('incluirImagenes', 'true')
+    if (opciones.listas) formulario.append('listas', JSON.stringify(opciones.listas))
 
     const limite = AbortSignal.timeout(this.tiempoMaximoMs)
     const senal = opciones.signal ? AbortSignal.any([opciones.signal, limite]) : limite

@@ -15,6 +15,13 @@ class Posicion(Esquema):
     poligono: list[list[float]]
 
 
+class CoincidenciaRespuesta(Esquema):
+    """El valor se comparó con una lista conocida y coincidió."""
+
+    lista: str
+    similitud: float
+
+
 class CampoRespuesta(Esquema):
     campo: str
     etiqueta: str
@@ -22,6 +29,9 @@ class CampoRespuesta(Esquema):
     confianza: float
     requiere_revision: bool
     posicion: Posicion | None
+    # Lo que se leyó, solo si la lista conocida lo corrigió. `valor` trae entonces lo corregido.
+    valor_leido: str | None = None
+    coincidencia: CoincidenciaRespuesta | None = None
 
 
 class CodigoBarrasRespuesta(Esquema):

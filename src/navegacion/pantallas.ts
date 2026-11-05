@@ -45,6 +45,8 @@ export interface Pantalla {
   ruta: string
   /** No aparece en el menú: se llega desde otra pantalla. */
   fueraDelMenu?: boolean
+  /** Usa todo el ancho disponible, para pantallas de dos columnas como el registro. */
+  anchoCompleto?: boolean
   titulo: string
   /** Texto corto para el menú, si el título no cabe o no se entiende fuera de contexto. */
   tituloMenu?: string
@@ -128,6 +130,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     roles: ['produccion'],
     seccion: 'Registro',
     icono: FileSearch,
+    anchoCompleto: true,
     parte: 4,
   },
   {

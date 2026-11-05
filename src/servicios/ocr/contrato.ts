@@ -14,9 +14,21 @@ export interface OcrService {
 export interface OpcionesOcr {
   /** Si no se indica, el servicio intenta reconocer el tipo. */
   tipoDocumentalId?: Id
-  /** Pide una imagen de cada página, para mostrar los campos resaltados. */
+  /** Pide una imagen de cada página. Solo hace falta para formatos que el navegador no muestra, como TIFF. */
   incluirImagenes?: boolean
+  /**
+   * Valores conocidos por nombre (por ejemplo, `proveedores`). El servicio corrige lo leído comparándolo con
+   * ellos, y lo devuelve junto con el texto leído originalmente.
+   */
+  listas?: Record<string, string[]>
   signal?: AbortSignal
+}
+
+/** El valor se comparó con una lista conocida y coincidió. */
+export interface CoincidenciaOcr {
+  lista: string
+  /** De 0 a 1; 1 es igual salvo tildes, espacios y puntuación. */
+  similitud: number
 }
 
 /** Dónde está algo en la página original. Coordenadas de 0 a 1 respecto a su ancho y alto. */
@@ -38,6 +50,9 @@ export interface CampoPropuesto {
   /** El sistema no está seguro: la persona debe mirarlo con atención. */
   requiereRevision: boolean
   posicion: PosicionOcr | null
+  /** Lo que se leyó del documento, solo si una lista conocida lo corrigió. `valor` trae entonces lo corregido. */
+  valorLeido?: string | null
+  coincidencia?: CoincidenciaOcr | null
 }
 
 export interface CodigoBarrasLeido {

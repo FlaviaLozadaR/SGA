@@ -1,0 +1,239 @@
+import { normalizarTexto } from '@/lib/texto'
+import type { TipoDocumental } from './administracion'
+import type { FechaISO, Id, NivelSeguridad } from './comunes'
+import { NIVELES_SEGURIDAD } from './comunes'
+import { puedeCambiarEstado, type Documento, type EstadoDocumento } from './flujo'
+import type { Actor, Solicitud } from './solicitud'
+
+/**
+ * Reglas del registro de documentos, en un solo lugar: lo que consultan las pantallas para avisar
+ * y el repositorio para rechazar. Los formatos de pedido, GES o contrato marco no se validan: salen
+ * de los datos de ejemplo y no están confirmados.
+ */
+
+// ---------- Campos base ----------
+
+export const CAMPOS_BASE = [
+  'numeroPedido',
+  'numeroBoletin',
+  'detalleBoletin',
+  'ges',
+  'contratoMarco',
+  'proveedorId',
+  'fechaInicio',
+  'fechaFinal',
+] as const
+export type CampoBase = (typeof CAMPOS_BASE)[number]
+
+export interface DefinicionCampoBase {
+  etiqueta: string
+  tipo: 'texto' | 'proveedor' | 'fecha'
+  /** Solo orienta a quien escribe; no se valida. */
+  ejemplo?: string
+}
+
+export const DEFINICION_CAMPOS_BASE: Record<CampoBase, DefinicionCampoBase> = {
+  numeroPedido: { etiqueta: 'Número de pedido', tipo: 'texto', ejemplo: '4500123456' },
+  numeroBoletin: { etiqueta: 'Número de boletín', tipo: 'texto', ejemplo: 'BM-2417' },
+  detalleBoletin: { etiqueta: 'Detalle del boletín', tipo: 'texto' },
+  ges: { etiqueta: 'GES', tipo: 'texto', ejemplo: 'GES-2026-118' },
+  contratoMarco: { etiqueta: 'Contrato marco', tipo: 'texto', ejemplo: 'CM-2024-017' },
+  proveedorId: { etiqueta: 'Proveedor', tipo: 'proveedor' },
+  fechaInicio: { etiqueta: 'Fecha de inicio', tipo: 'fecha' },
+  fechaFinal: { etiqueta: 'Fecha final', tipo: 'fecha' },
+}
+
+/** Clave de un campo del formulario: un campo base o uno propio del tipo, `valoresCampos.<id>`. */
+export type ClaveCampo = CampoBase | `valoresCampos.${string}`
+
+export const claveCampoPropio = (campoId: Id): ClaveCampo => `valoresCampos.${campoId}`
+export const esCampoPropio = (clave: string): clave is `valoresCampos.${string}` => clave.startsWith('valoresCampos.')
+export const idDeCampoPropio = (clave: `valoresCampos.${string}`): Id => clave.slice('valoresCampos.'.length)
+
+// ---------- Datos que escribe quien registra ----------
+
+export const VERSIONES_DOCUMENTO = ['original', 'copia'] as const
+export const FORMATOS_DOCUMENTO = ['fisico', 'digital'] as const
+
+/** Lo que se guarda al registrar. El código de barras, el gestor y la fecha de registro los pone el sistema. */
+export interface DatosDocumento {
+  solicitudId: Id
+  /** Si es un adjunto, el documento del que depende. */
+  documentoPadreId: Id | null
+  codigoDocumento: string | null
+  titulo: string
+  fechaDocumento: FechaISO | null
+  folio: string | null
+  observaciones: string | null
+  version: 'original' | 'copia'
+  seDigitaliza: boolean
+  seEscanea: boolean
+  gerenciaId: Id
+  tipoDocumentalId: Id
+  numeroPedido: string | null
+  numeroBoletin: string | null
+  detalleBoletin: string | null
+  ges: string | null
+  contratoMarco: string | null
+  proveedorId: Id | null
+  fechaInicio: FechaISO | null
+  fechaFinal: FechaISO | null
+  valoresCampos: Record<Id, string>
+  tema: string | null
+  formato: 'fisico' | 'digital'
+  nivelSeguridad: NivelSeguridad
+  cajaId: Id | null
+  contenedor: string | null
+  cantidadPaginas: number
+  motivoDuplicado: string | null
+}
+
+// ---------- Estados y permisos ----------
+
+/** Un documento se corrige mientras es borrador o lo devolvió Calidad por un error de datos. */
+export const ESTADOS_EDITABLES: readonly EstadoDocumento[] = ['borrador', 'observado_datos']
+
+/** Una solicitud admite documentos desde que se asigna hasta que empieza a cerrarse. */
+const ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS = ['asignada', 'en_proceso'] as const
+
+/** El estado al que pasa un documento al registrarse. `null` si ya no se puede registrar. */
+export function estadoTrasRegistrar(estado: EstadoDocumento): EstadoDocumento | null {
+  if (estado === 'borrador') return 'por_digitalizar'
+  // Calidad lo devolvió por un error de datos: corregido, vuelve a Calidad.
+  if (estado === 'observado_datos') return 'en_calidad'
+  return null
+}
+
+/** Todo cambio de estado del registro debe estar permitido por el flujo. */
+export function transicionDeRegistroValida(estado: EstadoDocumento): boolean {
+  const destino = estadoTrasRegistrar(estado)
+  return destino !== null && puedeCambiarEstado(estado, destino)
+}
+
+export function motivoNoPuedeRegistrarEn(solicitud: Solicitud, actor: Actor): string | null {
+  if (actor.rol !== 'produccion' || solicitud.responsableId !== actor.usuarioId) {
+    return 'Solo la persona de Producción responsable de la solicitud puede registrar sus documentos.'
+  }
+  if (!(ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS as readonly string[]).includes(solicitud.estado)) {
+    return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'completada' ? 'completada' : 'a la espera de que Archivo Central la asigne'}: ya no admite documentos nuevos.`
+  }
+  return null
+}
+
+/** `null` si se puede; si no, por qué. Con `documento` nulo se pregunta por crear uno nuevo. */
+export function motivoNoPermitidoDocumento(documento: Documento | null, solicitud: Solicitud, actor: Actor): string | null {
+  const motivo = motivoNoPuedeRegistrarEn(solicitud, actor)
+  if (motivo) return motivo
+  if (documento && documento.solicitudId !== solicitud.id) return 'El documento no pertenece a esta solicitud.'
+  if (documento && !ESTADOS_EDITABLES.includes(documento.estado)) {
+    return 'Este documento ya no se puede editar: solo se editan los borradores y los devueltos por un error de datos.'
+  }
+  return null
+}
+
+// ---------- Código de barras ----------
+
+export const FORMATO_CODIGO_BARRAS = /^\d{9}$/
+const MAXIMO_CODIGO_BARRAS = 999_999_999
+
+/** El siguiente código de 9 dígitos, mayor que todos los existentes. Nunca se escribe a mano. */
+export function siguienteCodigoBarras(existentes: readonly string[]): string {
+  const mayor = existentes.reduce((maximo, codigo) => (FORMATO_CODIGO_BARRAS.test(codigo) ? Math.max(maximo, Number(codigo)) : maximo), 0)
+  if (mayor >= MAXIMO_CODIGO_BARRAS) throw new Error('Se agotaron los códigos de barras de 9 dígitos.')
+  return String(mayor + 1).padStart(9, '0')
+}
+
+// ---------- Contenedor ----------
+
+/** El contenedor es una referencia dentro de la caja (carpeta, anillado, sobre, CD…), no un estante. */
+export const formatearContenedor = (tipo: string, numero: string) => `${tipo.trim()} ${numero.trim()}`.trim()
+
+export function leerContenedor(texto: string | null): { tipo: string; numero: string } {
+  const limpio = (texto ?? '').trim()
+  const coincidencia = /^(.*?)\s+(\S+)$/.exec(limpio)
+  return coincidencia ? { tipo: coincidencia[1] ?? '', numero: coincidencia[2] ?? '' } : { tipo: limpio, numero: '' }
+}
+
+// ---------- Validación ----------
+
+const vacio = (valor: string | null | undefined) => (valor ?? '').trim() === ''
+
+/** Lo mínimo para guardar un borrador: saber de qué tipo y de qué gerencia es. */
+export function problemasParaGuardar(datos: DatosDocumento, tipo: TipoDocumental | undefined): string[] {
+  const problemas: string[] = []
+  if (!tipo) problemas.push('Elige el tipo documental.')
+  if (vacio(datos.gerenciaId)) problemas.push('Elige la gerencia.')
+  if (!(NIVELES_SEGURIDAD as readonly string[]).includes(datos.nivelSeguridad)) problemas.push('Elige el nivel de seguridad.')
+  if (datos.cantidadPaginas < 0 || !Number.isInteger(datos.cantidadPaginas)) problemas.push('La cantidad de páginas debe ser un número entero.')
+  if (datos.fechaInicio && datos.fechaFinal && datos.fechaInicio > datos.fechaFinal) {
+    problemas.push('La fecha de inicio no puede ser posterior a la fecha final.')
+  }
+  return problemas
+}
+
+/** Todo lo que debe estar completo para registrar. */
+export function problemasParaRegistrar(
+  datos: DatosDocumento,
+  tipo: TipoDocumental | undefined,
+  nombreCampo: (campoId: Id) => string = (campoId) => campoId,
+): string[] {
+  const problemas = problemasParaGuardar(datos, tipo)
+  if (vacio(datos.titulo)) problemas.push('Escribe el título del documento.')
+  if (tipo) {
+    for (const base of tipo.camposBase) {
+      if (base.obligatorio && vacio(datos[base.campo] as string | null)) {
+        problemas.push(`Completa «${DEFINICION_CAMPOS_BASE[base.campo].etiqueta}».`)
+      }
+    }
+    for (const campo of tipo.campos) {
+      if (campo.obligatorio && vacio(datos.valoresCampos[campo.campoId])) {
+        problemas.push(`Completa «${nombreCampo(campo.campoId)}».`)
+      }
+    }
+  }
+  if (!datos.cajaId) problemas.push('Elige o crea la caja donde va el documento.')
+  if (vacio(datos.contenedor)) problemas.push('Indica el contenedor dentro de la caja.')
+  if (datos.cantidadPaginas < 1) problemas.push('Indica cuántas páginas tiene el documento.')
+  return problemas
+}
+
+// ---------- Duplicados ----------
+
+/** Los campos que identifican a un documento de este tipo: si todos coinciden, puede ser un duplicado. */
+export function clavesIdentificadoras(tipo: TipoDocumental): ClaveCampo[] {
+  return [
+    ...tipo.camposBase.filter((c) => c.identificador).map((c) => c.campo as ClaveCampo),
+    ...tipo.campos.filter((c) => c.identificador).map((c) => claveCampoPropio(c.campoId)),
+  ]
+}
+
+type ConValores = Pick<Documento, CampoBase | 'valoresCampos'> | Pick<DatosDocumento, CampoBase | 'valoresCampos'>
+
+export function valorDeClave(documento: ConValores, clave: ClaveCampo): string {
+  if (esCampoPropio(clave)) return documento.valoresCampos[idDeCampoPropio(clave)] ?? ''
+  return (documento[clave] as string | null) ?? ''
+}
+
+/** Un documento que ya existe y coincide con el que se está registrando. */
+export function encontrarDuplicados(
+  candidato: ConValores & { tipoDocumentalId: Id },
+  existentes: readonly Documento[],
+  tipo: TipoDocumental,
+  excluirId?: Id,
+): Documento[] {
+  const claves = clavesIdentificadoras(tipo)
+  if (claves.length === 0) return []
+  const valores = claves.map((clave) => normalizarTexto(valorDeClave(candidato, clave)))
+  // Con un identificador vacío no hay nada que comparar: no se avisa.
+  if (valores.some((valor) => valor === '')) return []
+  return existentes.filter(
+    (otro) =>
+      otro.id !== excluirId &&
+      otro.estado !== 'anulado' &&
+      otro.tipoDocumentalId === candidato.tipoDocumentalId &&
+      claves.every((clave, i) => normalizarTexto(valorDeClave(otro, clave)) === valores[i]),
+  )
+}
+
+/** Motivos que se ofrecen al continuar con un posible duplicado. El texto de cada uno es editable. */
+export const MOTIVOS_DUPLICADO = ['Es una copia', 'Es una versión distinta', 'Es un anexo del mismo trámite', 'Otro motivo'] as const

@@ -32,7 +32,13 @@
       "c-factura": "42054",
       "c-monto": "185000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-10-12",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0002",
@@ -67,7 +73,13 @@
       "c-monto": "110000",
       "c-moneda": "BOB",
       "c-lugar": "Oficina central"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-23",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0003",
@@ -101,7 +113,13 @@
     "valoresCampos": {
       "c-numero-adenda": "3",
       "c-objeto": "Montaje de soportes en planta"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-10-10",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0004",
@@ -137,7 +155,13 @@
       "c-fiscalizador": "Rodrigo Saavedra",
       "c-monto": "391000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-15",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0005",
@@ -171,7 +195,13 @@
     "valoresCampos": {
       "c-objeto": "Inspección de ductos",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-08-31",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0006",
@@ -206,7 +236,13 @@
       "c-periodo": "2026-09",
       "c-fiscalizador": "Verónica Ibáñez",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-10-25",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0007",
@@ -242,7 +278,13 @@
       "c-fiscalizador": "Rodrigo Saavedra",
       "c-monto": "229000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-09-13",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0008",
@@ -277,7 +319,13 @@
       "c-periodo": "2026-05",
       "c-fiscalizador": "Ángel Terrazas",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-06-15",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0009",
@@ -313,7 +361,13 @@
       "c-fiscalizador": "Ángel Terrazas",
       "c-monto": "41000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-21",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0010",
@@ -348,7 +402,13 @@
       "c-periodo": "2026-06",
       "c-fiscalizador": "Verónica Ibáñez",
       "c-lugar": "Campo Sur"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-02",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0011",
@@ -384,7 +444,13 @@
       "c-fiscalizador": "Verónica Ibáñez",
       "c-monto": "138000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-03",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0012",
@@ -420,7 +486,13 @@
       "c-fiscalizador": "Ángel Terrazas",
       "c-monto": "100000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-24",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0013",
@@ -455,7 +527,13 @@
       "c-periodo": "2026-08",
       "c-fiscalizador": "Ángel Terrazas",
       "c-lugar": "Campo Sur"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-08-24",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0014",
@@ -490,7 +568,13 @@
       "c-periodo": "2026-09",
       "c-fiscalizador": "Verónica Ibáñez",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-10-01",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0015",
@@ -525,7 +609,13 @@
       "c-periodo": "2026-04",
       "c-fiscalizador": "Verónica Ibáñez",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-15",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0016",
@@ -560,7 +650,13 @@
       "c-monto": "203000",
       "c-moneda": "USD",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-09-03",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0017",
@@ -596,7 +692,13 @@
       "c-fiscalizador": "Rodrigo Saavedra",
       "c-monto": "135000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-06-02",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0018",
@@ -632,7 +734,13 @@
       "c-fiscalizador": "Ángel Terrazas",
       "c-monto": "19000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-10-14",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0019",
@@ -667,7 +775,13 @@
       "c-monto": "350000",
       "c-moneda": "BOB",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-06-23",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0020",
@@ -701,7 +815,13 @@
     "valoresCampos": {
       "c-objeto": "Mantenimiento de líneas de recolección",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-06-23",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0021",
@@ -736,7 +856,13 @@
       "c-monto": "333000",
       "c-moneda": "BOB",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-09-08",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0022",
@@ -771,7 +897,13 @@
       "c-monto": "68000",
       "c-moneda": "BOB",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-20",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0023",
@@ -805,7 +937,13 @@
     "valoresCampos": {
       "c-objeto": "Mantenimiento de líneas de recolección",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-09-03",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0024",
@@ -840,7 +978,13 @@
       "c-periodo": "2026-08",
       "c-fiscalizador": "Verónica Ibáñez",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-08-30",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0025",
@@ -876,7 +1020,13 @@
       "c-fiscalizador": "Ángel Terrazas",
       "c-monto": "169000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-10-21",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0026",
@@ -911,7 +1061,13 @@
       "c-monto": "147000",
       "c-moneda": "USD",
       "c-lugar": "Campo Sur"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-06-19",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0027",
@@ -947,7 +1103,13 @@
       "c-fiscalizador": "Verónica Ibáñez",
       "c-monto": "35000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-13",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0028",
@@ -981,7 +1143,13 @@
     "valoresCampos": {
       "c-numero-adenda": "3",
       "c-objeto": "Transporte de personal a campo"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-08-25",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0029",
@@ -1016,7 +1184,13 @@
       "c-monto": "90000",
       "c-moneda": "BOB",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-29",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0030",
@@ -1050,7 +1224,13 @@
     "valoresCampos": {
       "c-numero-adenda": "4",
       "c-objeto": "Provisión de válvulas y accesorios"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-06-08",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0031",
@@ -1085,7 +1265,13 @@
       "c-monto": "123000",
       "c-moneda": "BOB",
       "c-lugar": "Campo Sur"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-08-21",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0032",
@@ -1119,7 +1305,13 @@
     "valoresCampos": {
       "c-numero-adenda": "4",
       "c-objeto": "Transporte de personal a campo"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-06-20",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0033",
@@ -1154,7 +1346,13 @@
       "c-periodo": "2026-05",
       "c-fiscalizador": "Verónica Ibáñez",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-22",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0034",
@@ -1189,7 +1387,13 @@
       "c-periodo": "2026-08",
       "c-fiscalizador": "Ángel Terrazas",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-09-12",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0035",
@@ -1224,7 +1428,13 @@
       "c-monto": "162000",
       "c-moneda": "USD",
       "c-lugar": "Oficina central"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-09-01",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0036",
@@ -1259,7 +1469,13 @@
       "c-periodo": "2026-04",
       "c-fiscalizador": "Verónica Ibáñez",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-20",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0037",
@@ -1293,7 +1509,13 @@
     "valoresCampos": {
       "c-numero-adenda": "3",
       "c-objeto": "Fiscalización de obras civiles"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-09-27",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0038",
@@ -1329,7 +1551,13 @@
       "c-fiscalizador": "Verónica Ibáñez",
       "c-monto": "192000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-29",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0039",
@@ -1365,7 +1593,13 @@
       "c-fiscalizador": "Verónica Ibáñez",
       "c-monto": "210000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-03-30",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0040",
@@ -1400,7 +1634,13 @@
       "c-factura": "23632",
       "c-monto": "378000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-12-01",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0041",
@@ -1434,7 +1674,13 @@
     "valoresCampos": {
       "c-objeto": "Transporte de personal a campo",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-08-21",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0042",
@@ -1469,7 +1715,13 @@
       "c-monto": "32000",
       "c-moneda": "USD",
       "c-lugar": "Campo Sur"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-12-07",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0043",
@@ -1503,7 +1755,13 @@
     "valoresCampos": {
       "c-numero-adenda": "2",
       "c-objeto": "Transporte de personal a campo"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-07-06",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0044",
@@ -1537,7 +1795,13 @@
     "valoresCampos": {
       "c-numero-adenda": "1",
       "c-objeto": "Fiscalización de obras civiles"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-12-24",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0045",
@@ -1571,7 +1835,13 @@
     "valoresCampos": {
       "c-objeto": "Transporte de personal a campo",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-03-19",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0046",
@@ -1606,7 +1876,13 @@
       "c-monto": "385000",
       "c-moneda": "USD",
       "c-lugar": "Oficina central"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-09-30",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0047",
@@ -1641,7 +1917,13 @@
       "c-factura": "94853",
       "c-monto": "52000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-04-13",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0048",
@@ -1676,7 +1958,13 @@
       "c-monto": "458000",
       "c-moneda": "BOB",
       "c-lugar": "Campo Sur"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-03-18",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0049",
@@ -1710,7 +1998,13 @@
     "valoresCampos": {
       "c-numero-adenda": "4",
       "c-objeto": "Mantenimiento de líneas de recolección"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-03-19",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0050",
@@ -1744,7 +2038,13 @@
     "valoresCampos": {
       "c-numero-adenda": "4",
       "c-objeto": "Mantenimiento de líneas de recolección"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-02-03",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0051",
@@ -1779,7 +2079,13 @@
       "c-factura": "46635",
       "c-monto": "423000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-03-29",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0052",
@@ -1814,7 +2120,13 @@
       "c-factura": "12884",
       "c-monto": "308000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-11-14",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0053",
@@ -1849,7 +2161,13 @@
       "c-monto": "327000",
       "c-moneda": "USD",
       "c-lugar": "Campo Sur"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-09-29",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0054",
@@ -1884,7 +2202,13 @@
       "c-factura": "15690",
       "c-monto": "73000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-09-16",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0055",
@@ -1919,7 +2243,13 @@
       "c-monto": "38000",
       "c-moneda": "BOB",
       "c-lugar": "Oficina central"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-03-23",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0056",
@@ -1955,7 +2285,13 @@
       "c-fiscalizador": "Rodrigo Saavedra",
       "c-monto": "80000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-01-20",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0057",
@@ -1989,7 +2325,13 @@
     "valoresCampos": {
       "c-numero-adenda": "4",
       "c-objeto": "Mantenimiento de líneas de recolección"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-08-26",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0058",
@@ -2023,7 +2365,13 @@
     "valoresCampos": {
       "c-numero-adenda": "3",
       "c-objeto": "Fiscalización de obras civiles"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-11-30",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0059",
@@ -2058,7 +2406,13 @@
       "c-monto": "97000",
       "c-moneda": "BOB",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-08-07",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0060",
@@ -2092,7 +2446,13 @@
     "valoresCampos": {
       "c-objeto": "Inspección de ductos",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-05-22",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0061",
@@ -2127,7 +2487,13 @@
       "c-factura": "96786",
       "c-monto": "17000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2020-11-20",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0062",
@@ -2162,7 +2528,13 @@
       "c-volumen": "Tomo 4",
       "c-sociedad": "Sociedad A",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-13",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0063",
@@ -2197,7 +2569,13 @@
       "c-volumen": "Tomo 5",
       "c-sociedad": "Sociedad B",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-02-24",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0064",
@@ -2232,7 +2610,13 @@
       "c-volumen": "Tomo 4",
       "c-sociedad": "Sociedad A",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-06-17",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0065",
@@ -2267,7 +2651,13 @@
       "c-factura": "51462",
       "c-monto": "21000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2020-11-26",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0066",
@@ -2302,7 +2692,13 @@
       "c-volumen": "Tomo 3",
       "c-sociedad": "Sociedad A",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-07-08",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0067",
@@ -2337,7 +2733,13 @@
       "c-volumen": "Tomo 6",
       "c-sociedad": "Sociedad B",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-08-12",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0068",
@@ -2372,7 +2774,13 @@
       "c-volumen": "Tomo 6",
       "c-sociedad": "Sociedad B",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-08-31",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0069",
@@ -2407,7 +2815,13 @@
       "c-factura": "57804",
       "c-monto": "347000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-06-24",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0070",
@@ -2442,7 +2856,13 @@
       "c-volumen": "Tomo 1",
       "c-sociedad": "Sociedad B",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-14",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0071",
@@ -2477,7 +2897,13 @@
       "c-factura": "31462",
       "c-monto": "348000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-07-11",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0072",
@@ -2512,7 +2938,13 @@
       "c-factura": "23044",
       "c-monto": "369000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-07-25",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0073",
@@ -2547,7 +2979,13 @@
       "c-factura": "62235",
       "c-monto": "78000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-06-20",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0074",
@@ -2582,7 +3020,13 @@
       "c-factura": "91288",
       "c-monto": "149000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-08-13",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0075",
@@ -2617,7 +3061,13 @@
       "c-volumen": "Tomo 3",
       "c-sociedad": "Sociedad B",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-13",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0076",
@@ -2652,7 +3102,13 @@
       "c-volumen": "Tomo 3",
       "c-sociedad": "Sociedad A",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-06-09",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0077",
@@ -2687,7 +3143,13 @@
       "c-factura": "26885",
       "c-monto": "15000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-12-17",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0078",
@@ -2722,7 +3184,13 @@
       "c-volumen": "Tomo 6",
       "c-sociedad": "Sociedad B",
       "c-ejercicio": "2026"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-09-21",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0079",
@@ -2757,7 +3225,13 @@
       "c-monto": "221000",
       "c-moneda": "BOB",
       "c-lugar": "Oficina central"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-07-10",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0080",
@@ -2793,7 +3267,13 @@
       "c-fiscalizador": "Rodrigo Saavedra",
       "c-monto": "107000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-21",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0081",
@@ -2829,7 +3309,13 @@
       "c-fiscalizador": "Verónica Ibáñez",
       "c-monto": "279000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-01-24",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0082",
@@ -2863,7 +3349,13 @@
     "valoresCampos": {
       "c-objeto": "Mantenimiento de líneas de recolección",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-12-16",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0083",
@@ -2898,7 +3390,13 @@
       "c-periodo": "2026-05",
       "c-fiscalizador": "Rodrigo Saavedra",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-01-01",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0084",
@@ -2933,7 +3431,13 @@
       "c-periodo": "2026-02",
       "c-fiscalizador": "Rodrigo Saavedra",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-21",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0085",
@@ -2968,7 +3472,13 @@
       "c-monto": "265000",
       "c-moneda": "BOB",
       "c-lugar": "Oficina central"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-07-25",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0086",
@@ -3003,7 +3513,13 @@
       "c-monto": "359000",
       "c-moneda": "USD",
       "c-lugar": "Oficina central"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-02-17",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0087",
@@ -3038,7 +3554,13 @@
       "c-monto": "366000",
       "c-moneda": "USD",
       "c-lugar": "Oficina central"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-01-14",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0088",
@@ -3072,7 +3594,13 @@
     "valoresCampos": {
       "c-objeto": "Inspección de ductos",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-11-03",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0089",
@@ -3106,7 +3634,13 @@
     "valoresCampos": {
       "c-objeto": "Inspección de ductos",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-04-10",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0090",
@@ -3140,7 +3674,13 @@
     "valoresCampos": {
       "c-objeto": "Transporte de personal a campo",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-03-26",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0091",
@@ -3176,7 +3716,13 @@
       "c-fiscalizador": "Verónica Ibáñez",
       "c-monto": "250000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-09-21",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0092",
@@ -3212,7 +3758,13 @@
       "c-fiscalizador": "Ángel Terrazas",
       "c-monto": "377000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-06-16",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0093",
@@ -3247,7 +3799,13 @@
       "c-periodo": "2026-04",
       "c-fiscalizador": "Rodrigo Saavedra",
       "c-lugar": "Planta Norte"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-01-06",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0094",
@@ -3281,7 +3839,13 @@
     "valoresCampos": {
       "c-objeto": "Provisión de válvulas y accesorios",
       "c-vigente": "true"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-12-23",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0095",
@@ -3317,7 +3881,13 @@
       "c-fiscalizador": "Rodrigo Saavedra",
       "c-monto": "185000",
       "c-moneda": "USD"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-03-14",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0096",
@@ -3352,7 +3922,13 @@
       "c-monto": "428000",
       "c-moneda": "BOB",
       "c-lugar": "Campo Sur"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-02-28",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0097",
@@ -3388,7 +3964,13 @@
       "c-fiscalizador": "Ángel Terrazas",
       "c-monto": "300000",
       "c-moneda": "BOB"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-08-03",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0098",
@@ -3423,7 +4005,13 @@
       "c-periodo": "2026-01",
       "c-fiscalizador": "Verónica Ibáñez",
       "c-lugar": "Campo Sur"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2026-06-03",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0099",
@@ -3457,7 +4045,13 @@
     "valoresCampos": {
       "c-ficha": "F-3508",
       "c-fecha-ingreso": "2018-10-26"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2012-01-10",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0100",
@@ -3491,7 +4085,13 @@
     "valoresCampos": {
       "c-ficha": "F-7370",
       "c-fecha-ingreso": "2019-03-05"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-05-08",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0101",
@@ -3525,7 +4125,13 @@
     "valoresCampos": {
       "c-ficha": "F-7096",
       "c-fecha-ingreso": "2022-04-10"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-10-22",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0102",
@@ -3559,7 +4165,13 @@
     "valoresCampos": {
       "c-ficha": "F-6141",
       "c-fecha-ingreso": "2019-03-20"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-08-11",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0103",
@@ -3593,7 +4205,13 @@
     "valoresCampos": {
       "c-ficha": "F-1383",
       "c-fecha-ingreso": "2018-04-04"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-05-27",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0104",
@@ -3627,7 +4245,13 @@
     "valoresCampos": {
       "c-ficha": "F-7406",
       "c-fecha-ingreso": "2020-05-29"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-05-10",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0105",
@@ -3661,7 +4285,13 @@
     "valoresCampos": {
       "c-ficha": "F-8500",
       "c-fecha-ingreso": "2024-06-10"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-08-07",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0106",
@@ -3695,7 +4325,13 @@
     "valoresCampos": {
       "c-ficha": "F-4385",
       "c-fecha-ingreso": "2019-08-25"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-05-02",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   },
   {
     "id": "d-0107",
@@ -3729,6 +4365,12 @@
     "valoresCampos": {
       "c-ficha": "F-3833",
       "c-fecha-ingreso": "2020-01-02"
-    }
+    },
+    "codigoDocumento": null,
+    "fechaDocumento": "2025-10-04",
+    "folio": null,
+    "observaciones": null,
+    "tema": null,
+    "motivoDuplicado": null
   }
 ]

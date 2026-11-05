@@ -46,7 +46,16 @@ function pasoActual(solicitud: Solicitud, documentos: readonly Documento[]): num
   }
 }
 
-export function calcularAvance(solicitud: Solicitud, documentos: readonly Documento[]): Avance {
+/**
+ * Los adjuntos acompañan a un documento: no cuentan como documentos de la entrega, así que ni
+ * suman al avance ni lo atrasan.
+ */
+export function documentosDeLaEntrega(documentos: readonly Documento[]): Documento[] {
+  return documentos.filter((documento) => documento.documentoPadreId === null)
+}
+
+export function calcularAvance(solicitud: Solicitud, todos: readonly Documento[]): Avance {
+  const documentos = documentosDeLaEntrega(todos)
   const actual = pasoActual(solicitud, documentos)
   const total = solicitud.cantidadDocumentos
   const vigentes = documentos.filter((documento) => documento.estado !== 'anulado')

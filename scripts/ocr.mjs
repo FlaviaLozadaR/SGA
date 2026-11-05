@@ -31,7 +31,13 @@ function instalar() {
     const creado = ejecutar(programa, ['-m', 'venv', '.venv'])
     if (creado !== 0) return creado
   }
-  return ejecutar(pythonDelServicio, ['-m', 'pip', 'install', '-r', 'requirements-dev.txt'])
+  const dependencias = ejecutar(pythonDelServicio, ['-m', 'pip', 'install', '-r', 'requirements-dev.txt'])
+  if (dependencias !== 0) return dependencias
+  // El modelo latino mejora las tildes. Si no se puede bajar, el servicio sigue con el modelo del paquete.
+  if (ejecutar(pythonDelServicio, ['descargar_modelo.py']) !== 0) {
+    console.warn('Aviso: sigue sin el modelo latino. Vuelve a intentarlo con: npm run ocr:instalar')
+  }
+  return 0
 }
 
 const tareas = {

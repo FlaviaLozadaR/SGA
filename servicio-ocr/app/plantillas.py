@@ -37,6 +37,8 @@ class CampoPlantilla:
     opciones: tuple[str, ...] = ()
     # Tope de la confianza del campo, para los que el motor lee mal aunque diga estar seguro.
     confianza_maxima: float | None = None
+    # Nombre de una lista de valores conocidos (la manda el cliente) para corregir lo leído.
+    lista: str | None = None
 
 
 @dataclass(frozen=True)
@@ -82,6 +84,7 @@ def _cargar_campo(datos: dict, origen: str) -> CampoPlantilla:
         formato=re.compile(datos["formato"]) if "formato" in datos else None,
         opciones=tuple(datos.get("opciones", ())),
         confianza_maxima=float(datos["confianza_maxima"]) if "confianza_maxima" in datos else None,
+        lista=str(datos["lista"]) if "lista" in datos else None,
     )
 
 

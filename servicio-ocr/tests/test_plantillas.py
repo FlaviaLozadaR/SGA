@@ -32,6 +32,13 @@ def test_el_texto_libre_siempre_pide_revision():
                 assert campo.confianza_maxima is not None and campo.confianza_maxima < plantilla.umbral_revision, campo.campo
 
 
+def test_los_campos_de_empresa_se_corrigen_con_la_lista_de_proveedores():
+    for plantilla in cargar_plantillas().values():
+        empresas = [c for c in plantilla.campos if c.campo == "proveedorEmpresa"]
+        assert len(empresas) == 1, plantilla.id
+        assert empresas[0].lista == "proveedores", plantilla.id
+
+
 @pytest.mark.parametrize(
     "contenido,mensaje",
     [

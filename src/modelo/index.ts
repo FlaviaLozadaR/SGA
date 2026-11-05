@@ -1,5 +1,7 @@
 export * from './administracion'
+export * from './caja'
 export * from './comunes'
+export * from './documento'
 export * from './flujo'
 export * from './gestion'
 export * from './solicitud'

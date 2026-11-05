@@ -7,37 +7,60 @@ export type Almacenamiento = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 export const CLAVE_ALMACEN_DATOS = 'archivo-digital.datos'
 
 /** Subir este número al cambiar la forma de los datos: lo guardado antes se descarta. */
-const VERSION_DATOS = 3
+export const VERSION_DATOS = 4
 
 type NombreTabla = keyof DatosEjemplo
 
 /**
  * Los datos en uso: el JSON de ejemplo más los cambios guardados en el navegador.
  * Solo se guardan las tablas que cambiaron.
+ *
+ * Varias pestañas comparten el mismo `localStorage`. Antes de leer o escribir se compara lo guardado
+ * con lo último que se aplicó y, si otra pestaña cambió algo, se vuelve a cargar. Así dos registros
+ * hechos a la vez en pestañas distintas se suman en lugar de pisarse, y los códigos únicos (como el
+ * de barras) se calculan sobre los datos más recientes.
  */
 export class Almacen {
-  datos: DatosEjemplo
+  private datosActuales: DatosEjemplo
   private readonly base: DatosEjemplo
   private readonly almacenamiento: Almacenamiento | null
   private modificadas = new Set<NombreTabla>()
+  /** El texto guardado que se aplicó por última vez. */
+  private ultimoLeido: string | null = null
+  private enTransaccion = false
 
   constructor(base: DatosEjemplo, almacenamiento: Almacenamiento | null) {
     this.base = base
     this.almacenamiento = almacenamiento
-    this.datos = { ...base }
-    this.cargar()
+    this.datosActuales = { ...base }
+    this.sincronizar()
   }
 
-  private cargar() {
-    let guardado: string | null = null
+  get datos(): DatosEjemplo {
+    if (!this.enTransaccion) this.sincronizar()
+    return this.datosActuales
+  }
+
+  /** Aplica lo guardado si cambió desde la última vez. */
+  private sincronizar() {
+    if (!this.almacenamiento) return
+    let guardado: string | null
     try {
-      guardado = this.almacenamiento?.getItem(CLAVE_ALMACEN_DATOS) ?? null
-      if (!guardado) return
+      guardado = this.almacenamiento.getItem(CLAVE_ALMACEN_DATOS) ?? null
+    } catch {
+      return
+    }
+    if (guardado === this.ultimoLeido) return
+    this.datosActuales = { ...this.base }
+    this.modificadas = new Set()
+    this.ultimoLeido = guardado
+    if (!guardado) return
+    try {
       const { version, tablas } = JSON.parse(guardado) as { version: number; tablas: Partial<DatosEjemplo> }
       if (version !== VERSION_DATOS) return this.olvidarGuardado()
       for (const nombre of Object.keys(tablas) as NombreTabla[]) {
         if (!(nombre in this.base)) continue
-        Object.assign(this.datos, { [nombre]: tablas[nombre] })
+        Object.assign(this.datosActuales, { [nombre]: tablas[nombre] })
         this.modificadas.add(nombre)
       }
     } catch {
@@ -47,6 +70,9 @@ export class Almacen {
   }
 
   private olvidarGuardado() {
+    this.datosActuales = { ...this.base }
+    this.modificadas = new Set()
+    this.ultimoLeido = null
     try {
       this.almacenamiento?.removeItem(CLAVE_ALMACEN_DATOS)
     } catch {
@@ -59,35 +85,39 @@ export class Almacen {
    * quedan como estaban. `cambio` debe reemplazar las tablas, no modificarlas.
    */
   transaccion<R>(tablas: readonly NombreTabla[], cambio: () => R): R {
-    const anterior = this.datos
+    this.sincronizar()
+    const anterior = this.datosActuales
     const modificadasAntes = new Set(this.modificadas)
-    this.datos = { ...anterior }
+    this.datosActuales = { ...anterior }
+    this.enTransaccion = true
     try {
       const resultado = cambio()
       for (const nombre of tablas) this.modificadas.add(nombre)
       this.guardar()
       return resultado
     } catch (error) {
-      this.datos = anterior
+      this.datosActuales = anterior
       this.modificadas = modificadasAntes
       throw error
+    } finally {
+      this.enTransaccion = false
     }
   }
 
   private guardar() {
     if (!this.almacenamiento) return
-    const tablas = Object.fromEntries([...this.modificadas].map((nombre) => [nombre, this.datos[nombre]]))
+    const tablas = Object.fromEntries([...this.modificadas].map((nombre) => [nombre, this.datosActuales[nombre]]))
+    const texto = JSON.stringify({ version: VERSION_DATOS, tablas })
     try {
-      this.almacenamiento.setItem(CLAVE_ALMACEN_DATOS, JSON.stringify({ version: VERSION_DATOS, tablas }))
+      this.almacenamiento.setItem(CLAVE_ALMACEN_DATOS, texto)
     } catch {
       throw new ErrorServicio('sin_almacenamiento', 'No se pudo guardar el cambio en este navegador. No se aplicó.')
     }
+    this.ultimoLeido = texto
   }
 
   /** Vuelve a los datos de ejemplo originales. */
   restablecer() {
     this.olvidarGuardado()
-    this.modificadas.clear()
-    this.datos = { ...this.base }
   }
 }

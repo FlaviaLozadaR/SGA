@@ -22,6 +22,7 @@ import { listarTodo, type NuevaSolicitud } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
 import { CLAVE_ALMACEN_DATOS, type Almacenamiento } from '@/servicios/mock/almacen'
 import { crearServiciosMock } from '@/servicios/mock'
+import { memoria } from '@/servicios/mock/pruebas'
 import { OcrSimulado } from '@/servicios/ocr/ocr-simulado'
 import { calcularAvance } from './avance'
 import { aNuevaSolicitud, crearEsquemaSolicitud, type ValoresSolicitud } from './esquema'
@@ -47,20 +48,6 @@ const NUEVA: NuevaSolicitud = {
 }
 
 let datos: DatosEjemplo
-
-function memoria(inicial: Record<string, string> = {}): Almacenamiento & { contenido: Record<string, string> } {
-  const contenido = { ...inicial }
-  return {
-    contenido,
-    getItem: (clave) => contenido[clave] ?? null,
-    setItem: (clave, valor) => {
-      contenido[clave] = valor
-    },
-    removeItem: (clave) => {
-      delete contenido[clave]
-    },
-  }
-}
 
 function crearServicios(almacenamiento: Almacenamiento | null = null) {
   return crearServiciosMock(new OcrSimulado(datos.ejemplosOcr, 0), datos, {

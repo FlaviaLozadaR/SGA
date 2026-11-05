@@ -2,11 +2,54 @@
   {
     "id": "td-bm",
     "nombre": "Boletín de medición",
+    "clase": "fiscalizacion",
     "gerenciaIds": [
       "g-prod",
       "g-mant",
       "g-sup",
       "g-cas"
+    ],
+    "camposBase": [
+      {
+        "campo": "numeroBoletin",
+        "obligatorio": true,
+        "identificador": true
+      },
+      {
+        "campo": "numeroPedido",
+        "obligatorio": true,
+        "identificador": true
+      },
+      {
+        "campo": "detalleBoletin",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "ges",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "contratoMarco",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false
+      }
     ],
     "campos": [
       {
@@ -14,7 +57,7 @@
         "orden": 1,
         "obligatorio": true,
         "cargaMasiva": true,
-        "identificador": true
+        "identificador": false
       },
       {
         "campoId": "c-fiscalizador",
@@ -42,10 +85,38 @@
   {
     "id": "td-pedido",
     "nombre": "Pedido de compra",
+    "clase": "fiscalizacion",
     "gerenciaIds": [
       "g-sup",
       "g-mant",
       "g-cas"
+    ],
+    "camposBase": [
+      {
+        "campo": "numeroPedido",
+        "obligatorio": true,
+        "identificador": true
+      },
+      {
+        "campo": "ges",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "contratoMarco",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false
+      }
     ],
     "campos": [
       {
@@ -74,10 +145,43 @@
   {
     "id": "td-fisc",
     "nombre": "Informe de fiscalización",
+    "clase": "fiscalizacion",
     "gerenciaIds": [
       "g-prod",
       "g-mant",
       "g-cas"
+    ],
+    "camposBase": [
+      {
+        "campo": "numeroPedido",
+        "obligatorio": true,
+        "identificador": true
+      },
+      {
+        "campo": "ges",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "contratoMarco",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false
+      }
     ],
     "campos": [
       {
@@ -106,10 +210,28 @@
   {
     "id": "td-factura",
     "nombre": "Factura de proveedor",
+    "clase": "fiscalizacion",
     "gerenciaIds": [
       "g-fin",
       "g-cont",
       "g-sup"
+    ],
+    "camposBase": [
+      {
+        "campo": "numeroPedido",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": true
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false
+      }
     ],
     "campos": [
       {
@@ -138,10 +260,38 @@
   {
     "id": "td-contrato",
     "nombre": "Contrato de servicios",
+    "clase": "contrato",
     "gerenciaIds": [
       "g-sup",
       "g-cas",
       "g-mant"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": true
+      },
+      {
+        "campo": "ges",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false
+      }
     ],
     "campos": [
       {
@@ -163,9 +313,27 @@
   {
     "id": "td-adenda",
     "nombre": "Adenda de contrato",
+    "clase": "contrato",
     "gerenciaIds": [
       "g-sup",
       "g-cas"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": true
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false
+      }
     ],
     "campos": [
       {
@@ -187,10 +355,12 @@
   {
     "id": "td-libro",
     "nombre": "Libro contable",
+    "clase": null,
     "gerenciaIds": [
       "g-cont",
       "g-fin"
     ],
+    "camposBase": [],
     "campos": [
       {
         "campoId": "c-volumen",
@@ -218,9 +388,11 @@
   {
     "id": "td-legajo",
     "nombre": "Legajo de personal",
+    "clase": null,
     "gerenciaIds": [
       "g-rrhh"
     ],
+    "camposBase": [],
     "campos": [
       {
         "campoId": "c-ficha",

@@ -2,15 +2,24 @@
 
 import base64
 import time
+from dataclasses import replace
 
 import cv2
 import numpy as np
 
 from . import configuracion, errores
 from .codigo_barras import CodigoLeido, leer_codigos
+from .correccion import Coincidencia, buscar
 from .documentos import cargar_paginas
-from .esquemas import CampoRespuesta, CodigoBarrasRespuesta, PaginaRespuesta, Posicion, RespuestaOcr
-from .extraccion import PaginaLeida, agrupar_filas, detectar_plantilla, extraer_campos
+from .esquemas import (
+    CampoRespuesta,
+    CodigoBarrasRespuesta,
+    CoincidenciaRespuesta,
+    PaginaRespuesta,
+    Posicion,
+    RespuestaOcr,
+)
+from .extraccion import CampoHallado, PaginaLeida, agrupar_filas, detectar_plantilla, extraer_campos
 from .motores import MotorOcr
 from .plantillas import Plantilla
 from .preproceso import PaginaProcesada, preprocesar
@@ -32,6 +41,29 @@ def _normalizar_poligono(puntos, ancho: int, alto: int) -> list[list[float]]:
     return [[limitar(x / ancho), limitar(y / alto)] for x, y in puntos]
 
 
+def _con_lista_conocida(
+    hallado: CampoHallado, listas: dict[str, list[str]], umbral: float
+) -> tuple[CampoHallado, Coincidencia | None, str | None]:
+    """Corrige el valor con la lista conocida del campo. Devuelve también lo que se había leído, si cambió."""
+    nombre = hallado.campo.lista
+    if not nombre or not hallado.valor or nombre not in listas:
+        return hallado, None, None
+    coincidencia = buscar(hallado.valor, listas[nombre])
+    if coincidencia is None:
+        return hallado, None, None
+    leido = hallado.valor if coincidencia.valor != hallado.valor else None
+    if coincidencia.exacta:
+        # Igual a un valor conocido, salvo tildes, espacios o puntuación: se levanta el tope de confianza.
+        confianza = hallado.confianza_sin_tope
+        revision = confianza < umbral
+    else:
+        # Cambió letras: podría ser otro valor parecido, así que la persona decide.
+        confianza = hallado.confianza_sin_tope * coincidencia.similitud
+        revision = True
+    corregido = replace(hallado, valor=coincidencia.valor, confianza=round(confianza, 3), requiere_revision=revision)
+    return corregido, coincidencia, leido
+
+
 def procesar_documento(
     contenido: bytes,
     nombre_archivo: str,
@@ -39,6 +71,7 @@ def procesar_documento(
     motor: MotorOcr,
     plantillas: dict[str, Plantilla],
     incluir_imagenes: bool = False,
+    listas: dict[str, list[str]] | None = None,
 ) -> RespuestaOcr:
     if tipo_documental and tipo_documental not in plantillas:
         raise errores.tipo_desconocido(tipo_documental, sorted(plantillas))
@@ -83,7 +116,8 @@ def procesar_documento(
 
     campos: list[CampoRespuesta] = []
     if plantilla:
-        for hallado in extraer_campos(plantilla, leidas):
+        for hallado_crudo in extraer_campos(plantilla, leidas):
+            hallado, coincidencia, leido = _con_lista_conocida(hallado_crudo, listas or {}, plantilla.umbral_revision)
             posicion = None
             if hallado.poligono and hallado.pagina:
                 procesada = procesadas[hallado.pagina - 1]
@@ -98,6 +132,12 @@ def procesar_documento(
                     confianza=hallado.confianza,
                     requiere_revision=hallado.requiere_revision,
                     posicion=posicion,
+                    valor_leido=leido,
+                    coincidencia=(
+                        CoincidenciaRespuesta(lista=hallado.campo.lista or "", similitud=coincidencia.similitud)
+                        if coincidencia
+                        else None
+                    ),
                 )
             )
 

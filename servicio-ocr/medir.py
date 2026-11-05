@@ -42,8 +42,18 @@ def porcentaje(a: int, b: int) -> str:
     return f"{a}/{b} ({round(100 * a / b)} %)" if b else "—"
 
 
-def medir(carpeta: Path) -> dict:
+CATALOGO_PROVEEDORES = RAIZ.parent / "src" / "datos" / "proveedores.json"
+
+
+def listas_conocidas() -> dict[str, list[str]]:
+    """El catálogo de proveedores de la aplicación, como lo mandaría el frontend."""
+    proveedores = json.loads(CATALOGO_PROVEEDORES.read_text(encoding="utf-8"))
+    return {"proveedores": [p["empresa"] for p in proveedores]}
+
+
+def medir(carpeta: Path, con_listas: bool = True) -> dict:
     casos = []
+    datos_extra = {"listas": json.dumps(listas_conocidas())} if con_listas else {}
     with TestClient(crear_app()) as cliente:
         motor = cliente.get("/salud").json()["motor"]
         for ruta in sorted(carpeta.glob("*.json")):
@@ -52,7 +62,7 @@ def medir(carpeta: Path) -> dict:
             respuesta = cliente.post(
                 "/ocr",
                 files={"archivo": (archivo.name, archivo.read_bytes())},
-                data={"tipoDocumentalId": verdad["tipoDocumentalId"]},
+                data={"tipoDocumentalId": verdad["tipoDocumentalId"], **datos_extra},
             )
             respuesta.raise_for_status()
             casos.append({"verdad": verdad, "resultado": respuesta.json()})
@@ -81,6 +91,9 @@ def analizar(medicion: dict) -> dict:
             cuenta["suave"] += suave
             cuenta["letras"] += sin_espacios(valor) == sin_espacios(esperado)
             cuenta["no_hallado"] += valor == ""
+            if obtenido.get("valorLeido") is not None:
+                cuenta["corregido"] += 1
+                cuenta["corregido_bien"] += exacto
             # Un error sin aviso es lo peor: la persona no sabe que debe mirar ese campo.
             cuenta["mal_sin_aviso"] += (not exacto) and not avisa
             # Un aviso innecesario solo cuesta tiempo.
@@ -143,6 +156,7 @@ def a_markdown(a: dict) -> str:
         f"| Correctos sin contar tildes ni espacios | {porcentaje(suma('letras'), total)} |",
         f"| Errados **sin** aviso de «requiere revisión» | {suma('mal_sin_aviso')} |",
         f"| Correctos con aviso innecesario | {suma('falsa_alarma')} |",
+        f"| Corregidos con listas conocidas (y de ellos, exactos) | {suma('corregido')} ({suma('corregido_bien')}) |",
         f"| Códigos de barras correctos | {porcentaje(a['codigos_ok'], a['documentos'])} |",
         f"| Tiempo por página (mediana) | {tiempo(statistics.median(tiempos))} |",
         f"| Tiempo por página (mínimo y máximo) | {tiempo(min(tiempos))} y {tiempo(max(tiempos))} |",
@@ -198,8 +212,9 @@ def principal() -> None:
     parser.add_argument("--carpeta", type=Path, default=RAIZ / "ejemplos")
     parser.add_argument("--actualizar-readme", action="store_true")
     parser.add_argument("--marca", default="ajuste", help="qué bloque del README se reemplaza")
+    parser.add_argument("--sin-listas", action="store_true", help="no manda listas conocidas (sin corrección)")
     args = parser.parse_args()
-    markdown = a_markdown(analizar(medir(args.carpeta)))
+    markdown = a_markdown(analizar(medir(args.carpeta, con_listas=not args.sin_listas)))
     sys.stdout.reconfigure(encoding="utf-8")
     print(markdown)
     if args.actualizar_readme:

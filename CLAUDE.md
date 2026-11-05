@@ -23,7 +23,7 @@ Con observaciones, vuelve al paso 2 (error de datos) o al 3 (error de imagen).
 ## Stack
 - React + TypeScript + Vite (SPA, no Next.js); Tailwind y shadcn/ui; React Router.
 - TanStack Table (tablas editables), Recharts (panel), pdf.js (visor).
-- **OCR por etapas:** las pantallas solo usan `OcrService`. Hecho (4A): servicio real local en `servicio-ocr/` (FastAPI + RapidOCR), elegido con `VITE_OCR=real|simulado`; si no responde, cae al simulado. `npm run dev:todo` levanta todo. Falta usarlo en Registro (4B).
+- **OCR por etapas:** las pantallas solo usan `OcrService`. Hecho (4A, 4B): servicio real local en `servicio-ocr/` (FastAPI + RapidOCR, modelo latino y corrección con listas), elegido con `VITE_OCR=real|simulado`; si no responde, cae al simulado. `npm run dev:todo` levanta todo. Lo usa el Registro (`modulos/documentos`).
 - Backend y base de datos futuros sin decidir: el modelo debe ser compatible con SQL Server.
 
 ## Código

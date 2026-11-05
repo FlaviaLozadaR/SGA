@@ -1,9 +1,10 @@
-import { ArrowLeft, Check, CircleSlash, FileSearch } from 'lucide-react'
+import { ArrowLeft, Check, CircleSlash, FileSearch, Plus } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
+import { EnlaceTabla } from '@/components/comunes/EnlaceTabla'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { MensajeError } from '@/components/comunes/MensajeError'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
@@ -24,7 +25,15 @@ import { rutaGerencia } from '@/lib/gerencias'
 import { formatearEntero } from '@/lib/numeros'
 import { TONO_DOCUMENTO, TONO_SOLICITUD } from '@/lib/tonos'
 import { cn } from '@/lib/utils'
-import { motivoNoPermitido, puedeVerSolicitud, type Documento, type EventoHistorial, type Solicitud } from '@/modelo'
+import {
+  ESTADOS_EDITABLES,
+  motivoNoPermitido,
+  motivoNoPuedeRegistrarEn,
+  puedeVerSolicitud,
+  type Documento,
+  type EventoHistorial,
+  type Solicitud,
+} from '@/modelo'
 import { describirFiltros, rutaDe } from '@/navegacion/destinos'
 import { ErrorServicio, listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -92,8 +101,31 @@ interface PropsDetalle {
   refrescar: () => void
 }
 
+/** El borrador o el documento devuelto por datos se abre en el registro; los demás solo se muestran. */
+function columnasDocumentos(codigoSolicitud: string, puedeEditar: boolean): ColumnaTabla<Documento>[] {
+  return [
+    {
+      id: 'codigo',
+      accessorKey: 'codigoBarras',
+      header: 'Código de barras',
+      sortFn: 'alphanumeric',
+      cell: ({ row }) =>
+        puedeEditar && ESTADOS_EDITABLES.includes(row.original.estado) ? (
+          <EnlaceTabla
+            ruta={rutaDe({ pantallaId: 'registro', filtros: { solicitud: codigoSolicitud, documento: row.original.id } })}
+            etiqueta={`Editar el documento ${row.original.codigoBarras}`}
+          >
+            {row.original.codigoBarras}
+          </EnlaceTabla>
+        ) : (
+          row.original.codigoBarras
+        ),
+    },
+    ...COLUMNAS_DOCUMENTOS,
+  ]
+}
+
 const COLUMNAS_DOCUMENTOS: ColumnaTabla<Documento>[] = [
-  { id: 'codigo', accessorKey: 'codigoBarras', header: 'Código de barras', sortFn: 'alphanumeric' },
   { id: 'titulo', accessorKey: 'titulo', header: 'Documento', sortFn: 'text' },
   {
     id: 'contenedor',
@@ -138,6 +170,9 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
   )
 
   const avance = useMemo(() => calcularAvance(solicitud, documentos.datos ?? []), [solicitud, documentos.datos])
+  // Solo la persona de Producción responsable registra, y mientras la solicitud admita documentos.
+  const puedeRegistrar = motivoNoPuedeRegistrarEn(solicitud, actor) === null
+  const columnas = useMemo(() => columnasDocumentos(solicitud.codigoGenerico, puedeRegistrar), [solicitud.codigoGenerico, puedeRegistrar])
   const nombreDe = (id: string | null) => usuarios.find((u) => u.id === id)?.nombre ?? null
 
   /** Lo que el rol hace con esta solicitud; deshabilitado si el estado no lo permite. */
@@ -250,6 +285,16 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
         <TabsContent value="documentos">
           <Card>
             <CardContent className="space-y-3">
+              {puedeRegistrar && (
+                <div className="flex justify-end">
+                  <Button asChild size="sm">
+                    <Link to={rutaDe({ pantallaId: 'registro', filtros: { solicitud: solicitud.codigoGenerico, nuevo: '1' } })}>
+                      <Plus aria-hidden />
+                      Agregar documento
+                    </Link>
+                  </Button>
+                </div>
+              )}
               {documentos.datos && documentos.datos.length > 0 && documentos.datos.length < solicitud.cantidadDocumentos && (
                 <p className="text-sm text-muted-foreground">
                   {documentos.datos.length} registrados, de {formatearEntero(solicitud.cantidadDocumentos)} esperados
@@ -266,7 +311,7 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                   <TablaDatos
                     titulo="Documentos de la solicitud"
                     datos={lista}
-                    columnas={COLUMNAS_DOCUMENTOS}
+                    columnas={columnas}
                     tamanoPagina={8}
                     filtro={{ columnaId: 'estado', etiqueta: 'Estado' }}
                     mensajeVacio="Sin documentos."

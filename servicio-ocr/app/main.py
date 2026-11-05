@@ -1,5 +1,6 @@
 """API del servicio de OCR."""
 
+import json
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
@@ -9,6 +10,7 @@ from fastapi.responses import JSONResponse
 from starlette.formparsers import MultiPartParser
 
 from . import configuracion, errores
+from .correccion import limpiar_listas
 from .esquemas import RespuestaOcr, RespuestaSalud, TipoDisponible
 from .motores import MotorOcr, crear_motor
 from .plantillas import cargar_plantillas
@@ -17,6 +19,17 @@ from .servicio import procesar_documento
 # Por defecto Starlette pasa a un archivo temporal lo que supera 1 MB. Aquí nada se escribe en
 # disco: el tamaño se limita antes de leer la petición, y todo queda en memoria.
 MultiPartParser.spool_max_size = configuracion.TAMANO_MAXIMO_BYTES + 1024 * 1024
+
+
+def _leer_listas(texto: str | None) -> dict[str, list[str]] | None:
+    """Listas de valores conocidos (JSON) que el cliente manda para corregir lo leído."""
+    if not texto:
+        return None
+    try:
+        return limpiar_listas(json.loads(texto))
+    except (json.JSONDecodeError, ValueError) as error:
+        detalle = str(error) if isinstance(error, ValueError) and not isinstance(error, json.JSONDecodeError) else "No es JSON válido."
+        raise errores.ErrorOcr("peticion_invalida", f"Las listas conocidas no son válidas. {detalle}") from error
 
 
 def crear_app(motor: MotorOcr | None = None) -> FastAPI:
@@ -80,6 +93,7 @@ def crear_app(motor: MotorOcr | None = None) -> FastAPI:
         archivo: UploadFile = File(...),
         tipo_documental: str | None = Form(None, alias="tipoDocumentalId"),
         incluir_imagenes: bool = Form(False, alias="incluirImagenes"),
+        listas: str | None = Form(None),
     ) -> RespuestaOcr:
         contenido = archivo.file.read()
         if len(contenido) > configuracion.TAMANO_MAXIMO_BYTES:
@@ -91,6 +105,7 @@ def crear_app(motor: MotorOcr | None = None) -> FastAPI:
             motor=request.app.state.motor,
             plantillas=plantillas,
             incluir_imagenes=incluir_imagenes,
+            listas=_leer_listas(listas),
         )
 
     return app

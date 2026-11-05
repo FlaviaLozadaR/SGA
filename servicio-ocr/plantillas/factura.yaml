@@ -28,6 +28,7 @@ campos:
     etiqueta: Empresa
     tipo: texto
     confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    lista: proveedores   # Se corrige con la lista de proveedores que manda el cliente.
     regex: 'empresa\W*(?P<valor>\S.+)$'
   - campo: c-monto
     etiqueta: Total a pagar

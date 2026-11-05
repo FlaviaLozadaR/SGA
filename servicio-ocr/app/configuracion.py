@@ -1,6 +1,7 @@
 """Ajustes del servicio. Se cambian con variables de entorno, sin tocar el código."""
 
 import os
+from pathlib import Path
 
 # Solo esta máquina: el servicio no queda expuesto a la red.
 HOST = "127.0.0.1"
@@ -12,6 +13,21 @@ ORIGENES_PERMITIDOS = os.environ.get(
 ).split(",")
 
 MOTOR = os.environ.get("OCR_MOTOR", "rapidocr")
+# Modelo de reconocimiento latino (PP-OCRv5), que lee mejor las tildes que el del paquete. Lo deja en
+# `modelos/` el comando de instalación, ya verificado. Si no está, se usa el modelo del paquete.
+# `OCR_REC_MODELO` y `OCR_REC_DICCIONARIO` lo cambian; `OCR_REC_MODELO=paquete` fuerza el del paquete.
+_MODELOS = Path(__file__).resolve().parent.parent / "modelos"
+_latino = (_MODELOS / "latin_rec.onnx", _MODELOS / "latin_dict.txt")
+_instalado = all(p.is_file() for p in _latino)
+_pedido = os.environ.get("OCR_REC_MODELO")
+if _pedido == "paquete":
+    REC_MODELO, REC_DICCIONARIO = None, None
+elif _pedido:
+    REC_MODELO, REC_DICCIONARIO = _pedido, os.environ.get("OCR_REC_DICCIONARIO") or None
+elif _instalado:
+    REC_MODELO, REC_DICCIONARIO = str(_latino[0]), str(_latino[1])
+else:
+    REC_MODELO, REC_DICCIONARIO = None, None
 
 TAMANO_MAXIMO_MB = 50
 TAMANO_MAXIMO_BYTES = TAMANO_MAXIMO_MB * 1024 * 1024

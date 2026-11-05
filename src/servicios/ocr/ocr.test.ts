@@ -63,6 +63,29 @@ describe('OcrReal', () => {
     const formulario = espia.mock.calls[0]![1]?.body as FormData
     expect(formulario.has('tipoDocumentalId')).toBe(false)
     expect(formulario.has('incluirImagenes')).toBe(false)
+    expect(formulario.has('listas')).toBe(false)
+  })
+
+  it('envía las listas conocidas como JSON, para que el servicio corrija lo leído', async () => {
+    const { ocr, espia } = clienteCon(async () => json(RESPUESTA))
+    await ocr.analizar(archivo(), { listas: { proveedores: ['Montajes Chaco Ltda.'] } })
+    const formulario = espia.mock.calls[0]![1]?.body as FormData
+    expect(JSON.parse(formulario.get('listas') as string)).toEqual({ proveedores: ['Montajes Chaco Ltda.'] })
+  })
+
+  it('devuelve lo leído junto con la corrección, tal como lo manda el servicio', async () => {
+    const corregido = {
+      ...RESPUESTA.campos[0]!,
+      campo: 'proveedorEmpresa',
+      valor: 'Montajes Chaco Ltda.',
+      valorLeido: 'Montajes Chaco.Ltdà.',
+      coincidencia: { lista: 'proveedores', similitud: 1 },
+    }
+    const { ocr } = clienteCon(async () => json({ ...RESPUESTA, campos: [corregido] }))
+    const [campo] = (await ocr.analizar(archivo())).campos
+    expect(campo?.valor).toBe('Montajes Chaco Ltda.')
+    expect(campo?.valorLeido).toBe('Montajes Chaco.Ltdà.')
+    expect(campo?.coincidencia).toEqual({ lista: 'proveedores', similitud: 1 })
   })
 
   it('devuelve los campos con confianza, revisión y posición, sin aviso', async () => {

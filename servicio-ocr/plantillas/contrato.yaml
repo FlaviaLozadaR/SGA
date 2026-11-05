@@ -24,6 +24,7 @@ campos:
     etiqueta: Empresa contratista
     tipo: texto
     confianza_maxima: 0.75  # El motor pierde espacios y tildes con confianza alta.
+    lista: proveedores   # Se corrige con la lista de proveedores que manda el cliente.
     regex: 'contratista\W*(?P<valor>\S.+)$'
   - campo: c-objeto
     etiqueta: Objeto del contrato

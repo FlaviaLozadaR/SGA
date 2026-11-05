@@ -6,19 +6,13 @@ import {
   requiereUbicacion,
   type AccionSolicitud,
   type Actor,
-  type EventoHistorial,
   type Id,
   type Solicitud,
 } from '@/modelo'
 import type { NuevaSolicitud, RepositorioSolicitudes } from '../contratos'
-import { ErrorServicio } from '../errores'
 import type { Almacen } from './almacen'
+import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado, type EventoSinId } from './escritura'
 import { crearRepositorio, demora } from './repositorio'
-
-type EventoSinId = Omit<EventoHistorial, 'id' | 'entidad' | 'entidadId' | 'usuarioId' | 'fecha'>
-
-const accionNoPermitida = (mensaje: string) => new ErrorServicio('accion_no_permitida', mensaje)
-const datosInvalidos = (mensaje: string) => new ErrorServicio('datos_invalidos', mensaje)
 
 /**
  * Único lugar que escribe solicitudes. Cada escritura valida el permiso y el
@@ -26,10 +20,11 @@ const datosInvalidos = (mensaje: string) => new ErrorServicio('datos_invalidos',
  */
 export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => string): RepositorioSolicitudes {
   const base = crearRepositorio(() => almacen.datos.solicitudes, 'la solicitud')
+  const auditor = crearAuditor(almacen, ahora)
 
   function buscar(id: Id): Solicitud {
     const solicitud = almacen.datos.solicitudes.find((s) => s.id === id)
-    if (!solicitud) throw new ErrorServicio('no_encontrado', 'No se encontró la solicitud.')
+    if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
     return solicitud
   }
 
@@ -42,22 +37,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
     if (!almacen.datos.usuarios.some((u) => u.id === id)) throw datosInvalidos('El usuario indicado no existe.')
   }
 
-  /** La bitácora solo agrega; nunca se edita. El id sigue el orden de llegada. */
-  function auditar(entidadId: Id, actor: Actor, evento: EventoSinId) {
-    const historial = almacen.datos.historial
-    const ultimo = historial.reduce((maximo, e) => Math.max(maximo, Number(e.id.slice(2)) || 0), 0)
-    almacen.datos.historial = [
-      ...historial,
-      {
-        id: `h-${String(ultimo + 1).padStart(5, '0')}`,
-        entidad: 'solicitud',
-        entidadId,
-        usuarioId: actor.usuarioId,
-        fecha: ahora(),
-        ...evento,
-      },
-    ]
-  }
+  const auditar = (entidadId: Id, actor: Actor, evento: EventoSinId) => auditor('solicitud', entidadId, actor, evento)
 
   function reemplazar(actualizada: Solicitud) {
     almacen.datos.solicitudes = almacen.datos.solicitudes.map((s) => (s.id === actualizada.id ? actualizada : s))
