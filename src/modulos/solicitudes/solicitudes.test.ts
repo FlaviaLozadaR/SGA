@@ -155,6 +155,20 @@ describe('permisos por rol', () => {
     expect(puedeEjecutar('completar', enProceso, ARCHIVO)).toBe(false)
   })
 
+  it('comenzar_registro y registrar en lote se deshabilitan igual: solo asignada o en_proceso', () => {
+    const responsable = PRODUCCION
+    // Permitido
+    expect(motivoNoPermitido('comenzar_registro', solicitudEn('asignada', { responsableId: responsable.usuarioId }), responsable)).toBeNull()
+    expect(motivoNoPermitido('comenzar_registro', solicitudEn('en_proceso', { responsableId: responsable.usuarioId }), responsable)).toBeNull()
+    // Deshabilitado antes de asignada
+    expect(motivoNoPermitido('comenzar_registro', solicitudEn('enviada', { responsableId: responsable.usuarioId }), responsable)).not.toBeNull()
+    expect(motivoNoPermitido('comenzar_registro', solicitudEn('recibida', { responsableId: responsable.usuarioId }), responsable)).not.toBeNull()
+    // Deshabilitado cuando el registro ya terminó
+    expect(motivoNoPermitido('comenzar_registro', solicitudEn('en_digitalizacion', { responsableId: responsable.usuarioId }), responsable)).not.toBeNull()
+    expect(motivoNoPermitido('comenzar_registro', solicitudEn('completada', { responsableId: responsable.usuarioId }), responsable)).not.toBeNull()
+    expect(motivoNoPermitido('comenzar_registro', solicitudEn('cancelada', { responsableId: responsable.usuarioId }), responsable)).not.toBeNull()
+  })
+
   it('explica por qué no se puede, en lenguaje claro', () => {
     expect(motivoNoPermitido('recibir', solicitudEn('enviada'), ARCHIVO)).toBeNull()
     expect(motivoNoPermitido('cancelar', solicitudEn('en_proceso'), ARCHIVO)).toMatch(/antes de que empiece/)

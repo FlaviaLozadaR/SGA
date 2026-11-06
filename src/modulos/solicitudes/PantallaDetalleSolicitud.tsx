@@ -210,15 +210,22 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
     }
   }
 
+  const motivoComenzar = motivoNoPermitido('comenzar_registro', solicitud, actor)
+  const motivoFinalizar = motivoNoPermitido('completar', solicitud, actor)
+
+  // El registro terminó cuando la solicitud ya no admite documentos (en_digitalizacion o posterior).
+  const registroTerminado = motivoNoPuedeRegistrarEn(solicitud, actor) !== null && solicitud.estado !== 'asignada' && solicitud.estado !== 'en_proceso'
+
   const motivos = [
     ...accionesDelRol.map(({ accion, etiqueta }) => ({ etiqueta, motivo: motivoNoPermitido(accion, solicitud, actor) })),
     ...(actor.rol === 'produccion'
       ? [
-          { etiqueta: 'Comenzar registro', motivo: motivoNoPermitido('comenzar_registro', solicitud, actor) },
-          { etiqueta: 'Finalizar registro', motivo: motivoNoPermitido('completar', solicitud, actor) },
+          { etiqueta: 'Comenzar registro', motivo: motivoComenzar },
+          { etiqueta: 'Registrar en lote', motivo: motivoComenzar },
+          { etiqueta: 'Finalizar registro', motivo: motivoFinalizar },
         ]
       : []),
-  ].filter((m): m is { etiqueta: string; motivo: string } => m.motivo !== null)
+  ].filter((m): m is { etiqueta: string; motivo: string } => m.motivo !== null && !registroTerminado)
 
   const describirCambio = (evento: EventoHistorial) => {
     const legible = (valor: string | null) => {
@@ -257,7 +264,11 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
             <div className="space-y-2">
               <div className="flex flex-wrap gap-2">
                 {actor.rol === 'produccion' && (
-                  <Button onClick={comenzarRegistro} disabled={motivoNoPermitido('comenzar_registro', solicitud, actor) !== null}>
+                  <Button
+                    onClick={comenzarRegistro}
+                    disabled={motivoComenzar !== null}
+                    title={motivoComenzar ?? undefined}
+                  >
                     <FileSearch aria-hidden />
                     {solicitud.estado === 'en_proceso' ? 'Continuar registro' : 'Comenzar registro'}
                   </Button>
@@ -266,7 +277,8 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                   <Button
                     asChild
                     variant="outline"
-                    disabled={motivoNoPuedeRegistrarEn(solicitud, actor) !== null}
+                    disabled={motivoComenzar !== null}
+                    title={motivoComenzar ?? undefined}
                   >
                     <Link to={rutaDe({ pantallaId: 'registro-lote', filtros: { solicitud: solicitud.codigoGenerico } })}>
                       <Layers aria-hidden />
@@ -277,7 +289,8 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                 {actor.rol === 'produccion' && (
                   <Button
                     variant="outline"
-                    disabled={motivoNoPermitido('completar', solicitud, actor) !== null}
+                    disabled={motivoFinalizar !== null}
+                    title={motivoFinalizar ?? undefined}
                     onClick={() => void finalizarRegistro()}
                   >
                     <Check aria-hidden />
