@@ -101,6 +101,8 @@ export interface RepositorioDocumentos extends Repositorio<Documento> {
   registrar(datos: DatosDocumento, actor: Actor, id?: Id): Promise<Documento>
   /** Otros documentos del mismo tipo que coinciden en todos sus campos identificadores. Solo avisa. */
   buscarDuplicados(datos: DatosDocumento, excluirId?: Id): Promise<Documento[]>
+  /** Deja constancia en el historial de que se imprimió la etiqueta. */
+  imprimirEtiqueta(id: Id, actor: Actor): Promise<void>
 }
 
 export interface MovimientoDocumento {
@@ -113,6 +115,8 @@ export interface RepositorioCajas extends Repositorio<Caja> {
   crear(datos: DatosCaja, actor: Actor): Promise<Caja>
   actualizar(id: Id, datos: Partial<Pick<Caja, 'ubicacion' | 'precinto1' | 'precinto2' | 'descripcion'>>, actor: Actor): Promise<Caja>
   cerrar(params: { cajaOrigenId: Id; cajaDestinoId: Id; movimientos: MovimientoDocumento[] }, actor: Actor): Promise<{ cajaOrigen: Caja; cajaDestino: Caja; documentos: Documento[] }>
+  /** Deja constancia en el historial de que se imprimió la etiqueta. */
+  imprimirEtiqueta(id: Id, actor: Actor): Promise<void>
 }
 
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */

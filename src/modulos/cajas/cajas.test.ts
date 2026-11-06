@@ -139,3 +139,35 @@ describe('cajas: cierre de caja temporal', () => {
     ).rejects.toThrow('Faltan')
   })
 })
+
+describe('cajas: caja creada aparece en la lista', () => {
+  it('la caja creada con crear() aparece al listar', async () => {
+    const sv = serviciosDePrueba(cloneDatos())
+    const antes = await listarTodo(sv.cajas)
+    const nueva = await sv.cajas.crear(
+      { tipo: 'temporal', gerenciaId: GERENCIA_PROD, ubicacion: 'Sala de prueba', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: '2026-11-05' },
+      ACTOR_PRODUCCION,
+    )
+    const despues = await listarTodo(sv.cajas)
+    expect(despues.length).toBe(antes.length + 1)
+    expect(despues.some((c) => c.id === nueva.id)).toBe(true)
+  })
+})
+
+describe('cajas: imprimirEtiqueta deja historial', () => {
+  it('imprimirEtiqueta de caja deja evento en el historial', async () => {
+    const sv = serviciosDePrueba(cloneDatos())
+    await sv.cajas.imprimirEtiqueta(CAJA_TEMPORAL_ID, ACTOR_PRODUCCION)
+    const historial = await listarTodo(sv.historial, { filtros: { entidadId: CAJA_TEMPORAL_ID } })
+    expect(historial.some((e) => e.accion.includes('etiqueta'))).toBe(true)
+  })
+
+  it('imprimirEtiqueta de documento deja evento en el historial', async () => {
+    const sv = serviciosDePrueba(cloneDatos())
+    // d-0010 pertenece a cx-401 según los datos de ejemplo
+    const DOC_ID = 'd-0010'
+    await sv.documentos.imprimirEtiqueta(DOC_ID, ACTOR_PRODUCCION)
+    const historial = await listarTodo(sv.historial, { filtros: { entidadId: DOC_ID } })
+    expect(historial.some((e) => e.accion.includes('etiqueta'))).toBe(true)
+  })
+})

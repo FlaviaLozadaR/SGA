@@ -1,6 +1,7 @@
 import JsBarcode from 'jsbarcode'
 import { Printer, Tag } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { Button } from '@/components/ui/button'
@@ -11,18 +12,30 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useConsulta } from '@/hooks/useConsulta'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { useActor } from '@/sesion/sesion'
 
-type TipoEtiqueta = 'documento' | 'caja'
+type TipoEtiqueta = 'documento' | 'solicitud' | 'caja'
 
 export function PantallaEtiqueta() {
   const { gerencias } = useDatosComunes()
-  const [tipo, setTipo] = useState<TipoEtiqueta>('documento')
-  const [codigo, setCodigo] = useState('')
+  const actor = useActor()
+  const [params] = useSearchParams()
+
+  const paramDoc = params.get('documento')
+  const paramSol = params.get('solicitud')
+  const paramCaja = params.get('caja')
+
+  const [tipo, setTipo] = useState<TipoEtiqueta>(() =>
+    paramSol ? 'solicitud' : paramCaja ? 'caja' : 'documento',
+  )
+  const [codigo, setCodigo] = useState(() => paramDoc ?? paramCaja ?? '')
+  const [codigoSolicitud, setCodigoSolicitud] = useState(() => paramSol ?? '')
   const [anchoMm, setAnchoMm] = useState(100)
   const [altoMm, setAltoMm] = useState(50)
 
   const consultaDocs = useConsulta(() => listarTodo(servicios.documentos), 'docs-etiqueta')
   const consultaCajas = useConsulta(() => listarTodo(servicios.cajas), 'cajas-etiqueta')
+  const consultaSolicitudes = useConsulta(() => listarTodo(servicios.solicitudes), 'solicitudes-etiqueta')
 
   const nombreGerencia = useMemo(() => {
     const m = new Map(gerencias.map((g) => [g.id, g.nombre]))
@@ -30,19 +43,54 @@ export function PantallaEtiqueta() {
   }, [gerencias])
 
   const documento = useMemo(
-    () => (consultaDocs.datos ?? []).find((d) => d.codigoBarras === codigo || d.id === codigo),
-    [consultaDocs.datos, codigo],
+    () =>
+      tipo === 'documento'
+        ? (consultaDocs.datos ?? []).find((d) => d.codigoBarras === codigo || d.id === codigo)
+        : undefined,
+    [consultaDocs.datos, codigo, tipo],
   )
 
   const caja = useMemo(
-    () => (consultaCajas.datos ?? []).find((c) => c.numero === codigo || c.id === codigo),
-    [consultaCajas.datos, codigo],
+    () =>
+      tipo === 'caja'
+        ? (consultaCajas.datos ?? []).find((c) => c.numero === codigo || c.id === codigo)
+        : undefined,
+    [consultaCajas.datos, codigo, tipo],
   )
 
-  const datosParaEtiqueta = tipo === 'documento' ? documento : caja
+  const solicitud = useMemo(
+    () =>
+      tipo === 'solicitud'
+        ? (consultaSolicitudes.datos ?? []).find((s) => s.codigoGenerico === codigoSolicitud || s.id === codigoSolicitud)
+        : undefined,
+    [consultaSolicitudes.datos, codigoSolicitud, tipo],
+  )
 
-  function imprimir() {
+  const docsDeStolicitud = useMemo(
+    () =>
+      solicitud
+        ? (consultaDocs.datos ?? []).filter((d) => d.solicitudId === solicitud.id)
+        : [],
+    [consultaDocs.datos, solicitud],
+  )
+
+  const haySeleccion = tipo === 'documento' ? !!documento : tipo === 'solicitud' ? !!solicitud : !!caja
+
+  async function imprimir() {
+    if (tipo === 'documento' && documento) {
+      await servicios.documentos.imprimirEtiqueta(documento.id, actor)
+    } else if (tipo === 'solicitud' && docsDeStolicitud.length > 0) {
+      await Promise.all(docsDeStolicitud.map((d) => servicios.documentos.imprimirEtiqueta(d.id, actor)))
+    } else if (tipo === 'caja' && caja) {
+      await servicios.cajas.imprimirEtiqueta(caja.id, actor)
+    }
     window.print()
+  }
+
+  function cambiarTipo(nuevoTipo: TipoEtiqueta) {
+    setTipo(nuevoTipo)
+    setCodigo('')
+    setCodigoSolicitud('')
   }
 
   return (
@@ -51,7 +99,7 @@ export function PantallaEtiqueta() {
         titulo="Etiqueta"
         descripcion="Vista previa e impresión de etiquetas con código de barras."
         acciones={
-          <Button onClick={imprimir} disabled={!datosParaEtiqueta}>
+          <Button onClick={() => void imprimir()} disabled={!haySeleccion}>
             <Printer className="size-4" aria-hidden />
             Imprimir
           </Button>
@@ -70,12 +118,13 @@ export function PantallaEtiqueta() {
           <CardContent className="space-y-4">
             <div className="space-y-1">
               <Label htmlFor="tipo-etiqueta">Tipo</Label>
-              <Select value={tipo} onValueChange={(v) => { setTipo(v as TipoEtiqueta); setCodigo('') }}>
+              <Select value={tipo} onValueChange={(v) => cambiarTipo(v as TipoEtiqueta)}>
                 <SelectTrigger id="tipo-etiqueta">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="documento">Documento</SelectItem>
+                  <SelectItem value="solicitud">Solicitud completa</SelectItem>
                   <SelectItem value="caja">Caja</SelectItem>
                 </SelectContent>
               </Select>
@@ -99,6 +148,33 @@ export function PantallaEtiqueta() {
                       ))}
                     </SelectContent>
                   </Select>
+                )}
+              </div>
+            )}
+
+            {tipo === 'solicitud' && (
+              <div className="space-y-1">
+                <Label htmlFor="solicitud-buscar">Solicitud</Label>
+                {!consultaSolicitudes.datos ? (
+                  <EsqueletoFilas filas={1} />
+                ) : (
+                  <Select value={codigoSolicitud} onValueChange={setCodigoSolicitud}>
+                    <SelectTrigger id="solicitud-buscar">
+                      <SelectValue placeholder="Elegir solicitud…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(consultaSolicitudes.datos ?? []).map((s) => (
+                        <SelectItem key={s.id} value={s.codigoGenerico}>
+                          {s.codigoGenerico}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {solicitud && (
+                  <p className="text-xs text-muted-foreground">
+                    {docsDeStolicitud.length} documento(s) — se imprimirá una etiqueta por cada uno.
+                  </p>
                 )}
               </div>
             )}
@@ -157,9 +233,11 @@ export function PantallaEtiqueta() {
           <CardHeader>
             <CardTitle className="text-base font-semibold">Vista previa</CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-center min-h-32">
-            {!datosParaEtiqueta ? (
-              <p className="text-sm text-muted-foreground">Elige un {tipo} para ver la etiqueta.</p>
+          <CardContent className="flex flex-col items-center justify-center gap-2 min-h-32">
+            {!haySeleccion ? (
+              <p className="text-sm text-muted-foreground">
+                {tipo === 'solicitud' ? 'Elige una solicitud para ver sus etiquetas.' : `Elige un ${tipo} para ver la etiqueta.`}
+              </p>
             ) : tipo === 'documento' && documento ? (
               <EtiquetaDocumento
                 documento={documento}
@@ -172,6 +250,21 @@ export function PantallaEtiqueta() {
                 anchoMm={anchoMm}
                 altoMm={altoMm}
               />
+            ) : tipo === 'solicitud' && docsDeStolicitud.length > 0 ? (
+              docsDeStolicitud.map((d) => (
+                <EtiquetaDocumento
+                  key={d.id}
+                  documento={d}
+                  gerencia={nombreGerencia(d.gerenciaId)}
+                  caja={
+                    d.cajaId
+                      ? (consultaCajas.datos ?? []).find((c) => c.id === d.cajaId)?.numero ?? ''
+                      : ''
+                  }
+                  anchoMm={anchoMm}
+                  altoMm={altoMm}
+                />
+              ))
             ) : caja ? (
               <EtiquetaCaja
                 caja={caja}
@@ -185,8 +278,8 @@ export function PantallaEtiqueta() {
       </div>
 
       {/* Versión de impresión */}
-      {datosParaEtiqueta && (
-        <div className="hidden print:block">
+      {haySeleccion && (
+        <div className="hidden print:block space-y-2">
           {tipo === 'documento' && documento ? (
             <EtiquetaDocumento
               documento={documento}
@@ -199,6 +292,21 @@ export function PantallaEtiqueta() {
               anchoMm={anchoMm}
               altoMm={altoMm}
             />
+          ) : tipo === 'solicitud' && docsDeStolicitud.length > 0 ? (
+            docsDeStolicitud.map((d) => (
+              <EtiquetaDocumento
+                key={d.id}
+                documento={d}
+                gerencia={nombreGerencia(d.gerenciaId)}
+                caja={
+                  d.cajaId
+                    ? (consultaCajas.datos ?? []).find((c) => c.id === d.cajaId)?.numero ?? ''
+                    : ''
+                }
+                anchoMm={anchoMm}
+                altoMm={altoMm}
+              />
+            ))
           ) : caja ? (
             <EtiquetaCaja
               caja={caja}

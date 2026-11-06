@@ -137,6 +137,16 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
         }),
       )
     },
+
+    imprimirEtiqueta(id: Id, actor: Actor) {
+      return demora(() =>
+        almacen.transaccion(['historial'], () => {
+          const caja = almacen.datos.cajas.find((c) => c.id === id)
+          if (!caja) throw noEncontrado('La caja no existe.')
+          auditor('caja', id, actor, { accion: 'Imprimió etiqueta', valorAnterior: null, valorNuevo: caja.numero })
+        }),
+      )
+    },
   }
 }
 

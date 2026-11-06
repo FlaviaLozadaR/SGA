@@ -754,6 +754,11 @@ function FaseResumen({
                 Ir a la solicitud
               </Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link to={rutaDe({ pantallaId: 'etiqueta', filtros: { solicitud: solicitud.codigoGenerico } })}>
+                Imprimir etiquetas
+              </Link>
+            </Button>
             {!hayPendientes && (
               <Button variant="ghost" onClick={onDescartar}>
                 Iniciar nuevo lote

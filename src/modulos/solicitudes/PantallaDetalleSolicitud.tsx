@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, CircleSlash, FileSearch, Layers, Plus } from 'lucide-react'
+import { ArrowLeft, Check, CircleSlash, FileSearch, Layers, Plus, Printer } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -109,17 +109,28 @@ function columnasDocumentos(codigoSolicitud: string, puedeEditar: boolean): Colu
       accessorKey: 'codigoBarras',
       header: 'Código de barras',
       sortFn: 'alphanumeric',
-      cell: ({ row }) =>
-        puedeEditar && ESTADOS_EDITABLES.includes(row.original.estado) ? (
-          <EnlaceTabla
-            ruta={rutaDe({ pantallaId: 'registro', filtros: { solicitud: codigoSolicitud, documento: row.original.id } })}
-            etiqueta={`Editar el documento ${row.original.codigoBarras}`}
+      cell: ({ row }) => (
+        <span className="flex items-center gap-1">
+          {puedeEditar && ESTADOS_EDITABLES.includes(row.original.estado) ? (
+            <EnlaceTabla
+              ruta={rutaDe({ pantallaId: 'registro', filtros: { solicitud: codigoSolicitud, documento: row.original.id } })}
+              etiqueta={`Editar el documento ${row.original.codigoBarras}`}
+            >
+              {row.original.codigoBarras}
+            </EnlaceTabla>
+          ) : (
+            row.original.codigoBarras
+          )}
+          <Link
+            to={rutaDe({ pantallaId: 'etiqueta', filtros: { documento: row.original.codigoBarras } })}
+            title="Imprimir etiqueta"
+            className="text-muted-foreground hover:text-foreground"
           >
-            {row.original.codigoBarras}
-          </EnlaceTabla>
-        ) : (
-          row.original.codigoBarras
-        ),
+            <Printer className="size-3.5" aria-hidden />
+            <span className="sr-only">Imprimir etiqueta de {row.original.codigoBarras}</span>
+          </Link>
+        </span>
+      ),
     },
     ...COLUMNAS_DOCUMENTOS,
   ]

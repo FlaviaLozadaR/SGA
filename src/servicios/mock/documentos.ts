@@ -281,6 +281,15 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
         return structuredClone(encontrarDuplicados(datos, almacen.datos.documentos, tipo, excluirId))
       })
     },
+    imprimirEtiqueta(id, actor) {
+      return demora(() =>
+        almacen.transaccion(['historial'], () => {
+          const doc = almacen.datos.documentos.find((d) => d.id === id)
+          if (!doc) throw noEncontrado('El documento no existe.')
+          auditor('documento', id, actor, { accion: 'Imprimió etiqueta', valorAnterior: null, valorNuevo: doc.codigoBarras })
+        }),
+      )
+    },
   }
 }
 
