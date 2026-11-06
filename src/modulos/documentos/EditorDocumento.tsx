@@ -58,6 +58,16 @@ interface Props {
   cajas: readonly Caja[]
   /** Vuelve a cargar los documentos y las cajas tras un cambio. */
   recargar: () => void
+  /**
+   * Resultado OCR pre-calculado que se aplica al montar (modo lote).
+   * Se aplica una sola vez; sustituye a subir un archivo manualmente.
+   */
+  resultadoOcrInicial?: ResultadoOcr | null
+  /**
+   * En modo lote: se llama al registrar el documento en lugar de mostrar DocumentoRegistrado.
+   * Recibe el documento guardado.
+   */
+  alRegistrarEnLote?: (documento: Documento) => void
 }
 
 const CLAVES_ADICIONALES = ['tema', 'formato', 'nivelSeguridad', 'cantidadPaginas']
@@ -82,7 +92,7 @@ function primeraClaveConError(errores: FieldErrors<ValoresFormulario>): string |
  * El registro de un documento: visor con el archivo a la izquierda y el formulario a la derecha. Reúne la
  * lectura del OCR, las sugerencias por confirmar, la caja, el aviso de duplicados y las acciones.
  */
-export function EditorDocumento({ solicitud, documento: documentoInicial, padre, plantilla, documentosSolicitud, cajas, recargar }: Props) {
+export function EditorDocumento({ solicitud, documento: documentoInicial, padre, plantilla, documentosSolicitud, cajas, recargar, resultadoOcrInicial, alRegistrarEnLote }: Props) {
   const navegar = useNavigate()
   const actor = useActor()
   const { usuario } = useSesion()
@@ -168,6 +178,8 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   const lectura = useLecturaOcr()
   const entradaArchivo = useRef<HTMLInputElement>(null)
   const estadoOcr = useConsulta(() => servicios.ocr.estado(), 'ocr-estado')
+  // En modo lote: aplica el resultado OCR pre-calculado una sola vez al montar.
+  const ocrInicialAplicado = useRef(false)
 
   const tipoSinPlantilla = Boolean(
     valores.tipoDocumentalId && estadoOcr.datos && !estadoOcr.datos.tiposDocumentales.some((t) => t.id === valores.tipoDocumentalId),
@@ -203,6 +215,14 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
     },
     [campos, getValues, proveedores, setValue, tiposDocumentales],
   )
+
+  // En modo lote: aplicar el OCR pre-calculado una sola vez al montar.
+  useEffect(() => {
+    if (resultadoOcrInicial && !ocrInicialAplicado.current) {
+      ocrInicialAplicado.current = true
+      aplicarResultado(resultadoOcrInicial)
+    }
+  }, [aplicarResultado, resultadoOcrInicial])
 
   const leerArchivo = useCallback(
     async (nuevo: File) => {
@@ -373,6 +393,20 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   const [guardando, setGuardando] = useState(false)
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
 
+  // En modo lote: Ctrl+Enter registra y llama alRegistrarEnLote.
+  useEffect(() => {
+    if (!alRegistrarEnLote) return
+    const handler = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key === 'Enter' && !guardando) {
+        void ejecutar('registrar')
+      }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+    // ejecutar se re-crea cuando cambian sus dependencias; guardando evita doble envío.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alRegistrarEnLote, guardando])
+
   const alFallarValidacion = useCallback(
     (errores: FieldErrors<ValoresFormulario>) => {
       const clave = primeraClaveConError(errores)
@@ -407,6 +441,10 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
             return
           }
           toast.success(`Documento registrado · ${guardado.codigoBarras} pasó a ${ETIQUETAS_ESTADO_DOCUMENTO[guardado.estado].toLowerCase()}`)
+          if (alRegistrarEnLote) {
+            alRegistrarEnLote(guardado)
+            return
+          }
           if (despues === 'siguiente') {
             const pendientesDeLaSolicitud = documentosDeLaEntrega(documentosSolicitud)
               .filter((d) => d.estado === 'borrador' && d.id !== guardado.id)
@@ -625,6 +663,11 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
             {errorEnvio !== null && <MensajeError error={errorEnvio} />}
 
             <div className="space-y-2 rounded-lg border bg-card p-4">
+              {alRegistrarEnLote && (
+                <p className="text-xs text-muted-foreground">
+                  Modo lote · <kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-xs">Ctrl+Enter</kbd> para registrar y volver al lote
+                </p>
+              )}
               {bloqueadoPorOcr && (
                 <p id="motivo-bloqueo" className="text-sm text-amber-900">
                   Para registrar, confirma o corrige {pendientes.length === 1 ? 'el campo marcado' : `los ${pendientes.length} campos marcados`} «Revisar». Puedes guardar un borrador mientras tanto.

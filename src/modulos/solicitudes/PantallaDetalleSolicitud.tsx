@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, CircleSlash, FileSearch, Plus } from 'lucide-react'
+import { ArrowLeft, Check, CircleSlash, FileSearch, Layers, Plus } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -246,6 +246,18 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                   <Button onClick={comenzarRegistro} disabled={motivoNoPermitido('comenzar_registro', solicitud, actor) !== null}>
                     <FileSearch aria-hidden />
                     {solicitud.estado === 'en_proceso' ? 'Continuar registro' : 'Comenzar registro'}
+                  </Button>
+                )}
+                {actor.rol === 'produccion' && (
+                  <Button
+                    asChild
+                    variant="outline"
+                    disabled={motivoNoPuedeRegistrarEn(solicitud, actor) !== null}
+                  >
+                    <Link to={rutaDe({ pantallaId: 'registro-lote', filtros: { solicitud: solicitud.codigoGenerico } })}>
+                      <Layers aria-hidden />
+                      Registrar en lote
+                    </Link>
                   </Button>
                 )}
                 {accionesDelRol.map(({ accion, etiqueta, peligro }) => (

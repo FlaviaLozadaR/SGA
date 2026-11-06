@@ -35,7 +35,8 @@ El selector de la barra superior cambia de perfil para recorrer la demo como cad
 | 3 | Nueva solicitud, listado, asignación y detalle; persistencia y auditoría | Lista |
 | 4A | Servicio de OCR real, documentos de ejemplo y página de verificación `/dev/ocr` | Lista |
 | 4B | Registro de documento con OCR, caja y contenedor | Lista |
-| 4C a 7 | Ver el orden de construcción en el contexto (4C: registro por lote) | Pendiente |
+| 4C | Registro en lote: carga múltiple, cola OCR en paralelo, revisión guiada | Lista |
+| 5 a 7 | Ver el orden de construcción en el contexto | Pendiente |
 | 7b | Demo guiada de la solicitud a publicado, al terminar la parte 7 | Pendiente |
 | 8 a 10 | Ver el orden de construcción en el contexto | Pendiente |
 
@@ -75,7 +76,7 @@ src/
   modulos/<módulo>/        Cada módulo con sus pantallas, lógica, tipos y pruebas juntos
     inicio/                Pantalla 1: contadores, bandeja, actividad y gráfico por rol
     solicitudes/           Pantallas 2, 3 y 4: crear, listar y asignar, detalle
-    documentos/            Pantalla 5: registro de documento con OCR, caja y contenedor
+    documentos/            Pantallas 5 y 5b: registro individual y en lote (OCR en paralelo, revisión guiada)
     dev-ocr/               Verificación del OCR (solo en desarrollo)
   navegacion/              Catálogo único de pantallas: de ahí salen menú, rutas y permisos
   servicios/               Acceso a datos y OCR: contratos y sus implementaciones
