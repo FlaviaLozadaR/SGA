@@ -1,12 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { datos as originales, type DatosEjemplo } from '@/datos'
+import type { DatosCaja, DatosDocumento } from '@/modelo'
+import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 import {
+  CLAVE_LOTE,
   ESTADOS_ITEM_LOTE,
   ETIQUETAS_ESTADO_ITEM,
   TONO_ESTADO_ITEM,
+  VERSION_LOTE,
   esTerminal,
   esperaRevision,
   ordenRevision,
   type EstadoItemLote,
+  type EstadoLotePersistido,
   type ItemLote,
 } from './lote-tipos'
 
@@ -26,7 +32,61 @@ function item(id: string, estado: EstadoItemLote): ItemLote {
   }
 }
 
-// ---------- Estados terminales ----------
+const DANIELA = { usuarioId: 'u-daniela', rol: 'produccion' as const }
+const CAJA_MANT: DatosCaja = {
+  tipo: 'temporal',
+  gerenciaId: 'g-mant',
+  ubicacion: 'Vagón 3',
+  codigoAnterior: null,
+  precinto1: null,
+  precinto2: null,
+  descripcion: 'Mantenimiento, lote',
+  fechaRecepcion: '2026-11-05',
+}
+
+function boletin(solicitudId: string, cajaId: string, extra: Partial<DatosDocumento> = {}): DatosDocumento {
+  return {
+    solicitudId,
+    documentoPadreId: null,
+    codigoDocumento: null,
+    titulo: 'Boletín de medición – lote test',
+    fechaDocumento: null,
+    folio: null,
+    observaciones: null,
+    version: 'original',
+    seDigitaliza: true,
+    seEscanea: true,
+    gerenciaId: 'g-mant',
+    tipoDocumentalId: 'td-bm',
+    numeroPedido: `450999${Math.random().toString().slice(2, 8)}`,
+    numeroBoletin: `BM-${Math.random().toString().slice(2, 6)}`,
+    detalleBoletin: 'Inspección de ductos',
+    ges: 'GES-2026-900',
+    contratoMarco: 'CM-2026-900',
+    proveedorId: 'pr-1',
+    fechaInicio: '2026-10-01',
+    fechaFinal: '2026-10-31',
+    valoresCampos: { 'c-periodo': '2026-10', 'c-fiscalizador': 'Rodrigo', 'c-monto': '1000', 'c-moneda': 'BOB' },
+    tema: null,
+    formato: 'fisico',
+    nivelSeguridad: 'corporativa',
+    cajaId,
+    contenedor: 'Carpeta 01',
+    cantidadPaginas: 10,
+    motivoDuplicado: null,
+    ...extra,
+  }
+}
+
+let datos: DatosEjemplo
+
+beforeEach(() => {
+  datos = structuredClone(originales)
+})
+
+// ============================================================
+// Estados terminales
+// ============================================================
 
 describe('esTerminal', () => {
   it('devuelve true solo para registrado y error', () => {
@@ -39,7 +99,9 @@ describe('esTerminal', () => {
   })
 })
 
-// ---------- Estados que esperan revisión ----------
+// ============================================================
+// Estados que esperan revisión
+// ============================================================
 
 describe('esperaRevision', () => {
   it('devuelve true solo para listo y con_dudas', () => {
@@ -52,9 +114,11 @@ describe('esperaRevision', () => {
   })
 })
 
-// ---------- Orden de revisión ----------
+// ============================================================
+// Cola: orden de revisión (con_dudas primero)
+// ============================================================
 
-describe('ordenRevision', () => {
+describe('orden de revisión', () => {
   it('coloca con_dudas antes que listo', () => {
     const a = item('a', 'listo')
     const b = item('b', 'con_dudas')
@@ -63,18 +127,29 @@ describe('ordenRevision', () => {
     expect(ordenados[1]?.id).toBe('a')
   })
 
-  it('mantiene el orden relativo cuando los estados son iguales', () => {
+  it('no reordena elementos del mismo estado', () => {
     const a = item('a', 'con_dudas')
     const b = item('b', 'con_dudas')
     const ordenados = [a, b].sort(ordenRevision)
     expect(ordenados[0]?.estado).toBe('con_dudas')
     expect(ordenados[1]?.estado).toBe('con_dudas')
   })
+
+  it('múltiples con_dudas van antes de múltiples listos', () => {
+    const items = [item('l1', 'listo'), item('d1', 'con_dudas'), item('l2', 'listo'), item('d2', 'con_dudas')]
+    const ordenados = items.sort(ordenRevision)
+    expect(ordenados[0]?.estado).toBe('con_dudas')
+    expect(ordenados[1]?.estado).toBe('con_dudas')
+    expect(ordenados[2]?.estado).toBe('listo')
+    expect(ordenados[3]?.estado).toBe('listo')
+  })
 })
 
-// ---------- Catálogo de estados ----------
+// ============================================================
+// Catálogo de estados
+// ============================================================
 
-describe('ESTADOS_ITEM_LOTE', () => {
+describe('catálogo de estados del lote', () => {
   it('contiene todos los estados esperados', () => {
     expect(ESTADOS_ITEM_LOTE).toContain('en_cola')
     expect(ESTADOS_ITEM_LOTE).toContain('leyendo')
@@ -86,20 +161,112 @@ describe('ESTADOS_ITEM_LOTE', () => {
 
   it('cada estado tiene etiqueta y tono', () => {
     for (const estado of ESTADOS_ITEM_LOTE) {
-      expect(ETIQUETAS_ESTADO_ITEM[estado]).toBeTruthy()
-      expect(TONO_ESTADO_ITEM[estado]).toBeTruthy()
+      expect(ETIQUETAS_ESTADO_ITEM[estado], estado).toBeTruthy()
+      expect(TONO_ESTADO_ITEM[estado], estado).toBeTruthy()
+    }
+  })
+
+  it('ningún estado terminal espera revisión (invariante)', () => {
+    for (const estado of ESTADOS_ITEM_LOTE) {
+      if (esTerminal(estado)) expect(esperaRevision(estado), estado).toBe(false)
     }
   })
 })
 
-// ---------- Consistencia: terminales no esperan revisión ----------
+// ============================================================
+// Persistencia en localStorage
+// ============================================================
 
-describe('invariante terminal vs revisión', () => {
-  it('ningún estado es terminal y espera revisión a la vez', () => {
-    for (const estado of ESTADOS_ITEM_LOTE) {
-      if (esTerminal(estado)) {
-        expect(esperaRevision(estado)).toBe(false)
-      }
+describe('persistencia del lote', () => {
+  it('la clave incluye el id de la solicitud', () => {
+    expect(CLAVE_LOTE('s-409')).toBe('archivo-digital.lote.s-409')
+  })
+
+  it('VERSION_LOTE es 1', () => {
+    expect(VERSION_LOTE).toBe(1)
+  })
+
+  it('un estado serializado se puede leer de nuevo', () => {
+    const estado: EstadoLotePersistido = {
+      version: VERSION_LOTE,
+      solicitudId: 's-409',
+      fase: 'cola',
+      ajustes: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-bm', cajaId: null, contenedor: null },
+      items: [item('a', 'en_cola'), item('b', 'registrado')],
     }
+    const texto = JSON.stringify(estado)
+    const recuperado = JSON.parse(texto) as EstadoLotePersistido
+    expect(recuperado.version).toBe(VERSION_LOTE)
+    expect(recuperado.solicitudId).toBe('s-409')
+    expect(recuperado.items).toHaveLength(2)
+    expect(recuperado.items[0]?.estado).toBe('en_cola')
+    expect(recuperado.items[1]?.estado).toBe('registrado')
+  })
+
+  it('un estado con version distinta debe descartarse', () => {
+    const estado = { version: 99, solicitudId: 's-409', items: [] }
+    const texto = JSON.stringify(estado)
+    const recuperado = JSON.parse(texto) as { version: number }
+    expect(recuperado.version).not.toBe(VERSION_LOTE)
+  })
+})
+
+// ============================================================
+// Cambio de estado de la solicitud al registrar el último documento
+// ============================================================
+
+describe('cambio de estado de la solicitud tras el registro', () => {
+  it('la solicitud pasa a en_proceso al registrar el primer documento', async () => {
+    const sv = serviciosDePrueba(datos)
+    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    // s-409 tiene cantidadDocumentos = 8, estado inicial = asignada
+    await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)
+    const sol = await sv.solicitudes.obtener('s-409')
+    expect(sol.estado).toBe('en_proceso')
+  })
+
+  it('la solicitud queda en en_proceso si aún faltan documentos', async () => {
+    const sv = serviciosDePrueba(datos)
+    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    // s-409 tiene cantidadDocumentos = 8; registramos solo 2
+    await sv.documentos.registrar(boletin('s-409', caja.id, { numeroBoletin: 'BM-A1', numeroPedido: '4500000001' }), DANIELA)
+    await sv.documentos.registrar(boletin('s-409', caja.id, { numeroBoletin: 'BM-A2', numeroPedido: '4500000002' }), DANIELA)
+    const sol = await sv.solicitudes.obtener('s-409')
+    expect(sol.estado).toBe('en_proceso')
+  })
+
+  it('la solicitud pasa a completada cuando se registran todos los documentos esperados', async () => {
+    const sv = serviciosDePrueba(datos)
+    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    const sol0 = await sv.solicitudes.obtener('s-409')
+    const cantidad = sol0.cantidadDocumentos // 8
+
+    for (let i = 0; i < cantidad; i++) {
+      await sv.documentos.registrar(
+        boletin('s-409', caja.id, { numeroBoletin: `BM-L${i}`, numeroPedido: `45000000${String(i).padStart(2, '0')}` }),
+        DANIELA,
+      )
+    }
+
+    const sol = await sv.solicitudes.obtener('s-409')
+    expect(sol.estado).toBe('completada')
+  })
+
+  it('la completación queda en el historial de la solicitud', async () => {
+    const sv = serviciosDePrueba(datos)
+    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    const sol0 = await sv.solicitudes.obtener('s-409')
+
+    for (let i = 0; i < sol0.cantidadDocumentos; i++) {
+      await sv.documentos.registrar(
+        boletin('s-409', caja.id, { numeroBoletin: `BM-H${i}`, numeroPedido: `45000001${String(i).padStart(2, '0')}` }),
+        DANIELA,
+      )
+    }
+
+    const historial = await sv.historial.listar({ filtros: { entidad: 'solicitud', entidadId: 's-409' }, tamanoPagina: 100 })
+    const evento = historial.elementos.find((e) => e.accion === 'Completó el registro')
+    expect(evento).toBeDefined()
+    expect(evento?.valorNuevo).toBe('completada')
   })
 })

@@ -207,6 +207,9 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
         // El primer documento de una solicitud asignada la pone en marcha, con su propio registro.
         iniciarRegistroDeLaSolicitud(solicitud, actor)
 
+        // Si este registro completa la cantidad esperada, cierra la fase de registro.
+        if (registrar) completarSiCorresponde(solicitud, actor)
+
         const cambios = existente ? resumirCambios(existente, nuevo) : null
         if (!existente) {
           auditor('documento', nuevo.id, actor, {
@@ -256,6 +259,29 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
       accion: 'Comenzó el registro',
       valorAnterior: solicitud.estado,
       valorNuevo: nuevoEstado,
+    })
+  }
+
+  /**
+   * Si todos los documentos esperados de la solicitud ya están registrados (ninguno en borrador
+   * o anulado), la transiciona a `completada`. La acción `completar` está reservada al sistema:
+   * ningún rol la ejecuta directamente, por eso se llama aquí dentro de la transacción.
+   */
+  function completarSiCorresponde(solicitud: Solicitud, actor: Actor) {
+    const estadoActual = almacen.datos.solicitudes.find((s) => s.id === solicitud.id)?.estado ?? solicitud.estado
+    if (estadoActual !== 'en_proceso') return
+    const registrados = almacen.datos.documentos.filter(
+      (d) => d.solicitudId === solicitud.id && d.estado !== 'borrador' && d.estado !== 'anulado',
+    ).length
+    if (registrados < solicitud.cantidadDocumentos) return
+    almacen.datos.solicitudes = almacen.datos.solicitudes.map((s) =>
+      s.id === solicitud.id ? { ...s, estado: 'completada' as const } : s,
+    )
+    auditor('solicitud', solicitud.id, actor, {
+      accion: 'Completó el registro',
+      valorAnterior: estadoActual,
+      valorNuevo: 'completada',
+      detalle: `${registrados} documento${registrados !== 1 ? 's' : ''} registrados.`,
     })
   }
 
