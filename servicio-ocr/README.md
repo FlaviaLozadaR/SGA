@@ -324,6 +324,8 @@ Va de 0 a 1 y **no es una probabilidad**: resume cuánto hubo que intervenir y c
 | Se perdió más del 6 % del trazo | de 0,30 a 0,50 | «Cambió demasiado: se perdió cerca de un X % del trazo» |
 | Se recortó más del 30 % del papel | 0,25 | «Se recortó mucho de la página» |
 | El original tiene un contraste menor de 0,50 (texto pálido) | 0,35 | «El original tiene muy poco contraste… conviene comprobar que se lee bien» |
+| Grapas o manchas detectadas en la imagen ya limpia *(señal preparada, aún no activa: ver «Fallas silenciosas»)* | 0,25 por grapa (hasta 0,40) | «Puede quedar una grapa o mancha visible en la imagen limpia» |
+| Muchas motas en la imagen ya limpia (> 40) *(señal preparada, aún no activa)* | 0,005 por mota (hasta 0,25) | «Quedaron muchas motas pequeñas tras la limpieza» |
 
 Una página con confianza menor que **0,70** se marca **dudosa**. Esos números son una suposición de diseño, no una regla del cliente: se ajustan en `app/limpieza.py` (`UMBRAL_CONFIANZA` y los demás).
 
@@ -403,6 +405,57 @@ Criterios de «bien limpia»: texto conservado ≥ 98.5 %, giro que queda ≤ 0.
 #### Control
 
 <!-- limpieza:control:inicio -->
+Procesador: Intel64 Family 6 Model 158 Stepping 10, GenuineIntel. 39 páginas generadas, 200 ppp, tamaño A4.
+
+| Resultado | Valor |
+| --- | --- |
+| Páginas bien limpias según los criterios de abajo | 34/39 (87 %) |
+| Sin contar las 5 difíciles a propósito | 31/34 |
+| Texto conservado (promedio; mínimo) | 99.9 %; 95.2 % |
+| Giro que queda (promedio de |valor|; máximo) | 0.00°; 0.00° |
+| Grapas quitadas, sin las difíciles (promedio) | 74.3 % |
+| Motas y manchas quitadas, sin las difíciles (promedio) | 90.4 % |
+| Mal limpiadas **sin** aviso (confianza alta) | 4 de 5 |
+| Marcadas como dudosas (confianza menor que 0.70) | 6 de 39 |
+| Marcadas como dudosas estando bien (falsa alarma) | 5 de 34 |
+| Confianza promedio: páginas bien limpias / mal limpiadas | 0.91 / 0.84 |
+| Tiempo por página (mediana; mínimo y máximo) | 0.7 s; 0.6 s y 0.8 s |
+
+**Por tipo de defecto**
+
+| Tipo | Páginas | Bien | Texto conservado (mín.) | Giro que queda (máx.) | Confianza (mín. – máx.) | Dudosas |
+| --- | --- | --- | --- | --- | --- | --- |
+| recta | 3 | 3 | 100.0 % | 0.00° | 1.00 – 1.00 | 0 |
+| inclinada | 8 | 8 | 100.0 % | 0.00° | 0.75 – 1.00 | 0 |
+| fondo | 6 | 6 | 100.0 % | 0.00° | 0.55 – 1.00 | 2 |
+| bordes | 4 | 4 | 99.8 % | 0.00° | 1.00 – 1.00 | 0 |
+| sombra | 3 | 3 | 100.0 % | 0.00° | 1.00 – 1.00 | 0 |
+| grapa | 4 | 3 | 100.0 % | 0.00° | 0.70 – 1.00 | 0 |
+| motas | 3 | 3 | 100.0 % | 0.00° | 1.00 – 1.00 | 0 |
+| combinada | 3 | 1 | 100.0 % | 0.00° | 0.92 – 1.00 | 0 |
+| dificil | 5 | 3 | 95.2 % | 0.00° | 0.55 – 1.00 | 4 |
+
+**Páginas que no salieron bien**
+
+| Página | Qué falló | Confianza | ¿Avisó? | Razón que dio el sistema |
+| --- | --- | --- | --- | --- |
+| grapa_2 | grapa quitada 42 %; queda borde negro (0.2 %) | 0.70 | **no** | Quedó una mancha oscura que no se pudo quitar sin arriesgar el texto. |
+| combinada_1 | motas quitadas 67 % | 0.92 | **no** | — |
+| combinada_3 | grapa quitada 3 % | 0.92 | **no** | — |
+| dificil_grapa_sobre_texto | grapa quitada 0 % | 1.00 | **no** | — |
+| dificil_poco_contraste_y_motas | texto conservado 95.2 % | 0.65 | sí | El original tiene muy poco contraste (texto pálido): se reforzó, pero conviene comprobar que se lee bien. |
+
+**Falsas alarmas (bien limpias, pero marcadas como dudosas)**
+
+| Página | Confianza | Razón |
+| --- | --- | --- |
+| fondo_-10 | 0.55 | El ángulo que se corrigió es grande (10°): conviene revisar que el texto haya quedado derecho. |
+| fondo_+10 | 0.55 | El ángulo que se corrigió es grande (10°): conviene revisar que el texto haya quedado derecho. |
+| dificil_angulo_13 | 0.55 | El ángulo que se corrigió es grande (13°): conviene revisar que el texto haya quedado derecho. |
+| dificil_angulo_-14 | 0.55 | El ángulo que se corrigió es grande (14°): conviene revisar que el texto haya quedado derecho. |
+| dificil_poco_contraste | 0.65 | El original tiene muy poco contraste (texto pálido): se reforzó, pero conviene comprobar que se lee bien. |
+
+Criterios de «bien limpia»: texto conservado ≥ 98.5 %, giro que queda ≤ 0.5°, grapas quitadas ≥ 80 %, motas y manchas quitadas ≥ 85 %, y borde negro restante ≤ 0.2 % del contorno.
 <!-- limpieza:control:fin -->
 
 ### Cómo leer los resultados
@@ -420,6 +473,13 @@ Criterios de «bien limpia»: texto conservado ≥ 98.5 %, giro que queda ≤ 0.
 - **Los umbrales se ajustaron mirando el conjunto de ajuste.** El de control da casi lo mismo, lo cual es buena señal, pero ambos son **páginas dibujadas por computador y luego degradadas**. No son escaneos reales: faltan arrugas, dobleces, sombras de dedos, hojas amarillas, sellos encima del texto, letra manuscrita, fotocopias de fotocopias.
 - Son 39 páginas por conjunto: una muestra chica. Un punto de diferencia no es una mejora.
 - Los defectos son los que imaginé. **La calidad real con los documentos de la empresa no se conoce** y hay que volver a medir con escaneos reales antes de confiar en estos números.
+- **Fallas silenciosas (limitación conocida):** hay 4 tipos de defecto que el algoritmo no detecta, y la confianza queda alta aunque la limpieza haya sido mala. Se presentan en ambos conjuntos de medición:
+  1. **Grapa que toca el texto:** el componente grapa+texto supera 1,2 pulgadas de ancho (el límite `GRUPO_MAXIMO_PULG`) y no entra en la lista de candidatos. No hay señal.
+  2. **Grapa que se detectó parcialmente:** el fragmento restante queda por debajo del área mínima (`SOLIDA_MINIMA_PULG2`) o se fusiona con el texto. No hay señal.
+  3. **Muchas motas pequeñas que sobreviven:** la segunda pasada de detección sobre la imagen ya limpia genera falsos positivos en páginas correctas, así que se desactivó. Mejora pendiente.
+  4. **Combinación de grapa no detectada con otra señal débil:** si no hay otro penalizador, la confianza queda en 0,92, por encima del umbral de 0,70.
+
+  `calcular_confianza()` ya tiene los parámetros `grapas_restantes` y `motas_restantes` para activar estas señales cuando haya un detector fiable.
 - Supone páginas de tamaño A4 para estimar la resolución (lo que importa son las proporciones, no la cifra exacta).
 - No lee texto ni código de barras: no verifica que la página sea la que debe ser.
 - El tiempo es de este equipo: unos 0,6 a 1,5 s por página A4 a 200 ppp, y depende de la carga.

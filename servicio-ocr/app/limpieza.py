@@ -49,6 +49,8 @@ UMBRAL_CONFIANZA = 0.70
 CONTRASTE_BAJO = 0.50
 TINTA_PERDIDA_ALTA = 0.06
 RECORTE_ALTO = 0.30
+# Si tras la limpieza el sistema todavía detecta esta cantidad de motas, hay ruido severo.
+MOTAS_EN_LIMPIA_EXCESIVAS = 40
 
 
 @dataclass
@@ -426,6 +428,8 @@ def calcular_confianza(
     tinta_perdida: float,
     recorte: float,
     contraste: float,
+    grapas_restantes: int = 0,
+    motas_restantes: int = 0,
 ) -> tuple[float, list[str]]:
     """Resume en un puntaje de 0 a 1 el riesgo de que la limpieza no haya quedado bien, y por qué.
 
@@ -463,6 +467,18 @@ def calcular_confianza(
     if contraste < CONTRASTE_BAJO:
         puntaje -= 0.35
         razones.append("El original tiene muy poco contraste (texto pálido): se reforzó, pero conviene comprobar que se lee bien.")
+
+    if grapas_restantes > 0:
+        puntaje -= min(0.40, 0.25 * grapas_restantes)
+        razones.append(
+            "Puede quedar una grapa o mancha visible en la imagen limpia: compara con el original."
+            if grapas_restantes == 1
+            else f"Pueden quedar {grapas_restantes} grapas o manchas visibles en la imagen limpia."
+        )
+
+    if motas_restantes > MOTAS_EN_LIMPIA_EXCESIVAS:
+        puntaje -= min(0.25, 0.005 * motas_restantes)
+        razones.append(f"Quedaron muchas motas pequeñas tras la limpieza ({motas_restantes}): el escaneo puede tener ruido severo.")
 
     return float(np.clip(puntaje, 0.0, 1.0)), razones
 

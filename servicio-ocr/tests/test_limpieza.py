@@ -64,6 +64,25 @@ class TestPuntajeDeConfianza:
         assert puntaje < UMBRAL_CONFIANZA
         assert "contraste" in razones[0]
 
+    def test_una_grapa_en_la_imagen_limpia_baja_la_confianza_y_avisa(self):
+        puntaje, razones = self.puntaje(grapas_restantes=1)
+        assert puntaje < 1.0
+        assert "grapa" in razones[0] or "mancha" in razones[0]
+
+    def test_varias_grapas_en_la_imagen_limpia_bajan_mas(self):
+        uno, _ = self.puntaje(grapas_restantes=1)
+        dos, _ = self.puntaje(grapas_restantes=2)
+        assert uno > dos
+
+    def test_pocas_motas_en_la_imagen_limpia_no_penalizan(self):
+        puntaje, razones = self.puntaje(motas_restantes=10)
+        assert puntaje == 1.0 and razones == []
+
+    def test_exceso_de_motas_en_la_imagen_limpia_avisa(self):
+        puntaje, razones = self.puntaje(motas_restantes=60)
+        assert puntaje < 1.0
+        assert "motas" in razones[0]
+
     def test_varias_razones_se_suman_y_el_puntaje_no_baja_de_cero(self):
         puntaje, razones = calcular_confianza(angulo=14, manchas_que_quedan=3, tinta_perdida=0.3, recorte=0.5, contraste=0.2)
         assert puntaje == 0.0 and len(razones) == 5
