@@ -6,7 +6,7 @@ import type { FechaISO, Id, NivelSeguridad, Rol } from './comunes'
  * deshabilitar, y los repositorios, para rechazar.
  */
 
-export const ESTADOS_SOLICITUD = ['enviada', 'recibida', 'asignada', 'en_proceso', 'completada', 'cancelada'] as const
+export const ESTADOS_SOLICITUD = ['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion', 'completada', 'cancelada'] as const
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number]
 
 export const FORMATOS_SOLICITUD = ['fisico', 'digital', 'mixto'] as const
@@ -55,7 +55,7 @@ export const TRANSICIONES_SOLICITUD: Record<AccionSolicitud, Partial<Record<Esta
   // Con el registro en marcha ya hay documentos: no se cancela la solicitud entera.
   cancelar: { enviada: 'cancelada', recibida: 'cancelada', asignada: 'cancelada' },
   comenzar_registro: { asignada: 'en_proceso', en_proceso: 'en_proceso' },
-  completar: { en_proceso: 'completada' },
+  completar: { en_proceso: 'en_digitalizacion' },
 }
 
 export function puedeAplicar(accion: AccionSolicitud, estado: EstadoSolicitud): boolean {
@@ -113,7 +113,7 @@ export function motivoNoPermitido(accion: AccionSolicitud, solicitud: Solicitud,
 const MOTIVOS_POR_ACCION: Record<AccionSolicitud, string> = {
   recibir: 'Solo se puede recibir una solicitud enviada.',
   asignar: 'Solo se puede asignar una solicitud recibida o en curso.',
-  cambiar_ubicacion: 'No se cambia la ubicación de una solicitud completada o cancelada.',
+  cambiar_ubicacion: 'No se cambia la ubicación de una solicitud en digitalización, completada o cancelada.',
   cancelar: 'Solo se puede cancelar antes de que empiece el registro.',
   comenzar_registro: 'Solo se puede registrar una solicitud asignada o en proceso.',
   completar: 'Solo se puede finalizar el registro de una solicitud en proceso.',

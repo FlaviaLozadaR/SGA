@@ -241,14 +241,14 @@ describe('cambio de estado de la solicitud tras el registro', () => {
 // ============================================================
 
 describe('finalización manual del registro', () => {
-  it('completarRegistro pasa la solicitud a completada', async () => {
+  it('completarRegistro pasa la solicitud a en_digitalizacion', async () => {
     const sv = serviciosDePrueba(datos)
     const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
     // Poner en marcha registrando un documento
     await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)
     // El responsable finaliza manualmente
     const finalizada = await sv.solicitudes.completarRegistro('s-409', DANIELA)
-    expect(finalizada.estado).toBe('completada')
+    expect(finalizada.estado).toBe('en_digitalizacion')
   })
 
   it('completarRegistro deja un evento en el historial', async () => {
@@ -259,7 +259,7 @@ describe('finalización manual del registro', () => {
     const historial = await sv.historial.listar({ filtros: { entidad: 'solicitud', entidadId: 's-409' }, tamanoPagina: 100 })
     const evento = historial.elementos.find((e) => e.accion === 'Finalizó el registro')
     expect(evento).toBeDefined()
-    expect(evento?.valorNuevo).toBe('completada')
+    expect(evento?.valorNuevo).toBe('en_digitalizacion')
   })
 
   it('completarRegistro falla si la solicitud no está en_proceso', async () => {

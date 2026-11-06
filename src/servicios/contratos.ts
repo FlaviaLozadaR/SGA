@@ -84,7 +84,7 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   /**
    * El responsable de Producción cierra la fase de registro. Los documentos
    * quedan en estado `por_digitalizar`, listos para Digitalización.
-   * La solicitud pasa a `completada`.
+   * La solicitud pasa a `en_digitalizacion`.
    */
   completarRegistro(id: Id, actor: Actor): Promise<Solicitud>
 }

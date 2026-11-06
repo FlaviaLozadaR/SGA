@@ -115,7 +115,7 @@ export function motivoNoPuedeRegistrarEn(solicitud: Solicitud, actor: Actor): st
     return 'Solo la persona de Producción responsable de la solicitud puede registrar sus documentos.'
   }
   if (!(ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS as readonly string[]).includes(solicitud.estado)) {
-    return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'completada' ? 'completada' : 'a la espera de que Archivo Central la asigne'}: ya no admite documentos nuevos.`
+    return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada' ? 'cerrada al registro' : 'a la espera de que Archivo Central la asigne'}: ya no admite documentos nuevos.`
   }
   return null
 }

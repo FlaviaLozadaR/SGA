@@ -15,6 +15,7 @@ export const ETIQUETAS_ESTADO_SOLICITUD: Record<EstadoSolicitud, string> = {
   recibida: 'Recibida',
   asignada: 'Asignada',
   en_proceso: 'En proceso',
+  en_digitalizacion: 'En digitalización',
   completada: 'Completada',
   cancelada: 'Cancelada',
 }

@@ -88,7 +88,7 @@ describe('reglas de estado', () => {
     ['cancelar', 'enviada', 'cancelada'],
     ['cancelar', 'recibida', 'cancelada'],
     ['cancelar', 'asignada', 'cancelada'],
-    ['completar', 'en_proceso', 'completada'],
+    ['completar', 'en_proceso', 'en_digitalizacion'],
   ] as const)('%s desde %s lleva a %s', (accion, desde, hacia) => {
     expect(estadoTras(accion, desde)).toBe(hacia)
   })
@@ -96,11 +96,14 @@ describe('reglas de estado', () => {
   it.each([
     ['recibir', 'recibida'],
     ['asignar', 'enviada'],
+    ['asignar', 'en_digitalizacion'],
     ['asignar', 'completada'],
     ['asignar', 'cancelada'],
     ['cancelar', 'en_proceso'],
+    ['cancelar', 'en_digitalizacion'],
     ['cancelar', 'completada'],
     ['cancelar', 'cancelada'],
+    ['cambiar_ubicacion', 'en_digitalizacion'],
     ['cambiar_ubicacion', 'completada'],
     ['cambiar_ubicacion', 'cancelada'],
     ['comenzar_registro', 'recibida'],
@@ -665,6 +668,15 @@ describe('avance', () => {
     const solicitud = conCantidad('en_proceso', 2)
     expect(estados(calcularAvance(solicitud, [doc('en_calidad'), doc('observado_datos')]))[1]).toBe('actual')
     expect(estados(calcularAvance(solicitud, [doc('en_calidad'), doc('observado_imagen')]))[2]).toBe('actual')
+  })
+
+  it('en_digitalizacion tiene Recepción y Registro hechos, Digitalización actual', () => {
+    const pasos = estados(calcularAvance(conCantidad('en_digitalizacion', 1), []))
+    expect(pasos[0]).toBe('hecho')
+    expect(pasos[1]).toBe('hecho')
+    expect(pasos[2]).toBe('actual')
+    expect(pasos[3]).toBe('pendiente')
+    expect(pasos[4]).toBe('pendiente')
   })
 
   it('completada tiene todos los pasos hechos', () => {
