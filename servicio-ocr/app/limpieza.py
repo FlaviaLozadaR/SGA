@@ -58,6 +58,7 @@ MOTAS_EN_LIMPIA_EXCESIVAS = 40
 # Los valores son estimaciones conservadoras; ajustar si aparecen muchos falsos positivos en producción.
 BORDE_TINTA_FRANJA_PULG = 0.05   # Ancho de la franja de borde que se examina
 BORDE_TINTA_MINIMA = 0.015        # Fracción mínima de píxeles de tinta para avisar
+BORDE_TINTA_MAXIMA = 0.50         # Por encima de este valor es fondo oscuro del escáner, no texto cortado
 
 
 @dataclass
@@ -429,11 +430,13 @@ def _contraste(imagen: np.ndarray) -> float:
 
 
 def _detectar_borde_cortado(imagen: np.ndarray, ppp: float) -> list[str]:
-    """Detecta si hay tinta pegada al borde exterior de la imagen limpia.
+    """Detecta si hay tinta de texto pegada al borde exterior de la imagen original.
 
-    Tras la limpieza el fondo es casi blanco. Si quedan píxeles oscuros en la franja más exterior
-    es probable que el contenido llegue hasta el borde del escaneo y falte algo fuera de él.
-    Se comprueban los cuatro lados por separado.
+    Se examina la franja más exterior antes de la limpieza (el pipeline puede rotar/recortar
+    el texto cortado haciendo que desaparezca del borde). Se comprueban los cuatro lados.
+
+    Solo se avisa si la fracción de tinta está entre BORDE_TINTA_MINIMA y BORDE_TINTA_MAXIMA:
+    valores por encima del máximo indican fondo oscuro del escáner (página negra, tapa), no texto.
     """
     gris = _a_gris(imagen)
     tinta = gris < 128
@@ -447,8 +450,10 @@ def _detectar_borde_cortado(imagen: np.ndarray, ppp: float) -> list[str]:
         ("izquierdo", tinta[:, :franja_px]),
         ("derecho", tinta[:, -franja_px:]),
     ):
-        if franja.size > 0 and float(franja.sum()) / franja.size > BORDE_TINTA_MINIMA:
-            nombres.append(nombre)
+        if franja.size > 0:
+            densidad = float(franja.sum()) / franja.size
+            if BORDE_TINTA_MINIMA < densidad < BORDE_TINTA_MAXIMA:
+                nombres.append(nombre)
     return nombres
 
 
@@ -539,6 +544,7 @@ def limpiar_imagen(original: np.ndarray) -> ResultadoLimpieza:
     """Limpia una página (BGR). No modifica `original`."""
     alto0, ancho0 = original.shape[:2]
     ppp = estimar_ppp(original)
+    ppp_original = ppp  # se guarda antes del recorte para la detección de borde cortado
     transformacion = np.eye(3)
     imagen = original
 
@@ -601,7 +607,7 @@ def limpiar_imagen(original: np.ndarray) -> ResultadoLimpieza:
     perdida = float(np.count_nonzero(tinta_antes & ~tinta_despues)) / total_tinta if total_tinta else 0.0
 
     quedan = manchas.sin_resolver
-    bordes_cortados = _detectar_borde_cortado(limpia, ppp)
+    bordes_cortados = _detectar_borde_cortado(original, ppp_original)
     confianza, razones = calcular_confianza(
         angulo=angulo_total,
         manchas_que_quedan=quedan,

@@ -263,15 +263,19 @@ class TestBordeCortado:
         assert bordes == []
 
     def test_tinta_en_borde_derecho_se_detecta(self):
+        # Texto que desborda el borde derecho: densidad moderada, no fondo sólido de escáner.
         imagen = np.full((2339, 1654, 3), 255, np.uint8)
-        imagen[:, -3:] = 0
+        for y in range(100, 2200, 60):
+            cv2.putText(imagen, "Rengl", (1620, y), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (20, 20, 20), 2, cv2.LINE_AA)
         from app.limpieza import estimar_ppp
         bordes = _detectar_borde_cortado(imagen, estimar_ppp(imagen))
         assert "derecho" in bordes
 
     def test_tinta_en_borde_superior_se_detecta(self):
+        # Fila de texto en el borde superior: densidad moderada (no 100 % de banda negra de escáner).
         imagen = np.full((2339, 1654, 3), 255, np.uint8)
-        imagen[:3, :] = 0
+        cv2.putText(imagen, "Encabezado cortado por el margen superior", (10, 8),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (20, 20, 20), 1, cv2.LINE_AA)
         from app.limpieza import estimar_ppp
         bordes = _detectar_borde_cortado(imagen, estimar_ppp(imagen))
         assert "superior" in bordes
