@@ -2,7 +2,7 @@
 
 Lee documentos escaneados (PDF o imagen) y propone los campos del registro: pedido, boletín, GES, fechas, montos y el código de barras. Es un servicio de FastAPI que corre **solo en este computador**.
 
-> **Ningún documento sale del computador.** El servicio escucha únicamente en `127.0.0.1`, no usa ninguna API de la nube, no descarga nada al leer y no guarda los archivos recibidos: todo se procesa en memoria. Hay una prueba automática que falla si durante una lectura se intenta abrir una conexión de red.
+> **Ningún documento sale del computador.** El servicio escucha únicamente en `127.0.0.1`, no usa ninguna API de la nube, no descarga nada al leer y **la lectura OCR no guarda los archivos recibidos**: todo se procesa en memoria. Lo único que se guarda en disco son los escaneos que sube Digitalización para limpiarlos (ver «Limpieza de imágenes»), en una carpeta local. Hay una prueba automática que falla si durante una lectura se intenta abrir una conexión de red.
 
 ## Cómo usarlo
 
@@ -289,9 +289,100 @@ Lo que **no** sale exacto:
 
 Cada página tarda **entre 3 y 13 segundos** en este equipo, con una mediana de 5 a 8 segundos según la corrida (en las tablas de arriba se ven dos de ellas). Depende de cuánto texto tiene la página y de si hubo que quitar ruido, y varía de una corrida a otra aunque el documento sea el mismo. Un PDF de tres páginas tardó entre 10 y 23 segundos. Es lento para una pantalla interactiva: el frontend muestra «Leyendo…» con opción de cancelar. Con documentos de más de 50 páginas habría que pasar la lectura a una cola de tareas en segundo plano, como propone el contexto.
 
+## Limpieza de imágenes (parte 6)
+
+Limpia las páginas escaneadas **solo, sin que nadie lo haga a mano**: enderezar, quitar bordes negros y sombras, quitar manchas de grapa y motas, y mejorar el contraste y el fondo. Usa únicamente técnicas clásicas de OpenCV y numpy (sin modelos ni librerías nuevas). No toca la lectura OCR.
+
+> **Ningún escaneo sale del computador.** Los originales y las versiones limpias se guardan en una carpeta local (`almacen/`, o la que indique `OCR_ALMACEN`). No hay llamadas a internet.
+
+### Endpoints
+
+- `POST /escaneos` (`documentoId` y `archivos`): guarda el escaneo de un documento, un PDF o varias imágenes, tal como llegó. Cuenta las páginas, sin partir nada: un documento de más de 100 páginas es un solo escaneo.
+- `POST /limpiar`: con `documentoId` y `pagina`, limpia esa página del escaneo guardado y devuelve la confianza, las razones, las métricas y los hashes. Con `archivo` (una imagen suelta) limpia sin guardar nada y devuelve la limpia en la respuesta.
+- `GET /paginas/{documento}/{pagina}/{version}`: la imagen. `version` es `original`, `limpia`, `corregida` o `actual` (la corregida si existe, si no la limpia).
+- `POST /corregir`: corrección a mano (`girar`, `enderezar`, `recortar`, `quitar_mancha`, `volver_al_original`, `volver_a_la_limpia`).
+- `GET /escaneos/{documento}`: el escaneo con los hashes y el estado de cada página.
+
+### Qué hace con cada página
+
+1. **Papel y fondo:** busca la hoja (la zona clara más grande). Si hay fondo oscuro a su alrededor, la endereza con su borde y recorta lo que no es papel.
+2. **Bordes negros y sombras:** recorta las filas y columnas del borde que son casi todas negras (bandas del escáner).
+3. **Ajuste fino del giro** con las líneas de texto, hasta ±15°.
+4. **Manchas:** quita lo que es oscuro, de color neutro (los sellos de color no se tocan) y no se confunde con el texto. Las motas son piezas diminutas sin nada cerca. Una grapa o mancha sólida es una barra larga y maciza (o un bulto grande) que **no toca** ningún texto. Un código de barras no se toma por una grapa: sus barras están alineadas entre sí. Si algo con forma de grapa toca el texto, **no se quita** (se podría llevar letras) y se cuenta como «mancha que no se pudo quitar».
+5. **Fondo y contraste:** el papel se aclara hasta el blanco, también donde había sombra, y el trazo se estira hasta el negro, aunque el original esté desteñido.
+
+### Qué mide el puntaje de confianza
+
+Va de 0 a 1 y **no es una probabilidad**: resume cuánto hubo que intervenir y cuánto riesgo queda de que el resultado no sea bueno. Parte de 1 y resta por cada señal:
+
+| Señal | Resta | Razón que da, en palabras simples |
+| --- | --- | --- |
+| Ángulo corregido entre 3° y 6° | 0,08 | (ninguna) |
+| Ángulo entre 6° y 10° | 0,25 | «Se enderezó una página bastante inclinada» |
+| Ángulo de más de 10° | 0,45 | «El ángulo que se corrigió es grande: conviene revisar que el texto haya quedado derecho» |
+| Mancha oscura que no se pudo quitar sin arriesgar el texto | 0,30 cada una (hasta 0,45) | «Quedó una mancha oscura que no se pudo quitar…» |
+| Se perdió más del 6 % del trazo | de 0,30 a 0,50 | «Cambió demasiado: se perdió cerca de un X % del trazo» |
+| Se recortó más del 30 % del papel | 0,25 | «Se recortó mucho de la página» |
+| El original tiene un contraste menor de 0,50 (texto pálido) | 0,35 | «El original tiene muy poco contraste… conviene comprobar que se lee bien» |
+
+Una página con confianza menor que **0,70** se marca **dudosa**. Esos números son una suposición de diseño, no una regla del cliente: se ajustan en `app/limpieza.py` (`UMBRAL_CONFIANZA` y los demás).
+
+### El original nunca se modifica
+
+- Se guarda una sola vez, con los mismos bytes que se subieron (o, si viene de un PDF, la página tal cual se dibujó), y queda de **solo lectura**.
+- Cada original, cada limpia y cada corregida tiene su **hash SHA-256**. Antes de usar un original se comprueba que su hash sigue siendo el guardado; si cambió, el servicio lo rechaza con un mensaje claro y no limpia.
+- Las correcciones a mano parten de la limpia o de la ya corregida y se anotan en `pagina.json`, con fecha y parámetros. «Volver al original» y «volver a la limpia» siempre son posibles.
+- Si se sube otro escaneo distinto del mismo documento, se crea un escaneo nuevo y el anterior queda intacto.
+
+### Cómo se midió
+
+`python generar_escaneos.py --prueba` crea **39 páginas A4 a 200 ppp** con defectos conocidos: inclinadas (±1,5° a ±9°), giradas sobre fondo oscuro (±2° a ±10°), con bandas negras de uno a cuatro lados, con sombra de lomo, con grapas, con motas y manchas grises, combinadas, y **5 difíciles a propósito** (giros de 13° y 14°, una grapa encima del texto, texto muy pálido). De cada una se guarda lo que se le hizo (dónde está el texto, las grapas y las motas), y `python medir_limpieza.py` compara la limpieza contra esa verdad. Solo cuenta: no descarta casos.
+
+Hay dos conjuntos, y conviene leerlos juntos:
+
+- **Ajuste:** con él fui corrigiendo el algoritmo.
+- **Control:** otra semilla (777), otros textos y otras posiciones de los defectos, que **no se usó para ajustar nada**. Se genera con `python generar_escaneos.py --prueba --semilla 777 --carpeta escaneos_control` y se mide con `python medir_limpieza.py --carpeta escaneos_control`.
+
+Una página cuenta como «bien limpia» si conserva al menos el 98,5 % del texto, queda a menos de 0,5° de derecha, quita al menos el 80 % de las grapas y el 85 % de las motas y manchas, y no deja borde negro. Son criterios de esta medición, no reglas del cliente.
+
+#### Ajuste
+
+<!-- limpieza:ajuste:inicio -->
+<!-- limpieza:ajuste:fin -->
+
+#### Control
+
+<!-- limpieza:control:inicio -->
+<!-- limpieza:control:fin -->
+
+### Cómo leer los resultados
+
+- **Lo que funciona bien:** enderezar (con fondo blanco y con fondo oscuro), quitar bandas negras, aplanar sombras, quitar motas, manchas grises y grapas aisladas. El texto casi nunca se pierde.
+- **Lo que falla, y por qué:**
+  - **Una grapa que toca el texto o el código de barras** se deja y a veces no se avisa: al tocar otra tinta se vuelve una sola pieza y deja de verse como grapa. Es la falla más seria de las medidas, porque puede salir sin aviso.
+  - **Motas muy juntas** (cientos en una página) a veces quedan.
+  - **Un ángulo de más de 10° se corrige bien**, pero se marca dudoso a propósito: es donde más puede equivocarse un estimador con documentos reales. Cuenta como «falsa alarma» en la medición.
+  - **Texto muy pálido:** se refuerza, pero puede perder trazos finos. Se marca dudoso.
+- **Qué tan creíble es el puntaje:** separa bien lo muy dañado de lo normal (los giros grandes y el texto pálido bajan de 0,70), pero **no detecta todo lo que sale mal**: en las tablas se ve cuántas páginas mal limpiadas quedaron con confianza alta.
+
+### Límites que conviene tener presentes
+
+- **Los umbrales se ajustaron mirando el conjunto de ajuste.** El de control da casi lo mismo, lo cual es buena señal, pero ambos son **páginas dibujadas por computador y luego degradadas**. No son escaneos reales: faltan arrugas, dobleces, sombras de dedos, hojas amarillas, sellos encima del texto, letra manuscrita, fotocopias de fotocopias.
+- Son 39 páginas por conjunto: una muestra chica. Un punto de diferencia no es una mejora.
+- Los defectos son los que imaginé. **La calidad real con los documentos de la empresa no se conoce** y hay que volver a medir con escaneos reales antes de confiar en estos números.
+- Supone páginas de tamaño A4 para estimar la resolución (lo que importa son las proporciones, no la cifra exacta).
+- No lee texto ni código de barras: no verifica que la página sea la que debe ser.
+- El tiempo es de este equipo: unos 0,6 a 1,5 s por página A4 a 200 ppp, y depende de la carga.
+- pdfium (el lector de PDF) no es seguro entre hilos: todo uso pasa por un candado (`app/pdf.py`). El resto de la limpieza sí corre en paralelo.
+
+### Comandos
+
+- `npm run ocr:escaneos`: genera 5 documentos de ejemplo en `servicio-ocr/escaneos_ejemplo/`, uno por código de barras de documentos de los datos de ejemplo.
+- `npm run ocr:medir-limpieza`: genera el conjunto de prueba si falta y lo mide.
+
 ## Pruebas
 
-`npm run ocr:probar` (122 pruebas con pytest): extracción y normalización de valores, corrección con listas, preproceso, plantillas, API con un motor de prueba rápido, y lectura real de punta a punta con los ejemplos. Incluyen las comprobaciones de que nada se escribe en disco y de que no se abren conexiones de red.
+`npm run ocr:probar` (205 pruebas con pytest): extracción y normalización de valores, corrección con listas, preproceso, plantillas, API con un motor de prueba rápido, y lectura real de punta a punta con los ejemplos. Incluyen las comprobaciones de que la lectura OCR no escribe en disco y de que no se abren conexiones de red, y las de la limpieza: puntaje de confianza, original intacto (bytes, hash y solo lectura), conteo de páginas, correcciones a mano y varias peticiones a la vez.
 
 ## Estructura
 
@@ -304,13 +395,19 @@ app/
   motores/           Interfaz del motor y RapidOCR
   extraccion.py      Búsqueda y normalización de campos
   correccion.py      Corrección con listas conocidas
+  limpieza.py        Limpieza automática de imágenes (OpenCV) y puntaje de confianza
+  almacen.py         Escaneos guardados: original intacto y hashes
+  correcciones.py    Correcciones a mano
+  pdf.py             Candado para pdfium
   plantillas.py      Carga y validación de las plantillas
   codigo_barras.py   Lectura del código de barras
   esquemas.py        Forma de las respuestas
 plantillas/          Un YAML por tipo documental
 ejemplos/            Documentos inventados y su respuesta correcta
 generar_ejemplos.py  Crea los ejemplos
-medir.py             Mide la precisión (--sin-listas para comparar)
+medir.py             Mide la precisión del OCR (--sin-listas para comparar)
+generar_escaneos.py  Páginas escaneadas con defectos conocidos
+medir_limpieza.py    Mide la limpieza contra esa verdad
 descargar_modelo.py  Baja y verifica el modelo latino
 modelos/             Modelo latino (no se sube a git)
 tests/               Pruebas

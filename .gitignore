@@ -10,7 +10,7 @@ __pycache__
 .pytest_cache
 modelos
 
-almacen
+almacen*
 escaneos_prueba
 escaneos_control
 escaneos_ejemplo

@@ -3,6 +3,7 @@
 Uso:
     python medir_limpieza.py                      # genera el conjunto si falta y lo mide
     python medir_limpieza.py --actualizar-readme  # además reemplaza el bloque de resultados del README
+    python medir_limpieza.py --carpeta escaneos_control --marca control --actualizar-readme
 
 Para cada página compara la limpieza con la verdad que dejó el generador: dónde estaba el texto, dónde las
 grapas y motas, cuánto se giró el papel. Solo cuenta: no descarta casos ni ajusta nada al medir.
@@ -198,11 +199,11 @@ def a_markdown(filas: list[dict]) -> str:
     return "\n".join(salida)
 
 
-def actualizar_readme(markdown: str) -> None:
-    inicio, fin = "<!-- limpieza:inicio -->", "<!-- limpieza:fin -->"
+def actualizar_readme(markdown: str, marca: str) -> None:
+    inicio, fin = f"<!-- limpieza:{marca}:inicio -->", f"<!-- limpieza:{marca}:fin -->"
     texto = README.read_text(encoding="utf-8")
     if inicio not in texto or fin not in texto:
-        raise SystemExit("El README no tiene las marcas de la medición de limpieza.")
+        raise SystemExit(f"El README no tiene las marcas de la medición de limpieza «{marca}».")
     antes, resto = texto.split(inicio, 1)
     _, despues = resto.split(fin, 1)
     README.write_text(f"{antes}{inicio}\n{markdown}\n{fin}{despues}", encoding="utf-8", newline="\n")
@@ -212,6 +213,7 @@ def principal() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--carpeta", type=Path, default=CARPETA_PRUEBA)
     parser.add_argument("--actualizar-readme", action="store_true")
+    parser.add_argument("--marca", default="ajuste", help="qué bloque del README se reemplaza: ajuste o control")
     args = parser.parse_args()
     if not list(args.carpeta.glob("*.json")):
         print("Generando el conjunto de prueba…", file=sys.stderr)
@@ -222,7 +224,7 @@ def principal() -> None:
     markdown = a_markdown(filas)
     print(markdown)
     if args.actualizar_readme:
-        actualizar_readme(markdown)
+        actualizar_readme(markdown, args.marca)
 
 
 if __name__ == "__main__":
