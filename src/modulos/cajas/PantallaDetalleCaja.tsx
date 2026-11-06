@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_CAJA } from '@/lib/etiquetas'
+import { fechaLocalHoy } from '@/lib/fechas'
 import { TONO_CAJA } from '@/lib/tonos'
 import { FORMATO_NUMERO_CAJA, type Caja, type Documento } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
@@ -600,7 +601,7 @@ function DialogoCrearDefinitiva({
   const [error, setError] = useState<string | null>(null)
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ValoresDef>({
     resolver: zodResolver(esquemaNuevaDef),
-    defaultValues: { ubicacion: '', codigoAnterior: '', precinto1: '', precinto2: '', descripcion: '', fechaRecepcion: new Date().toISOString().slice(0, 10) },
+    defaultValues: { ubicacion: '', codigoAnterior: '', precinto1: '', precinto2: '', descripcion: '', fechaRecepcion: fechaLocalHoy() },
   })
 
   async function onSubmit(vals: ValoresDef) {

@@ -1,4 +1,4 @@
-import { problemasDeCaja, siguienteNumeroCaja, type Actor, type Caja, type DatosCaja, type Id } from '@/modelo'
+import { normalizarContenedor, problemasDeCaja, siguienteNumeroCaja, type Actor, type Caja, type DatosCaja, type Id } from '@/modelo'
 import type { RepositorioCajas } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'
@@ -102,7 +102,9 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
           const docsNoIncluidos = docsOrigen.filter((d) => !docIds.has(d.id))
           if (docsNoIncluidos.length > 0) throw datosInvalidos(`Faltan ${docsNoIncluidos.length} documento(s) en el movimiento.`)
 
-          const contenedorPorDoc = new Map(params.movimientos.map((m) => [m.documentoId, m.contenedor]))
+          const contenedorPorDoc = new Map(
+            params.movimientos.map((m) => [m.documentoId, normalizarContenedor(m.contenedor) ?? '']),
+          )
           const documentosActualizados = almacen.datos.documentos.map((d) => {
             if (d.cajaId !== params.cajaOrigenId) return d
             return { ...d, cajaId: params.cajaDestinoId, contenedor: contenedorPorDoc.get(d.id) ?? d.contenedor }
@@ -127,6 +129,14 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
             valorNuevo: origen.numero,
             detalle: `Recibió ${docsOrigen.length} documento(s) de caja temporal ${origen.numero}`,
           })
+
+          for (const doc of docsOrigen) {
+            auditor('documento', doc.id, actor, {
+              accion: 'Movido de caja',
+              valorAnterior: `${origen.numero} · ${doc.contenedor ?? 'sin contenedor'}`,
+              valorNuevo: `${destino.numero} · ${contenedorPorDoc.get(doc.id) || 'sin contenedor'}`,
+            })
+          }
 
           const docsMoved = documentosActualizados.filter((d) => docIds.has(d.id))
           return {

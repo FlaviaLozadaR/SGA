@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { datos } from '@/datos'
 import type { Caja, Documento, ProcesoArchivo, TablaRetencion } from '@/modelo'
-import { diferenciaDias, formatearFecha, formatearFechaHora, inicioSemana, interpretarFecha, sumarDias, sumarMeses } from './fechas'
+import { diferenciaDias, fechaLocalHoy, formatearFecha, formatearFechaHora, inicioSemana, interpretarFecha, sumarDias, sumarMeses } from './fechas'
 import { rutaGerencia } from './gerencias'
 import { calcularPasosDeProceso } from './retencion'
 
@@ -20,6 +20,17 @@ describe('fechas', () => {
     expect(formatearFecha(null)).toBe('—')
     expect(formatearFecha('')).toBe('—')
     expect(formatearFecha('ayer')).toBe('—')
+  })
+})
+
+describe('fechaLocalHoy — zona America/La_Paz', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('devuelve la fecha local de La Paz, no la UTC, a las 22:30 h', () => {
+    // 22:30 La Paz (UTC-4) → 02:30 UTC del día siguiente
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-06T02:30:00Z'))
+    expect(fechaLocalHoy()).toBe('2026-11-05')
   })
 })
 

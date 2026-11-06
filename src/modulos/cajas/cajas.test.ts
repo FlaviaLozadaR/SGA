@@ -171,3 +171,39 @@ describe('cajas: imprimirEtiqueta deja historial', () => {
     expect(historial.some((e) => e.accion.includes('etiqueta'))).toBe(true)
   })
 })
+
+describe('cajas: normalización de contenedores', () => {
+  it('cerrar normaliza dígitos finales del contenedor ("5" → "05")', async () => {
+    const sv = serviciosDePrueba(cloneDatos())
+    const cajaDef = await sv.cajas.crear(
+      { tipo: 'definitiva', gerenciaId: GERENCIA_PROD, ubicacion: 'Archivo', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: '2026-11-05' },
+      ACTOR_ARCHIVO,
+    )
+    const docs = await listarTodo(sv.documentos, { filtros: { cajaId: CAJA_TEMPORAL_ID } })
+    // Proporcionar contenedores sin cero de relleno
+    const movimientos = docs.map((d) => ({ documentoId: d.id, contenedor: 'CD 5' }))
+    await sv.cajas.cerrar({ cajaOrigenId: CAJA_TEMPORAL_ID, cajaDestinoId: cajaDef.id, movimientos }, ACTOR_PRODUCCION)
+    const docsDespues = await listarTodo(sv.documentos, { filtros: { cajaId: cajaDef.id } })
+    expect(docsDespues.every((d) => d.contenedor === 'CD 05')).toBe(true)
+  })
+})
+
+describe('cajas: historial por documento al cerrar', () => {
+  it('cada documento movido recibe su propio evento de historial', async () => {
+    const datos = cloneDatos()
+    const sv = serviciosDePrueba(datos)
+    const cajaDef = await sv.cajas.crear(
+      { tipo: 'definitiva', gerenciaId: GERENCIA_PROD, ubicacion: 'Archivo', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: '2026-11-05' },
+      ACTOR_ARCHIVO,
+    )
+    const docs = await listarTodo(sv.documentos, { filtros: { cajaId: CAJA_TEMPORAL_ID } })
+    const movimientos = docs.map((d) => ({ documentoId: d.id, contenedor: d.contenedor ?? 'CD 01' }))
+    await sv.cajas.cerrar({ cajaOrigenId: CAJA_TEMPORAL_ID, cajaDestinoId: cajaDef.id, movimientos }, ACTOR_PRODUCCION)
+
+    // Cada documento debe tener un evento "Movido de caja" en su historial
+    for (const doc of docs) {
+      const historialDoc = await listarTodo(sv.historial, { filtros: { entidadId: doc.id } })
+      expect(historialDoc.some((e) => e.accion === 'Movido de caja'), `doc ${doc.id}`).toBe(true)
+    }
+  })
+})

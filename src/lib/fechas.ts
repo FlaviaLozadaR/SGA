@@ -58,3 +58,8 @@ export function formatearFechaHora(iso: string | null | undefined): string {
   const coincidencia = /T(\d{2}:\d{2})/.exec(iso ?? '')
   return coincidencia ? `${fecha} ${coincidencia[1]}` : fecha
 }
+
+/** Fecha de hoy en zona America/La_Paz, en formato YYYY-MM-DD. */
+export function fechaLocalHoy(): string {
+  return new Intl.DateTimeFormat('sv', { timeZone: 'America/La_Paz' }).format(new Date())
+}

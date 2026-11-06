@@ -37,6 +37,16 @@ export function siguienteNumeroCaja(cajas: readonly Pick<Caja, 'numero'>[], tipo
   return numero
 }
 
+/**
+ * Normaliza el nombre de un contenedor: quita espacios extremos y rellena con cero
+ * los dígitos finales hasta mínimo 2 caracteres ("CD 5" → "CD 05", "5" → "05").
+ */
+export function normalizarContenedor(s: string | null | undefined): string | null {
+  const trimmed = (s ?? '').trim()
+  if (trimmed === '') return null
+  return trimmed.replace(/\d+$/, (m) => m.padStart(2, '0'))
+}
+
 /** Mensajes claros para lo que falte o esté mal. Vacío si está bien. */
 export function problemasDeCaja(datos: DatosCaja): string[] {
   const problemas: string[] = []
