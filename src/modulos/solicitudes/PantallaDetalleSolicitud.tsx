@@ -199,10 +199,24 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
     }
   }
 
+  async function finalizarRegistro() {
+    setErrorAccion(null)
+    try {
+      await servicios.solicitudes.completarRegistro(solicitud.id, actor)
+      toast.success(`${solicitud.codigoGenerico}: registro finalizado.`)
+      refrescar()
+    } catch (error) {
+      setErrorAccion(error)
+    }
+  }
+
   const motivos = [
     ...accionesDelRol.map(({ accion, etiqueta }) => ({ etiqueta, motivo: motivoNoPermitido(accion, solicitud, actor) })),
     ...(actor.rol === 'produccion'
-      ? [{ etiqueta: 'Comenzar registro', motivo: motivoNoPermitido('comenzar_registro', solicitud, actor) }]
+      ? [
+          { etiqueta: 'Comenzar registro', motivo: motivoNoPermitido('comenzar_registro', solicitud, actor) },
+          { etiqueta: 'Finalizar registro', motivo: motivoNoPermitido('completar', solicitud, actor) },
+        ]
       : []),
   ].filter((m): m is { etiqueta: string; motivo: string } => m.motivo !== null)
 
@@ -258,6 +272,16 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                       <Layers aria-hidden />
                       Registrar en lote
                     </Link>
+                  </Button>
+                )}
+                {actor.rol === 'produccion' && (
+                  <Button
+                    variant="outline"
+                    disabled={motivoNoPermitido('completar', solicitud, actor) !== null}
+                    onClick={() => void finalizarRegistro()}
+                  >
+                    <Check aria-hidden />
+                    Finalizar registro
                   </Button>
                 )}
                 {accionesDelRol.map(({ accion, etiqueta, peligro }) => (

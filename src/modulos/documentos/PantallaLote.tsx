@@ -139,6 +139,7 @@ interface PropsContenido {
 
 function ContenidoLote({ solicitud, cajas, ajustesIniciales, rutaGerenciaTexto, tiposDocumentales, gerencias }: PropsContenido) {
   const navegar = useNavigate()
+  const actor = useActor()
   const [ajustes, setAjustes] = useState<AjustesCompartidosLote>(ajustesIniciales)
   const lote = useLoteOcr(solicitud.id, ajustes)
 
@@ -178,6 +179,12 @@ function ContenidoLote({ solicitud, cajas, ajustesIniciales, rutaGerenciaTexto, 
     },
     [lote.itemsParaRevisar, solicitud, ajustes, navegar],
   )
+
+  const finalizarRegistro = useCallback(async () => {
+    await servicios.solicitudes.completarRegistro(solicitud.id, actor)
+    lote.cerrarLote()
+    navegar(rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } }))
+  }, [solicitud.id, actor, lote, navegar])
 
   const registrados = lote.items.filter((i) => i.estado === 'registrado').length
   const conError = lote.items.filter((i) => i.estado === 'error').length
@@ -278,6 +285,7 @@ function ContenidoLote({ solicitud, cajas, ajustesIniciales, rutaGerenciaTexto, 
             lote.siguienteParaRevisar ? () => abrirRevision(lote.siguienteParaRevisar!) : undefined
           }
           onDescartar={lote.descartarLote}
+          onFinalizarRegistro={finalizarRegistro}
         />
       )}
     </div>
@@ -631,6 +639,7 @@ function FaseResumen({
   pendientesRevision,
   onRevisarSiguiente,
   onDescartar,
+  onFinalizarRegistro,
 }: {
   solicitud: Solicitud
   registrados: number
@@ -638,8 +647,27 @@ function FaseResumen({
   pendientesRevision: number
   onRevisarSiguiente?: () => void
   onDescartar: () => void
+  onFinalizarRegistro?: () => Promise<void>
 }) {
   const hayPendientes = pendientesRevision > 0
+  const [confirmando, setConfirmando] = useState(false)
+  const [finalizando, setFinalizando] = useState(false)
+  const cantidadDifiere = registrados !== solicitud.cantidadDocumentos
+
+  async function handleFinalizar() {
+    if (!onFinalizarRegistro) return
+    if (cantidadDifiere && !confirmando) {
+      setConfirmando(true)
+      return
+    }
+    setFinalizando(true)
+    try {
+      await onFinalizarRegistro()
+    } finally {
+      setFinalizando(false)
+      setConfirmando(false)
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -685,13 +713,43 @@ function FaseResumen({
             />
           )}
 
+          {confirmando && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-3">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <p>
+                  Se registraron <strong>{registrados}</strong> documentos, pero la solicitud
+                  indicaba <strong>{solicitud.cantidadDocumentos}</strong> esperados.
+                  ¿Deseas finalizar el registro de todas formas?
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={() => void handleFinalizar()} disabled={finalizando}>
+                  {finalizando ? 'Finalizando…' : 'Sí, finalizar'}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setConfirmando(false)} disabled={finalizando}>
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2">
             {hayPendientes && onRevisarSiguiente && (
               <Button onClick={onRevisarSiguiente}>
                 Revisar siguiente
               </Button>
             )}
-            <Button asChild variant={hayPendientes ? 'outline' : 'default'}>
+            {onFinalizarRegistro && !confirmando && (
+              <Button
+                variant={hayPendientes ? 'outline' : 'default'}
+                onClick={() => void handleFinalizar()}
+                disabled={finalizando}
+              >
+                {finalizando ? 'Finalizando…' : 'Finalizar registro'}
+              </Button>
+            )}
+            <Button asChild variant="outline">
               <Link to={rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } })}>
                 Ir a la solicitud
               </Link>

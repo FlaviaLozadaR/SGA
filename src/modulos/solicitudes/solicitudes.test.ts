@@ -145,9 +145,10 @@ describe('permisos por rol', () => {
     expect(puedeEjecutar('comenzar_registro', asignada, OTRA_PRODUCCION)).toBe(false)
   })
 
-  it('ninguna persona completa una solicitud a mano', () => {
+  it('solo el responsable de producción puede finalizar el registro', () => {
     const enProceso = solicitudEn('en_proceso', { responsableId: PRODUCCION.usuarioId })
-    expect(puedeEjecutar('completar', enProceso, PRODUCCION)).toBe(false)
+    expect(puedeEjecutar('completar', enProceso, PRODUCCION)).toBe(true)
+    expect(puedeEjecutar('completar', enProceso, OTRA_PRODUCCION)).toBe(false)
     expect(puedeEjecutar('completar', enProceso, ARCHIVO)).toBe(false)
   })
 

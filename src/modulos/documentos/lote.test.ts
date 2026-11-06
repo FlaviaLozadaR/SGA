@@ -212,7 +212,7 @@ describe('persistencia del lote', () => {
 })
 
 // ============================================================
-// Cambio de estado de la solicitud al registrar el último documento
+// Cambio de estado de la solicitud al registrar documentos
 // ============================================================
 
 describe('cambio de estado de la solicitud tras el registro', () => {
@@ -234,39 +234,70 @@ describe('cambio de estado de la solicitud tras el registro', () => {
     const sol = await sv.solicitudes.obtener('s-409')
     expect(sol.estado).toBe('en_proceso')
   })
+})
 
-  it('la solicitud pasa a completada cuando se registran todos los documentos esperados', async () => {
+// ============================================================
+// Finalización manual del registro (completarRegistro)
+// ============================================================
+
+describe('finalización manual del registro', () => {
+  it('completarRegistro pasa la solicitud a completada', async () => {
     const sv = serviciosDePrueba(datos)
     const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
-    const sol0 = await sv.solicitudes.obtener('s-409')
-    const cantidad = sol0.cantidadDocumentos // 8
-
-    for (let i = 0; i < cantidad; i++) {
-      await sv.documentos.registrar(
-        boletin('s-409', caja.id, { numeroBoletin: `BM-L${i}`, numeroPedido: `45000000${String(i).padStart(2, '0')}` }),
-        DANIELA,
-      )
-    }
-
-    const sol = await sv.solicitudes.obtener('s-409')
-    expect(sol.estado).toBe('completada')
+    // Poner en marcha registrando un documento
+    await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)
+    // El responsable finaliza manualmente
+    const finalizada = await sv.solicitudes.completarRegistro('s-409', DANIELA)
+    expect(finalizada.estado).toBe('completada')
   })
 
-  it('la completación queda en el historial de la solicitud', async () => {
+  it('completarRegistro deja un evento en el historial', async () => {
     const sv = serviciosDePrueba(datos)
     const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
-    const sol0 = await sv.solicitudes.obtener('s-409')
-
-    for (let i = 0; i < sol0.cantidadDocumentos; i++) {
-      await sv.documentos.registrar(
-        boletin('s-409', caja.id, { numeroBoletin: `BM-H${i}`, numeroPedido: `45000001${String(i).padStart(2, '0')}` }),
-        DANIELA,
-      )
-    }
-
+    await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)
+    await sv.solicitudes.completarRegistro('s-409', DANIELA)
     const historial = await sv.historial.listar({ filtros: { entidad: 'solicitud', entidadId: 's-409' }, tamanoPagina: 100 })
-    const evento = historial.elementos.find((e) => e.accion === 'Completó el registro')
+    const evento = historial.elementos.find((e) => e.accion === 'Finalizó el registro')
     expect(evento).toBeDefined()
     expect(evento?.valorNuevo).toBe('completada')
+  })
+
+  it('completarRegistro falla si la solicitud no está en_proceso', async () => {
+    const sv = serviciosDePrueba(datos)
+    // s-409 comienza en 'asignada', no en 'en_proceso'
+    await expect(sv.solicitudes.completarRegistro('s-409', DANIELA)).rejects.toThrow()
+  })
+
+  it('no se puede registrar sin haber finalizado antes (en_proceso es distinto a completada)', async () => {
+    const sv = serviciosDePrueba(datos)
+    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)
+    const sol = await sv.solicitudes.obtener('s-409')
+    // Registrar más documentos después de completar sería incorrecto; verificamos que antes de
+    // completarRegistro la solicitud sigue en en_proceso (no se completa sola).
+    expect(sol.estado).toBe('en_proceso')
+  })
+})
+
+// ============================================================
+// Módulo lote-indexeddb: seguro en entorno sin IndexedDB
+// ============================================================
+
+describe('lote-indexeddb en entorno Node (sin IndexedDB)', () => {
+  it('guardarArchivoIDB no lanza cuando IndexedDB no está disponible', async () => {
+    const { guardarArchivoIDB } = await import('./lote-indexeddb')
+    const archivo = new File(['test'], 'test.pdf', { type: 'application/pdf' })
+    // No debe lanzar; en Node typeof indexedDB === 'undefined'.
+    await expect(guardarArchivoIDB('s-1', 'item-0001', archivo)).resolves.toBeUndefined()
+  })
+
+  it('obtenerArchivoIDB devuelve null cuando IndexedDB no está disponible', async () => {
+    const { obtenerArchivoIDB } = await import('./lote-indexeddb')
+    await expect(obtenerArchivoIDB('s-1', 'item-0001')).resolves.toBeNull()
+  })
+
+  it('eliminarArchivosLoteIDB no lanza cuando IndexedDB no está disponible', async () => {
+    const { eliminarArchivosLoteIDB } = await import('./lote-indexeddb')
+    await expect(eliminarArchivosLoteIDB('s-1', ['item-0001', 'item-0002'])).resolves.toBeUndefined()
   })
 })

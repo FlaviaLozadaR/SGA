@@ -81,6 +81,12 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   cambiarUbicacion(ids: readonly Id[], ubicacionTemporal: string, actor: Actor): Promise<Solicitud[]>
   cancelar(id: Id, motivo: string, actor: Actor): Promise<Solicitud>
   comenzarRegistro(id: Id, actor: Actor): Promise<Solicitud>
+  /**
+   * El responsable de Producción cierra la fase de registro. Los documentos
+   * quedan en estado `por_digitalizar`, listos para Digitalización.
+   * La solicitud pasa a `completada`.
+   */
+  completarRegistro(id: Id, actor: Actor): Promise<Solicitud>
 }
 
 /**

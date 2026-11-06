@@ -93,8 +93,8 @@ function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): 
     case 'comenzar_registro':
       return actor.rol === 'produccion' && solicitud.responsableId === actor.usuarioId
     case 'completar':
-      // Ninguna persona: la hará el sistema al publicarse el último documento.
-      return false
+      // La persona de Producción responsable cierra el registro al terminar.
+      return actor.rol === 'produccion' && solicitud.responsableId === actor.usuarioId
   }
 }
 
@@ -116,7 +116,7 @@ const MOTIVOS_POR_ACCION: Record<AccionSolicitud, string> = {
   cambiar_ubicacion: 'No se cambia la ubicación de una solicitud completada o cancelada.',
   cancelar: 'Solo se puede cancelar antes de que empiece el registro.',
   comenzar_registro: 'Solo se puede registrar una solicitud asignada o en proceso.',
-  completar: 'Solo se puede completar una solicitud en proceso.',
+  completar: 'Solo se puede finalizar el registro de una solicitud en proceso.',
 }
 
 /** Quién puede abrir el detalle de una solicitud. */

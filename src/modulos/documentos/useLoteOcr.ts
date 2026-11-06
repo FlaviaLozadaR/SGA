@@ -11,6 +11,11 @@ import {
   type FaseLote,
   type ItemLote,
 } from './lote-tipos'
+import {
+  eliminarArchivosLoteIDB,
+  guardarArchivoIDB,
+  obtenerArchivoIDB,
+} from './lote-indexeddb'
 
 const PARALLELISM = 2
 
@@ -184,11 +189,19 @@ export function useLoteOcr(solicitudId: string, ajustesIniciales: AjustesCompart
 
   const procesarItem = useCallback(
     async (item: ItemLote) => {
-      const archivo = archivos.current.get(item.id)
+      // Primero memoria; si no está (recarga de página), intentar IndexedDB.
+      let archivo = archivos.current.get(item.id)
+      if (!archivo) {
+        const desdeIdb = await obtenerArchivoIDB(solicitudId, item.id)
+        if (desdeIdb) {
+          archivos.current.set(item.id, desdeIdb)
+          archivo = desdeIdb
+        }
+      }
       if (!archivo) {
         setItems((prev) => {
           const actualizados = prev.map((i) =>
-            i.id === item.id ? { ...i, estado: 'error' as const, errorMensaje: 'Archivo no disponible.' } : i,
+            i.id === item.id ? { ...i, estado: 'error' as const, errorMensaje: 'Archivo no disponible: vuelve a agregarlo.' } : i,
           )
           return actualizados
         })
@@ -255,7 +268,7 @@ export function useLoteOcr(solicitudId: string, ajustesIniciales: AjustesCompart
 
       if (hash) verificarDuplicados(item.id, hash, resultado?.codigoBarras?.codigo ?? null)
     },
-    [verificarDuplicados],
+    [solicitudId, verificarDuplicados],
   )
 
   // ---------- Cola: arranca el siguiente cuando hay capacidad ----------
@@ -307,18 +320,22 @@ export function useLoteOcr(solicitudId: string, ajustesIniciales: AjustesCompart
     for (let i = 0; i < nuevos.length; i++) {
       const archivo = nuevos[i]
       const id = itemsNuevos[i]?.id
-      if (archivo && id) archivos.current.set(id, archivo)
+      if (archivo && id) {
+        archivos.current.set(id, archivo)
+        void guardarArchivoIDB(solicitudId, id, archivo)
+      }
     }
     setItems((prev) => [...prev, ...itemsNuevos])
-  }, [])
+  }, [solicitudId])
 
   const quitarArchivo = useCallback((id: string) => {
     // Solo se puede quitar mientras está en cola (antes de que empiece el OCR)
     activos.current.get(id)?.abort()
     activos.current.delete(id)
     archivos.current.delete(id)
+    void eliminarArchivosLoteIDB(solicitudId, [id])
     setItems((prev) => prev.filter((i) => i.id !== id))
-  }, [])
+  }, [solicitudId])
 
   const iniciarCola = useCallback(() => {
     cancelado.current = false
@@ -357,7 +374,9 @@ export function useLoteOcr(solicitudId: string, ajustesIniciales: AjustesCompart
   const descartarLote = useCallback(() => {
     for (const ctrl of activos.current.values()) ctrl.abort()
     activos.current.clear()
+    const idsActuales = [...archivos.current.keys()]
     archivos.current.clear()
+    void eliminarArchivosLoteIDB(solicitudId, idsActuales)
     borrarDeLocalStorage(solicitudId)
     setItems([])
     setFase('carga')
@@ -365,8 +384,12 @@ export function useLoteOcr(solicitudId: string, ajustesIniciales: AjustesCompart
   }, [solicitudId])
 
   const cerrarLote = useCallback(() => {
+    // Los archivos ya no se necesitan: limpiar IndexedDB al cerrar el lote.
+    const idsActuales = [...archivos.current.keys()]
+    void eliminarArchivosLoteIDB(solicitudId, idsActuales)
+    archivos.current.clear()
     setFase('resumen')
-  }, [])
+  }, [solicitudId])
 
   const obtenerArchivo = useCallback((id: string) => archivos.current.get(id) ?? null, [])
 
