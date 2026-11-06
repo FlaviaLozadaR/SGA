@@ -103,9 +103,16 @@ export interface RepositorioDocumentos extends Repositorio<Documento> {
   buscarDuplicados(datos: DatosDocumento, excluirId?: Id): Promise<Documento[]>
 }
 
+export interface MovimientoDocumento {
+  documentoId: Id
+  contenedor: string
+}
+
 export interface RepositorioCajas extends Repositorio<Caja> {
   /** El número de 9 dígitos lo genera el sistema. */
   crear(datos: DatosCaja, actor: Actor): Promise<Caja>
+  actualizar(id: Id, datos: Partial<Pick<Caja, 'ubicacion' | 'precinto1' | 'precinto2' | 'descripcion'>>, actor: Actor): Promise<Caja>
+  cerrar(params: { cajaOrigenId: Id; cajaDestinoId: Id; movimientos: MovimientoDocumento[] }, actor: Actor): Promise<{ cajaOrigen: Caja; cajaDestino: Caja; documentos: Documento[] }>
 }
 
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */

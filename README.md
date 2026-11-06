@@ -36,7 +36,8 @@ El selector de la barra superior cambia de perfil para recorrer la demo como cad
 | 4A | Servicio de OCR real, documentos de ejemplo y página de verificación `/dev/ocr` | Lista |
 | 4B | Registro de documento con OCR, caja y contenedor | Lista |
 | 4C | Registro en lote: carga múltiple, cola OCR en paralelo, revisión guiada | Lista |
-| 5 a 7 | Ver el orden de construcción en el contexto | Pendiente |
+| 5 | Cajas y contenedores, cierre de caja temporal a definitiva, etiquetas con código de barras | Lista |
+| 6 a 7 | Ver el orden de construcción en el contexto | Pendiente |
 | 7b | Demo guiada de la solicitud a publicado, al terminar la parte 7 | Pendiente |
 | 8 a 10 | Ver el orden de construcción en el contexto | Pendiente |
 
@@ -77,6 +78,7 @@ src/
     inicio/                Pantalla 1: contadores, bandeja, actividad y gráfico por rol
     solicitudes/           Pantallas 2, 3 y 4: crear, listar y asignar, detalle
     documentos/            Pantallas 5 y 5b: registro individual y en lote (OCR en paralelo, revisión guiada)
+    cajas/                 Pantallas 6, 6b y 7: lista de cajas, detalle con asistente de cierre y etiquetas
     dev-ocr/               Verificación del OCR (solo en desarrollo)
   navegacion/              Catálogo único de pantallas: de ahí salen menú, rutas y permisos
   servicios/               Acceso a datos y OCR: contratos y sus implementaciones
@@ -126,6 +128,13 @@ Estos puntos son de ejemplo y se cambian sin tocar reglas de negocio:
 | Nombres y roles de las personas | `datos/usuarios.json` |
 | El "hoy" de la demo (`fechaReferencia`, 05/11/2026), fijo para que las cifras no cambien con el calendario | `datos/configuracion.json` |
 | Anticipación del aviso de cambio de proceso (90 días), días de actividad reciente (7) y semanas del gráfico (8) | `datos/configuracion.json` |
+
+**Suposiciones de la Parte 5 (cajas y etiquetas):**
+- El cierre de caja temporal requiere que todos los documentos se reasignen (no se pueden dejar atrás).
+- La caja de destino debe ser del mismo tipo definitiva y de la misma gerencia; Producción puede cerrar cajas; Archivo Central también.
+- El contenedor en destino se puede cambiar documento por documento en el asistente; si no se modifica, conserva el que tenía.
+- El código de barras de las etiquetas usa el estándar Code 128 (`jsbarcode`). El tamaño de la etiqueta es configurable en mm desde la misma pantalla.
+- El número visible de la caja temporal empieza con `0130` y el de las definitivas con `02` (igual que en los datos de ejemplo del SGA actual).
 | Errores registrados del sistema; el contexto no define esta entidad | `datos/errores.json` |
 | Plantillas del OCR (zonas y expresiones por campo): los formularios reales no están definidos | `servicio-ocr/plantillas/*.yaml` |
 

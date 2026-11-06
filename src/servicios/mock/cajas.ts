@@ -1,11 +1,12 @@
 import { problemasDeCaja, siguienteNumeroCaja, type Actor, type Caja, type DatosCaja, type Id } from '@/modelo'
 import type { RepositorioCajas } from '../contratos'
 import type { Almacen } from './almacen'
-import { accionNoPermitida, crearAuditor, datosInvalidos } from './escritura'
+import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'
 import { crearRepositorio, demora } from './repositorio'
 
 /** Quién arma cajas: Producción al registrar y Archivo Central. */
 const ROLES_QUE_CREAN = ['produccion', 'archivo_central']
+const ROLES_OPERATIVOS = ['produccion', 'archivo_central']
 
 export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): RepositorioCajas {
   const base = crearRepositorio(() => almacen.datos.cajas, 'la caja')
@@ -54,6 +55,85 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
             detalle: `Caja ${caja.tipo} en ${caja.ubicacion}${caja.codigoAnterior ? ` · Código anterior ${caja.codigoAnterior}` : ''}`,
           })
           return structuredClone(caja)
+        }),
+      )
+    },
+
+    actualizar(id: Id, datos: Partial<Pick<Caja, 'ubicacion' | 'precinto1' | 'precinto2' | 'descripcion'>>, actor: Actor) {
+      return demora(() =>
+        almacen.transaccion(['cajas', 'historial'], () => {
+          if (!ROLES_OPERATIVOS.includes(actor.rol)) throw accionNoPermitida('Tu rol no permite modificar cajas.')
+          const actual = almacen.datos.cajas.find((c) => c.id === id)
+          if (!actual) throw noEncontrado('La caja indicada no existe.')
+          if (actual.estado === 'cerrada') throw accionNoPermitida('No se puede modificar una caja cerrada.')
+          const actualizada: Caja = { ...actual, ...datos }
+          const problemas = problemasDeCaja(actualizada)
+          if (problemas.length > 0) throw datosInvalidos(problemas.join(' '))
+          almacen.datos.cajas = almacen.datos.cajas.map((c) => (c.id === id ? actualizada : c))
+          auditor('caja', id, actor, {
+            accion: 'Modificó la caja',
+            valorAnterior: actual.ubicacion,
+            valorNuevo: actualizada.ubicacion,
+            detalle: 'Datos actualizados',
+          })
+          return structuredClone(actualizada)
+        }),
+      )
+    },
+
+    cerrar(params: { cajaOrigenId: Id; cajaDestinoId: Id; movimientos: { documentoId: Id; contenedor: string }[] }, actor: Actor) {
+      return demora(() =>
+        almacen.transaccion(['cajas', 'documentos', 'historial'], () => {
+          if (!ROLES_OPERATIVOS.includes(actor.rol)) throw accionNoPermitida('Tu rol no permite cerrar cajas.')
+
+          const origen = almacen.datos.cajas.find((c) => c.id === params.cajaOrigenId)
+          if (!origen) throw noEncontrado('La caja de origen no existe.')
+          if (origen.tipo !== 'temporal') throw accionNoPermitida('Solo se pueden cerrar cajas temporales mediante este flujo.')
+          if (origen.estado !== 'abierta') throw accionNoPermitida(`La caja de origen está en estado "${origen.estado}" y no se puede cerrar.`)
+
+          const destino = almacen.datos.cajas.find((c) => c.id === params.cajaDestinoId)
+          if (!destino) throw noEncontrado('La caja de destino no existe.')
+          if (destino.tipo !== 'definitiva') throw accionNoPermitida('La caja de destino debe ser definitiva.')
+          if (destino.estado !== 'abierta') throw accionNoPermitida(`La caja de destino está en estado "${destino.estado}".`)
+          if (destino.gerenciaId !== origen.gerenciaId) throw datosInvalidos('La caja de destino debe ser de la misma gerencia.')
+
+          const docIds = new Set(params.movimientos.map((m) => m.documentoId))
+          const docsOrigen = almacen.datos.documentos.filter((d) => d.cajaId === params.cajaOrigenId)
+          const docsNoIncluidos = docsOrigen.filter((d) => !docIds.has(d.id))
+          if (docsNoIncluidos.length > 0) throw datosInvalidos(`Faltan ${docsNoIncluidos.length} documento(s) en el movimiento.`)
+
+          const contenedorPorDoc = new Map(params.movimientos.map((m) => [m.documentoId, m.contenedor]))
+          const documentosActualizados = almacen.datos.documentos.map((d) => {
+            if (d.cajaId !== params.cajaOrigenId) return d
+            return { ...d, cajaId: params.cajaDestinoId, contenedor: contenedorPorDoc.get(d.id) ?? d.contenedor }
+          })
+          almacen.datos.documentos = documentosActualizados
+
+          const origenCerrado: Caja = { ...origen, estado: 'cerrada' }
+          almacen.datos.cajas = almacen.datos.cajas.map((c) => {
+            if (c.id === params.cajaOrigenId) return origenCerrado
+            return c
+          })
+
+          auditor('caja', origen.id, actor, {
+            accion: 'Cerró la caja temporal',
+            valorAnterior: origen.numero,
+            valorNuevo: destino.numero,
+            detalle: `Movió ${docsOrigen.length} documento(s) a caja definitiva ${destino.numero}`,
+          })
+          auditor('caja', destino.id, actor, {
+            accion: 'Recibió documentos de caja temporal',
+            valorAnterior: null,
+            valorNuevo: origen.numero,
+            detalle: `Recibió ${docsOrigen.length} documento(s) de caja temporal ${origen.numero}`,
+          })
+
+          const docsMoved = documentosActualizados.filter((d) => docIds.has(d.id))
+          return {
+            cajaOrigen: structuredClone(origenCerrado),
+            cajaDestino: structuredClone(destino),
+            documentos: structuredClone(docsMoved),
+          }
         }),
       )
     },

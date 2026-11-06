@@ -6,6 +6,9 @@ import { PantallaPendiente } from '@/components/comunes/PantallaPendiente'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { ETIQUETAS_ROL } from '@/modelo'
+import { PantallaCajas } from '@/modulos/cajas/PantallaCajas'
+import { PantallaDetalleCaja } from '@/modulos/cajas/PantallaDetalleCaja'
+import { PantallaEtiqueta } from '@/modulos/cajas/PantallaEtiqueta'
 import { PantallaLote } from '@/modulos/documentos/PantallaLote'
 import { PantallaRegistro } from '@/modulos/documentos/PantallaRegistro'
 import { PantallaInicio } from '@/modulos/inicio/PantallaInicio'
@@ -42,6 +45,9 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'detalle-solicitud': PantallaDetalleSolicitud,
   registro: PantallaRegistro,
   'registro-lote': PantallaLote,
+  cajas: PantallaCajas,
+  'detalle-caja': PantallaDetalleCaja,
+  etiqueta: PantallaEtiqueta,
 }
 
 /** Control de acceso por rol. */

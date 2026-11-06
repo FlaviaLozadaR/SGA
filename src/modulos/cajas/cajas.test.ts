@@ -1,0 +1,141 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { datos as originales, type DatosEjemplo } from '@/datos'
+import type { DatosCaja } from '@/modelo'
+import { serviciosDePrueba } from '@/servicios/mock/pruebas'
+import { listarTodo } from '@/servicios'
+
+// cx-401: temporal, g-prod, abierta, responsableId: u-daniela (10 documentos con contenedores)
+const ACTOR_PRODUCCION = { usuarioId: 'u-daniela', rol: 'produccion' as const }
+const ACTOR_ARCHIVO = { usuarioId: 'u-daniela', rol: 'archivo_central' as const }
+const CAJA_TEMPORAL_ID = 'cx-401'
+const GERENCIA_PROD = 'g-prod'
+
+function cloneDatos(): DatosEjemplo {
+  return JSON.parse(JSON.stringify(originales)) as DatosEjemplo
+}
+
+describe('cajas: crear caja', () => {
+  it('crea una caja temporal con los datos indicados', async () => {
+    const sv = serviciosDePrueba(cloneDatos())
+    const datosCaja: DatosCaja = {
+      tipo: 'temporal',
+      gerenciaId: GERENCIA_PROD,
+      ubicacion: 'Vagón de prueba',
+      codigoAnterior: null,
+      precinto1: null,
+      precinto2: null,
+      descripcion: 'Caja de prueba',
+      fechaRecepcion: '2026-11-05',
+    }
+    const caja = await sv.cajas.crear(datosCaja, ACTOR_PRODUCCION)
+    expect(caja.tipo).toBe('temporal')
+    expect(caja.gerenciaId).toBe(GERENCIA_PROD)
+    expect(caja.ubicacion).toBe('Vagón de prueba')
+    expect(caja.estado).toBe('abierta')
+    expect(caja.numero).toMatch(/^\d{9}$/)
+  })
+
+  it('rechaza crear caja si el rol no es produccion ni archivo_central', async () => {
+    const sv = serviciosDePrueba(cloneDatos())
+    await expect(
+      sv.cajas.crear(
+        { tipo: 'temporal', gerenciaId: GERENCIA_PROD, ubicacion: 'X', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: '2026-11-05' },
+        { usuarioId: 'u-ana', rol: 'usuario_final' },
+      ),
+    ).rejects.toThrow('Tu rol no permite crear cajas.')
+  })
+})
+
+describe('cajas: cierre de caja temporal', () => {
+  let datos: DatosEjemplo
+
+  beforeEach(() => {
+    datos = cloneDatos()
+  })
+
+  it('cierre mueve todos los documentos y deja historial en ambas cajas', async () => {
+    const sv = serviciosDePrueba(datos)
+
+    // Crear caja definitiva de destino en la misma gerencia
+    const cajaDef = await sv.cajas.crear(
+      { tipo: 'definitiva', gerenciaId: GERENCIA_PROD, ubicacion: 'Archivo Central', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: 'Destino', fechaRecepcion: '2026-11-05' },
+      ACTOR_ARCHIVO,
+    )
+
+    // Obtener documentos de la caja temporal
+    const docsAntes = await listarTodo(sv.documentos, { filtros: { cajaId: CAJA_TEMPORAL_ID } })
+    expect(docsAntes.length).toBeGreaterThan(0)
+
+    const movimientos = docsAntes.map((d) => ({ documentoId: d.id, contenedor: d.contenedor ?? 'Contenedor 1' }))
+
+    const resultado = await sv.cajas.cerrar(
+      { cajaOrigenId: CAJA_TEMPORAL_ID, cajaDestinoId: cajaDef.id, movimientos },
+      ACTOR_PRODUCCION,
+    )
+
+    expect(resultado.cajaOrigen.estado).toBe('cerrada')
+    expect(resultado.documentos.length).toBe(docsAntes.length)
+
+    // Los documentos deben estar en la caja destino ahora
+    const docsDespues = await listarTodo(sv.documentos, { filtros: { cajaId: cajaDef.id } })
+    expect(docsDespues.length).toBe(docsAntes.length)
+
+    // La caja temporal debe estar cerrada
+    const cajaOrigenActualizada = await sv.cajas.obtener(CAJA_TEMPORAL_ID)
+    expect(cajaOrigenActualizada.estado).toBe('cerrada')
+  })
+
+  it('el historial registra eventos en la caja origen y destino', async () => {
+    const sv = serviciosDePrueba(datos)
+
+    const cajaDef = await sv.cajas.crear(
+      { tipo: 'definitiva', gerenciaId: GERENCIA_PROD, ubicacion: 'Archivo', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: '2026-11-05' },
+      ACTOR_ARCHIVO,
+    )
+
+    const docs = await listarTodo(sv.documentos, { filtros: { cajaId: CAJA_TEMPORAL_ID } })
+    const movimientos = docs.map((d) => ({ documentoId: d.id, contenedor: 'Anillado 01' }))
+
+    await sv.cajas.cerrar({ cajaOrigenId: CAJA_TEMPORAL_ID, cajaDestinoId: cajaDef.id, movimientos }, ACTOR_PRODUCCION)
+
+    const historialOrigen = await listarTodo(sv.historial, { filtros: { entidadId: CAJA_TEMPORAL_ID } })
+    const historialDestino = await listarTodo(sv.historial, { filtros: { entidadId: cajaDef.id } })
+
+    expect(historialOrigen.some((e) => e.accion.includes('Cerró'))).toBe(true)
+    expect(historialDestino.some((e) => e.accion.includes('Recibió'))).toBe(true)
+  })
+
+  it('valida que la caja destino sea de la misma gerencia', async () => {
+    const sv = serviciosDePrueba(datos)
+
+    // Crear caja definitiva de distinta gerencia
+    const cajaOtraGerencia = await sv.cajas.crear(
+      { tipo: 'definitiva', gerenciaId: 'g-sup', ubicacion: 'Archivo', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: '2026-11-05' },
+      ACTOR_ARCHIVO,
+    )
+
+    const docs = await listarTodo(sv.documentos, { filtros: { cajaId: CAJA_TEMPORAL_ID } })
+    const movimientos = docs.map((d) => ({ documentoId: d.id, contenedor: 'Contenedor' }))
+
+    await expect(
+      sv.cajas.cerrar({ cajaOrigenId: CAJA_TEMPORAL_ID, cajaDestinoId: cajaOtraGerencia.id, movimientos }, ACTOR_PRODUCCION),
+    ).rejects.toThrow('misma gerencia')
+  })
+
+  it('rechaza cerrar si faltan documentos en el movimiento', async () => {
+    const sv = serviciosDePrueba(datos)
+
+    const cajaDef = await sv.cajas.crear(
+      { tipo: 'definitiva', gerenciaId: GERENCIA_PROD, ubicacion: 'Archivo', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: '2026-11-05' },
+      ACTOR_ARCHIVO,
+    )
+
+    // Solo un movimiento, cuando hay 10 documentos
+    await expect(
+      sv.cajas.cerrar(
+        { cajaOrigenId: CAJA_TEMPORAL_ID, cajaDestinoId: cajaDef.id, movimientos: [{ documentoId: 'd-0010', contenedor: 'x' }] },
+        ACTOR_PRODUCCION,
+      ),
+    ).rejects.toThrow('Faltan')
+  })
+})
