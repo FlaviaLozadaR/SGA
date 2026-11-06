@@ -14,7 +14,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useConsulta } from '@/hooks/useConsulta'
@@ -24,6 +23,7 @@ import { TONO_CAJA } from '@/lib/tonos'
 import { FORMATO_NUMERO_CAJA, type Caja, type Documento } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
+import { SelectorCaja } from '@/components/comunes/SelectorCaja'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 
@@ -244,6 +244,11 @@ interface PropsAsistente {
 
 function AsistenteCierre({ caja, documentos, actor, onCerrar, onExito }: PropsAsistente) {
   const [paso, setPaso] = useState<Paso>('destino')
+  const { gerencias } = useDatosComunes()
+  const nombreGerencia = useMemo(() => {
+    const m = new Map(gerencias.map((g) => [g.id, g.nombre]))
+    return (gId: string) => m.get(gId) ?? gId
+  }, [gerencias])
   const [estado, setEstado] = useState<EstadoAsistente>({
     cajaDestinoId: '',
     cajaDestino: null,
@@ -334,6 +339,7 @@ function AsistenteCierre({ caja, documentos, actor, onCerrar, onExito }: PropsAs
               setPaso('contenedores')
             }}
             gerenciaId={caja.gerenciaId}
+            nombreGerencia={nombreGerencia}
             actor={actor}
           />
         )}
@@ -396,6 +402,7 @@ function PasoDestino({
   onElegir,
   onSiguiente,
   gerenciaId,
+  nombreGerencia,
   actor,
 }: {
   cajas: Caja[]
@@ -404,6 +411,7 @@ function PasoDestino({
   onElegir: (id: string, caja: Caja) => void
   onSiguiente: () => void
   gerenciaId: string
+  nombreGerencia: (gerenciaId: string) => string
   actor: ReturnType<typeof useActor>
 }) {
   const [creando, setCreando] = useState(false)
@@ -414,30 +422,23 @@ function PasoDestino({
   const todasCajas = [...cajas, ...localCajas.filter((c) => !cajas.some((e) => e.id === c.id))]
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
+    <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-1">
         <Label htmlFor="caja-destino">Caja definitiva de destino</Label>
         {todasCajas.length === 0 ? (
           <p className="text-sm text-muted-foreground">No hay cajas definitivas abiertas de esta gerencia.</p>
         ) : (
-          <Select
-            value={cajaDestinoId}
-            onValueChange={(id) => {
-              const c = todasCajas.find((c) => c.id === id)
-              if (c) onElegir(id, c)
+          <SelectorCaja
+            id="caja-destino"
+            cajas={todasCajas}
+            nombreGerencia={nombreGerencia}
+            valor={cajaDestinoId}
+            alCambiar={(id) => {
+              const elegida = todasCajas.find((c) => c.id === id)
+              if (elegida) onElegir(id, elegida)
             }}
-          >
-            <SelectTrigger id="caja-destino">
-              <SelectValue placeholder="Elegir caja definitiva…" />
-            </SelectTrigger>
-            <SelectContent>
-              {todasCajas.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.numero} — {c.ubicacion}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            placeholder="Elegir caja definitiva…"
+          />
         )}
       </div>
       <Button

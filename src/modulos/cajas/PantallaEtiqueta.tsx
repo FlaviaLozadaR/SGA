@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
+import { SelectorCaja } from '@/components/comunes/SelectorCaja'
 import { SelectorDocumento } from '@/components/comunes/SelectorDocumento'
+import { SelectorSolicitud } from '@/components/comunes/SelectorSolicitud'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -179,18 +181,13 @@ export function PantallaEtiqueta() {
                 {!consultaSolicitudes.datos ? (
                   <EsqueletoFilas filas={1} />
                 ) : (
-                  <Select value={codigoSolicitud} onValueChange={setCodigoSolicitud}>
-                    <SelectTrigger id="solicitud-buscar">
-                      <SelectValue placeholder="Elegir solicitud…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(consultaSolicitudes.datos ?? []).map((s) => (
-                        <SelectItem key={s.id} value={s.codigoGenerico}>
-                          {s.codigoGenerico}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SelectorSolicitud
+                    id="solicitud-buscar"
+                    solicitudes={consultaSolicitudes.datos}
+                    nombreGerencia={nombreGerencia}
+                    valor={solicitud?.codigoGenerico ?? codigoSolicitud}
+                    alCambiar={setCodigoSolicitud}
+                  />
                 )}
                 {solicitud && (
                   <p className="text-xs text-muted-foreground">
@@ -206,18 +203,13 @@ export function PantallaEtiqueta() {
                 {!consultaCajas.datos ? (
                   <EsqueletoFilas filas={1} />
                 ) : (
-                  <Select value={codigo} onValueChange={setCodigo}>
-                    <SelectTrigger id="numero-caja-buscar">
-                      <SelectValue placeholder="Elegir caja…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(consultaCajas.datos ?? []).map((c) => (
-                        <SelectItem key={c.id} value={c.numero}>
-                          {c.numero} — {c.ubicacion}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SelectorCaja
+                    id="numero-caja-buscar"
+                    cajas={consultaCajas.datos}
+                    nombreGerencia={nombreGerencia}
+                    valor={caja?.id ?? ''}
+                    alCambiar={setCodigo}
+                  />
                 )}
               </div>
             )}
