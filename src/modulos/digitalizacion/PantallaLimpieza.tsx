@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  ChevronRight,
   Crop,
   Eraser,
   Minus,
@@ -34,6 +35,7 @@ import {
   motivoNoPuedeCorregir,
   paginasActivas,
   puedeEnviarseACalidad,
+  puedeOperarDigitalizacion,
   type Documento,
   type Id,
   type Pagina,
@@ -193,10 +195,44 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   // Estado original de la página antes de la primera corrección de esta sesión.
   const estadosOriginalesRef = useRef(new Map<Id, Pagina['estadoLimpieza']>())
 
+  // Consulta ligera para "siguiente documento": solo documentos, sin páginas.
+  const consultaCola = useConsulta(() => listarTodo(servicios.documentos), `cola-nav:${documentoId}`)
+
   const documento = consulta.datos?.documento
   const todas = consulta.datos?.paginas ?? []
   const activas = useMemo(() => paginasActivas(todas), [todas])
   const eliminadas = useMemo(() => todas.filter((p) => p.eliminada), [todas])
+
+  const puedeOperar = puedeOperarDigitalizacion(actor)
+
+  // Siguiente documento que necesite atención (limpio_con_avisos o corregido_a_mano).
+  const siguienteDoc = useMemo(() => {
+    if (!consultaCola.datos) return null
+    return (
+      consultaCola.datos.find((d) => {
+        if (d.id === documentoId) return false
+        const cola = estadoDeCola(d)
+        return cola === 'limpio_con_avisos' || cola === 'corregido_a_mano'
+      }) ?? null
+    )
+  }, [consultaCola.datos, documentoId])
+
+  // Banner informativo sobre la etapa del documento.
+  const banner = useMemo((): { texto: string; detalle: string; tono: 'exito' | 'info' | 'aviso' } | null => {
+    if (!documento) return null
+    if (documento.estado === 'en_calidad') {
+      return documento.limpieza === 'corregido_a_mano'
+        ? { texto: 'En Calidad con tus correcciones.', detalle: 'Calidad verá la versión que guardaste aquí.', tono: 'exito' }
+        : { texto: 'Este documento ya está en Calidad.', detalle: 'Puedes seguir corrigiendo; Calidad siempre verá la versión más reciente.', tono: 'info' }
+    }
+    if (documento.estado === 'observado_imagen') {
+      return { texto: 'Calidad devolvió este documento por la imagen.', detalle: 'Revisa las páginas, corrígelas si hace falta, y envíalo de nuevo.', tono: 'aviso' }
+    }
+    if (puedeEnviarseACalidad(documento)) {
+      return { texto: 'Corregido a mano, listo para Calidad.', detalle: 'Envíalo cuando hayas terminado con todas las páginas que necesitaban corrección.', tono: 'info' }
+    }
+    return null
+  }, [documento])
 
   const actualBase: Pagina | undefined =
     activas.find((p) => p.id === paginaId) ?? activas[Math.min(Math.max(paginaInicial, 1), Math.max(activas.length, 1)) - 1]
@@ -427,6 +463,17 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
         acciones={
           <div className="flex flex-wrap items-center gap-2">
             {estado && <InsigniaLimpieza estado={estado} dudosas={activas.filter((p) => p.estadoLimpieza === 'dudosa').map((p) => p.numero)} />}
+            {puedeOperar && puedeEnviarseACalidad(documento) && (
+              <Button size="sm" disabled={ocupado} onClick={() => void sobreElDocumento(() => servicios.digitalizacion.enviarACalidad(documento.id, actor), 'Enviado a Calidad.')}>
+                Reenviar a Calidad
+              </Button>
+            )}
+            <Button asChild size="sm">
+              <Link to={siguienteDoc ? rutaDe({ pantallaId: 'limpieza', filtros: { documento: siguienteDoc.id } }) : rutaDe({ pantallaId: 'cola-digitalizacion' })}>
+                {siguienteDoc ? 'Siguiente documento' : 'Listo, ir a la cola'}
+                <ChevronRight aria-hidden />
+              </Link>
+            </Button>
             <Button asChild variant="outline">
               <Link to={rutaDe({ pantallaId: 'cola-digitalizacion' })}>
                 <ArrowLeft aria-hidden />
@@ -437,6 +484,22 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
         }
       />
 
+      {/* Banner de etapa */}
+      {banner && (
+        <div
+          role="status"
+          className={cn(
+            'rounded-lg border px-4 py-3 text-sm',
+            banner.tono === 'exito' && 'border-green-200 bg-green-50 text-green-950',
+            banner.tono === 'info' && 'border-sky-200 bg-sky-50 text-sky-950',
+            banner.tono === 'aviso' && 'border-amber-300 bg-amber-50 text-amber-950',
+          )}
+        >
+          <span className="font-medium">{banner.texto}</span>{' '}
+          <span className="opacity-80">{banner.detalle}</span>
+        </div>
+      )}
+
       {conteo && !conteo.coincide && (
         <p role="alert" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -444,14 +507,6 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
         </p>
       )}
       {impedimento && <p className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">{impedimento}</p>}
-      {puedeEnviarseACalidad(documento) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
-          <p>Este documento volvió de Calidad por la imagen y ya lo corregiste. No avanza solo: envíalo cuando termines.</p>
-          <Button size="sm" disabled={ocupado} onClick={() => void sobreElDocumento(() => servicios.digitalizacion.enviarACalidad(documento.id, actor), 'Enviado a Calidad.')}>
-            Enviar a Calidad
-          </Button>
-        </div>
-      )}
 
       {sinImagenes ? (
         <Card>
