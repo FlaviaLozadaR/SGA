@@ -283,6 +283,9 @@ function Elegir({ soloDudosas }: { soloDudosas: boolean }) {
 
 // ---------------------------------------------------------------- un documento: antes y después, y correcciones
 
+/** Docs ya abiertos en esta sesión de navegación: no se vuelven a ofrecer como "Siguiente con avisos". */
+const docYaRevisados = new Set<Id>()
+
 interface EntradaDeshacer {
   operacion: OperacionCorreccion
   descripcion: string
@@ -328,6 +331,11 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   // Consulta ligera para "siguiente documento": solo documentos, sin páginas.
   const consultaCola = useConsulta(() => listarTodo(servicios.documentos), `cola-nav:${documentoId}`)
 
+  // Marcar el documento actual como ya revisado en esta sesión.
+  useEffect(() => {
+    docYaRevisados.add(documentoId)
+  }, [documentoId])
+
   const documento = consulta.datos?.documento
   const todas = consulta.datos?.paginas ?? []
   const activas = useMemo(() => paginasActivas(todas), [todas])
@@ -335,17 +343,17 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
 
   const puedeOperar = puedeOperarDigitalizacion(actor)
 
-  // Siguiente documento que necesite atención (limpio_con_avisos o corregido_a_mano).
-  const siguienteDoc = useMemo(() => {
-    if (!consultaCola.datos) return null
-    return (
-      consultaCola.datos.find((d) => {
-        if (d.id === documentoId) return false
-        const cola = estadoDeCola(d)
-        return cola === 'limpio_con_avisos' || cola === 'corregido_a_mano'
-      }) ?? null
-    )
+  // Docs con "Limpio con avisos" que todavía no se han revisado en esta sesión.
+  const conAvisosPendientes = useMemo(() => {
+    if (!consultaCola.datos) return []
+    return consultaCola.datos.filter((d) => {
+      if (d.id === documentoId) return false
+      if (docYaRevisados.has(d.id)) return false
+      return estadoDeCola(d) === 'limpio_con_avisos'
+    })
   }, [consultaCola.datos, documentoId])
+
+  const siguienteDoc = conAvisosPendientes[0] ?? null
 
   // Banner informativo sobre la etapa del documento.
   const banner = useMemo((): { texto: string; detalle: string; tono: 'exito' | 'info' | 'aviso' } | null => {
@@ -600,14 +608,8 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
             )}
             <Button asChild size="sm">
               <Link to={siguienteDoc ? rutaDe({ pantallaId: 'limpieza', filtros: { documento: siguienteDoc.id } }) : rutaDe({ pantallaId: 'cola-digitalizacion' })}>
-                {siguienteDoc ? 'Siguiente documento' : 'Listo, ir a la cola'}
+                {siguienteDoc ? `Siguiente con avisos (${conAvisosPendientes.length})` : 'Volver a la cola'}
                 <ChevronRight aria-hidden />
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to={rutaDe({ pantallaId: 'cola-digitalizacion' })}>
-                <ArrowLeft aria-hidden />
-                Cola de digitalización
               </Link>
             </Button>
           </div>
