@@ -44,7 +44,7 @@ import { PestanaAdicionales } from './PestanaAdicionales'
 import { PestanaAdjuntos } from './PestanaAdjuntos'
 import { PestanaDatos } from './PestanaDatos'
 import { altasSinAceptar, pendientesDeRevision, sugerenciasDelOcr, type ResultadoSugerencias, type Sugerencia } from './sugerencias'
-import { useLecturaOcr } from './useLecturaOcr'
+import { useLecturaOcr, type EstadoLectura } from './useLecturaOcr'
 
 interface Props {
   solicitud: Solicitud
@@ -58,6 +58,11 @@ interface Props {
   cajas: readonly Caja[]
   /** Vuelve a cargar los documentos y las cajas tras un cambio. */
   recargar: () => void
+  /**
+   * En modo lote: el archivo ya procesado por OCR, cargado desde memoria o IndexedDB.
+   * Se aplica una sola vez al montar; no relanza el OCR.
+   */
+  archivoInicial?: File | null
   /**
    * Resultado OCR pre-calculado que se aplica al montar (modo lote).
    * Se aplica una sola vez; sustituye a subir un archivo manualmente.
@@ -92,7 +97,7 @@ function primeraClaveConError(errores: FieldErrors<ValoresFormulario>): string |
  * El registro de un documento: visor con el archivo a la izquierda y el formulario a la derecha. Reúne la
  * lectura del OCR, las sugerencias por confirmar, la caja, el aviso de duplicados y las acciones.
  */
-export function EditorDocumento({ solicitud, documento: documentoInicial, padre, plantilla, documentosSolicitud, cajas, recargar, resultadoOcrInicial, alRegistrarEnLote }: Props) {
+export function EditorDocumento({ solicitud, documento: documentoInicial, padre, plantilla, documentosSolicitud, cajas, recargar, archivoInicial, resultadoOcrInicial, alRegistrarEnLote }: Props) {
   const navegar = useNavigate()
   const actor = useActor()
   const { usuario } = useSesion()
@@ -178,8 +183,9 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   const lectura = useLecturaOcr()
   const entradaArchivo = useRef<HTMLInputElement>(null)
   const estadoOcr = useConsulta(() => servicios.ocr.estado(), 'ocr-estado')
-  // En modo lote: aplica el resultado OCR pre-calculado una sola vez al montar.
+  // En modo lote: aplica el archivo y el OCR pre-calculados una sola vez al montar.
   const ocrInicialAplicado = useRef(false)
+  const archivoInicialAplicado = useRef(false)
 
   const tipoSinPlantilla = Boolean(
     valores.tipoDocumentalId && estadoOcr.datos && !estadoOcr.datos.tiposDocumentales.some((t) => t.id === valores.tipoDocumentalId),
@@ -223,6 +229,14 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
       aplicarResultado(resultadoOcrInicial)
     }
   }, [aplicarResultado, resultadoOcrInicial])
+
+  // En modo lote: cargar el archivo (de memoria o IDB) sin relanzar el OCR.
+  useEffect(() => {
+    if (archivoInicial && !archivoInicialAplicado.current) {
+      archivoInicialAplicado.current = true
+      setArchivo(archivoInicial)
+    }
+  }, [archivoInicial])
 
   const leerArchivo = useCallback(
     async (nuevo: File) => {
@@ -289,10 +303,15 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
       Object.values(sugerencias).flatMap((s) => {
         if (!s?.posicion) return []
         const etiqueta = descriptores.find((d) => d.clave === s.clave)?.etiqueta ?? s.clave
-        const estado: Resaltado['estado'] = confirmadas.has(s.clave) && s.nivel === 'revisar' ? 'confirmado' : s.nivel === 'revisar' ? 'revisar' : 'confiable'
+        const esSimulado = Boolean(resultadoOcr?.simulado)
+        // Con OCR simulado todos los resaltados son 'revisar', nunca 'confiable'.
+        const estado: Resaltado['estado'] =
+          confirmadas.has(s.clave) && s.nivel === 'revisar' ? 'confirmado'
+          : s.nivel === 'revisar' || esSimulado ? 'revisar'
+          : 'confiable'
         return [{ clave: s.clave, etiqueta, posicion: s.posicion, estado }]
       }),
-    [sugerencias, confirmadas, descriptores],
+    [sugerencias, confirmadas, descriptores, resultadoOcr?.simulado],
   )
 
   const enfocarCampo = useCallback((clave: string) => {
@@ -505,6 +524,15 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
 
   const bloqueadoPorOcr = pendientes.length > 0
   const sinPlantillaAviso = archivo && tipoSinPlantilla
+  // En modo lote: cuando el OCR ya está disponible pero lectura.estado aún es 'inactiva'
+  // (no se ejecutó leerArchivo), sintetizar el estado para que PanelOcr muestre los resultados.
+  const estadoPanelOcr = useMemo<EstadoLectura>(
+    () =>
+      alRegistrarEnLote && resultadoOcrInicial && lectura.estado.fase === 'inactiva'
+        ? { fase: 'lista', resultado: resultadoOcrInicial }
+        : lectura.estado,
+    [alRegistrarEnLote, resultadoOcrInicial, lectura.estado],
+  )
 
   return (
     <FormProvider {...form}>
@@ -582,7 +610,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
           <div className="min-w-0 space-y-4">
             {sinPlantillaAviso && <AvisoOcr mensaje="Este tipo documental no tiene plantilla de lectura: el archivo se muestra, pero los campos se llenan a mano." />}
             <PanelOcr
-              estado={lectura.estado}
+              estado={estadoPanelOcr}
               hayArchivo={Boolean(archivo)}
               sugerencias={sugerencias}
               sinAplicar={sinAplicar}

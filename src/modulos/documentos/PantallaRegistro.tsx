@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Layers } from 'lucide-react'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
@@ -17,6 +17,7 @@ import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { documentosDeLaEntrega } from '../solicitudes/avance'
 import { CLAVE_LOTE, VERSION_LOTE, type EstadoLoteNavegacion, type EstadoLotePersistido } from './lote-tipos'
+import { obtenerArchivoIDB } from './lote-indexeddb'
 import { EditorDocumento } from './EditorDocumento'
 
 type Contexto =
@@ -194,6 +195,15 @@ interface PropsEditorConLote {
 
 function EditorConLote({ solicitud, documento, padre, plantilla, documentos, cajas, recargar, datosLote, resultadoOcrLote }: PropsEditorConLote) {
   const navegar = useNavigate()
+  const [archivoLote, setArchivoLote] = useState<File | null>(null)
+
+  // Carga el archivo del item del lote desde IndexedDB (sobrevive recarga de página).
+  useEffect(() => {
+    if (!datosLote) return
+    void obtenerArchivoIDB(datosLote.solicitudId, datosLote.itemId).then((f) => {
+      if (f) setArchivoLote(f)
+    })
+  }, [datosLote])
 
   const rutaLote = datosLote
     ? rutaDe({ pantallaId: 'registro-lote', filtros: { solicitud: solicitud.codigoGenerico } })
@@ -259,6 +269,7 @@ function EditorConLote({ solicitud, documento, padre, plantilla, documentos, caj
         documentosSolicitud={documentos}
         cajas={cajas}
         recargar={recargar}
+        archivoInicial={datosLote ? archivoLote : null}
         resultadoOcrInicial={resultadoOcrLote}
         alRegistrarEnLote={datosLote ? alRegistrarEnLote : undefined}
       />

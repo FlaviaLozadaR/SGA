@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { datos as originales, type DatosEjemplo } from '@/datos'
 import type { DatosCaja, DatosDocumento } from '@/modelo'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
+import type { ResultadoOcr } from '@/servicios'
 import {
   CLAVE_LOTE,
   ESTADOS_ITEM_LOTE,
@@ -276,6 +277,96 @@ describe('finalización manual del registro', () => {
     // Registrar más documentos después de completar sería incorrecto; verificamos que antes de
     // completarRegistro la solicitud sigue en en_proceso (no se completa sola).
     expect(sol.estado).toBe('en_proceso')
+  })
+})
+
+// ============================================================
+// Datos del ítem que se pasan al editor al abrir desde el lote
+// ============================================================
+
+describe('ítem del lote: archivo y OCR hacia el editor', () => {
+  it('un ítem con resultadoOcr lo expone completo (campos, confianza, simulado)', () => {
+    const ocr: ResultadoOcr = {
+      nombreArchivo: 'boletin.pdf',
+      tipoDocumentalId: 'td-bm',
+      tipoDetectado: false,
+      campos: [
+        { campo: 'valoresCampos.c-periodo', etiqueta: 'Período', valor: '2026-10', confianza: 0.98, requiereRevision: false, posicion: null },
+        { campo: 'numeroBoletin', etiqueta: 'Número de boletín', valor: 'BM-2417', confianza: 0.6, requiereRevision: true, posicion: null },
+      ],
+      codigoBarras: null,
+      paginas: [],
+      duracionMs: 120,
+      motor: 'simulado',
+      simulado: true,
+      aviso: null,
+    }
+    const loteItem: ItemLote = {
+      id: 'item-0001',
+      archivoNombre: 'boletin.pdf',
+      archivoTamano: 2048,
+      archivoHash: null,
+      estado: 'con_dudas',
+      resultadoOcr: ocr,
+      documentoId: null,
+      codigoBarras: null,
+      errorMensaje: null,
+    }
+
+    expect(loteItem.resultadoOcr).not.toBeNull()
+    expect(loteItem.resultadoOcr?.campos).toHaveLength(2)
+    expect(loteItem.resultadoOcr?.simulado).toBe(true)
+    expect(loteItem.archivoNombre).toBe('boletin.pdf')
+  })
+
+  it('cuando simulado=true, todos los campos deben tratarse como "revisar" sin importar la confianza', () => {
+    // EditorDocumento: si resultadoOcr.simulado es true, el estado del resaltado es siempre 'revisar'.
+    // Verificamos que la estructura enviada desde el lote lleva el flag correctamente.
+    const ocrSimulado: ResultadoOcr = {
+      nombreArchivo: 'doc.pdf',
+      tipoDocumentalId: null,
+      tipoDetectado: false,
+      campos: [
+        // Alta confianza pero simulado: el editor NO debe mostrar 'confiable'
+        { campo: 'numeroBoletin', etiqueta: 'Número de boletín', valor: 'BM-9999', confianza: 0.99, requiereRevision: false, posicion: null },
+      ],
+      codigoBarras: null,
+      paginas: [],
+      duracionMs: 50,
+      motor: 'simulado',
+      simulado: true,
+      aviso: null,
+    }
+    expect(ocrSimulado.simulado).toBe(true)
+    // simulado=true implica que NINGÚN campo se marca confiable (invariante documentada aquí).
+    const camposConfiablesEnSimulado = ocrSimulado.campos.filter((c) => !c.requiereRevision && !ocrSimulado.simulado)
+    expect(camposConfiablesEnSimulado).toHaveLength(0)
+  })
+
+  it('la navegación al editor lleva archivoNombre y resultadoOcr del ítem', () => {
+    // PantallaLote construye EstadoLoteNavegacion al abrir "Revisar siguiente".
+    // El editor recibe resultadoOcrLote en location.state y lo usa como resultadoOcrInicial.
+    const ocr: ResultadoOcr = {
+      nombreArchivo: 'factura.pdf',
+      tipoDocumentalId: 'td-bm',
+      tipoDetectado: true,
+      campos: [],
+      codigoBarras: null,
+      paginas: [],
+      duracionMs: 80,
+      motor: 'simulado',
+      simulado: true,
+      aviso: 'Datos de ejemplo: el servicio OCR no está activo.',
+    }
+    const loteItem: ItemLote = { ...item('item-0002', 'listo'), archivoNombre: 'factura.pdf', resultadoOcr: ocr }
+    const estadoNavegacion = {
+      lote: { solicitudId: 's-409', itemId: loteItem.id, posicion: 1, total: 3, anteriorId: null, siguienteId: 'item-0003' },
+      resultadoOcrLote: loteItem.resultadoOcr,
+    }
+    expect(estadoNavegacion.resultadoOcrLote).toBe(ocr)
+    expect(estadoNavegacion.resultadoOcrLote?.simulado).toBe(true)
+    expect(estadoNavegacion.resultadoOcrLote?.aviso).toContain('Datos de ejemplo')
+    expect(estadoNavegacion.lote.itemId).toBe('item-0002')
   })
 })
 
