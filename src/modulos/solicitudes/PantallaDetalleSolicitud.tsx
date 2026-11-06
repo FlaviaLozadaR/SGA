@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, CircleSlash, FileSearch, Layers, Plus, Printer } from 'lucide-react'
+import { ArrowLeft, Check, CircleSlash, FileSearch, History, Layers, Plus, Printer } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -34,6 +34,7 @@ import {
   type EventoHistorial,
   type Solicitud,
 } from '@/modelo'
+import { PanelHistorialDocumento } from '@/modulos/documentos/PanelHistorialDocumento'
 import { describirFiltros, rutaDe } from '@/navegacion/destinos'
 import { ErrorServicio, listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -102,7 +103,11 @@ interface PropsDetalle {
 }
 
 /** El borrador o el documento devuelto por datos se abre en el registro; los demás solo se muestran. */
-function columnasDocumentos(codigoSolicitud: string, puedeEditar: boolean): ColumnaTabla<Documento>[] {
+function columnasDocumentos(
+  codigoSolicitud: string,
+  puedeEditar: boolean,
+  verHistorial: (documento: Documento) => void,
+): ColumnaTabla<Documento>[] {
   return [
     {
       id: 'codigo',
@@ -129,6 +134,15 @@ function columnasDocumentos(codigoSolicitud: string, puedeEditar: boolean): Colu
             <Printer className="size-3.5" aria-hidden />
             <span className="sr-only">Imprimir etiqueta de {row.original.codigoBarras}</span>
           </Link>
+          <button
+            type="button"
+            onClick={() => verHistorial(row.original)}
+            title="Ver historial"
+            className="rounded text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <History className="size-3.5" aria-hidden />
+            <span className="sr-only">Ver historial del documento {row.original.codigoBarras}</span>
+          </button>
         </span>
       ),
     },
@@ -183,7 +197,11 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
   const avance = useMemo(() => calcularAvance(solicitud, documentos.datos ?? []), [solicitud, documentos.datos])
   // Solo la persona de Producción responsable registra, y mientras la solicitud admita documentos.
   const puedeRegistrar = motivoNoPuedeRegistrarEn(solicitud, actor) === null
-  const columnas = useMemo(() => columnasDocumentos(solicitud.codigoGenerico, puedeRegistrar), [solicitud.codigoGenerico, puedeRegistrar])
+  const [documentoHistorial, setDocumentoHistorial] = useState<Documento | null>(null)
+  const columnas = useMemo(
+    () => columnasDocumentos(solicitud.codigoGenerico, puedeRegistrar, setDocumentoHistorial),
+    [solicitud.codigoGenerico, puedeRegistrar],
+  )
   const nombreDe = (id: string | null) => usuarios.find((u) => u.id === id)?.nombre ?? null
 
   /** Lo que el rol hace con esta solicitud; deshabilitado si el estado no lo permite. */
@@ -436,6 +454,8 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
       </Tabs>
 
       {peticion && <DialogoAccion peticion={peticion} alCerrar={() => setPeticion(null)} alTerminar={refrescar} />}
+
+      <PanelHistorialDocumento documento={documentoHistorial} alCerrar={() => setDocumentoHistorial(null)} />
     </div>
   )
 }

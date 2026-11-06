@@ -153,7 +153,8 @@ Estas decisiones son propuestas de diseño de este prototipo, no reglas confirma
 - **Tipos documentales del formulario:** se ofrecen los de la gerencia elegida, sus subáreas y sus áreas superiores.
 - **Solicitante:** si Archivo Central escribe el nombre exacto de un usuario, la solicitud queda vinculada a esa persona.
 - **Código:** `SOL-AAAA-NNNN`, con numeración por año. Las solicitudes de ejemplo pasaron de 5 a 4 cifras para seguir este formato.
-- **Hora de la auditoría:** los eventos nuevos usan el "hoy" fijo de la demo con la hora real del equipo.
+- **Fecha y hora de la auditoría:** los eventos nuevos llevan la fecha y la hora reales (zona America/La_Paz), no el "hoy" fijo de la demo, que solo se usa para los contadores y plazos. Así un evento de hoy no queda con la fecha de ayer. Los eventos guardados antes de este cambio conservan la fecha que tenían.
+- **Historial de un documento:** se ve en un panel lateral al hacer clic en un documento, en el detalle de una caja (`/cajas/:id`) o en la pestaña Documentos de una solicitud (`/solicitudes/:id`). No tiene pantalla propia todavía.
 - **Pantalla 10:** en el menú se llama "Subida a caja", porque la subida sustituye a la migración.
 - **"Cajas por aprobar" (Archivo Central):** son las cajas con su lote en calidad. El flujo propuesto tiene una sola aprobación, la del lote, así que este contador no agrega una aprobación de caja.
 - **Documentos por corregir (Producción):** cuenta borradores y observados por datos. Los observados por imagen vuelven a Digitalización, según el flujo.

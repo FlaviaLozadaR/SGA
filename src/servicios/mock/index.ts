@@ -1,4 +1,5 @@
 import { datos as datosEjemplo, type DatosEjemplo } from '@/datos'
+import { ahoraLocalISO } from '@/lib/fechas'
 import type { OcrService } from '../ocr/contrato'
 import type { Servicios } from '../contratos'
 import { Almacen, type Almacenamiento } from './almacen'
@@ -21,7 +22,8 @@ export function crearServiciosMock(
   opciones: OpcionesMock = {},
 ): Servicios {
   const almacen = new Almacen(datos, opciones.almacenamiento ?? null)
-  const ahora = opciones.ahora ?? (() => ahoraEnLaDemo(almacen.datos.configuracion.fechaReferencia))
+  // La fecha y la hora de los eventos son las reales: la bitácora no debe mezclar el «hoy» fijo de la demo con la hora del equipo.
+  const ahora = opciones.ahora ?? (() => ahoraLocalISO())
   const de = <N extends keyof DatosEjemplo>(tabla: N) => () => almacen.datos[tabla]
 
   return {
@@ -66,8 +68,3 @@ export function crearServiciosMock(
   }
 }
 
-/** El "hoy" fijo de la demo, con la hora real, para que los eventos nuevos queden al día. */
-function ahoraEnLaDemo(fechaReferencia: string): string {
-  const hora = new Date().toTimeString().slice(0, 8)
-  return `${fechaReferencia}T${hora}`
-}

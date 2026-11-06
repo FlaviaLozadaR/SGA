@@ -19,13 +19,14 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 import { Textarea } from '@/components/ui/textarea'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_CAJA } from '@/lib/etiquetas'
-import { fechaLocalHoy } from '@/lib/fechas'
+import { fechaLocalHoy, formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import { TONO_CAJA } from '@/lib/tonos'
 import { FORMATO_NUMERO_CAJA, type Caja, type Documento } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { SelectorCaja } from '@/components/comunes/SelectorCaja'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { PanelHistorialDocumento } from '@/modulos/documentos/PanelHistorialDocumento'
 import { filasResumenCierre } from './resumenCierre'
 import { useActor } from '@/sesion/sesion'
 
@@ -35,6 +36,7 @@ export function PantallaDetalleCaja() {
   const actor = useActor()
   const navegar = useNavigate()
   const [asistente, setAsistente] = useState(false)
+  const [documentoHistorial, setDocumentoHistorial] = useState<Documento | null>(null)
 
   const consultaCaja = useConsulta(
     () => servicios.cajas.obtener(id!),
@@ -125,7 +127,7 @@ export function PantallaDetalleCaja() {
             {caja.precinto1 && <Fila etiqueta="Precinto 1" valor={caja.precinto1} />}
             {caja.precinto2 && <Fila etiqueta="Precinto 2" valor={caja.precinto2} />}
             {caja.codigoAnterior && <Fila etiqueta="Código anterior" valor={caja.codigoAnterior} />}
-            <Fila etiqueta="Recibida" valor={caja.fechaRecepcion} />
+            <Fila etiqueta="Recibida" valor={formatearFecha(caja.fechaRecepcion)} />
           </CardContent>
         </Card>
 
@@ -151,7 +153,7 @@ export function PantallaDetalleCaja() {
                       <p className="font-medium">{e.accion}</p>
                       {e.detalle && <p className="text-muted-foreground">{e.detalle}</p>}
                       <p className="text-xs text-muted-foreground">
-                        {nombreUsuario(e.usuarioId)} · {e.fecha.slice(0, 10)}
+                        {nombreUsuario(e.usuarioId)} · <time dateTime={e.fecha}>{formatearFechaHora(e.fecha)}</time>
                       </p>
                     </li>
                   ))}
@@ -184,9 +186,18 @@ export function PantallaDetalleCaja() {
                     <h3 className="mb-2 font-medium text-sm">{nombre} ({docs.length})</h3>
                     <ul className="divide-y rounded-md border text-sm">
                       {docs.map((d) => (
-                        <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                          <span className="font-mono text-xs text-muted-foreground">{d.codigoBarras}</span>
-                          <span className="min-w-0 flex-1 truncate">{d.titulo}</span>
+                        <li key={d.id}>
+                          <button
+                            type="button"
+                            onClick={() => setDocumentoHistorial(d)}
+                            title="Ver el historial de este documento"
+                            aria-label={`Ver el historial del documento ${d.codigoBarras}: ${d.titulo}`}
+                            className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          >
+                            <span className="font-mono text-xs text-muted-foreground">{d.codigoBarras}</span>
+                            <span className="min-w-0 flex-1 truncate">{d.titulo}</span>
+                            <History className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -197,6 +208,8 @@ export function PantallaDetalleCaja() {
           </EstadoBloque>
         </CardContent>
       </Card>
+
+      <PanelHistorialDocumento documento={documentoHistorial} alCerrar={() => setDocumentoHistorial(null)} />
 
       {asistente && consultaDocs.datos && (
         <AsistenteCierre

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ETIQUETAS_ESTADO_DOCUMENTO } from '@/lib/etiquetas'
-import { formatearFecha } from '@/lib/fechas'
+import { fechaLocalHoy, formatearFecha } from '@/lib/fechas'
 import { rutaGerencia, tipoAplicaAGerencia } from '@/lib/gerencias'
 import { tipoDeArchivo } from '@/lib/pdf'
 import { TONO_DOCUMENTO } from '@/lib/tonos'
@@ -654,7 +654,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                   <TabsContent value="adicionales" className="pt-4">
                     <PestanaAdicionales
                       codigoBarras={documento?.codigoBarras ?? null}
-                      fechaRegistro={formatearFecha(documento?.fechaRegistro ?? configuracion.fechaReferencia)}
+                      fechaRegistro={formatearFecha(documento?.fechaRegistro ?? fechaLocalHoy())}
                       gestor={gestor}
                     />
                   </TabsContent>

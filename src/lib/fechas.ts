@@ -63,3 +63,18 @@ export function formatearFechaHora(iso: string | null | undefined): string {
 export function fechaLocalHoy(): string {
   return new Intl.DateTimeFormat('sv', { timeZone: 'America/La_Paz' }).format(new Date())
 }
+
+/** Fecha y hora de este momento en zona America/La_Paz, como `AAAA-MM-DDTHH:MM:SS`. */
+export function ahoraLocalISO(instante: Date = new Date()): string {
+  const partes = new Intl.DateTimeFormat('sv', {
+    timeZone: 'America/La_Paz',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).format(instante)
+  return partes.replace(' ', 'T')
+}
