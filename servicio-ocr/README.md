@@ -348,6 +348,56 @@ Una página cuenta como «bien limpia» si conserva al menos el 98,5 % del texto
 #### Ajuste
 
 <!-- limpieza:ajuste:inicio -->
+Procesador: Intel64 Family 6 Model 158 Stepping 10, GenuineIntel. 39 páginas generadas, 200 ppp, tamaño A4.
+
+| Resultado | Valor |
+| --- | --- |
+| Páginas bien limpias según los criterios de abajo | 34/39 (87 %) |
+| Sin contar las 5 difíciles a propósito | 31/34 |
+| Texto conservado (promedio; mínimo) | 99.8 %; 95.3 % |
+| Giro que queda (promedio de |valor|; máximo) | 0.00°; 0.00° |
+| Grapas quitadas, sin las difíciles (promedio) | 79.1 % |
+| Motas y manchas quitadas, sin las difíciles (promedio) | 96.6 % |
+| Mal limpiadas **sin** aviso (confianza alta) | 4 de 5 |
+| Marcadas como dudosas (confianza menor que 0.70) | 5 de 39 |
+| Marcadas como dudosas estando bien (falsa alarma) | 4 de 34 |
+| Confianza promedio: páginas bien limpias / mal limpiadas | 0.92 / 0.91 |
+| Tiempo por página (mediana; mínimo y máximo) | 1.6 s; 1.4 s y 3.8 s |
+
+**Por tipo de defecto**
+
+| Tipo | Páginas | Bien | Texto conservado (mín.) | Giro que queda (máx.) | Confianza (mín. – máx.) | Dudosas |
+| --- | --- | --- | --- | --- | --- | --- |
+| recta | 3 | 3 | 100.0 % | 0.00° | 1.00 – 1.00 | 0 |
+| inclinada | 8 | 8 | 100.0 % | 0.00° | 0.75 – 1.00 | 0 |
+| fondo | 6 | 6 | 100.0 % | 0.00° | 0.55 – 1.00 | 1 |
+| bordes | 4 | 4 | 99.8 % | 0.00° | 1.00 – 1.00 | 0 |
+| sombra | 3 | 3 | 100.0 % | 0.00° | 1.00 – 1.00 | 0 |
+| grapa | 4 | 3 | 100.0 % | 0.00° | 1.00 – 1.00 | 0 |
+| motas | 3 | 2 | 100.0 % | 0.00° | 1.00 – 1.00 | 0 |
+| combinada | 3 | 2 | 100.0 % | 0.00° | 0.92 – 1.00 | 0 |
+| dificil | 5 | 3 | 95.3 % | 0.00° | 0.55 – 1.00 | 4 |
+
+**Páginas que no salieron bien**
+
+| Página | Qué falló | Confianza | ¿Avisó? | Razón que dio el sistema |
+| --- | --- | --- | --- | --- |
+| grapa_2 | grapa quitada 52 % | 1.00 | **no** | — |
+| motas_200 | motas quitadas 82 % | 1.00 | **no** | — |
+| combinada_3 | grapa quitada 1 % | 0.92 | **no** | — |
+| dificil_grapa_sobre_texto | grapa quitada 0 % | 1.00 | **no** | — |
+| dificil_poco_contraste_y_motas | texto conservado 95.3 % | 0.65 | sí | El original tiene muy poco contraste (texto pálido): se reforzó, pero conviene comprobar que se lee bien. |
+
+**Falsas alarmas (bien limpias, pero marcadas como dudosas)**
+
+| Página | Confianza | Razón |
+| --- | --- | --- |
+| fondo_-10 | 0.55 | El ángulo que se corrigió es grande (10°): conviene revisar que el texto haya quedado derecho. |
+| dificil_angulo_13 | 0.55 | El ángulo que se corrigió es grande (13°): conviene revisar que el texto haya quedado derecho. |
+| dificil_angulo_-14 | 0.55 | El ángulo que se corrigió es grande (14°): conviene revisar que el texto haya quedado derecho. |
+| dificil_poco_contraste | 0.65 | El original tiene muy poco contraste (texto pálido): se reforzó, pero conviene comprobar que se lee bien. |
+
+Criterios de «bien limpia»: texto conservado ≥ 98.5 %, giro que queda ≤ 0.5°, grapas quitadas ≥ 80 %, motas y manchas quitadas ≥ 85 %, y borde negro restante ≤ 0.2 % del contorno.
 <!-- limpieza:ajuste:fin -->
 
 #### Control

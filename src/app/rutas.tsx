@@ -11,6 +11,7 @@ import { PantallaDetalleCaja } from '@/modulos/cajas/PantallaDetalleCaja'
 import { PantallaEtiqueta } from '@/modulos/cajas/PantallaEtiqueta'
 import { PantallaCola } from '@/modulos/digitalizacion/PantallaCola'
 import { PantallaLimpieza } from '@/modulos/digitalizacion/PantallaLimpieza'
+import { PantallaSubida } from '@/modulos/digitalizacion/PantallaSubida'
 import { PantallaLote } from '@/modulos/documentos/PantallaLote'
 import { PantallaRegistro } from '@/modulos/documentos/PantallaRegistro'
 import { PantallaInicio } from '@/modulos/inicio/PantallaInicio'
@@ -52,6 +53,7 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   etiqueta: PantallaEtiqueta,
   'cola-digitalizacion': PantallaCola,
   limpieza: PantallaLimpieza,
+  subida: PantallaSubida,
 }
 
 /** Control de acceso por rol. */
