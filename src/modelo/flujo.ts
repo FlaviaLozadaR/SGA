@@ -1,4 +1,5 @@
 import type { FechaHoraISO, FechaISO, Id, NivelSeguridad, ProcesoArchivo } from './comunes'
+import type { EstadoLimpiezaDocumento } from './limpieza'
 
 // La solicitud (paso 1) y sus reglas están en `solicitud.ts`.
 
@@ -84,6 +85,10 @@ export interface Documento {
   tema: string | null
   /** Por qué se registró aunque ya existía otro igual (una copia, una versión…). */
   motivoDuplicado: string | null
+  /** Cómo va la limpieza automática de su escaneo; `null` o ausente si todavía no se escaneó. */
+  limpieza?: EstadoLimpiezaDocumento | null
+  /** Por qué terminó con error, o quién la canceló. */
+  motivoLimpieza?: string | null
 }
 
 // ---------- Caja ----------
@@ -111,7 +116,7 @@ export interface Caja {
 
 // ---------- Digitalización (paso 3) ----------
 
-export const ESTADOS_LIMPIEZA = ['pendiente', 'limpia', 'dudosa', 'corregida'] as const
+export const ESTADOS_LIMPIEZA = ['pendiente', 'limpia', 'dudosa', 'corregida', 'error'] as const
 export type EstadoLimpieza = (typeof ESTADOS_LIMPIEZA)[number]
 
 export interface Pagina {
@@ -122,6 +127,17 @@ export interface Pagina {
   estadoLimpieza: EstadoLimpieza
   /** Por qué el sistema la marcó como dudosa. */
   motivoDuda: string | null
+  /** Número de página en el escaneo del servicio de limpieza. No cambia al reordenar. Sin él, es `numero`. */
+  indice?: number
+  /** Puntaje de confianza de la limpieza (0 a 1). */
+  confianza?: number | null
+  razones?: string[]
+  /** Hashes SHA-256 del original, de la limpia y, si se corrigió a mano, de la corregida. */
+  hashOriginal?: string | null
+  hashLimpia?: string | null
+  hashCorregida?: string | null
+  /** Se saca del documento, pero el original sigue guardado y se puede restaurar. */
+  eliminada?: boolean
 }
 
 // ---------- Lote y observaciones (paso 4) ----------

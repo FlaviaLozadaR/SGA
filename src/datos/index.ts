@@ -3,6 +3,7 @@ import type {
   Campo,
   ConfiguracionEjemplo,
   Documento,
+  Escaneo,
   EventoHistorial,
   Gerencia,
   Lote,
@@ -27,6 +28,7 @@ import configuracion from './configuracion.json'
 import documentos from './documentos.json'
 import ejemplosOcr from './ejemplos-ocr.json'
 import errores from './errores.json'
+import escaneos from './escaneos.json'
 import gerencias from './gerencias.json'
 import historial from './historial.json'
 import lotes from './lotes.json'
@@ -55,6 +57,7 @@ export const datos = {
   documentos: documentos as unknown as Documento[],
   ejemplosOcr: ejemplosOcr as EjemploOcr[],
   errores: errores as RegistroError[],
+  escaneos: escaneos as Escaneo[],
   gerencias: gerencias as Gerencia[],
   historial: historial as EventoHistorial[],
   lotes: lotes as Lote[],

@@ -54,6 +54,14 @@ const tareas = {
     exigirInstalado()
     return ejecutar(pythonDelServicio, ['-W', 'ignore', 'medir.py'])
   },
+  'medir-limpieza'() {
+    exigirInstalado()
+    return ejecutar(pythonDelServicio, ['-W', 'ignore', 'medir_limpieza.py'])
+  },
+  escaneos() {
+    exigirInstalado()
+    return ejecutar(pythonDelServicio, ['generar_escaneos.py', '--ejemplo'])
+  },
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -70,8 +70,9 @@ export const lotesEnCalidad = ({ servicios }: ContextoInicio) =>
 export const lotesEnRojo = ({ servicios }: ContextoInicio) =>
   listarTodo(servicios.lotes, { filtros: { resultado: 'rojo', estado: 'en_digitalizacion' } })
 
-export const paginasDudosas = ({ servicios }: ContextoInicio) =>
-  listarTodo(servicios.paginas, { filtros: { estadoLimpieza: 'dudosa' } })
+/** Las páginas eliminadas ya no son parte del documento: no hay nada que revisar en ellas. */
+export const paginasDudosas = async ({ servicios }: ContextoInicio) =>
+  (await listarTodo(servicios.paginas, { filtros: { estadoLimpieza: 'dudosa' } })).filter((pagina) => !pagina.eliminada)
 
 // ---------- Control de calidad ----------
 

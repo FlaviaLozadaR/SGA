@@ -1,5 +1,6 @@
 import type {
   EstadoCaja,
+  EstadoCola,
   EstadoDocumento,
   EstadoLimpieza,
   EstadoLote,
@@ -55,7 +56,18 @@ export const ETIQUETAS_ESTADO_LIMPIEZA: Record<EstadoLimpieza, string> = {
   pendiente: 'Pendiente',
   limpia: 'Limpia',
   dudosa: 'Dudosa',
-  corregida: 'Corregida',
+  corregida: 'Corregida a mano',
+  error: 'Con error',
+}
+
+/** Cómo va el escaneo de un documento: lo que dice la cola de digitalización. */
+export const ETIQUETAS_ESTADO_COLA: Record<EstadoCola, string> = {
+  por_digitalizar: 'Por digitalizar',
+  limpiando: 'Limpiando',
+  limpio: 'Limpio',
+  limpio_con_avisos: 'Limpio con avisos',
+  corregido_a_mano: 'Corregido a mano',
+  con_error: 'Con error',
 }
 
 export const ETIQUETAS_ESTADO_PRESTAMO: Record<EstadoPrestamo, string> = {

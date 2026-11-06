@@ -15,6 +15,8 @@ interface Props {
   valor: string
   alCambiar: (valor: string, caja: CajaElegible) => void
   placeholder?: string
+  /** Una primera opción para quitar la elección, por ejemplo «Todas las cajas». */
+  quitar?: { texto: string; alQuitar: () => void }
   className?: string
 }
 
@@ -34,12 +36,13 @@ export function filtrarCajas(
 }
 
 /** Elegir una caja de una lista larga escribiendo parte de su número, ubicación, descripción o gerencia. */
-export function SelectorCaja({ id, cajas, nombreGerencia, valor, alCambiar, placeholder, className }: Props) {
+export function SelectorCaja({ id, cajas, nombreGerencia, valor, alCambiar, placeholder, quitar, className }: Props) {
   const textoBusqueda = useCallback((c: CajaElegible) => textoBusquedaCaja(c, nombreGerencia), [nombreGerencia])
   return (
     <SelectorConBuscador
       id={id}
       className={className}
+      quitar={quitar}
       opciones={cajas}
       valor={valor}
       alCambiar={alCambiar}

@@ -1,9 +1,12 @@
 import { datos as datosEjemplo, type DatosEjemplo } from '@/datos'
 import { ahoraLocalISO } from '@/lib/fechas'
+import { LimpiezaReal } from '../limpieza/limpieza-real'
+import type { LimpiezaService } from '../limpieza/contrato'
 import type { OcrService } from '../ocr/contrato'
 import type { Servicios } from '../contratos'
 import { Almacen, type Almacenamiento } from './almacen'
 import { crearRepositorioCajas } from './cajas'
+import { crearRepositorioDigitalizacion } from './digitalizacion'
 import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
 import { crearRepositorioSolicitudes } from './solicitudes'
@@ -13,6 +16,8 @@ interface OpcionesMock {
   almacenamiento?: Almacenamiento | null
   /** Hora de los eventos de auditoría. */
   ahora?: () => string
+  /** El servicio que limpia las imágenes. Sin él, los métodos de `limpieza` fallan con «no está activo». */
+  limpieza?: LimpiezaService
 }
 
 /** Implementación de `Servicios` sobre el JSON local más los cambios guardados en el navegador. */
@@ -44,6 +49,8 @@ export function crearServiciosMock(
     documentos: crearRepositorioDocumentos(almacen, ahora),
     cajas: crearRepositorioCajas(almacen, ahora),
     paginas: crearRepositorio(de('paginas'), 'la página'),
+    escaneos: crearRepositorio(de('escaneos'), 'el escaneo'),
+    digitalizacion: crearRepositorioDigitalizacion(almacen, ahora),
     lotes: crearRepositorio(de('lotes'), 'el lote'),
     observaciones: crearRepositorio(de('observaciones'), 'la observación'),
     historial: crearRepositorio(de('historial'), 'el evento'),
@@ -65,6 +72,7 @@ export function crearServiciosMock(
       ),
     restablecerDatos: () => demora(() => almacen.restablecer()),
     ocr,
+    limpieza: opciones.limpieza ?? new LimpiezaReal(),
   }
 }
 

@@ -13,7 +13,9 @@
     "ocr:instalar": "node scripts/ocr.mjs instalar",
     "ocr:servicio": "node scripts/ocr.mjs servicio",
     "ocr:probar": "node scripts/ocr.mjs probar",
-    "ocr:medir": "node scripts/ocr.mjs medir"
+    "ocr:medir": "node scripts/ocr.mjs medir",
+    "ocr:medir-limpieza": "node scripts/ocr.mjs medir-limpieza",
+    "ocr:escaneos": "node scripts/ocr.mjs escaneos"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.3",

@@ -17,6 +17,8 @@ interface Props {
   valor: string
   alCambiar: (codigoGenerico: string, solicitud: SolicitudElegible) => void
   placeholder?: string
+  /** Una primera opción para quitar la elección, por ejemplo «Todas las solicitudes». */
+  quitar?: { texto: string; alQuitar: () => void }
   className?: string
 }
 
@@ -42,12 +44,13 @@ export function filtrarSolicitudes(
 }
 
 /** Elegir una solicitud de una lista larga escribiendo parte de su código, gerencia, solicitante o estado. */
-export function SelectorSolicitud({ id, solicitudes, nombreGerencia, valor, alCambiar, placeholder, className }: Props) {
+export function SelectorSolicitud({ id, solicitudes, nombreGerencia, valor, alCambiar, placeholder, quitar, className }: Props) {
   const textoBusqueda = useCallback((s: SolicitudElegible) => textoBusquedaSolicitud(s, nombreGerencia), [nombreGerencia])
   return (
     <SelectorConBuscador
       id={id}
       className={className}
+      quitar={quitar}
       opciones={solicitudes}
       valor={valor}
       alCambiar={alCambiar}

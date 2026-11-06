@@ -9,3 +9,13 @@ dist
 __pycache__
 .pytest_cache
 modelos
+
+almacen
+escaneos_prueba
+escaneos_control
+escaneos_ejemplo
+_depurar*.py
+_vista_*.png
+_zona_*.png
+_perdida.png
+_recortes.png

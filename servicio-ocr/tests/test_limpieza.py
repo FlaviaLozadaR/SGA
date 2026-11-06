@@ -1,0 +1,204 @@
+"""La limpieza automática: el puntaje de confianza y lo que hace sobre páginas con defectos conocidos."""
+
+import cv2
+import numpy as np
+import pytest
+
+from app.limpieza import UMBRAL_CONFIANZA, calcular_confianza, limpiar_imagen
+from generar_escaneos import Defectos, degradar, paginas_base
+
+
+@pytest.fixture(scope="module")
+def base():
+    return paginas_base(1, semilla=5)[0]
+
+
+def escanear(base, **defectos):
+    return degradar(base, Defectos("prueba", **defectos), semilla=7)
+
+
+# ---------------------------------------------------------------- puntaje de confianza
+
+
+class TestPuntajeDeConfianza:
+    SIN_PROBLEMAS = dict(angulo=0.0, manchas_que_quedan=0, tinta_perdida=0.0, recorte=0.0, contraste=0.95)
+
+    def puntaje(self, **cambios):
+        return calcular_confianza(**{**self.SIN_PROBLEMAS, **cambios})
+
+    def test_una_pagina_sin_problemas_tiene_confianza_total_y_ninguna_razon(self):
+        assert self.puntaje() == (1.0, [])
+
+    def test_un_giro_pequeno_casi_no_resta(self):
+        puntaje, razones = self.puntaje(angulo=2.5)
+        assert puntaje == 1.0 and razones == []
+        assert self.puntaje(angulo=-4.0)[0] > UMBRAL_CONFIANZA
+
+    def test_un_angulo_grande_baja_la_confianza_y_dice_por_que(self):
+        puntaje, razones = self.puntaje(angulo=-13.0)
+        assert puntaje < UMBRAL_CONFIANZA
+        assert "ángulo" in razones[0] and "13°" in razones[0]
+
+    def test_el_signo_del_giro_no_importa(self):
+        assert self.puntaje(angulo=11)[0] == self.puntaje(angulo=-11)[0]
+
+    def test_cada_mancha_que_no_se_pudo_quitar_resta_y_se_explica(self):
+        uno, razones_uno = self.puntaje(manchas_que_quedan=1)
+        dos, razones_dos = self.puntaje(manchas_que_quedan=2)
+        assert 1.0 > uno > dos
+        assert "mancha" in razones_uno[0] and "2 manchas" in razones_dos[0]
+
+    def test_perder_trazo_es_cambio_excesivo(self):
+        assert self.puntaje(tinta_perdida=0.03) == (1.0, [])
+        puntaje, razones = self.puntaje(tinta_perdida=0.12)
+        assert puntaje < UMBRAL_CONFIANZA
+        assert "Cambió demasiado" in razones[0]
+
+    def test_recortar_mucho_papel_se_avisa(self):
+        puntaje, razones = self.puntaje(recorte=0.40)
+        assert puntaje < 1.0
+        assert "recortó mucho" in razones[0]
+
+    def test_poco_contraste_en_el_original_se_avisa(self):
+        puntaje, razones = self.puntaje(contraste=0.35)
+        assert puntaje < UMBRAL_CONFIANZA
+        assert "contraste" in razones[0]
+
+    def test_varias_razones_se_suman_y_el_puntaje_no_baja_de_cero(self):
+        puntaje, razones = calcular_confianza(angulo=14, manchas_que_quedan=3, tinta_perdida=0.3, recorte=0.5, contraste=0.2)
+        assert puntaje == 0.0 and len(razones) == 5
+
+    def test_el_puntaje_siempre_esta_entre_cero_y_uno(self):
+        for angulo in (0, 5, 12, 40):
+            for manchas in (0, 1, 5):
+                for contraste in (0.1, 0.9):
+                    puntaje, _ = calcular_confianza(
+                        angulo=angulo, manchas_que_quedan=manchas, tinta_perdida=0.0, recorte=0.0, contraste=contraste
+                    )
+                    assert 0.0 <= puntaje <= 1.0
+
+    def test_la_confianza_baja_se_marca_como_dudosa(self, base):
+        pagina = limpiar_imagen(escanear(base, angulo=0).imagen)
+        assert pagina.confianza >= UMBRAL_CONFIANZA and not pagina.dudosa
+        dudosa = limpiar_imagen(escanear(base, angulo=13).imagen)
+        assert dudosa.confianza < UMBRAL_CONFIANZA and dudosa.dudosa
+
+
+# ---------------------------------------------------------------- lo que hace sobre la imagen
+
+
+def giro_residual(resultado, escaneo) -> float:
+    a = np.vstack([escaneo.verdad["aDegradada"], [0, 0, 1]])
+    total = np.vstack([resultado.a_limpia, [0, 0, 1]]) @ a
+    return float(np.degrees(np.arctan2(total[1, 0], total[0, 0])))
+
+
+def texto_conservado(resultado, escaneo) -> float:
+    alto, ancho = resultado.imagen.shape[:2]
+    tinta = cv2.warpAffine(escaneo.tinta.astype(np.uint8), resultado.a_limpia, (ancho, alto), flags=cv2.INTER_NEAREST)
+    oscuro = cv2.dilate((cv2.cvtColor(resultado.imagen, cv2.COLOR_BGR2GRAY) < 140).astype(np.uint8), np.ones((5, 5), np.uint8))
+    return float(np.count_nonzero(tinta & oscuro)) / max(int(escaneo.tinta.sum()), 1)
+
+
+class TestLimpieza:
+    @pytest.mark.parametrize("grados", [-6, -2.5, 3, 8])
+    def test_endereza_una_pagina_inclinada(self, base, grados):
+        escaneo = escanear(base, angulo=grados)
+        resultado = limpiar_imagen(escaneo.imagen)
+        assert abs(giro_residual(resultado, escaneo)) < 0.5
+        assert abs(resultado.metricas["anguloCorregido"] + 0) > 0  # se corrigió algo
+        assert texto_conservado(resultado, escaneo) > 0.985
+
+    @pytest.mark.parametrize("grados", [-5, 4])
+    def test_endereza_un_papel_girado_sobre_fondo_oscuro_y_lo_recorta(self, base, grados):
+        escaneo = escanear(base, angulo=grados, fondo_oscuro=True)
+        resultado = limpiar_imagen(escaneo.imagen)
+        assert abs(giro_residual(resultado, escaneo)) < 0.5
+        gris = cv2.cvtColor(resultado.imagen, cv2.COLOR_BGR2GRAY)
+        borde = np.concatenate([gris[:6].ravel(), gris[-6:].ravel(), gris[:, :6].ravel(), gris[:, -6:].ravel()])
+        assert np.mean(borde < 80) < 0.01, "no deben quedar bordes negros"
+        assert resultado.imagen.shape[0] < escaneo.imagen.shape[0]
+
+    def test_quita_las_bandas_negras_de_los_costados_sin_comerse_el_texto(self, base):
+        escaneo = escanear(base, bandas=(0, 0, 70, 90))
+        resultado = limpiar_imagen(escaneo.imagen)
+        assert resultado.imagen.shape[1] < escaneo.imagen.shape[1] - 120
+        assert texto_conservado(resultado, escaneo) > 0.985
+
+    def test_aclara_la_sombra_del_escaner(self, base):
+        escaneo = escanear(base, sombra_izquierda=200)
+        resultado = limpiar_imagen(escaneo.imagen)
+        gris = cv2.cvtColor(resultado.imagen, cv2.COLOR_BGR2GRAY)
+        original = cv2.cvtColor(escaneo.imagen, cv2.COLOR_BGR2GRAY)
+        # Lo más oscuro de la sombra (junto al borde) mejora mucho; lo demás vuelve a ser papel blanco.
+        assert np.median(gris[1000:1200, 0:60]) > np.median(original[1000:1200, 0:60]) + 90
+        assert np.median(gris[1000:1200, 100:300]) > 240
+
+    def test_quita_motas_aisladas_y_no_toca_el_texto(self, base):
+        escaneo = escanear(base, motas=60)
+        resultado = limpiar_imagen(escaneo.imagen)
+        assert resultado.metricas["motasQuitadas"] >= 40
+        assert texto_conservado(resultado, escaneo) > 0.99
+
+    def test_quita_una_grapa_aislada(self, base):
+        escaneo = escanear(base, grapas=1)
+        resultado = limpiar_imagen(escaneo.imagen)
+        alto, ancho = resultado.imagen.shape[:2]
+        grapa = cv2.warpAffine(escaneo.grapas.astype(np.uint8), resultado.a_limpia, (ancho, alto), flags=cv2.INTER_NEAREST) > 0
+        gris = cv2.cvtColor(resultado.imagen, cv2.COLOR_BGR2GRAY)
+        if grapa.any():
+            assert np.mean(gris[grapa] < 140) < 0.2
+
+    def test_una_pagina_limpia_queda_casi_igual_y_con_confianza_total(self, base):
+        escaneo = escanear(base, ruido=0)
+        resultado = limpiar_imagen(escaneo.imagen)
+        assert resultado.imagen.shape == escaneo.imagen.shape
+        assert resultado.confianza == 1.0 and resultado.razones == []
+        assert texto_conservado(resultado, escaneo) > 0.999
+
+    def test_no_borra_el_codigo_de_barras(self, base):
+        """Las barras de un código de barras son sólidas y finas: no deben tomarse por manchas."""
+        escaneo = escanear(base, ruido=0)
+        resultado = limpiar_imagen(escaneo.imagen)
+        franja_antes = escaneo.imagen[80:200, 1040:1560]
+        franja_despues = resultado.imagen[80:200, 1040:1560]
+        oscuras_antes = np.count_nonzero(cv2.cvtColor(franja_antes, cv2.COLOR_BGR2GRAY) < 128)
+        oscuras_despues = np.count_nonzero(cv2.cvtColor(franja_despues, cv2.COLOR_BGR2GRAY) < 128)
+        assert oscuras_despues >= 0.99 * oscuras_antes
+
+    def test_un_sello_de_color_no_se_toma_por_una_mancha(self):
+        pagina = np.full((2339, 1654, 3), 255, np.uint8)
+        cv2.putText(pagina, "Texto de ejemplo", (200, 400), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (20, 20, 20), 3)
+        cv2.circle(pagina, (900, 1200), 90, (30, 30, 200), -1)  # un sello rojo, macizo
+        resultado = limpiar_imagen(pagina)
+        rojo = resultado.imagen[1200, 900]
+        assert rojo[2] > 150 and rojo[0] < 120, "el sello sigue ahí"
+
+    def test_una_pagina_en_blanco_no_rompe_y_tiene_confianza_alta(self):
+        resultado = limpiar_imagen(np.full((2339, 1654, 3), 255, np.uint8))
+        assert resultado.confianza == 1.0
+        assert resultado.imagen.shape == (2339, 1654, 3)
+
+    def test_vale_a_otra_resolucion(self, base):
+        escaneo = escanear(base, angulo=-4, motas=40)
+        mitad = cv2.resize(escaneo.imagen, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+        resultado = limpiar_imagen(mitad)
+        assert abs(resultado.metricas["anguloCorregido"] - 4) < 0.6 or abs(resultado.metricas["anguloCorregido"] + 4) < 0.6
+
+    def test_nunca_modifica_la_imagen_que_recibe(self, base):
+        escaneo = escanear(base, angulo=5, fondo_oscuro=True, grapas=1, motas=30)
+        copia = escaneo.imagen.copy()
+        limpiar_imagen(escaneo.imagen)
+        assert np.array_equal(escaneo.imagen, copia)
+
+    def test_devuelve_las_metricas_de_lo_que_hizo(self, base):
+        resultado = limpiar_imagen(escanear(base, angulo=6, fondo_oscuro=True, motas=30).imagen)
+        for clave in ("anguloCorregido", "recortePct", "manchasQuitadas", "motasQuitadas", "tintaPerdidaPct", "contrasteAntes", "contrasteDespues"):
+            assert clave in resultado.metricas
+        assert resultado.metricas["recortePct"] < 10, "el fondo negro que se quita no cuenta como papel perdido"
+
+    def test_una_pagina_con_poco_contraste_se_marca(self, base):
+        escaneo = escanear(base, contraste=0.38)
+        resultado = limpiar_imagen(escaneo.imagen)
+        assert resultado.dudosa
+        assert any("contraste" in r for r in resultado.razones)

@@ -50,6 +50,8 @@ export interface PropsSelectorConBuscador<T> {
   etiquetaDialogo: string
   textoVacio: string
   pistaAcotar: string
+  /** Agrega, mientras haya algo elegido, una primera opción para quitar la elección («Todas las cajas»). */
+  quitar?: { texto: string; alQuitar: () => void }
   className?: string
 }
 
@@ -74,6 +76,7 @@ export function SelectorConBuscador<T>({
   etiquetaDialogo,
   textoVacio,
   pistaAcotar,
+  quitar,
   className,
 }: PropsSelectorConBuscador<T>) {
   const [abierto, setAbierto] = useState(false)
@@ -133,6 +136,17 @@ export function SelectorConBuscador<T>({
           <CommandEmpty>{textoVacio}</CommandEmpty>
           <CommandList>
             <CommandGroup>
+              {quitar && valor !== '' && consulta.trim() === '' && (
+                <CommandItem
+                  value="__quitar__"
+                  onSelect={() => {
+                    quitar.alQuitar()
+                    cambiarAbierto(false)
+                  }}
+                >
+                  {quitar.texto}
+                </CommandItem>
+              )}
               {visibles.map((opcion) => (
                 <CommandItem key={valorDe(opcion)} value={valorDe(opcion)} onSelect={() => elegir(opcion)}>
                   <span className="min-w-0 flex-1">{renderOpcion(opcion)}</span>

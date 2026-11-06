@@ -5,6 +5,7 @@ import numpy as np
 import pypdfium2
 
 from . import configuracion, errores
+from .pdf import BLOQUEO_PDFIUM
 
 
 def cargar_paginas(contenido: bytes) -> list[np.ndarray]:
@@ -17,6 +18,11 @@ def cargar_paginas(contenido: bytes) -> list[np.ndarray]:
 
 
 def _paginas_de_pdf(contenido: bytes) -> list[np.ndarray]:
+    with BLOQUEO_PDFIUM:
+        return _leer_pdf(contenido)
+
+
+def _leer_pdf(contenido: bytes) -> list[np.ndarray]:
     try:
         pdf = pypdfium2.PdfDocument(contenido)
     except pypdfium2.PdfiumError as error:

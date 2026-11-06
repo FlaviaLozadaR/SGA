@@ -1,6 +1,7 @@
 import { datos } from '@/datos'
 import type { Almacenamiento } from './mock/almacen'
 import { crearServiciosMock } from './mock'
+import { LimpiezaReal } from './limpieza/limpieza-real'
 import { crearOcr } from './ocr'
 
 function almacenamientoDelNavegador(): Almacenamiento | null {
@@ -23,6 +24,8 @@ const ocr = crearOcr({
  */
 export const servicios = crearServiciosMock(ocr, datos, {
   almacenamiento: almacenamientoDelNavegador(),
+  // La limpieza de imágenes siempre usa el servicio local; si no responde, la cola lo dice con claridad.
+  limpieza: new LimpiezaReal({ url: import.meta.env.VITE_OCR_URL || undefined }),
 })
 
 export { listarTodo } from './contratos'
@@ -39,6 +42,15 @@ export type {
   Servicios,
 } from './contratos'
 export { ErrorServicio } from './errores'
+export type { DatosEscaneo, CorreccionPagina, RepositorioDigitalizacion, ResultadoPagina } from './contratos'
+export { ErrorLimpieza } from './limpieza/contrato'
+export type {
+  EscaneoSubido,
+  LimpiezaService,
+  OperacionCorreccion,
+  PaginaLimpiada,
+  VersionImagen,
+} from './limpieza/contrato'
 export type {
   CampoPropuesto,
   CodigoBarrasLeido,

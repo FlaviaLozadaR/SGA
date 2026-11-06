@@ -27,6 +27,7 @@ import { TONO_DOCUMENTO, TONO_SOLICITUD } from '@/lib/tonos'
 import { cn } from '@/lib/utils'
 import {
   ESTADOS_EDITABLES,
+  estadoDeCola,
   motivoNoPermitido,
   motivoNoPuedeRegistrarEn,
   puedeVerSolicitud,
@@ -34,6 +35,7 @@ import {
   type EventoHistorial,
   type Solicitud,
 } from '@/modelo'
+import { InsigniaLimpieza } from '@/modulos/digitalizacion/InsigniaLimpieza'
 import { PanelHistorialDocumento } from '@/modulos/documentos/PanelHistorialDocumento'
 import { describirFiltros, rutaDe } from '@/navegacion/destinos'
 import { ErrorServicio, listarTodo, servicios } from '@/servicios'
@@ -182,9 +184,16 @@ const COLUMNAS_DOCUMENTOS: ColumnaTabla<Documento>[] = [
     header: 'Estado',
     sortFn: 'text',
     filterFn: 'equals',
-    cell: ({ row }) => (
-      <EstadoBadge etiqueta={ETIQUETAS_ESTADO_DOCUMENTO[row.original.estado]} tono={TONO_DOCUMENTO[row.original.estado]} />
-    ),
+    cell: ({ row }) => {
+      const limpieza = row.original.limpieza ? estadoDeCola(row.original) : null
+      return (
+        <div className="space-y-1">
+          <EstadoBadge etiqueta={ETIQUETAS_ESTADO_DOCUMENTO[row.original.estado]} tono={TONO_DOCUMENTO[row.original.estado]} />
+          {/* Cómo va su escaneo: lo ven también Producción y Archivo Central. */}
+          {limpieza && <InsigniaLimpieza estado={limpieza} className="block text-xs" />}
+        </div>
+      )
+    },
   },
 ]
 

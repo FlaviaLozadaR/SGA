@@ -40,5 +40,14 @@ LADO_MAXIMO = 3000
 # Lado largo de la vista previa que se devuelve al frontend.
 LADO_VISTA_PREVIA = 1400
 
+# ---------- Limpieza de escaneos ----------
+# Dónde se guardan los originales y las versiones limpias. Es una carpeta de esta máquina; nada sale de ella.
+ALMACEN = Path(os.environ.get("OCR_ALMACEN", Path(__file__).resolve().parent.parent / "almacen"))
+# Un escaneo completo (por ejemplo, un documento de más de 100 páginas) es más grande que una página de OCR.
+ESCANEO_MAXIMO_MB = 400
+ESCANEO_MAXIMO_BYTES = ESCANEO_MAXIMO_MB * 1024 * 1024
+ESCANEO_PAGINAS_MAXIMAS = 1000
+PIXELES_MAXIMOS = 60_000_000
+
 # Por debajo de esto, un campo se marca "requiere revisión" si su plantilla no indica otro valor.
 UMBRAL_REVISION = 0.80

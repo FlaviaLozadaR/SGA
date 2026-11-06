@@ -33,8 +33,8 @@ def a_grises_sin_color(imagen_bgr: np.ndarray) -> np.ndarray:
     return imagen_bgr.max(axis=2)
 
 
-def estimar_angulo(gris: np.ndarray) -> float:
-    """Busca el giro que deja las líneas de texto más marcadas en la proyección horizontal."""
+def estimar_angulo(gris: np.ndarray, maximo: float = ANGULO_MAXIMO) -> float:
+    """Busca el giro que deja las líneas de texto más marcadas en la proyección horizontal, hasta `maximo` grados."""
     alto, ancho = gris.shape
     escala = min(1.0, 1000 / max(alto, ancho))
     chica = cv2.resize(gris, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
@@ -52,7 +52,7 @@ def estimar_angulo(gris: np.ndarray) -> float:
     if np.count_nonzero(binaria) < binaria.size * TINTA_MINIMA:
         return 0.0
 
-    candidatos = np.arange(-ANGULO_MAXIMO, ANGULO_MAXIMO + 0.01, 0.5)
+    candidatos = np.arange(-maximo, maximo + 0.01, 0.5)
     mejor = max(candidatos, key=nitidez)
     finos = np.arange(mejor - 0.5, mejor + 0.51, 0.1)
     angulo = float(round(max(finos, key=nitidez), 2))

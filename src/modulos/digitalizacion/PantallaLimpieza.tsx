@@ -1,0 +1,612 @@
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Crop,
+  Eraser,
+  Minus,
+  Plus,
+  RotateCcw,
+  RotateCw,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
+import { EstadoBadge } from '@/components/comunes/EstadoBadge'
+import { MensajeError } from '@/components/comunes/MensajeError'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useConsulta } from '@/hooks/useConsulta'
+import { ETIQUETAS_ESTADO_LIMPIEZA } from '@/lib/etiquetas'
+import { TONO_LIMPIEZA_PAGINA } from '@/lib/tonos'
+import { cn } from '@/lib/utils'
+import {
+  compararConteo,
+  estadoDeCola,
+  motivoNoPuedeCorregir,
+  paginasActivas,
+  puedeEnviarseACalidad,
+  type Documento,
+  type Id,
+  type Pagina,
+} from '@/modelo'
+import { rutaDe } from '@/navegacion/destinos'
+import { listarTodo, servicios, type OperacionCorreccion } from '@/servicios'
+import { useActor } from '@/sesion/sesion'
+import { ComparadorPagina, type HerramientaActiva, type PuntoMancha, type Zona } from './ComparadorPagina'
+import { InsigniaLimpieza } from './InsigniaLimpieza'
+
+const RADIOS = [
+  { id: 'pequena', etiqueta: 'Pequeña', radio: 0.012 },
+  { id: 'mediana', etiqueta: 'Mediana', radio: 0.03 },
+  { id: 'grande', etiqueta: 'Grande', radio: 0.06 },
+] as const
+
+const PASO_ZOOM = 0.25
+const ZOOM_MINIMO = 0.5
+const ZOOM_MAXIMO = 3
+
+export function PantallaLimpieza() {
+  const [parametros] = useSearchParams()
+  const documentoId = parametros.get('documento')
+  return documentoId ? <Revision documentoId={documentoId} paginaInicial={Number(parametros.get('pagina')) || 1} /> : <Elegir soloDudosas={parametros.get('estadoLimpieza') === 'dudosa'} />
+}
+
+// ---------------------------------------------------------------- sin documento: elegir cuál abrir
+
+function Elegir({ soloDudosas }: { soloDudosas: boolean }) {
+  const consulta = useConsulta(async () => {
+    const [documentos, paginas] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.paginas)])
+    return { documentos, paginas }
+  }, 'limpieza-elegir')
+
+  const conEscaneo = useMemo(() => {
+    if (!consulta.datos) return []
+    const conPaginas = new Set(consulta.datos.paginas.map((p) => p.documentoId))
+    return consulta.datos.documentos.filter((d) => d.limpieza && conPaginas.has(d.id))
+  }, [consulta.datos])
+  const dudosas = useMemo(
+    () => (consulta.datos?.paginas ?? []).filter((p) => p.estadoLimpieza === 'dudosa' && !p.eliminada),
+    [consulta.datos],
+  )
+  const documentoDe = (id: Id) => consulta.datos?.documentos.find((d) => d.id === id)
+
+  return (
+    <div className="space-y-6">
+      <EncabezadoPagina
+        titulo="Limpieza y revisión"
+        descripcion={
+          soloDudosas
+            ? 'Páginas que el sistema marcó como dudosas. La limpieza ya siguió su camino: esto es solo por si quieres mirarlas.'
+            : 'La limpieza es automática. Abre un documento solo si ves que alguna página quedó mal y quieres corregirla a mano.'
+        }
+        acciones={
+          <Button asChild variant="outline">
+            <Link to={rutaDe({ pantallaId: 'cola-digitalizacion' })}>
+              <ArrowLeft aria-hidden />
+              Cola de digitalización
+            </Link>
+          </Button>
+        }
+      />
+      <Card>
+        <CardContent>
+          {consulta.error ? (
+            <MensajeError error={consulta.error} />
+          ) : !consulta.datos ? (
+            <Skeleton className="h-32 w-full" />
+          ) : soloDudosas ? (
+            dudosas.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No hay páginas dudosas pendientes.</p>
+            ) : (
+              <ul className="divide-y text-sm">
+                {dudosas.map((p) => {
+                  const d = documentoDe(p.documentoId)
+                  return (
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <span className="min-w-0">
+                        <span className="font-medium tabular-nums">{d?.codigoBarras ?? p.documentoId}</span> · página {p.numero}
+                        <span className="block truncate text-xs text-muted-foreground">{p.motivoDuda ?? d?.titulo}</span>
+                      </span>
+                      <Button asChild size="sm" variant="outline">
+                        <Link to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: p.documentoId, pagina: String(p.numero) } })}>Abrir</Link>
+                      </Button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )
+          ) : conEscaneo.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Todavía no hay documentos con escaneo. Súbelos desde la cola de digitalización.</p>
+          ) : (
+            <ul className="divide-y text-sm">
+              {conEscaneo.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="min-w-0">
+                    <span className="font-medium tabular-nums">{d.codigoBarras}</span> · {d.titulo}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {estadoDeCola(d) && <InsigniaLimpieza estado={estadoDeCola(d) as NonNullable<ReturnType<typeof estadoDeCola>>} />}
+                    <Button asChild size="sm" variant="outline">
+                      <Link to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: d.id } })}>Abrir</Link>
+                    </Button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- un documento: antes y después, y correcciones
+
+function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInicial: number }) {
+  const actor = useActor()
+  const [version, setVersion] = useState(0)
+  const consulta = useConsulta(async () => {
+    const [documento, paginas] = await Promise.all([
+      servicios.documentos.obtener(documentoId),
+      listarTodo(servicios.paginas, { filtros: { documentoId } }),
+    ])
+    return { documento, paginas }
+  }, `revision:${documentoId}:${version}`)
+  const [paginaId, setPaginaId] = useState<Id | null>(null)
+  const [zoom, setZoom] = useState(1)
+  const [ocupado, setOcupado] = useState(false)
+  const [confirmando, setConfirmando] = useState<'original' | 'eliminar' | null>(null)
+  const [recorte, setRecorte] = useState<Zona | null>(null)
+  const [mancha, setMancha] = useState<PuntoMancha | null>(null)
+  const [modo, setModo] = useState<'recortar' | 'mancha' | null>(null)
+  const [radioId, setRadioId] = useState<(typeof RADIOS)[number]['id']>('mediana')
+  const [grados, setGrados] = useState('1')
+
+  const documento = consulta.datos?.documento
+  const todas = consulta.datos?.paginas ?? []
+  const activas = useMemo(() => paginasActivas(todas), [todas])
+  const eliminadas = useMemo(() => todas.filter((p) => p.eliminada), [todas])
+  const actual: Pagina | undefined = activas.find((p) => p.id === paginaId) ?? activas[Math.min(Math.max(paginaInicial, 1), Math.max(activas.length, 1)) - 1]
+  const posicion = actual ? activas.indexOf(actual) : -1
+
+  const impedimento = documento ? motivoNoPuedeCorregir(documento, actor) : null
+  const puedeCorregir = Boolean(documento) && impedimento === null && !ocupado
+  const conteo = documento && activas.length > 0 ? compararConteo(documento.cantidadPaginas, activas.length) : null
+  const radio = RADIOS.find((r) => r.id === radioId)?.radio ?? 0.03
+
+  const irA = useCallback(
+    (nueva: number) => {
+      if (activas.length === 0) return
+      const destino = activas[Math.min(Math.max(nueva, 0), activas.length - 1)]
+      if (destino) setPaginaId(destino.id)
+      setModo(null)
+      setRecorte(null)
+      setMancha(null)
+      setConfirmando(null)
+    },
+    [activas],
+  )
+
+  // Navegación básica con las flechas: izquierda y derecha cambian de página.
+  useEffect(() => {
+    const alPulsar = (e: KeyboardEvent) => {
+      const objetivo = e.target as HTMLElement | null
+      if (objetivo && (objetivo.closest('input, textarea, select, [role=combobox]') || objetivo.isContentEditable)) return
+      if (e.key === 'ArrowLeft') irA(posicion - 1)
+      if (e.key === 'ArrowRight') irA(posicion + 1)
+    }
+    window.addEventListener('keydown', alPulsar)
+    return () => window.removeEventListener('keydown', alPulsar)
+  }, [irA, posicion])
+
+  const recargar = () => setVersion((v) => v + 1)
+
+  /** Aplica una corrección en el servicio de imágenes y la deja registrada en el documento. */
+  async function corregir(operacion: OperacionCorreccion, descripcion: string) {
+    if (!documento || !actual) return
+    setOcupado(true)
+    try {
+      const pagina = await servicios.limpieza.corregir(documento.id, actual.indice ?? actual.numero, operacion)
+      await servicios.digitalizacion.registrarCorreccion(
+        documento.id,
+        { indice: actual.indice ?? actual.numero, descripcion, hashCorregida: pagina.hashCorregida },
+        actor,
+      )
+      toast.success(`Página ${actual.numero}: ${descripcion.charAt(0).toLowerCase()}${descripcion.slice(1)}.`)
+      setModo(null)
+      setRecorte(null)
+      setMancha(null)
+      setConfirmando(null)
+      recargar()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo aplicar la corrección.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function sobreElDocumento(accion: () => Promise<Documento>, aviso: string) {
+    setOcupado(true)
+    try {
+      await accion()
+      toast.success(aviso)
+      setConfirmando(null)
+      recargar()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo hacer el cambio.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  if (consulta.error) {
+    return (
+      <div className="space-y-4">
+        <MensajeError error={consulta.error} />
+        <Button asChild variant="outline">
+          <Link to={rutaDe({ pantallaId: 'cola-digitalizacion' })}>Volver a la cola</Link>
+        </Button>
+      </div>
+    )
+  }
+  if (!documento) {
+    return (
+      <div className="space-y-4" role="status" aria-label="Cargando">
+        <Skeleton className="h-10 w-72" />
+        <Skeleton className="h-[34rem] w-full" />
+      </div>
+    )
+  }
+
+  const estado = estadoDeCola(documento)
+  const hashDespues = actual ? (actual.hashCorregida ?? actual.hashLimpia ?? null) : null
+  const hayImagenLimpia = Boolean(actual && (actual.estadoLimpieza === 'limpia' || actual.estadoLimpieza === 'dudosa' || actual.estadoLimpieza === 'corregida'))
+  const indice = actual ? (actual.indice ?? actual.numero) : 0
+  const herramienta: HerramientaActiva =
+    modo === 'recortar' ? { tipo: 'recortar', zona: recorte, alCambiar: setRecorte } : modo === 'mancha' ? { tipo: 'mancha', punto: mancha, radio, alCambiar: setMancha } : null
+  const sinImagenes = activas.length === 0
+
+  return (
+    <div className="space-y-5">
+      <EncabezadoPagina
+        titulo={`Documento ${documento.codigoBarras}`}
+        descripcion={documento.titulo}
+        acciones={
+          <div className="flex flex-wrap items-center gap-2">
+            {estado && <InsigniaLimpieza estado={estado} dudosas={activas.filter((p) => p.estadoLimpieza === 'dudosa').map((p) => p.numero)} />}
+            <Button asChild variant="outline">
+              <Link to={rutaDe({ pantallaId: 'cola-digitalizacion' })}>
+                <ArrowLeft aria-hidden />
+                Cola de digitalización
+              </Link>
+            </Button>
+          </div>
+        }
+      />
+
+      {conteo && !conteo.coincide && (
+        <p role="alert" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {conteo.aviso}
+        </p>
+      )}
+      {impedimento && <p className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">{impedimento}</p>}
+      {puedeEnviarseACalidad(documento) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+          <p>Este documento volvió de Calidad por la imagen y ya lo corregiste. No avanza solo: envíalo cuando termines.</p>
+          <Button size="sm" disabled={ocupado} onClick={() => void sobreElDocumento(() => servicios.digitalizacion.enviarACalidad(documento.id, actor), 'Enviado a Calidad.')}>
+            Enviar a Calidad
+          </Button>
+        </div>
+      )}
+
+      {sinImagenes ? (
+        <Card>
+          <CardContent className="text-sm text-muted-foreground">
+            Este documento no tiene páginas escaneadas en el sistema. Los documentos de ejemplo no traen imágenes; sube un escaneo desde la cola.
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-5 xl:grid-cols-[15rem_minmax(0,1fr)_17rem]">
+          {/* Páginas */}
+          <Card className="min-w-0 gap-3 py-4">
+            <CardHeader className="px-4">
+              <CardTitle className="text-base">Páginas ({activas.length})</CardTitle>
+            </CardHeader>
+            <CardContent className="px-2">
+              <ol className="max-h-[30rem] space-y-1 overflow-y-auto pr-1" aria-label="Páginas del documento">
+                {activas.map((p, i) => (
+                  <li key={p.id} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => irA(i)}
+                      aria-current={p.id === actual?.id ? 'page' : undefined}
+                      className={cn(
+                        'flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                        p.id === actual?.id ? 'bg-accent font-medium' : 'hover:bg-muted',
+                      )}
+                    >
+                      <span className="tabular-nums">Página {p.numero}</span>
+                      <EstadoBadge etiqueta={ETIQUETAS_ESTADO_LIMPIEZA[p.estadoLimpieza]} tono={TONO_LIMPIEZA_PAGINA[p.estadoLimpieza]} />
+                    </button>
+                    {puedeCorregir && (
+                      <span className="flex flex-col">
+                        <button
+                          type="button"
+                          aria-label={`Subir la página ${p.numero}`}
+                          disabled={i === 0}
+                          onClick={() => void sobreElDocumento(() => servicios.digitalizacion.moverPagina(documento.id, p.id, p.numero - 1, actor), `La página ${p.numero} pasó a la posición ${p.numero - 1}.`)}
+                          className="rounded p-0.5 text-muted-foreground hover:bg-muted disabled:opacity-30"
+                        >
+                          <ArrowUp className="size-3.5" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Bajar la página ${p.numero}`}
+                          disabled={i === activas.length - 1}
+                          onClick={() => void sobreElDocumento(() => servicios.digitalizacion.moverPagina(documento.id, p.id, p.numero + 1, actor), `La página ${p.numero} pasó a la posición ${p.numero + 1}.`)}
+                          className="rounded p-0.5 text-muted-foreground hover:bg-muted disabled:opacity-30"
+                        >
+                          <ArrowDown className="size-3.5" aria-hidden />
+                        </button>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {eliminadas.length > 0 && (
+                <div className="mt-3 border-t pt-3">
+                  <p className="px-2 text-xs font-medium text-muted-foreground">Eliminadas</p>
+                  <ul className="mt-1 space-y-1">
+                    {eliminadas.map((p) => (
+                      <li key={p.id} className="flex items-center justify-between gap-2 px-2 text-sm">
+                        <span className="text-muted-foreground line-through">Página {p.indice ?? p.numero}</span>
+                        {puedeCorregir && (
+                          <Button size="sm" variant="ghost" onClick={() => void sobreElDocumento(() => servicios.digitalizacion.restaurarPagina(documento.id, p.id, actor), 'Página restaurada al final del documento.')}>
+                            <Undo2 aria-hidden />
+                            Restaurar
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Antes y después */}
+          <div className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1" role="group" aria-label="Cambiar de página">
+                <Button variant="outline" size="icon-sm" aria-label="Página anterior" disabled={posicion <= 0} onClick={() => irA(posicion - 1)}>
+                  <ArrowLeft aria-hidden />
+                </Button>
+                <span className="min-w-28 text-center text-sm tabular-nums" aria-live="polite">
+                  Página {actual?.numero} de {activas.length}
+                </span>
+                <Button variant="outline" size="icon-sm" aria-label="Página siguiente" disabled={posicion >= activas.length - 1} onClick={() => irA(posicion + 1)}>
+                  <ArrowLeft className="rotate-180" aria-hidden />
+                </Button>
+              </div>
+              <div className="flex items-center gap-1" role="group" aria-label="Zoom">
+                <Button variant="outline" size="icon-sm" aria-label="Alejar" disabled={zoom <= ZOOM_MINIMO} onClick={() => setZoom((z) => Math.max(ZOOM_MINIMO, z - PASO_ZOOM))}>
+                  <Minus aria-hidden />
+                </Button>
+                <Button variant="ghost" size="sm" className="min-w-14 tabular-nums" aria-label={`${Math.round(zoom * 100)} %, ajustar al ancho`} onClick={() => setZoom(1)}>
+                  {Math.round(zoom * 100)} %
+                </Button>
+                <Button variant="outline" size="icon-sm" aria-label="Acercar" disabled={zoom >= ZOOM_MAXIMO} onClick={() => setZoom((z) => Math.min(ZOOM_MAXIMO, z + PASO_ZOOM))}>
+                  <Plus aria-hidden />
+                </Button>
+              </div>
+            </div>
+            {actual && (
+              <ComparadorPagina
+                urlAntes={servicios.limpieza.urlImagen(documento.id, indice, 'original')}
+                urlDespues={hayImagenLimpia ? servicios.limpieza.urlImagen(documento.id, indice, 'actual', hashDespues) : null}
+                sinDespues={actual.estadoLimpieza === 'error' ? `No se pudo limpiar esta página: ${actual.razones?.[0] ?? 'error desconocido'}` : 'Esta página todavía no se limpió.'}
+                zoom={zoom}
+                etiquetaPagina={`la página ${actual.numero}`}
+                herramienta={herramienta}
+              />
+            )}
+          </div>
+
+          {/* Herramientas e información */}
+          <div className="min-w-0 space-y-4">
+            {actual && (
+              <Card className="gap-2 py-4">
+                <CardHeader className="px-4">
+                  <CardTitle className="text-base">Esta página</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 px-4 text-sm">
+                  <p>
+                    <EstadoBadge etiqueta={ETIQUETAS_ESTADO_LIMPIEZA[actual.estadoLimpieza]} tono={TONO_LIMPIEZA_PAGINA[actual.estadoLimpieza]} />
+                  </p>
+                  {actual.confianza != null && (
+                    <p>
+                      Confianza de la limpieza: <strong className="tabular-nums">{Math.round(actual.confianza * 100)} %</strong>
+                    </p>
+                  )}
+                  {actual.estadoLimpieza === 'dudosa' && (actual.razones ?? []).length > 0 && (
+                    <ul className="list-disc space-y-1 pl-4 text-amber-950">
+                      {(actual.razones ?? []).map((razon) => (
+                        <li key={razon}>{razon}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {actual.estadoLimpieza === 'limpia' && <p className="text-muted-foreground">El sistema la limpió sin dudas. No hace falta tocarla.</p>}
+                  {actual.estadoLimpieza === 'corregida' && <p className="text-muted-foreground">Se corrigió a mano. Puedes volver a la limpieza automática o al original.</p>}
+                  {actual.hashOriginal && (
+                    <p className="break-all text-xs text-muted-foreground" title="Huella (SHA-256) del original: prueba de que no se modificó.">
+                      Original: <span className="font-mono">{actual.hashOriginal.slice(0, 16)}…</span>
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {puedeCorregir && actual && hayImagenLimpia && (
+              <Card className="gap-3 py-4">
+                <CardHeader className="px-4">
+                  <CardTitle className="text-base">Corregir a mano</CardTitle>
+                  <p className="text-xs text-muted-foreground">Solo por si la limpieza quedó mal. El original nunca se modifica.</p>
+                </CardHeader>
+                <CardContent className="space-y-4 px-4">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-muted-foreground">Girar</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button variant="outline" size="sm" onClick={() => void corregir({ operacion: 'girar', grados: 90 }, 'Giró 90° a la izquierda')}>
+                        <RotateCcw aria-hidden />
+                        90° izq.
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => void corregir({ operacion: 'girar', grados: -90 }, 'Giró 90° a la derecha')}>
+                        <RotateCw aria-hidden />
+                        90° der.
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => void corregir({ operacion: 'girar', grados: 180 }, 'Giró 180°')}>
+                        180°
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="grados" className="text-xs font-medium text-muted-foreground">
+                      Enderezar (grados, + antihorario)
+                    </Label>
+                    <div className="flex gap-1.5">
+                      <Input id="grados" type="number" step="0.1" min={-15} max={15} value={grados} onChange={(e) => setGrados(e.target.value)} className="h-8" />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!Number.isFinite(Number(grados)) || Number(grados) === 0 || Math.abs(Number(grados)) > 15}
+                        onClick={() => void corregir({ operacion: 'enderezar', grados: Number(grados) }, `Enderezó ${Number(grados).toLocaleString('es-BO')}°`)}
+                      >
+                        Aplicar
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-muted-foreground">Recortar</p>
+                    {modo === 'recortar' ? (
+                      <div className="space-y-1.5">
+                        <p className="text-xs text-muted-foreground">Arrastra sobre «Después» para marcar lo que se queda.</p>
+                        <div className="flex gap-1.5">
+                          <Button size="sm" disabled={!recorte || recorte.ancho < 0.05 || recorte.alto < 0.05} onClick={() => recorte && void corregir({ operacion: 'recortar', ...recorte }, 'Recortó la página')}>
+                            Aplicar recorte
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setModo(null); setRecorte(null) }}>
+                            Cancelar
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <Button variant="outline" size="sm" onClick={() => { setModo('recortar'); setMancha(null) }}>
+                        <Crop aria-hidden />
+                        Marcar zona
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-muted-foreground">Quitar mancha</p>
+                    <div className="flex gap-1" role="radiogroup" aria-label="Tamaño de la mancha">
+                      {RADIOS.map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={radioId === r.id}
+                          onClick={() => setRadioId(r.id)}
+                          className={cn('rounded-md border px-2 py-1 text-xs', radioId === r.id ? 'border-primary bg-accent' : 'hover:bg-muted')}
+                        >
+                          {r.etiqueta}
+                        </button>
+                      ))}
+                    </div>
+                    {modo === 'mancha' ? (
+                      <div className="space-y-1.5">
+                        <p className="text-xs text-muted-foreground">Haz clic sobre «Después», en el centro de la mancha.</p>
+                        <div className="flex gap-1.5">
+                          <Button size="sm" disabled={!mancha} onClick={() => mancha && void corregir({ operacion: 'quitar_mancha', x: mancha.x, y: mancha.y, radio }, 'Quitó una mancha')}>
+                            Quitar
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setModo(null); setMancha(null) }}>
+                            Cancelar
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <Button variant="outline" size="sm" onClick={() => { setModo('mancha'); setRecorte(null) }}>
+                        <Eraser aria-hidden />
+                        Marcar mancha
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5 border-t pt-3">
+                    <p className="text-xs font-medium text-muted-foreground">Volver atrás</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {actual.estadoLimpieza === 'corregida' && (
+                        <Button variant="outline" size="sm" onClick={() => void corregir({ operacion: 'volver_a_la_limpia' }, 'Volvió a la limpieza automática')}>
+                          <Undo2 aria-hidden />
+                          A la limpia
+                        </Button>
+                      )}
+                      {confirmando === 'original' ? (
+                        <span className="flex items-center gap-1.5 text-xs">
+                          ¿Descartar la limpieza?
+                          <Button size="sm" onClick={() => void corregir({ operacion: 'volver_al_original' }, 'Volvió al original, sin limpieza automática')}>
+                            Sí
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setConfirmando(null)}>
+                            No
+                          </Button>
+                        </span>
+                      ) : (
+                        <Button variant="outline" size="sm" onClick={() => setConfirmando('original')}>
+                          Al original
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-3">
+                    {confirmando === 'eliminar' ? (
+                      <span className="flex flex-wrap items-center gap-1.5 text-xs">
+                        ¿Eliminar la página {actual.numero}?
+                        <Button size="sm" variant="destructive" onClick={() => void sobreElDocumento(() => servicios.digitalizacion.eliminarPagina(documento.id, actual.id, actor), `Página ${actual.numero} eliminada. El original sigue guardado.`)}>
+                          Sí, eliminar
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setConfirmando(null)}>
+                          No
+                        </Button>
+                      </span>
+                    ) : (
+                      <Button variant="outline" size="sm" onClick={() => setConfirmando('eliminar')}>
+                        <Trash2 aria-hidden />
+                        Eliminar esta página
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">Con las flechas del teclado, izquierda y derecha, cambias de página.</p>
+    </div>
+  )
+}
+

@@ -6,6 +6,7 @@ import type {
   DatosCaja,
   DatosDocumento,
   Documento,
+  Escaneo,
   EventoHistorial,
   Gerencia,
   Id,
@@ -24,6 +25,7 @@ import type {
   Usuario,
   Vinculo,
 } from '@/modelo'
+import type { LimpiezaService } from './limpieza/contrato'
 import type { OcrService } from './ocr/contrato'
 
 export const TAMANO_PAGINA_POR_DEFECTO = 25
@@ -119,6 +121,59 @@ export interface RepositorioCajas extends Repositorio<Caja> {
   imprimirEtiqueta(id: Id, actor: Actor): Promise<void>
 }
 
+/** El escaneo que subió Digitalización para un documento. */
+export interface DatosEscaneo {
+  numero: number
+  nombreArchivo: string
+  tipo: Escaneo['tipo']
+  hashArchivo: string
+  totalPaginas: number
+}
+
+/** Cómo salió la limpieza de una página. Con `estado: 'error'`, `motivoError` dice por qué. */
+export interface ResultadoPagina {
+  indice: number
+  estado: 'limpia' | 'dudosa' | 'error'
+  confianza?: number | null
+  razones?: string[]
+  hashOriginal?: string | null
+  hashLimpia?: string | null
+  motivoError?: string
+}
+
+/** Una página corregida a mano: qué se hizo y cómo quedó. */
+export interface CorreccionPagina {
+  indice: number
+  /** En palabras: «Giró 90° a la derecha». Va al historial. */
+  descripcion: string
+  hashCorregida: string | null
+}
+
+/**
+ * Las escrituras de la digitalización. Validan permiso (solo Digitalización) y estado, aplican el cambio de
+ * estado automático (por digitalizar → en digitalización → en calidad, sin aprobación manual) y dejan su
+ * evento de auditoría. Rechazan con `ErrorServicio`.
+ */
+export interface RepositorioDigitalizacion {
+  /** Registra el escaneo subido, crea sus páginas pendientes y pone el documento en limpieza. */
+  iniciarLimpieza(documentoId: Id, escaneo: DatosEscaneo, actor: Actor): Promise<Documento>
+  registrarPagina(documentoId: Id, resultado: ResultadoPagina, actor: Actor): Promise<Pagina>
+  /**
+   * Cierra la limpieza: «limpio», «limpio con avisos» o «con error». Si no hubo error, el documento pasa solo a
+   * Calidad.
+   */
+  terminarLimpieza(documentoId: Id, actor: Actor): Promise<Documento>
+  cancelarLimpieza(documentoId: Id, actor: Actor, motivo?: string): Promise<Documento>
+  reintentarLimpieza(documentoId: Id, actor: Actor): Promise<Documento>
+  /** Marca la página y el documento como «corregido a mano» y lo deja en el historial. */
+  registrarCorreccion(documentoId: Id, correccion: CorreccionPagina, actor: Actor): Promise<Documento>
+  eliminarPagina(documentoId: Id, paginaId: Id, actor: Actor): Promise<Documento>
+  restaurarPagina(documentoId: Id, paginaId: Id, actor: Actor): Promise<Documento>
+  moverPagina(documentoId: Id, paginaId: Id, posicion: number, actor: Actor): Promise<Documento>
+  /** Un documento que Calidad devolvió por la imagen y se corrigió a mano no avanza solo: lo envía la persona. */
+  enviarACalidad(documentoId: Id, actor: Actor): Promise<Documento>
+}
+
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
 export async function listarTodo<T>(
   repositorio: Repositorio<T>,
@@ -152,6 +207,8 @@ export interface Servicios {
   documentos: RepositorioDocumentos
   cajas: RepositorioCajas
   paginas: Repositorio<Pagina>
+  escaneos: Repositorio<Escaneo>
+  digitalizacion: RepositorioDigitalizacion
   lotes: Repositorio<Lote>
   observaciones: Repositorio<Observacion>
   historial: Repositorio<EventoHistorial>
@@ -164,6 +221,8 @@ export interface Servicios {
   /** Vuelve a los datos de ejemplo iniciales. Solo existe en el mockup. */
   restablecerDatos(): Promise<void>
   ocr: OcrService
+  /** El servicio local que limpia las imágenes: lo usa la cola de digitalización. */
+  limpieza: LimpiezaService
 }
 
 /** Datos pequeños y comunes a casi todas las pantallas; se cargan una vez al entrar. */

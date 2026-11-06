@@ -1,0 +1,586 @@
+import { AlertTriangle, Eye, RotateCcw, ScanLine, Upload, X } from 'lucide-react'
+import { useCallback, useMemo, useRef, useState, type DragEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
+import { SelectorCaja } from '@/components/comunes/SelectorCaja'
+import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
+import { SelectorSolicitud } from '@/components/comunes/SelectorSolicitud'
+import { MensajeError } from '@/components/comunes/MensajeError'
+import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useConsulta } from '@/hooks/useConsulta'
+import { ETIQUETAS_ESTADO_COLA, ETIQUETAS_ESTADO_DOCUMENTO } from '@/lib/etiquetas'
+import { idsConSubareas } from '@/lib/gerencias'
+import { cn } from '@/lib/utils'
+import {
+  ESTADOS_COLA,
+  ESTADOS_DOCUMENTO,
+  motivoNoPuedeCancelarLimpieza,
+  motivoNoPuedeReintentar,
+  motivoNoPuedeSubirEscaneo,
+  puedeEnviarseACalidad,
+  puedeOperarDigitalizacion,
+  type EstadoCola,
+  type EstadoDocumento,
+} from '@/modelo'
+import { rutaDe } from '@/navegacion/destinos'
+import { listarTodo, servicios } from '@/servicios'
+import { useDatosComunes } from '@/sesion/datos-comunes'
+import { useActor } from '@/sesion/sesion'
+import { colaGlobal, useProgresoCola } from './colaGlobal'
+import { emparejarArchivos, type ArchivoRechazado } from './emparejar'
+import { construirFilas, contarPorEstado, filtrarFilas, filtrarSinEstado, textoBusquedaFila, type FiltrosCola, type FilaCola } from './filas'
+import { InsigniaLimpieza } from './InsigniaLimpieza'
+
+const ACEPTADOS = '.pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,application/pdf,image/*'
+const ESTADOS_CAMBIAN_SOLO = new Set<EstadoDocumento>(['por_digitalizar', 'en_digitalizacion', 'observado_imagen'])
+
+const esEstadoCola = (valor: string | null): valor is EstadoCola => ESTADOS_COLA.includes(valor as EstadoCola)
+
+export function PantallaCola() {
+  const actor = useActor()
+  const { gerencias } = useDatosComunes()
+  const puedeOperar = puedeOperarDigitalizacion(actor)
+  const [parametros, setParametros] = useSearchParams()
+  const progreso = useProgresoCola()
+  const [version, setVersion] = useState(0)
+  const [rechazados, setRechazados] = useState<ArchivoRechazado[]>([])
+  const [arrastrando, setArrastrando] = useState(false)
+  const selectorArchivos = useRef<HTMLInputElement>(null)
+
+  // Se vuelve a consultar cada vez que avanza algún trabajo y después de cada acción propia.
+  const avance = progreso.map((p) => `${p.documentoId}:${p.fase}:${p.hechas}`).join('|')
+  const consulta = useConsulta(async () => {
+    const [documentos, paginas, solicitudes, cajas] = await Promise.all([
+      listarTodo(servicios.documentos),
+      listarTodo(servicios.paginas),
+      listarTodo(servicios.solicitudes),
+      listarTodo(servicios.cajas),
+    ])
+    return { documentos, paginas, solicitudes, cajas }
+  }, `cola:${avance}:${version}`)
+  const servicio = useConsulta(() => servicios.limpieza.disponible(), `limpieza-disponible:${version}`)
+
+  const nombreGerencia = useMemo(() => {
+    const nombres = new Map(gerencias.map((g) => [g.id, g.nombre]))
+    return (id: string) => nombres.get(id) ?? id
+  }, [gerencias])
+
+  const filas = useMemo(
+    () =>
+      consulta.datos
+        ? construirFilas({ ...consulta.datos, progreso, fallo: (id) => colaGlobal.fallo(id) })
+        : [],
+    [consulta.datos, progreso],
+  )
+
+  // ---------- Filtros, guardados en la dirección para poder compartirlos y volver a ellos ----------
+  const fijar = (clave: string, valor: string | null) => {
+    const siguiente = new URLSearchParams(parametros)
+    if (valor) siguiente.set(clave, valor)
+    else siguiente.delete(clave)
+    setParametros(siguiente, { replace: true })
+  }
+  const solicitudElegida = consulta.datos?.solicitudes.find((s) => s.codigoGenerico === parametros.get('solicitud')) ?? null
+  const estadoPedido = parametros.get('limpieza')
+  // El Inicio manda el estado del documento en el flujo (por ejemplo, «por digitalizar, en digitalización»).
+  const estadosDocumento = (parametros.get('estado')?.split(',').filter((e): e is EstadoDocumento => ESTADOS_DOCUMENTO.includes(e as EstadoDocumento)) ?? []) as EstadoDocumento[]
+  const filtros: FiltrosCola = {
+    estado: esEstadoCola(estadoPedido) ? estadoPedido : null,
+    gerenciaIds: parametros.get('gerencia') ? idsConSubareas(parametros.get('gerencia') as string, gerencias) : null,
+    solicitudId: solicitudElegida?.id ?? null,
+    cajaId: parametros.get('caja'),
+    estadosDocumento: estadosDocumento.length > 0 ? estadosDocumento : null,
+  }
+  const sinEstado = useMemo(() => filtrarSinEstado(filas, filtros), [filas, filtros.gerenciaIds, filtros.solicitudId, filtros.cajaId, filtros.estadosDocumento]) // eslint-disable-line react-hooks/exhaustive-deps
+  const visibles = useMemo(() => filtrarFilas(filas, filtros), [filas, filtros.estado, filtros.gerenciaIds, filtros.solicitudId, filtros.cajaId, filtros.estadosDocumento]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cuenta = contarPorEstado(sinEstado)
+
+  const solicitudesDeLaCola = useMemo(() => {
+    const ids = new Set(filas.map((f) => f.solicitudId))
+    return (consulta.datos?.solicitudes ?? []).filter((s) => ids.has(s.id))
+  }, [filas, consulta.datos])
+  const cajasDeLaCola = useMemo(() => {
+    const ids = new Set(filas.map((f) => f.cajaId))
+    return (consulta.datos?.cajas ?? []).filter((c) => ids.has(c.id))
+  }, [filas, consulta.datos])
+
+  // ---------- Acciones ----------
+  const encolar = useCallback(
+    (fila: FilaCola, archivos: readonly File[]) => {
+      const motivo = motivoNoPuedeSubirEscaneo(fila.documento, actor)
+      if (motivo) return toast.error(motivo)
+      const hayPdf = archivos.some((a) => /\.pdf$/i.test(a.name) || a.type === 'application/pdf')
+      if (hayPdf && archivos.length > 1) return toast.error('Sube un solo PDF, o varias imágenes, no las dos cosas.')
+      colaGlobal.encolarEscaneo(fila.id, archivos, actor)
+      toast.success(`${fila.documento.codigoBarras}: en cola. Se limpia solo.`)
+    },
+    [actor],
+  )
+
+  const recibirArchivos = useCallback(
+    (archivos: readonly File[]) => {
+      if (archivos.length === 0) return
+      const candidatos = filas.map((f) => f.documento)
+      const { aceptados, rechazados: noAsignados } = emparejarArchivos(archivos, candidatos, actor)
+      for (const { documento, archivos: delDocumento } of aceptados) colaGlobal.encolarEscaneo(documento.id, delDocumento, actor)
+      setRechazados(noAsignados)
+      if (aceptados.length > 0) toast.success(`${aceptados.length} ${aceptados.length === 1 ? 'documento en cola' : 'documentos en cola'}. Se limpian solos.`)
+      if (noAsignados.length > 0) toast.warning(`${noAsignados.length} ${noAsignados.length === 1 ? 'archivo no se pudo asignar' : 'archivos no se pudieron asignar'}.`)
+    },
+    [filas, actor],
+  )
+
+  const reintentar = useCallback(
+    async (fila: FilaCola) => {
+      try {
+        // Un documento interrumpido (se recargó la página) primero se marca con error; luego se reintenta.
+        if (fila.interrumpido) {
+          await servicios.digitalizacion.cancelarLimpieza(fila.id, actor, 'Se interrumpió: se cerró o se recargó la página.')
+        }
+        colaGlobal.encolarReintento(fila.id, actor)
+        setVersion((v) => v + 1)
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'No se pudo reintentar.')
+      }
+    },
+    [actor],
+  )
+
+  const enviarACalidad = useCallback(
+    async (fila: FilaCola) => {
+      try {
+        await servicios.digitalizacion.enviarACalidad(fila.id, actor)
+        toast.success(`${fila.documento.codigoBarras}: enviado a Calidad.`)
+        setVersion((v) => v + 1)
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'No se pudo enviar a Calidad.')
+      }
+    },
+    [actor],
+  )
+
+  const columnas = useMemo<ColumnaTabla<FilaCola>[]>(
+    () => [
+      {
+        id: 'codigo',
+        accessorFn: (f) => f.documento.codigoBarras,
+        header: 'Código de barras',
+        sortFn: 'alphanumeric',
+        cell: ({ row }) => {
+          const f = row.original
+          return f.paginasActivas > 0 ? (
+            <Link
+              to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: f.id } })}
+              className="font-medium tabular-nums text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              aria-label={`Abrir el documento ${f.documento.codigoBarras} para revisarlo`}
+            >
+              {f.documento.codigoBarras}
+            </Link>
+          ) : (
+            <span className="font-medium tabular-nums">{f.documento.codigoBarras}</span>
+          )
+        },
+      },
+      {
+        id: 'documento',
+        accessorFn: (f) => f.documento.titulo,
+        header: 'Documento',
+        sortFn: 'text',
+        cell: ({ row }) => {
+          const f = row.original
+          return (
+            <div className="min-w-48 space-y-1">
+              <p className="line-clamp-2">{f.documento.titulo}</p>
+              <p className="text-xs text-muted-foreground">
+                {f.solicitudCodigo}
+                {f.cajaNumero && ` · Caja ${f.cajaNumero}`}
+              </p>
+              {f.motivo && (f.estado === 'con_error' || f.fase === null) && (
+                <p className="flex items-start gap-1 text-xs text-red-800">
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  {f.motivo}
+                </p>
+              )}
+              {f.conteo && !f.conteo.coincide && (
+                <p className="flex items-start gap-1 text-xs text-amber-900">
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  {f.conteo.aviso}
+                </p>
+              )}
+            </div>
+          )
+        },
+      },
+      {
+        id: 'estado',
+        accessorFn: (f) => ETIQUETAS_ESTADO_COLA[f.estado],
+        header: 'Estado',
+        sortFn: 'text',
+        cell: ({ row }) => {
+          const f = row.original
+          return (
+            <div className="space-y-1">
+              <InsigniaLimpieza estado={f.estado} dudosas={f.dudosas} />
+              {f.fase === 'esperando' && <p className="text-xs text-muted-foreground">En espera de turno</p>}
+              {f.fase === 'subiendo' && <p className="text-xs text-muted-foreground">Subiendo el escaneo…</p>}
+              {f.fase === 'cancelando' && <p className="text-xs text-muted-foreground">Cancelando…</p>}
+              {f.documento.estado !== 'por_digitalizar' && f.documento.estado !== 'en_digitalizacion' && (
+                <p className="text-xs text-muted-foreground">Documento: {ETIQUETAS_ESTADO_DOCUMENTO[f.documento.estado]}</p>
+              )}
+            </div>
+          )
+        },
+      },
+      {
+        id: 'avance',
+        accessorFn: (f) => f.progreso?.hechas ?? f.limpias,
+        header: 'Avance',
+        cell: ({ row }) => <Avance fila={row.original} />,
+      },
+      {
+        id: 'acciones',
+        header: 'Acciones',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <Acciones
+            fila={row.original}
+            puedeOperar={puedeOperar}
+            actor={actor}
+            alElegirArchivos={encolar}
+            alCancelar={(f) => colaGlobal.cancelar(f.id)}
+            alReintentar={reintentar}
+            alEnviar={enviarACalidad}
+          />
+        ),
+      },
+    ],
+    [puedeOperar, actor, encolar, reintentar, enviarACalidad],
+  )
+
+  const textoDe = useCallback((fila: FilaCola) => textoBusquedaFila(fila, nombreGerencia), [nombreGerencia])
+  const hayFiltros = Boolean(filtros.estado || filtros.gerenciaIds || filtros.solicitudId || filtros.cajaId || filtros.estadosDocumento)
+
+  return (
+    <div className="space-y-6">
+      <EncabezadoPagina
+        titulo="Cola de digitalización"
+        descripcion="Los documentos con su escaneo. El sistema los limpia solo, sin que nadie tenga que hacerlo, y los pasa a Calidad."
+        acciones={
+          puedeOperar && (
+            <Button onClick={() => selectorArchivos.current?.click()}>
+              <Upload aria-hidden />
+              Subir escaneos
+            </Button>
+          )
+        }
+      />
+
+      {servicio.datos === false && puedeOperar && (
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p>
+            El servicio de limpieza no está activo, así que no se pueden subir escaneos. Inícialo con <strong>npm run dev:todo</strong> y vuelve a
+            intentarlo.{' '}
+            <button type="button" className="underline underline-offset-2" onClick={() => setVersion((v) => v + 1)}>
+              Comprobar de nuevo
+            </button>
+          </p>
+        </div>
+      )}
+
+      {puedeOperar ? (
+        <div
+          onDragOver={(e: DragEvent) => {
+            e.preventDefault()
+            setArrastrando(true)
+          }}
+          onDragLeave={() => setArrastrando(false)}
+          onDrop={(e: DragEvent) => {
+            e.preventDefault()
+            setArrastrando(false)
+            recibirArchivos([...e.dataTransfer.files])
+          }}
+          className={cn(
+            'flex flex-wrap items-center gap-3 rounded-lg border border-dashed px-4 py-3 text-sm transition-colors',
+            arrastrando ? 'border-primary bg-accent/40' : 'bg-muted/30',
+          )}
+        >
+          <ScanLine className="size-5 shrink-0 text-primary" aria-hidden />
+          <p className="min-w-0 flex-1 text-muted-foreground">
+            Arrastra aquí los escaneos, o elígelos con «Subir escaneos». Cada archivo lleva en su nombre el código de barras del documento (por
+            ejemplo <span className="font-mono text-foreground">014230108.pdf</span>); el sistema lo reconoce y lo limpia solo.
+          </p>
+        </div>
+      ) : (
+        <p className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+          Aquí ves cómo va cada documento. Solo Digitalización sube escaneos, los cancela o los corrige.
+        </p>
+      )}
+      <input
+        ref={selectorArchivos}
+        type="file"
+        multiple
+        accept={ACEPTADOS}
+        className="sr-only"
+        aria-label="Elegir archivos escaneados"
+        tabIndex={-1}
+        onChange={(e) => {
+          recibirArchivos([...(e.target.files ?? [])])
+          e.target.value = ''
+        }}
+      />
+
+      {rechazados.length > 0 && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-950">
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-medium">
+              {rechazados.length === 1 ? 'Un archivo no se pudo asignar' : `${rechazados.length} archivos no se pudieron asignar`}
+            </p>
+            <button type="button" aria-label="Cerrar este aviso" onClick={() => setRechazados([])} className="rounded p-0.5 hover:bg-red-100">
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {rechazados.map((r) => (
+              <li key={r.nombre}>
+                <span className="font-mono">{r.nombre}</span>: {r.motivo}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <Card>
+        <CardContent className="space-y-5">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
+            <ChipEstado activo={!filtros.estado} alElegir={() => fijar('limpieza', null)} etiqueta="Todos" cantidad={sinEstado.length} />
+            {ESTADOS_COLA.map((estado) => (
+              <ChipEstado
+                key={estado}
+                activo={filtros.estado === estado}
+                alElegir={() => fijar('limpieza', filtros.estado === estado ? null : estado)}
+                etiqueta={ETIQUETAS_ESTADO_COLA[estado]}
+                cantidad={cuenta[estado]}
+              />
+            ))}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Filtros">
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="cola-gerencia">Gerencia (con sus subáreas)</Label>
+              <SelectorGerencia
+                id="cola-gerencia"
+                gerencias={gerencias}
+                valor={parametros.get('gerencia')}
+                alCambiar={(id) => fijar('gerencia', id)}
+                textoVacio="Todas las gerencias"
+                permiteVaciar
+              />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="cola-solicitud">Solicitud</Label>
+              <SelectorSolicitud
+                id="cola-solicitud"
+                solicitudes={solicitudesDeLaCola}
+                nombreGerencia={nombreGerencia}
+                valor={solicitudElegida?.codigoGenerico ?? ''}
+                alCambiar={(codigo) => fijar('solicitud', codigo)}
+                placeholder="Todas las solicitudes"
+                quitar={{ texto: 'Todas las solicitudes', alQuitar: () => fijar('solicitud', null) }}
+              />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="cola-caja">Caja</Label>
+              <SelectorCaja
+                id="cola-caja"
+                cajas={cajasDeLaCola}
+                nombreGerencia={nombreGerencia}
+                valor={parametros.get('caja') ?? ''}
+                alCambiar={(id) => fijar('caja', id)}
+                placeholder="Todas las cajas"
+                quitar={{ texto: 'Todas las cajas', alQuitar: () => fijar('caja', null) }}
+              />
+            </div>
+          </div>
+
+          {estadosDocumento.length > 0 && (
+            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              Documentos con estado: {estadosDocumento.map((e) => ETIQUETAS_ESTADO_DOCUMENTO[e]).join(', ')}.
+              <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => fijar('estado', null)}>
+                Quitar este filtro
+              </button>
+            </p>
+          )}
+
+          {consulta.error ? (
+            <MensajeError error={consulta.error}>
+              <Button variant="outline" size="sm" onClick={consulta.reintentar}>
+                Reintentar
+              </Button>
+            </MensajeError>
+          ) : !consulta.datos ? (
+            <div role="status" aria-label="Cargando" className="space-y-2">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-40 w-full" />
+            </div>
+          ) : (
+            <TablaDatos
+              titulo="Documentos de la cola de digitalización"
+              datos={visibles}
+              columnas={columnas}
+              idFila={(f) => f.id}
+              tamanoPagina={10}
+              busqueda={{ etiqueta: 'Buscar', placeholder: 'Código, título, pedido, solicitud, caja…', textoDe }}
+              unidad={{ singular: 'documento', plural: 'documentos', ninguno: 'Ningún documento' }}
+              mensajeVacio={
+                hayFiltros
+                  ? 'Ningún documento coincide con los filtros elegidos.'
+                  : 'No hay documentos en la cola. Aparecen aquí cuando Producción termina el registro de una solicitud.'
+              }
+            />
+          )}
+          {filas.some((f) => ESTADOS_CAMBIAN_SOLO.has(f.documento.estado) && f.estado === 'limpiando' && f.fase === null) && (
+            <p className="text-xs text-muted-foreground">
+              Si un documento quedó «Limpiando» porque se cerró la página, se muestra con error y se puede reintentar sin perder lo ya limpio.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+function ChipEstado({ activo, alElegir, etiqueta, cantidad }: { activo: boolean; alElegir: () => void; etiqueta: string; cantidad: number }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={activo}
+      onClick={alElegir}
+      className={cn(
+        'rounded-full border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        activo ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted',
+      )}
+    >
+      {etiqueta} <span className="tabular-nums opacity-80">({cantidad})</span>
+    </button>
+  )
+}
+
+function Avance({ fila }: { fila: FilaCola }) {
+  if (fila.progreso && fila.progreso.total > 0) {
+    const { hechas, total, paginaActual } = fila.progreso
+    return (
+      <div className="min-w-32 space-y-1">
+        <div
+          role="progressbar"
+          aria-label={`Limpieza de ${fila.documento.codigoBarras}`}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={hechas}
+          aria-valuetext={`${hechas} de ${total} páginas`}
+          className="h-2 overflow-hidden rounded-full bg-muted"
+        >
+          <div className="h-full bg-primary transition-[width]" style={{ width: `${(hechas / total) * 100}%` }} />
+        </div>
+        <p className="text-xs tabular-nums text-muted-foreground">
+          {hechas} de {total} páginas{paginaActual ? ` · página ${paginaActual}` : ''}
+        </p>
+      </div>
+    )
+  }
+  if (fila.paginasActivas > 0) {
+    return (
+      <p className="text-xs tabular-nums text-muted-foreground">
+        {fila.limpias} de {fila.paginasActivas} {fila.paginasActivas === 1 ? 'página' : 'páginas'}
+        {fila.conError > 0 && <span className="block text-red-800">{fila.conError} con error</span>}
+      </p>
+    )
+  }
+  return <span className="text-xs text-muted-foreground">Registro: {fila.documento.cantidadPaginas} págs.</span>
+}
+
+interface PropsAcciones {
+  fila: FilaCola
+  puedeOperar: boolean
+  actor: ReturnType<typeof useActor>
+  alElegirArchivos: (fila: FilaCola, archivos: readonly File[]) => void
+  alCancelar: (fila: FilaCola) => void
+  alReintentar: (fila: FilaCola) => void
+  alEnviar: (fila: FilaCola) => void
+}
+
+function Acciones({ fila, puedeOperar, actor, alElegirArchivos, alCancelar, alReintentar, alEnviar }: PropsAcciones) {
+  const entrada = useRef<HTMLInputElement>(null)
+  if (!puedeOperar) {
+    return fila.paginasActivas > 0 ? null : <span className="text-xs text-muted-foreground">—</span>
+  }
+  const enTrabajo = fila.fase !== null
+  const puedeSubir = !enTrabajo && motivoNoPuedeSubirEscaneo(fila.documento, actor) === null
+  // Un documento interrumpido ya no tiene trabajo, pero su estado guardado sigue siendo «limpiando».
+  const puedeCancelar = fila.fase !== null && fila.fase !== 'cancelando' && motivoNoPuedeCancelarLimpieza({ limpieza: 'limpiando' }, actor) === null
+  const puedeReintentar =
+    !enTrabajo && fila.estado === 'con_error' && (fila.interrumpido || motivoNoPuedeReintentar(fila.documento, actor) === null)
+  const verbo = fila.documento.limpieza === 'con_error' ? 'Subir otro escaneo' : 'Subir escaneo'
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {puedeSubir && (
+        <>
+          <Button variant={fila.estado === 'por_digitalizar' ? 'default' : 'outline'} size="sm" onClick={() => entrada.current?.click()}>
+            <Upload aria-hidden />
+            {verbo}
+            <span className="sr-only"> del documento {fila.documento.codigoBarras}</span>
+          </Button>
+          <input
+            ref={entrada}
+            type="file"
+            multiple
+            accept={ACEPTADOS}
+            className="sr-only"
+            tabIndex={-1}
+            aria-label={`Archivos del escaneo de ${fila.documento.codigoBarras}`}
+            onChange={(e) => {
+              const archivos = [...(e.target.files ?? [])]
+              e.target.value = ''
+              if (archivos.length > 0) alElegirArchivos(fila, archivos)
+            }}
+          />
+        </>
+      )}
+      {puedeCancelar && (
+        <Button variant="outline" size="sm" onClick={() => alCancelar(fila)}>
+          <X aria-hidden />
+          Cancelar
+          <span className="sr-only"> la limpieza de {fila.documento.codigoBarras}</span>
+        </Button>
+      )}
+      {puedeReintentar && (
+        <Button size="sm" onClick={() => alReintentar(fila)}>
+          <RotateCcw aria-hidden />
+          Reintentar
+          <span className="sr-only"> la limpieza de {fila.documento.codigoBarras}</span>
+        </Button>
+      )}
+      {puedeEnviarseACalidad(fila.documento) && !enTrabajo && (
+        <Button size="sm" onClick={() => alEnviar(fila)}>
+          Enviar a Calidad
+          <span className="sr-only"> el documento {fila.documento.codigoBarras}</span>
+        </Button>
+      )}
+      {!enTrabajo && fila.paginasActivas > 0 && (
+        <Button asChild variant="ghost" size="sm">
+          <Link to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: fila.id } })}>
+            <Eye aria-hidden />
+            Abrir
+            <span className="sr-only"> el documento {fila.documento.codigoBarras}</span>
+          </Link>
+        </Button>
+      )}
+    </div>
+  )
+}

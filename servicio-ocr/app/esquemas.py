@@ -70,12 +70,62 @@ class TipoDisponible(Esquema):
     nombre: str
 
 
+class RespuestaPagina(Esquema):
+    """Lo que se sabe de una página escaneada: sus hashes, la confianza de la limpieza y las correcciones."""
+
+    indice: int
+    hash_original: str | None
+    hash_limpia: str | None
+    hash_corregida: str | None
+    limpia: bool
+    corregida: bool
+    confianza: float | None
+    dudosa: bool | None
+    razones: list[str]
+    metricas: dict[str, float | int]
+    correcciones: list[dict]
+
+
+class RespuestaEscaneo(Esquema):
+    documento_id: str
+    escaneo: int
+    nombre_archivo: str
+    tipo: str
+    hash_archivo: str
+    total_paginas: int
+    creado: str
+    paginas: list[RespuestaPagina] | list[dict]
+
+
+class RespuestaLimpiezaSuelta(Esquema):
+    """La limpieza de una página recibida sin guardarla: sirve para probar."""
+
+    confianza: float
+    dudosa: bool
+    razones: list[str]
+    metricas: dict[str, float | int]
+    angulo_corregido: float
+    hash_original: str
+    hash_limpia: str
+    # PNG en data URL.
+    imagen_limpia: str
+
+
+class PeticionCorreccion(Esquema):
+    documento_id: str
+    pagina: int
+    operacion: str
+    parametros: dict = {}
+
+
 class RespuestaSalud(Esquema):
     estado: str
     motor: str
     tipos_documentales: list[TipoDisponible]
     tamano_maximo_mb: int
     paginas_maximas: int
+    limpieza: bool = True
+    escaneo_paginas_maximas: int = 0
 
 
 class RespuestaError(Esquema):
