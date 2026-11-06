@@ -11,6 +11,7 @@ import {
   Redo2,
   RotateCcw,
   RotateCw,
+  Search,
   Trash2,
   Undo2,
 } from 'lucide-react'
@@ -64,22 +65,91 @@ export function PantallaLimpieza() {
 
 // ---------------------------------------------------------------- sin documento: elegir cuál abrir
 
+type FiltroEstado = 'todos' | 'limpio_con_avisos' | 'con_error' | 'limpio' | 'corregido_a_mano'
+
+const FILTROS: { id: FiltroEstado; etiqueta: string }[] = [
+  { id: 'todos', etiqueta: 'Todos' },
+  { id: 'limpio_con_avisos', etiqueta: 'Limpio con avisos' },
+  { id: 'con_error', etiqueta: 'Con error' },
+  { id: 'limpio', etiqueta: 'Limpio' },
+  { id: 'corregido_a_mano', etiqueta: 'Corregido a mano' },
+]
+
+function prioridadEstado(estado: ReturnType<typeof estadoDeCola>): number {
+  if (estado === 'limpio_con_avisos') return 0
+  if (estado === 'con_error') return 1
+  return 2
+}
+
 function Elegir({ soloDudosas }: { soloDudosas: boolean }) {
+  const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>('todos')
+  const [busqueda, setBusqueda] = useState('')
+
   const consulta = useConsulta(async () => {
-    const [documentos, paginas] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.paginas)])
-    return { documentos, paginas }
+    const [documentos, paginas, cajas] = await Promise.all([
+      listarTodo(servicios.documentos),
+      listarTodo(servicios.paginas),
+      listarTodo(servicios.cajas),
+    ])
+    return { documentos, paginas, cajas }
   }, 'limpieza-elegir')
 
+  // Documentos con limpieza terminada (no limpiando) y con páginas escaneadas.
   const conEscaneo = useMemo(() => {
     if (!consulta.datos) return []
     const conPaginas = new Set(consulta.datos.paginas.map((p) => p.documentoId))
-    return consulta.datos.documentos.filter((d) => d.limpieza && conPaginas.has(d.id))
+    return consulta.datos.documentos
+      .filter((d) => d.limpieza && d.limpieza !== 'limpiando' && conPaginas.has(d.id))
+      .slice()
+      .sort((a, b) => prioridadEstado(estadoDeCola(a)) - prioridadEstado(estadoDeCola(b)))
   }, [consulta.datos])
+
+  const cajaMap = useMemo(() => {
+    const m = new Map<Id, string>()
+    for (const c of consulta.datos?.cajas ?? []) m.set(c.id, c.numero)
+    return m
+  }, [consulta.datos])
+
+  // Páginas dudosas activas agrupadas por documentoId.
+  const dudosasPorDoc = useMemo(() => {
+    const m = new Map<Id, number>()
+    for (const p of consulta.datos?.paginas ?? []) {
+      if (p.estadoLimpieza === 'dudosa' && !p.eliminada) m.set(p.documentoId, (m.get(p.documentoId) ?? 0) + 1)
+    }
+    return m
+  }, [consulta.datos])
+
+  // Para la vista soloDudosas.
   const dudosas = useMemo(
     () => (consulta.datos?.paginas ?? []).filter((p) => p.estadoLimpieza === 'dudosa' && !p.eliminada),
     [consulta.datos],
   )
   const documentoDe = (id: Id) => consulta.datos?.documentos.find((d) => d.id === id)
+
+  // Contadores por estado (sobre todos los docs con escaneo, antes de filtros de búsqueda).
+  const contadores = useMemo(() => {
+    const m = new Map<FiltroEstado, number>()
+    m.set('todos', conEscaneo.length)
+    for (const f of FILTROS.filter((f) => f.id !== 'todos')) {
+      m.set(f.id, conEscaneo.filter((d) => estadoDeCola(d) === f.id).length)
+    }
+    return m
+  }, [conEscaneo])
+
+  // Lista filtrada y buscada.
+  const listaMostrada = useMemo(() => {
+    const q = busqueda.trim().toLowerCase()
+    return conEscaneo.filter((d) => {
+      if (filtroEstado !== 'todos' && estadoDeCola(d) !== filtroEstado) return false
+      if (!q) return true
+      const numeroCaja = d.cajaId ? (cajaMap.get(d.cajaId) ?? '') : ''
+      return (
+        d.codigoBarras.toLowerCase().includes(q) ||
+        d.titulo.toLowerCase().includes(q) ||
+        numeroCaja.toLowerCase().includes(q)
+      )
+    })
+  }, [conEscaneo, filtroEstado, busqueda, cajaMap])
 
   return (
     <div className="space-y-6">
@@ -88,7 +158,7 @@ function Elegir({ soloDudosas }: { soloDudosas: boolean }) {
         descripcion={
           soloDudosas
             ? 'Páginas que el sistema marcó como dudosas. La limpieza ya siguió su camino: esto es solo por si quieres mirarlas.'
-            : 'La limpieza es automática. Abre un documento solo si ves que alguna página quedó mal y quieres corregirla a mano.'
+            : 'Revisión de documentos limpiados. Abre uno si una página quedó mal y necesita corrección a mano.'
         }
         acciones={
           <Button asChild variant="outline">
@@ -127,23 +197,83 @@ function Elegir({ soloDudosas }: { soloDudosas: boolean }) {
               </ul>
             )
           ) : conEscaneo.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Todavía no hay documentos con escaneo. Súbelos desde la cola de digitalización.</p>
+            <p className="text-sm text-muted-foreground">Todavía no hay documentos con escaneo terminado. Súbelos desde la cola de digitalización.</p>
           ) : (
-            <ul className="divide-y text-sm">
-              {conEscaneo.map((d) => (
-                <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span className="min-w-0">
-                    <span className="font-medium tabular-nums">{d.codigoBarras}</span> · {d.titulo}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    {estadoDeCola(d) && <InsigniaLimpieza estado={estadoDeCola(d) as NonNullable<ReturnType<typeof estadoDeCola>>} />}
-                    <Button asChild size="sm" variant="outline">
-                      <Link to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: d.id } })}>Abrir</Link>
-                    </Button>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-4">
+              {/* Filtros por estado */}
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por estado">
+                {FILTROS.map((f) => {
+                  const cuenta = contadores.get(f.id) ?? 0
+                  if (f.id !== 'todos' && cuenta === 0) return null
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={filtroEstado === f.id}
+                      onClick={() => setFiltroEstado(f.id)}
+                      className={cn(
+                        'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                        filtroEstado === f.id
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border hover:bg-muted',
+                      )}
+                    >
+                      {f.etiqueta} <span className="opacity-70">({cuenta})</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Buscador */}
+              <div className="relative max-w-xs">
+                <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  type="search"
+                  placeholder="Código, título o n.° de caja…"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  className="h-8 pl-8 text-sm"
+                  aria-label="Buscar documentos"
+                />
+              </div>
+
+              {/* Lista */}
+              {listaMostrada.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Ningún documento coincide con la búsqueda.</p>
+              ) : (
+                <ul className="divide-y text-sm">
+                  {listaMostrada.map((d) => {
+                    const estado = estadoDeCola(d)
+                    const nDudosas = dudosasPorDoc.get(d.id) ?? 0
+                    return (
+                      <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5">
+                        <span className="min-w-0 flex-1">
+                          <span className="font-medium tabular-nums">{d.codigoBarras}</span>
+                          {' · '}
+                          <span className="text-muted-foreground">{d.titulo}</span>
+                        </span>
+                        <span className="flex flex-wrap items-center gap-2">
+                          {estado && (
+                            <span className="flex items-center gap-1.5">
+                              <InsigniaLimpieza estado={estado} />
+                              {nDudosas > 0 && (
+                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                                  {nDudosas} {nDudosas === 1 ? 'pág. dudosa' : 'págs. dudosas'}
+                                </span>
+                              )}
+                            </span>
+                          )}
+                          <Button asChild size="sm" variant="outline">
+                            <Link to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: d.id } })}>Abrir</Link>
+                          </Button>
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
