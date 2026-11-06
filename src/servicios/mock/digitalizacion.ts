@@ -350,5 +350,33 @@ export function crearRepositorioDigitalizacion(almacen: Almacen, ahora: () => st
         }),
       )
     },
+
+    marcarReescanear(documentoId, actor, motivo) {
+      return demora(() =>
+        almacen.transaccion(['documentos', 'historial'], () => {
+          exigirDigitalizacion(actor)
+          const documento = documentoDe(documentoId)
+          if (!puedeCambiarEstado(documento.estado, 'por_digitalizar')) {
+            throw accionNoPermitida('Este documento no puede volver a «Por digitalizar» desde su estado actual.')
+          }
+          const nota = motivo?.trim() || null
+          const nuevo: Documento = {
+            ...documento,
+            estado: 'por_digitalizar',
+            limpieza: null,
+            motivoLimpieza: null,
+            notaReescaneo: nota ? `Reescanear: ${nota}` : 'Marcado para reescanear.',
+          }
+          guardarDocumento(nuevo)
+          auditor('documento', documentoId, actor, {
+            accion: 'Marcó para reescanear',
+            valorAnterior: documento.estado,
+            valorNuevo: 'por_digitalizar',
+            detalle: nota ?? 'Sin motivo indicado.',
+          })
+          return structuredClone(nuevo)
+        }),
+      )
+    },
   }
 }

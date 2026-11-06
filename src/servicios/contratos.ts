@@ -172,6 +172,12 @@ export interface RepositorioDigitalizacion {
   moverPagina(documentoId: Id, paginaId: Id, posicion: number, actor: Actor): Promise<Documento>
   /** Un documento que Calidad devolvió por la imagen y se corrigió a mano no avanza solo: lo envía la persona. */
   enviarACalidad(documentoId: Id, actor: Actor): Promise<Documento>
+  /**
+   * Vuelve el documento a «Por digitalizar» para que se suba un escaneo nuevo.
+   * El escaneo anterior y sus originales quedan intactos en el almacén.
+   * El motivo (y la página, si se indica) quedan visibles en la cola.
+   */
+  marcarReescanear(documentoId: Id, actor: Actor, motivo?: string | null): Promise<Documento>
 }
 
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */

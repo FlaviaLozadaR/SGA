@@ -24,7 +24,7 @@ export type EstadoDocumento = (typeof ESTADOS_DOCUMENTO)[number]
 export const TRANSICIONES_DOCUMENTO: Record<EstadoDocumento, readonly EstadoDocumento[]> = {
   borrador: ['por_digitalizar', 'anulado'],
   por_digitalizar: ['en_digitalizacion', 'anulado'],
-  en_digitalizacion: ['en_calidad', 'anulado'],
+  en_digitalizacion: ['en_calidad', 'por_digitalizar', 'anulado'],
   en_calidad: ['observado_datos', 'observado_imagen', 'publicado'],
   observado_datos: ['en_calidad', 'anulado'],
   observado_imagen: ['en_digitalizacion', 'anulado'],
@@ -89,6 +89,8 @@ export interface Documento {
   limpieza?: EstadoLimpiezaDocumento | null
   /** Por qué terminó con error, o quién la canceló. */
   motivoLimpieza?: string | null
+  /** Nota visible en la cola cuando el documento volvió a «Por digitalizar» para ser reescaneado. */
+  notaReescaneo?: string | null
 }
 
 // ---------- Caja ----------

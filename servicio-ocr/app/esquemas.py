@@ -82,7 +82,7 @@ class RespuestaPagina(Esquema):
     confianza: float | None
     dudosa: bool | None
     razones: list[str]
-    metricas: dict[str, float | int]
+    metricas: dict[str, float | int | list[str]]
     correcciones: list[dict]
 
 
@@ -103,7 +103,7 @@ class RespuestaLimpiezaSuelta(Esquema):
     confianza: float
     dudosa: bool
     razones: list[str]
-    metricas: dict[str, float | int]
+    metricas: dict[str, float | int | list[str]]
     angulo_corregido: float
     hash_original: str
     hash_limpia: str

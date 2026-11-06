@@ -249,6 +249,12 @@ export function PantallaCola() {
                   {f.motivo}
                 </p>
               )}
+              {f.documento.notaReescaneo && (
+                <p className="flex items-start gap-1 text-xs text-blue-800">
+                  <ScanLine className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  {f.documento.notaReescaneo}
+                </p>
+              )}
               {f.conteo && !f.conteo.coincide && (
                 <p className="flex items-start gap-1 text-xs text-amber-900">
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />

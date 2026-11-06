@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from app.limpieza import UMBRAL_CONFIANZA, calcular_confianza, limpiar_imagen
+from app.limpieza import UMBRAL_CONFIANZA, calcular_confianza, limpiar_imagen, _detectar_borde_cortado
 from generar_escaneos import Defectos, degradar, paginas_base
 
 
@@ -221,3 +221,74 @@ class TestLimpieza:
         resultado = limpiar_imagen(escaneo.imagen)
         assert resultado.dudosa
         assert any("contraste" in r for r in resultado.razones)
+
+    def test_contenido_en_borde_se_detecta_y_avisa(self):
+        """Texto que llega al borde derecho se detecta como posible contenido cortado.
+
+        Se ponen renglones de texto que empiezan tan a la derecha que los caracteres
+        se cortan en el borde. No son ni motas aisladas ni una banda sólida de escáner,
+        por lo que el cleaner los deja y _detectar_borde_cortado los ve.
+        """
+        imagen = np.full((2339, 1654, 3), 255, np.uint8)
+        # Texto centrado (para que no dispare el aviso)
+        cv2.putText(imagen, "Texto de ejemplo", (200, 400), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (20, 20, 20), 3)
+        # Renglones de texto que se cortan en el borde derecho
+        for y in range(300, 2200, 80):
+            cv2.putText(imagen, "Rengl", (1620, y), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (20, 20, 20), 2, cv2.LINE_AA)
+        resultado = limpiar_imagen(imagen)
+        assert any("derecho" in r for r in resultado.razones)
+
+    def test_pagina_limpia_sin_borde_cortado_no_avisa(self, base):
+        """Una página limpia sin contenido en el borde no genera avisos de borde cortado."""
+        escaneo = escanear(base, ruido=0)
+        resultado = limpiar_imagen(escaneo.imagen)
+        assert not any("borde" in r for r in resultado.razones)
+
+    def test_metricas_incluyen_borde_cortado(self, base):
+        """Las métricas siempre incluyen el campo bordeCortado."""
+        resultado = limpiar_imagen(escanear(base).imagen)
+        assert "bordeCortado" in resultado.metricas
+        assert isinstance(resultado.metricas["bordeCortado"], list)
+
+
+# ---------------------------------------------------------------- puntaje: borde cortado
+
+
+class TestBordeCortado:
+    def test_sin_tinta_en_borde_no_detecta_nada(self):
+        imagen = np.full((2339, 1654, 3), 255, np.uint8)
+        cv2.putText(imagen, "Centrado", (200, 400), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (20, 20, 20), 3)
+        from app.limpieza import estimar_ppp
+        bordes = _detectar_borde_cortado(imagen, estimar_ppp(imagen))
+        assert bordes == []
+
+    def test_tinta_en_borde_derecho_se_detecta(self):
+        imagen = np.full((2339, 1654, 3), 255, np.uint8)
+        imagen[:, -3:] = 0
+        from app.limpieza import estimar_ppp
+        bordes = _detectar_borde_cortado(imagen, estimar_ppp(imagen))
+        assert "derecho" in bordes
+
+    def test_tinta_en_borde_superior_se_detecta(self):
+        imagen = np.full((2339, 1654, 3), 255, np.uint8)
+        imagen[:3, :] = 0
+        from app.limpieza import estimar_ppp
+        bordes = _detectar_borde_cortado(imagen, estimar_ppp(imagen))
+        assert "superior" in bordes
+
+    def test_calcular_confianza_con_borde_cortado_baja_puntaje_y_da_razon(self):
+        SIN = dict(angulo=0.0, manchas_que_quedan=0, tinta_perdida=0.0, recorte=0.0, contraste=0.95)
+        puntaje_sin, _ = calcular_confianza(**SIN, bordes_cortados=[])
+        puntaje_con, razones = calcular_confianza(**SIN, bordes_cortados=["izquierdo"])
+        assert puntaje_con < puntaje_sin
+        assert any("izquierdo" in r for r in razones)
+
+    def test_dos_bordes_cortados_mencionan_ambos(self):
+        SIN = dict(angulo=0.0, manchas_que_quedan=0, tinta_perdida=0.0, recorte=0.0, contraste=0.95)
+        _, razones = calcular_confianza(**SIN, bordes_cortados=["superior", "inferior"])
+        assert any("superior" in r and "inferior" in r for r in razones)
+
+    def test_borde_cortado_sin_otros_problemas_baja_de_umbral(self):
+        SIN = dict(angulo=0.0, manchas_que_quedan=0, tinta_perdida=0.0, recorte=0.0, contraste=0.95)
+        puntaje, _ = calcular_confianza(**SIN, bordes_cortados=["derecho"])
+        assert puntaje < 1.0

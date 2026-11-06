@@ -11,21 +11,24 @@ import {
   Redo2,
   RotateCcw,
   RotateCw,
+  ScanLine,
   Search,
   Trash2,
   Undo2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { MensajeError } from '@/components/comunes/MensajeError'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_LIMPIEZA } from '@/lib/etiquetas'
 import { TONO_LIMPIEZA_PAGINA } from '@/lib/tonos'
@@ -298,6 +301,7 @@ interface SobreescrituraPagina {
 
 function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInicial: number }) {
   const actor = useActor()
+  const navigate = useNavigate()
   const [version, setVersion] = useState(0)
   const consulta = useConsulta(async () => {
     const [documento, paginas] = await Promise.all([
@@ -310,6 +314,8 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   const [zoom, setZoom] = useState(1)
   const [ocupado, setOcupado] = useState(false)
   const [confirmando, setConfirmando] = useState<'original' | 'eliminar' | null>(null)
+  const [dialogoReescaneo, setDialogoReescaneo] = useState(false)
+  const [motivoReescaneo, setMotivoReescaneo] = useState('')
   const [recorte, setRecorte] = useState<Zona | null>(null)
   const [mancha, setMancha] = useState<PuntoMancha | null>(null)
   const [modo, setModo] = useState<'recortar' | 'mancha' | null>(null)
@@ -565,6 +571,22 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
     }
   }
 
+  async function confirmarReescaneo() {
+    if (!documento) return
+    setOcupado(true)
+    try {
+      await servicios.digitalizacion.marcarReescanear(documento.id, actor, motivoReescaneo || null)
+      toast.success('Documento marcado para reescanear. Volvió a la cola.')
+      setDialogoReescaneo(false)
+      setMotivoReescaneo('')
+      navigate(rutaDe({ pantallaId: 'cola-digitalizacion' }))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo marcar para reescanear.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   if (consulta.error) {
     return (
       <div className="space-y-4">
@@ -606,6 +628,12 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                 Reenviar a Calidad
               </Button>
             )}
+            {puedeOperar && (documento.estado === 'en_digitalizacion' || documento.estado === 'observado_imagen') && (
+              <Button size="sm" variant="outline" disabled={ocupado} onClick={() => setDialogoReescaneo(true)}>
+                <ScanLine className="size-3.5" aria-hidden />
+                Reescanear
+              </Button>
+            )}
             <Button asChild size="sm">
               <Link to={siguienteDoc ? rutaDe({ pantallaId: 'limpieza', filtros: { documento: siguienteDoc.id } }) : rutaDe({ pantallaId: 'cola-digitalizacion' })}>
                 {siguienteDoc ? `Siguiente con avisos (${conAvisosPendientes.length})` : 'Volver a la cola'}
@@ -615,6 +643,37 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
           </div>
         }
       />
+
+      {/* Diálogo: marcar para reescanear */}
+      <Dialog open={dialogoReescaneo} onOpenChange={setDialogoReescaneo}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Marcar para reescanear</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2 text-sm">
+            <p>El documento volverá a <strong>Por digitalizar</strong>. El escaneo anterior y todos sus originales quedan guardados.</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="motivo-reescaneo">Motivo (opcional)</Label>
+              <Textarea
+                id="motivo-reescaneo"
+                placeholder="Ej: página 2, contenido cortado en el borde derecho"
+                value={motivoReescaneo}
+                onChange={(e) => setMotivoReescaneo(e.target.value)}
+                rows={3}
+                className="resize-none"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogoReescaneo(false)} disabled={ocupado}>
+              Cancelar
+            </Button>
+            <Button onClick={() => void confirmarReescaneo()} disabled={ocupado}>
+              Confirmar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Banner de etapa */}
       {banner && (

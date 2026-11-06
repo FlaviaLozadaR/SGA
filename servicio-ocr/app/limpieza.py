@@ -52,6 +52,13 @@ RECORTE_ALTO = 0.30
 # Si tras la limpieza el sistema todavía detecta esta cantidad de motas, hay ruido severo.
 MOTAS_EN_LIMPIA_EXCESIVAS = 40
 
+# ---------- Contenido cortado en el borde ----------
+# Supuesto (no es regla del cliente): si más del 1.5 % de los píxeles en una franja de 0.05 pulgadas
+# junto a un borde son tinta, es probable que el contenido llegue hasta —o más allá de— ese borde.
+# Los valores son estimaciones conservadoras; ajustar si aparecen muchos falsos positivos en producción.
+BORDE_TINTA_FRANJA_PULG = 0.05   # Ancho de la franja de borde que se examina
+BORDE_TINTA_MINIMA = 0.015        # Fracción mínima de píxeles de tinta para avisar
+
 
 @dataclass
 class ResultadoLimpieza:
@@ -59,7 +66,7 @@ class ResultadoLimpieza:
     angulo: float  # Grados que se giraron (positivo = antihorario)
     confianza: float
     razones: list[str]
-    metricas: dict[str, float | int]
+    metricas: dict[str, float | int | list[str]]
     # Transformación afín 2x3 de la página original a la limpia.
     a_limpia: np.ndarray = field(default_factory=lambda: np.eye(3)[:2])
 
@@ -418,6 +425,33 @@ def _contraste(imagen: np.ndarray) -> float:
     return float(papel - np.percentile(gris[tinta], 10)) / 255.0
 
 
+# ---------------------------------------------------------------- contenido cortado en el borde
+
+
+def _detectar_borde_cortado(imagen: np.ndarray, ppp: float) -> list[str]:
+    """Detecta si hay tinta pegada al borde exterior de la imagen limpia.
+
+    Tras la limpieza el fondo es casi blanco. Si quedan píxeles oscuros en la franja más exterior
+    es probable que el contenido llegue hasta el borde del escaneo y falte algo fuera de él.
+    Se comprueban los cuatro lados por separado.
+    """
+    gris = _a_gris(imagen)
+    tinta = gris < 128
+    alto, ancho = tinta.shape
+    franja_px = max(3, int(BORDE_TINTA_FRANJA_PULG * ppp))
+
+    nombres: list[str] = []
+    for nombre, franja in (
+        ("superior", tinta[:franja_px, :]),
+        ("inferior", tinta[-franja_px:, :]),
+        ("izquierdo", tinta[:, :franja_px]),
+        ("derecho", tinta[:, -franja_px:]),
+    ):
+        if franja.size > 0 and float(franja.sum()) / franja.size > BORDE_TINTA_MINIMA:
+            nombres.append(nombre)
+    return nombres
+
+
 # ---------------------------------------------------------------- confianza
 
 
@@ -430,6 +464,7 @@ def calcular_confianza(
     contraste: float,
     grapas_restantes: int = 0,
     motas_restantes: int = 0,
+    bordes_cortados: list[str] | None = None,
 ) -> tuple[float, list[str]]:
     """Resume en un puntaje de 0 a 1 el riesgo de que la limpieza no haya quedado bien, y por qué.
 
@@ -479,6 +514,20 @@ def calcular_confianza(
     if motas_restantes > MOTAS_EN_LIMPIA_EXCESIVAS:
         puntaje -= min(0.25, 0.005 * motas_restantes)
         razones.append(f"Quedaron muchas motas pequeñas tras la limpieza ({motas_restantes}): el escaneo puede tener ruido severo.")
+
+    if bordes_cortados:
+        puntaje -= 0.30
+        if len(bordes_cortados) == 1:
+            razones.append(
+                f"Puede faltar contenido en el borde {bordes_cortados[0]}: conviene volver a escanear esta hoja."
+            )
+        elif len(bordes_cortados) == 2:
+            razones.append(
+                f"Puede faltar contenido en los bordes {bordes_cortados[0]} y {bordes_cortados[1]}: conviene volver a escanear esta hoja."
+            )
+        else:
+            lista = ", ".join(bordes_cortados[:-1]) + " y " + bordes_cortados[-1]
+            razones.append(f"Puede faltar contenido en los bordes {lista}: conviene volver a escanear esta hoja.")
 
     return float(np.clip(puntaje, 0.0, 1.0)), razones
 
@@ -552,14 +601,16 @@ def limpiar_imagen(original: np.ndarray) -> ResultadoLimpieza:
     perdida = float(np.count_nonzero(tinta_antes & ~tinta_despues)) / total_tinta if total_tinta else 0.0
 
     quedan = manchas.sin_resolver
+    bordes_cortados = _detectar_borde_cortado(limpia, ppp)
     confianza, razones = calcular_confianza(
         angulo=angulo_total,
         manchas_que_quedan=quedan,
         tinta_perdida=perdida,
         recorte=recorte,
         contraste=contraste_antes,
+        bordes_cortados=bordes_cortados,
     )
-    metricas: dict[str, float | int] = {
+    metricas: dict[str, float | int | list[str]] = {
         "anguloCorregido": round(angulo_total, 2),
         "recortePct": round(recorte * 100, 1),
         "manchasQuitadas": manchas.quitadas,
@@ -571,6 +622,7 @@ def limpiar_imagen(original: np.ndarray) -> ResultadoLimpieza:
         "contrasteDespues": round(contraste_despues, 3),
         "ancho": int(limpia.shape[1]),
         "alto": int(limpia.shape[0]),
+        "bordeCortado": bordes_cortados,
     }
     return ResultadoLimpieza(
         imagen=limpia,
