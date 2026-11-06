@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
+import { SelectorDocumento } from '@/components/comunes/SelectorDocumento'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -15,6 +16,13 @@ import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 
 type TipoEtiqueta = 'documento' | 'solicitud' | 'caja'
+
+/** Las etiquetas de documento van en papel de 60 x 34 mm; la de caja es más grande. */
+const TAMANO_POR_DEFECTO: Record<TipoEtiqueta, { ancho: number; alto: number }> = {
+  documento: { ancho: 60, alto: 34 },
+  solicitud: { ancho: 60, alto: 34 },
+  caja: { ancho: 100, alto: 50 },
+}
 
 export function PantallaEtiqueta() {
   const { gerencias } = useDatosComunes()
@@ -30,8 +38,10 @@ export function PantallaEtiqueta() {
   )
   const [codigo, setCodigo] = useState(() => paramDoc ?? paramCaja ?? '')
   const [codigoSolicitud, setCodigoSolicitud] = useState(() => paramSol ?? '')
-  const [anchoMm, setAnchoMm] = useState(100)
-  const [altoMm, setAltoMm] = useState(50)
+  // Si la persona no cambia las medidas, se usan las del tipo de etiqueta.
+  const [medidas, setMedidas] = useState<{ ancho: number; alto: number } | null>(null)
+  const anchoMm = medidas?.ancho ?? TAMANO_POR_DEFECTO[tipo].ancho
+  const altoMm = medidas?.alto ?? TAMANO_POR_DEFECTO[tipo].alto
 
   const consultaDocs = useConsulta(() => listarTodo(servicios.documentos), 'docs-etiqueta')
   const consultaCajas = useConsulta(() => listarTodo(servicios.cajas), 'cajas-etiqueta')
@@ -87,28 +97,50 @@ export function PantallaEtiqueta() {
     window.print()
   }
 
+  const numeroDeCaja = (cajaId: string | null) => (cajaId ? (consultaCajas.datos ?? []).find((c) => c.id === cajaId)?.numero ?? '' : '')
+
+  const documentosAImprimir = tipo === 'documento' ? (documento ? [documento] : []) : tipo === 'solicitud' ? docsDeStolicitud : []
+  const etiquetas =
+    tipo === 'caja' && caja ? (
+      <EtiquetaCaja caja={caja} gerencia={nombreGerencia(caja.gerenciaId)} anchoMm={anchoMm} altoMm={altoMm} />
+    ) : (
+      documentosAImprimir.map((d) => (
+        <EtiquetaDocumento
+          key={d.id}
+          documento={d}
+          gerencia={nombreGerencia(d.gerenciaId)}
+          caja={numeroDeCaja(d.cajaId)}
+          anchoMm={anchoMm}
+          altoMm={altoMm}
+        />
+      ))
+    )
+
   function cambiarTipo(nuevoTipo: TipoEtiqueta) {
     setTipo(nuevoTipo)
+    setMedidas(null)
     setCodigo('')
     setCodigoSolicitud('')
   }
 
   return (
     <div className="space-y-6">
-      <EncabezadoPagina
-        titulo="Etiqueta"
-        descripcion="Vista previa e impresión de etiquetas con código de barras."
-        acciones={
-          <Button onClick={() => void imprimir()} disabled={!haySeleccion}>
-            <Printer className="size-4" aria-hidden />
-            Imprimir
-          </Button>
-        }
-      />
+      <div className="print:hidden">
+        <EncabezadoPagina
+          titulo="Etiqueta"
+          descripcion="Vista previa e impresión de etiquetas con código de barras."
+          acciones={
+            <Button onClick={() => void imprimir()} disabled={!haySeleccion}>
+              <Printer className="size-4" aria-hidden />
+              Imprimir
+            </Button>
+          }
+        />
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2 print:hidden">
         {/* Configuración */}
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <Tag className="size-4" />
@@ -136,18 +168,7 @@ export function PantallaEtiqueta() {
                 {!consultaDocs.datos ? (
                   <EsqueletoFilas filas={1} />
                 ) : (
-                  <Select value={codigo} onValueChange={setCodigo}>
-                    <SelectTrigger id="codigo-barras-buscar">
-                      <SelectValue placeholder="Elegir documento…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(consultaDocs.datos ?? []).map((d) => (
-                        <SelectItem key={d.id} value={d.codigoBarras}>
-                          {d.codigoBarras} — {d.titulo}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SelectorDocumento id="codigo-barras-buscar" documentos={consultaDocs.datos} valor={codigo} alCambiar={setCodigo} />
                 )}
               </div>
             )}
@@ -207,10 +228,10 @@ export function PantallaEtiqueta() {
                 <Input
                   id="ancho-mm"
                   type="number"
-                  min={50}
+                  min={40}
                   max={200}
                   value={anchoMm}
-                  onChange={(e) => setAnchoMm(Number(e.target.value))}
+                  onChange={(e) => setMedidas({ ancho: Number(e.target.value), alto: altoMm })}
                 />
               </div>
               <div className="space-y-1">
@@ -218,10 +239,10 @@ export function PantallaEtiqueta() {
                 <Input
                   id="alto-mm"
                   type="number"
-                  min={30}
+                  min={25}
                   max={150}
                   value={altoMm}
-                  onChange={(e) => setAltoMm(Number(e.target.value))}
+                  onChange={(e) => setMedidas({ ancho: anchoMm, alto: Number(e.target.value) })}
                 />
               </div>
             </div>
@@ -229,7 +250,7 @@ export function PantallaEtiqueta() {
         </Card>
 
         {/* Vista previa en pantalla */}
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-base font-semibold">Vista previa</CardTitle>
           </CardHeader>
@@ -238,83 +259,19 @@ export function PantallaEtiqueta() {
               <p className="text-sm text-muted-foreground">
                 {tipo === 'solicitud' ? 'Elige una solicitud para ver sus etiquetas.' : `Elige un ${tipo} para ver la etiqueta.`}
               </p>
-            ) : tipo === 'documento' && documento ? (
-              <EtiquetaDocumento
-                documento={documento}
-                gerencia={nombreGerencia(documento.gerenciaId)}
-                caja={
-                  documento.cajaId
-                    ? (consultaCajas.datos ?? []).find((c) => c.id === documento.cajaId)?.numero ?? ''
-                    : ''
-                }
-                anchoMm={anchoMm}
-                altoMm={altoMm}
-              />
-            ) : tipo === 'solicitud' && docsDeStolicitud.length > 0 ? (
-              docsDeStolicitud.map((d) => (
-                <EtiquetaDocumento
-                  key={d.id}
-                  documento={d}
-                  gerencia={nombreGerencia(d.gerenciaId)}
-                  caja={
-                    d.cajaId
-                      ? (consultaCajas.datos ?? []).find((c) => c.id === d.cajaId)?.numero ?? ''
-                      : ''
-                  }
-                  anchoMm={anchoMm}
-                  altoMm={altoMm}
-                />
-              ))
-            ) : caja ? (
-              <EtiquetaCaja
-                caja={caja}
-                gerencia={nombreGerencia(caja.gerenciaId)}
-                anchoMm={anchoMm}
-                altoMm={altoMm}
-              />
-            ) : null}
+            ) : (
+              etiquetas
+            )}
           </CardContent>
         </Card>
       </div>
 
       {/* Versión de impresión */}
       {haySeleccion && (
-        <div className="hidden print:block space-y-2">
-          {tipo === 'documento' && documento ? (
-            <EtiquetaDocumento
-              documento={documento}
-              gerencia={nombreGerencia(documento.gerenciaId)}
-              caja={
-                documento.cajaId
-                  ? (consultaCajas.datos ?? []).find((c) => c.id === documento.cajaId)?.numero ?? ''
-                  : ''
-              }
-              anchoMm={anchoMm}
-              altoMm={altoMm}
-            />
-          ) : tipo === 'solicitud' && docsDeStolicitud.length > 0 ? (
-            docsDeStolicitud.map((d) => (
-              <EtiquetaDocumento
-                key={d.id}
-                documento={d}
-                gerencia={nombreGerencia(d.gerenciaId)}
-                caja={
-                  d.cajaId
-                    ? (consultaCajas.datos ?? []).find((c) => c.id === d.cajaId)?.numero ?? ''
-                    : ''
-                }
-                anchoMm={anchoMm}
-                altoMm={altoMm}
-              />
-            ))
-          ) : caja ? (
-            <EtiquetaCaja
-              caja={caja}
-              gerencia={nombreGerencia(caja.gerenciaId)}
-              anchoMm={anchoMm}
-              altoMm={altoMm}
-            />
-          ) : null}
+        <div className="hidden print:block">
+          {/* Una etiqueta por hoja, del tamaño del papel de la impresora de etiquetas. */}
+          <style>{`@page { size: ${anchoMm}mm ${altoMm}mm; margin: 0; }`}</style>
+          {etiquetas}
         </div>
       )}
     </div>
@@ -331,42 +288,64 @@ interface PropsEtiquetaDoc {
   altoMm: number
 }
 
+/** Medidas del diseño de referencia, en milímetros: todo lo demás se escala a partir de ellas. */
+const BASE_ANCHO_MM = 60
+const BASE_ALTO_MM = 34
+
+/**
+ * Etiqueta de documento. El diseño está pensado para 60 x 34 mm y se escala si el papel es de otra medida.
+ * De arriba abajo van, por prioridad: gerencia, código de barras, número, caja y contenedor, y título. El
+ * alto es fijo y lo que sobre abajo se corta, así que si algo no cabe es el título y luego la caja, nunca
+ * el código ni el número.
+ */
 function EtiquetaDocumento({ documento, gerencia, caja, anchoMm, altoMm }: PropsEtiquetaDoc) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const escala = Math.min(anchoMm / BASE_ANCHO_MM, altoMm / BASE_ALTO_MM)
+  const pt = (tamano: number) => `${(tamano * escala).toFixed(2)}pt`
+  const mm = (tamano: number) => `${(tamano * escala).toFixed(2)}mm`
 
   useEffect(() => {
-    if (!svgRef.current) return
+    const svg = svgRef.current
+    if (!svg) return
     try {
-      JsBarcode(svgRef.current, documento.codigoBarras, {
-        format: 'CODE128',
-        width: 2,
-        height: 40,
-        displayValue: false,
-        margin: 0,
-      })
+      JsBarcode(svg, documento.codigoBarras, { format: 'CODE128', width: 2, height: 40, displayValue: false, margin: 0 })
+      // Que las barras ocupen todo el ancho disponible y el alto que se les da, sea cual sea el tamaño.
+      const ancho = svg.getAttribute('width')
+      const alto = svg.getAttribute('height')
+      if (ancho && alto) svg.setAttribute('viewBox', `0 0 ${parseFloat(ancho)} ${parseFloat(alto)}`)
+      svg.removeAttribute('width')
+      svg.removeAttribute('height')
+      svg.setAttribute('preserveAspectRatio', 'none')
     } catch {
       // código inválido: no renderizar
     }
   }, [documento.codigoBarras])
 
+  const ubicacion = caja ? `Caja ${caja}${documento.contenedor ? ` · ${documento.contenedor}` : ''}` : ''
+
   return (
     <div
-      className="border border-gray-800 p-2 font-mono text-black bg-white"
-      style={{ width: `${anchoMm}mm`, minHeight: `${altoMm}mm` }}
+      className="flex flex-col overflow-hidden border border-gray-800 bg-white font-mono text-black break-after-page last:break-after-auto"
+      style={{ width: `${anchoMm}mm`, height: `${altoMm}mm`, padding: mm(1.5), gap: mm(0.5) }}
       role="img"
       aria-label={`Etiqueta de documento ${documento.codigoBarras}`}
     >
-      <p className="text-[8pt] text-center font-semibold uppercase tracking-widest">{gerencia}</p>
-      <div className="flex justify-center my-1">
-        <svg ref={svgRef} />
-      </div>
-      <p className="text-[10pt] text-center font-bold tracking-wider">{documento.codigoBarras}</p>
-      <p className="text-[7pt] text-center truncate mt-1">{documento.titulo}</p>
-      {caja && (
-        <p className="text-[7pt] text-center text-gray-600">
-          Caja: {caja}{documento.contenedor ? ` · ${documento.contenedor}` : ''}
+      <p className="flex-none truncate text-center font-semibold uppercase leading-none tracking-wider" style={{ fontSize: pt(7) }}>
+        {gerencia}
+      </p>
+      {/* Margen en blanco a los lados: los lectores lo necesitan para reconocer dónde empieza el código. */}
+      <svg ref={svgRef} className="block flex-none self-center" style={{ height: mm(13), width: `calc(100% - ${mm(6)})` }} aria-hidden />
+      <p className="flex-none text-center font-bold leading-none tracking-wider" style={{ fontSize: pt(11) }}>
+        {documento.codigoBarras}
+      </p>
+      {ubicacion && (
+        <p className="flex-none truncate text-center leading-none" style={{ fontSize: pt(7) }}>
+          {ubicacion}
         </p>
       )}
+      <p className="flex-none truncate text-center leading-none text-gray-700" style={{ fontSize: pt(6) }}>
+        {documento.titulo}
+      </p>
     </div>
   )
 }

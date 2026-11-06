@@ -25,13 +25,13 @@ export function AppShell() {
   }, [])
 
   return (
-    <div className="flex h-svh">
-      <aside className="hidden w-64 shrink-0 border-r lg:block">
+    <div className="flex h-svh print:block print:h-auto">
+      <aside className="hidden w-64 shrink-0 border-r lg:block print:hidden">
         <BarraLateral />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4 lg:px-6">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4 lg:px-6 print:hidden">
           <Sheet open={menuAbierto} onOpenChange={setMenuAbierto}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir menú">
@@ -66,8 +66,8 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto">
-          <div className={cn('mx-auto w-full p-4 lg:p-8', pantalla?.anchoCompleto ? 'max-w-[1800px]' : 'max-w-6xl')}>
+        <main className="flex-1 overflow-y-auto print:overflow-visible">
+          <div className={cn('mx-auto w-full p-4 lg:p-8 print:max-w-none print:p-0', pantalla?.anchoCompleto ? 'max-w-[1800px]' : 'max-w-6xl')}>
             <Outlet />
           </div>
         </main>
