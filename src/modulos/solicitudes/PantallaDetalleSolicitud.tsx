@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, CircleSlash, FileSearch, History, Layers, Plus, Printer } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -40,6 +40,7 @@ import { ErrorServicio, listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { calcularAvance, type Avance } from './avance'
+import { textoBusquedaDocumento } from './busquedaDocumentos'
 import { DialogoAccion } from './DialogoAccion'
 import type { AccionConDialogo, PeticionAccion } from './tipos'
 
@@ -107,6 +108,7 @@ function columnasDocumentos(
   codigoSolicitud: string,
   puedeEditar: boolean,
   verHistorial: (documento: Documento) => void,
+  numeroDeCaja: (cajaId: string | null) => string,
 ): ColumnaTabla<Documento>[] {
   return [
     {
@@ -146,12 +148,26 @@ function columnasDocumentos(
         </span>
       ),
     },
+    { id: 'titulo', accessorKey: 'titulo', header: 'Documento', sortFn: 'text' },
+    {
+      id: 'pedido',
+      accessorFn: (d) => d.numeroPedido ?? '',
+      header: 'Pedido',
+      sortFn: 'text',
+      cell: ({ row }) => row.original.numeroPedido ?? '—',
+    },
+    {
+      id: 'caja',
+      accessorFn: (d) => numeroDeCaja(d.cajaId),
+      header: 'Caja',
+      sortFn: 'text',
+      cell: ({ row }) => numeroDeCaja(row.original.cajaId) || '—',
+    },
     ...COLUMNAS_DOCUMENTOS,
   ]
 }
 
 const COLUMNAS_DOCUMENTOS: ColumnaTabla<Documento>[] = [
-  { id: 'titulo', accessorKey: 'titulo', header: 'Documento', sortFn: 'text' },
   {
     id: 'contenedor',
     accessorFn: (d) => d.contenedor ?? '',
@@ -198,9 +214,19 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
   // Solo la persona de Producción responsable registra, y mientras la solicitud admita documentos.
   const puedeRegistrar = motivoNoPuedeRegistrarEn(solicitud, actor) === null
   const [documentoHistorial, setDocumentoHistorial] = useState<Documento | null>(null)
+  // Los números de caja, para mostrarlos y para poder buscar por ellos.
+  const cajas = useConsulta(() => listarTodo(servicios.cajas), `cajas-de-la-solicitud:${solicitud.id}:${version}`)
+  const numeroDeCaja = useCallback(
+    (cajaId: string | null) => (cajaId ? (cajas.datos?.find((c) => c.id === cajaId)?.numero ?? '') : ''),
+    [cajas.datos],
+  )
   const columnas = useMemo(
-    () => columnasDocumentos(solicitud.codigoGenerico, puedeRegistrar, setDocumentoHistorial),
-    [solicitud.codigoGenerico, puedeRegistrar],
+    () => columnasDocumentos(solicitud.codigoGenerico, puedeRegistrar, setDocumentoHistorial, numeroDeCaja),
+    [solicitud.codigoGenerico, puedeRegistrar, numeroDeCaja],
+  )
+  const textoDeDocumento = useCallback(
+    (documento: Documento) => textoBusquedaDocumento(documento, numeroDeCaja(documento.cajaId)),
+    [numeroDeCaja],
   )
   const nombreDe = (id: string | null) => usuarios.find((u) => u.id === id)?.nombre ?? null
 
@@ -392,6 +418,12 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                     columnas={columnas}
                     tamanoPagina={8}
                     filtro={{ columnaId: 'estado', etiqueta: 'Estado' }}
+                    busqueda={{
+                      etiqueta: 'Buscar',
+                      placeholder: 'Código, título, pedido, contenedor o caja',
+                      textoDe: textoDeDocumento,
+                    }}
+                    unidad={{ singular: 'documento', plural: 'documentos', ninguno: 'Ningún documento' }}
                     mensajeVacio="Sin documentos."
                   />
                 )}
