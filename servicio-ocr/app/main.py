@@ -17,6 +17,7 @@ from .correccion import limpiar_listas
 from .esquemas import (
     PeticionCorreccion,
     RespuestaEscaneo,
+    RespuestaInsercion,
     RespuestaLimpiezaSuelta,
     RespuestaOcr,
     RespuestaPagina,
@@ -190,5 +191,41 @@ def crear_app(motor: MotorOcr | None = None, almacen: Path | None = None) -> Fas
     def corregir(peticion: PeticionCorreccion) -> dict:
         """Corrección a mano sobre una página. Siempre parte de la limpia o de la ya corregida; el original no se toca."""
         return escaneos.corregir_pagina(peticion.documento_id, peticion.pagina, peticion.operacion, peticion.parametros)
+
+    @app.post("/reemplazar", response_model=RespuestaPagina)
+    def reemplazar_pagina(
+        documento: str = Form(..., alias="documentoId"),
+        pagina: int = Form(...),
+        archivo: UploadFile = File(...),
+    ):
+        """Reemplaza el original de una página con una imagen/PDF de una sola hoja y la limpia automáticamente."""
+        contenido = archivo.file.read()
+        if not contenido:
+            raise errores.archivo_vacio()
+        if len(contenido) > configuracion.TAMANO_MAXIMO_BYTES:
+            raise errores.archivo_muy_grande(configuracion.TAMANO_MAXIMO_MB)
+        return RespuestaPagina(**escaneos.reemplazar_pagina(documento, pagina, contenido))
+
+    @app.post("/restaurar_anterior", response_model=RespuestaPagina)
+    def restaurar_pagina_anterior(
+        documento: str = Form(..., alias="documentoId"),
+        pagina: int = Form(...),
+    ):
+        """Restaura el original anterior de una página (deshace el último reemplazo)."""
+        return RespuestaPagina(**escaneos.restaurar_pagina_anterior(documento, pagina))
+
+    @app.post("/insertar", response_model=RespuestaInsercion)
+    def insertar_pagina(
+        documento: str = Form(..., alias="documentoId"),
+        posicion: int = Form(...),
+        archivo: UploadFile = File(...),
+    ):
+        """Inserta una página nueva (una sola hoja) al final del escaneo."""
+        contenido = archivo.file.read()
+        if not contenido:
+            raise errores.archivo_vacio()
+        if len(contenido) > configuracion.TAMANO_MAXIMO_BYTES:
+            raise errores.archivo_muy_grande(configuracion.TAMANO_MAXIMO_MB)
+        return RespuestaInsercion(**escaneos.insertar_pagina(documento, posicion, contenido))
 
     return app

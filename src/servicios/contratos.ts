@@ -178,6 +178,18 @@ export interface RepositorioDigitalizacion {
    * El motivo (y la página, si se indica) quedan visibles en la cola.
    */
   marcarReescanear(documentoId: Id, actor: Actor, motivo?: string | null): Promise<Documento>
+  /**
+   * Registra que una página fue reemplazada con un nuevo escaneo.
+   * El original anterior y su limpia quedan guardados; se puede deshacer con `restaurarPaginaAnterior`.
+   */
+  reemplazarPagina(documentoId: Id, paginaId: Id, resultado: ResultadoPagina, actor: Actor, motivo?: string | null): Promise<Pagina>
+  /** Deshace el último reemplazo de página, restaurando el original anterior. */
+  restaurarPaginaAnterior(documentoId: Id, paginaId: Id, resultado: ResultadoPagina, actor: Actor): Promise<Pagina>
+  /**
+   * Inserta una página nueva en la posición indicada (renumerando las siguientes).
+   * El nuevo índice del almacén se indica en `resultado.indice`.
+   */
+  insertarPagina(documentoId: Id, posicion: number, resultado: ResultadoPagina, actor: Actor): Promise<Documento>
 }
 
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */

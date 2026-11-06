@@ -7,6 +7,7 @@ import {
   type EscaneoSubido,
   type LimpiezaService,
   type OperacionCorreccion,
+  type PaginaInsertada,
   type PaginaLimpiada,
 } from '@/servicios/limpieza/contrato'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
@@ -77,6 +78,20 @@ class LimpiezaFalsa implements LimpiezaService {
   async corregir(documentoId: Id, indice: number, operacion: OperacionCorreccion): Promise<PaginaLimpiada> {
     this.correcciones.push({ indice, operacion })
     return { ...(await this.limpiarPagina(documentoId, indice)), corregida: true, hashCorregida: hash(`c-${documentoId}:${indice}`) }
+  }
+
+  async reemplazarPagina(documentoId: Id, indice: number): Promise<PaginaLimpiada> {
+    return this.limpiarPagina(documentoId, indice)
+  }
+
+  async restaurarPaginaAnterior(documentoId: Id, indice: number): Promise<PaginaLimpiada> {
+    return this.limpiarPagina(documentoId, indice)
+  }
+
+  async insertarPagina(documentoId: Id, posicion: number, _archivo: File): Promise<PaginaInsertada> {
+    const indice = (this.paginas.get(documentoId) ?? this.porDefecto) + 1
+    const limpia = await this.limpiarPagina(documentoId, indice)
+    return { ...limpia, indiceNuevo: indice, posicionSolicitada: posicion }
   }
 
   urlImagen(documentoId: Id, indice: number, version: string) {

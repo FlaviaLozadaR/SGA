@@ -6,6 +6,7 @@ import {
   type EscaneoSubido,
   type LimpiezaService,
   type OperacionCorreccion,
+  type PaginaInsertada,
   type PaginaLimpiada,
   type VersionImagen,
 } from './contrato'
@@ -84,6 +85,34 @@ export class LimpiezaReal implements LimpiezaService {
     return this.paginaDe(
       await this.enviar(`${this.url}/corregir`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cuerpo }, TIEMPO_PAGINA_MS, senal),
     )
+  }
+
+  async reemplazarPagina(documentoId: string, indice: number, archivo: File, senal?: AbortSignal): Promise<PaginaLimpiada> {
+    const formulario = new FormData()
+    formulario.append('documentoId', documentoId)
+    formulario.append('pagina', String(indice))
+    formulario.append('archivo', archivo, archivo.name)
+    return this.paginaDe(await this.enviar(`${this.url}/reemplazar`, { method: 'POST', body: formulario }, TIEMPO_SUBIDA_MS, senal))
+  }
+
+  async restaurarPaginaAnterior(documentoId: string, indice: number, senal?: AbortSignal): Promise<PaginaLimpiada> {
+    const formulario = new FormData()
+    formulario.append('documentoId', documentoId)
+    formulario.append('pagina', String(indice))
+    return this.paginaDe(await this.enviar(`${this.url}/restaurar_anterior`, { method: 'POST', body: formulario }, TIEMPO_PAGINA_MS, senal))
+  }
+
+  async insertarPagina(documentoId: string, posicion: number, archivo: File, senal?: AbortSignal): Promise<PaginaInsertada> {
+    const formulario = new FormData()
+    formulario.append('documentoId', documentoId)
+    formulario.append('posicion', String(posicion))
+    formulario.append('archivo', archivo, archivo.name)
+    const cuerpo = await this.enviar(`${this.url}/insertar`, { method: 'POST', body: formulario }, TIEMPO_SUBIDA_MS, senal)
+    const pagina = cuerpo as Partial<PaginaInsertada> | null
+    if (!pagina || typeof pagina.indice !== 'number' || typeof pagina.indiceNuevo !== 'number') {
+      throw new ErrorLimpieza('error_interno', 'El servicio de limpieza devolvió una respuesta que no se puede interpretar.')
+    }
+    return pagina as PaginaInsertada
   }
 
   urlImagen(documentoId: string, indice: number, version: VersionImagen, hash?: string | null): string {

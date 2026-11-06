@@ -378,5 +378,100 @@ export function crearRepositorioDigitalizacion(almacen: Almacen, ahora: () => st
         }),
       )
     },
+
+    reemplazarPagina(documentoId, paginaId, resultado, actor, motivo) {
+      return demora(() =>
+        almacen.transaccion(['documentos', 'paginas', 'historial'], () => {
+          const documento = documentoDe(documentoId)
+          const impedimento = motivoNoPuedeCorregir(documento, actor)
+          if (impedimento) throw accionNoPermitida(impedimento)
+          const pagina = paginasDe(documentoId).find((p) => p.id === paginaId)
+          if (!pagina || pagina.eliminada) throw noEncontrado(`La página no existe o está eliminada.`)
+          const nueva: Pagina = {
+            ...pagina,
+            estadoLimpieza: resultado.estado,
+            motivoDuda: resultado.estado === 'dudosa' ? (resultado.razones?.join(' ') || 'Confianza baja.') : null,
+            confianza: resultado.confianza ?? null,
+            razones: resultado.estado === 'error' && resultado.motivoError ? [resultado.motivoError] : (resultado.razones ?? []),
+            hashOriginalAnterior: pagina.hashOriginal ?? null,
+            hashLimpiaAnterior: pagina.hashLimpia ?? null,
+            hashOriginal: resultado.hashOriginal ?? null,
+            hashLimpia: resultado.hashLimpia ?? null,
+            hashCorregida: null,
+          }
+          guardarPaginas(documentoId, paginasDe(documentoId).map((p) => (p.id === paginaId ? nueva : p)))
+          const nota = motivo?.trim() || null
+          marcarCorregido(documento, actor, `Reemplazó la página ${pagina.numero}`, nota ?? 'Se subió un nuevo escaneo para esta página.')
+          return structuredClone(nueva)
+        }),
+      )
+    },
+
+    restaurarPaginaAnterior(documentoId, paginaId, resultado, actor) {
+      return demora(() =>
+        almacen.transaccion(['documentos', 'paginas', 'historial'], () => {
+          const documento = documentoDe(documentoId)
+          const impedimento = motivoNoPuedeCorregir(documento, actor)
+          if (impedimento) throw accionNoPermitida(impedimento)
+          const pagina = paginasDe(documentoId).find((p) => p.id === paginaId)
+          if (!pagina || pagina.eliminada) throw noEncontrado(`La página no existe o está eliminada.`)
+          if (!pagina.hashOriginalAnterior) throw accionNoPermitida('Esta página no tiene versión anterior para restaurar.')
+          const restaurada: Pagina = {
+            ...pagina,
+            estadoLimpieza: resultado.estado,
+            motivoDuda: resultado.estado === 'dudosa' ? (resultado.razones?.join(' ') || 'Confianza baja.') : null,
+            confianza: resultado.confianza ?? null,
+            razones: resultado.razones ?? [],
+            hashOriginal: resultado.hashOriginal ?? pagina.hashOriginalAnterior,
+            hashLimpia: resultado.hashLimpia ?? pagina.hashLimpiaAnterior ?? null,
+            hashCorregida: null,
+            hashOriginalAnterior: null,
+            hashLimpiaAnterior: null,
+          }
+          guardarPaginas(documentoId, paginasDe(documentoId).map((p) => (p.id === paginaId ? restaurada : p)))
+          marcarCorregido(documento, actor, `Restauró la página ${pagina.numero} al escaneo anterior`, 'Se deshizo el reemplazo.')
+          return structuredClone(restaurada)
+        }),
+      )
+    },
+
+    insertarPagina(documentoId, posicion, resultado, actor) {
+      return demora(() =>
+        almacen.transaccion(['documentos', 'paginas', 'historial'], () => {
+          const documento = documentoDe(documentoId)
+          const impedimento = motivoNoPuedeCorregir(documento, actor)
+          if (impedimento) throw accionNoPermitida(impedimento)
+          const paginas = paginasDe(documentoId)
+          const activas = paginasActivas(paginas)
+          const totalActivo = activas.length
+          if (!Number.isInteger(posicion) || posicion < 1 || posicion > totalActivo + 1) {
+            throw datosInvalidos(`La posición debe estar entre 1 y ${totalActivo + 1}.`)
+          }
+          const idNueva = idDePagina(documentoId, resultado.indice)
+          const nueva: Pagina = {
+            id: idNueva,
+            documentoId,
+            numero: posicion,
+            archivo: `insercion_p${resultado.indice}.png`,
+            estadoLimpieza: resultado.estado,
+            motivoDuda: resultado.estado === 'dudosa' ? (resultado.razones?.join(' ') || 'Confianza baja.') : null,
+            confianza: resultado.confianza ?? null,
+            razones: resultado.razones ?? [],
+            indice: resultado.indice,
+            hashOriginal: resultado.hashOriginal ?? null,
+            hashLimpia: resultado.hashLimpia ?? null,
+            hashCorregida: null,
+            eliminada: false,
+          }
+          // Desplaza las páginas en la posición y siguientes
+          const actualizadas = paginas.map((p) => {
+            if (!p.eliminada && p.numero >= posicion) return { ...p, numero: p.numero + 1 }
+            return p
+          })
+          guardarPaginas(documentoId, [...actualizadas, nueva])
+          return structuredClone(marcarCorregido(documento, actor, `Insertó una página en la posición ${posicion}`, `Nueva página limpiada automáticamente.`))
+        }),
+      )
+    },
   }
 }

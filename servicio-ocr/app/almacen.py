@@ -403,6 +403,168 @@ class Almacen:
             raise errores.ErrorOcr("original_alterado", "El original cambió. No debería pasar.", 409)
         return self.estado_pagina(documento, indice)
 
+    # ------------------------------------------------------------ reemplazo e inserción de páginas
+
+    def reemplazar_pagina(self, documento: str, indice: int, contenido: bytes) -> dict:
+        """Reemplaza el original de una página con una imagen/PDF de UNA SOLA hoja.
+
+        El original anterior se conserva como `original_anterior.*`; la limpia anterior
+        queda en `limpia_anterior.png`. Se limpia automáticamente la nueva página.
+        Devuelve el estado de la página igual que `limpiar_pagina`.
+        """
+        from .documentos import cargar_paginas
+
+        imagenes = cargar_paginas(contenido)
+        if len(imagenes) > 1:
+            raise errores.ErrorOcr(
+                "demasiadas_paginas",
+                f"El archivo tiene {len(imagenes)} páginas. Para reemplazar, sube solo una hoja.",
+                422,
+            )
+        nueva_imagen = imagenes[0]
+        carpeta = self._carpeta_pagina(documento, indice)
+
+        with self._candado(documento):
+            datos_prev = self._leer_json(carpeta / "pagina.json")
+
+            # Mueve el original actual a original_anterior.*
+            existentes = list(carpeta.glob("original.*"))
+            if existentes:
+                viejo = existentes[0]
+                for ant in carpeta.glob("original_anterior.*"):
+                    os.chmod(ant, stat.S_IWRITE | stat.S_IREAD)
+                    ant.unlink()
+                os.chmod(viejo, stat.S_IWRITE | stat.S_IREAD)
+                anterior_ruta = carpeta / f"original_anterior{viejo.suffix}"
+                os.rename(viejo, anterior_ruta)
+                os.chmod(anterior_ruta, stat.S_IREAD)
+
+            # Mueve la limpia actual a limpia_anterior.png
+            limpia_actual = carpeta / "limpia.png"
+            limpia_anterior = carpeta / "limpia_anterior.png"
+            if limpia_actual.is_file():
+                if limpia_anterior.is_file():
+                    limpia_anterior.unlink()
+                os.rename(limpia_actual, limpia_anterior)
+
+            # Elimina la corregida: ya no aplica al nuevo original
+            corregida = carpeta / "corregida.png"
+            if corregida.is_file():
+                corregida.unlink()
+
+            # Escribe el nuevo original (inmutable)
+            nuevos_bytes = _codificar_png(nueva_imagen)
+            _escribir_original(carpeta / "original.png", nuevos_bytes)
+
+            # Registra las hashes anteriores para poder deshacer
+            nuevos_datos: dict = {
+                "hashOriginalAnterior": datos_prev.get("hashOriginal"),
+                "hashLimpiaAnterior": datos_prev.get("hashLimpia"),
+                "correcciones": datos_prev.get("correcciones", []),
+            }
+            self._guardar_json(carpeta / "pagina.json", nuevos_datos)
+
+        # limpiar_pagina borra las correcciones; añadimos la entrada de reemplazo después
+        self.limpiar_pagina(documento, indice)
+        with self._candado(documento):
+            datos = self._leer_json(carpeta / "pagina.json")
+            datos["correcciones"] = [*datos.get("correcciones", []), self._registro("reemplazar", {})]
+            self._guardar_json(carpeta / "pagina.json", datos)
+        return self.estado_pagina(documento, indice)
+
+    def restaurar_pagina_anterior(self, documento: str, indice: int) -> dict:
+        """Deshace el último reemplazo: restaura el original y la limpia anteriores."""
+        carpeta = self._carpeta_pagina(documento, indice)
+        anteriores = list(carpeta.glob("original_anterior.*"))
+        if not anteriores:
+            raise errores.ErrorOcr(
+                "pagina_sin_version_anterior",
+                "Esta página no tiene versión anterior para restaurar.",
+                409,
+            )
+        with self._candado(documento):
+            anterior = anteriores[0]
+
+            # Elimina el original nuevo
+            for orig in carpeta.glob("original.*"):
+                os.chmod(orig, stat.S_IWRITE | stat.S_IREAD)
+                orig.unlink()
+
+            # Restaura el anterior como original
+            os.chmod(anterior, stat.S_IWRITE | stat.S_IREAD)
+            restaurado = carpeta / f"original{anterior.suffix}"
+            os.rename(anterior, restaurado)
+            os.chmod(restaurado, stat.S_IREAD)
+
+            # Restaura la limpia anterior
+            limpia_anterior = carpeta / "limpia_anterior.png"
+            limpia_actual = carpeta / "limpia.png"
+            if limpia_actual.is_file():
+                limpia_actual.unlink()
+            corregida = carpeta / "corregida.png"
+            if corregida.is_file():
+                corregida.unlink()
+            if limpia_anterior.is_file():
+                os.rename(limpia_anterior, limpia_actual)
+
+            # Restaura datos en pagina.json
+            datos = self._leer_json(carpeta / "pagina.json")
+            hash_orig = sha256(restaurado.read_bytes())
+            restaurados: dict = {
+                "hashOriginal": hash_orig,
+                "hashLimpia": datos.get("hashLimpiaAnterior"),
+                "correcciones": [*datos.get("correcciones", []), self._registro("restaurar_anterior", {})],
+            }
+            self._guardar_json(carpeta / "pagina.json", restaurados)
+
+        return self.estado_pagina(documento, indice)
+
+    def insertar_pagina(self, documento: str, posicion: int, contenido: bytes) -> dict:
+        """Agrega una página nueva (una sola hoja) al final del escaneo.
+
+        La devuelve con su índice real en el almacén. El frontend llama a
+        `moverPagina` para colocarla en la posición visual pedida.
+        """
+        from .documentos import cargar_paginas
+
+        imagenes = cargar_paginas(contenido)
+        if len(imagenes) > 1:
+            raise errores.ErrorOcr(
+                "demasiadas_paginas",
+                f"El archivo tiene {len(imagenes)} páginas. Para insertar, sube solo una hoja.",
+                422,
+            )
+        nueva_imagen = imagenes[0]
+
+        with self._candado(documento):
+            manifiesto = self._manifiesto(documento)
+            total_actual = manifiesto["totalPaginas"]
+            nuevo_indice = total_actual + 1
+
+            if not 1 <= posicion <= nuevo_indice:
+                raise errores.ErrorOcr(
+                    "parametro_invalido",
+                    f"La posición debe estar entre 1 y {nuevo_indice}.",
+                    422,
+                )
+
+            carpeta_nueva = self._carpeta_escaneo(documento) / f"p{nuevo_indice:04d}"
+            carpeta_nueva.mkdir(parents=True, exist_ok=True)
+
+            nuevos_bytes = _codificar_png(nueva_imagen)
+            _escribir_original(carpeta_nueva / "original.png", nuevos_bytes)
+
+            manifiesto["totalPaginas"] = nuevo_indice
+            manifiesto["paginas"].append({
+                "indice": nuevo_indice,
+                "archivo": "original.png",
+                "insertada": True,
+            })
+            self._guardar_json(self._carpeta_escaneo(documento) / "escaneo.json", manifiesto)
+
+        self.limpiar_pagina(documento, nuevo_indice)
+        return {**self.estado_pagina(documento, nuevo_indice), "indiceNuevo": nuevo_indice, "posicionSolicitada": posicion}
+
     @staticmethod
     def _registro(operacion: str, parametros: dict) -> dict:
         return {"operacion": operacion, "parametros": parametros, "fecha": datetime.now().isoformat(timespec="seconds")}

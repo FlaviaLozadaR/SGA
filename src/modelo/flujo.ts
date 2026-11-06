@@ -25,7 +25,7 @@ export const TRANSICIONES_DOCUMENTO: Record<EstadoDocumento, readonly EstadoDocu
   borrador: ['por_digitalizar', 'anulado'],
   por_digitalizar: ['en_digitalizacion', 'anulado'],
   en_digitalizacion: ['en_calidad', 'por_digitalizar', 'anulado'],
-  en_calidad: ['observado_datos', 'observado_imagen', 'publicado'],
+  en_calidad: ['observado_datos', 'observado_imagen', 'publicado', 'por_digitalizar'],
   observado_datos: ['en_calidad', 'anulado'],
   observado_imagen: ['en_digitalizacion', 'anulado'],
   publicado: [],
@@ -138,6 +138,9 @@ export interface Pagina {
   hashOriginal?: string | null
   hashLimpia?: string | null
   hashCorregida?: string | null
+  /** Hashes del original y la limpia anteriores al último reemplazo (disponible para deshacer). */
+  hashOriginalAnterior?: string | null
+  hashLimpiaAnterior?: string | null
   /** Se saca del documento, pero el original sigue guardado y se puede restaurar. */
   eliminada?: boolean
 }
