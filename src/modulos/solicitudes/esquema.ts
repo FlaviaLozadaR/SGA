@@ -7,7 +7,7 @@ export const MAXIMO_DOCUMENTOS = 5000
 export const MAXIMO_OBSERVACIONES = 500
 
 interface OpcionesEsquema {
-  /** El "hoy" de la demo: la recepción no puede ser futura. */
+  /** La fecha de hoy (AAAA-MM-DD): la recepción no puede ser futura. */
   hoy: string
   /** Archivo Central recibe en el momento y debe indicar el vagón; quien pide no lo sabe. */
   exigeUbicacion: boolean

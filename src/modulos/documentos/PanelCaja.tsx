@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { fechaLocalHoy } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
 import { FORMATO_NUMERO_CAJA, type Caja, type Usuario } from '@/modelo'
 import { servicios } from '@/servicios'
@@ -238,7 +239,7 @@ function DialogoNuevaCaja({ gerenciaId, tipo, descripcionSugerida, alCerrar, alC
           precinto1: valores.precinto1 || null,
           precinto2: valores.precinto2 || null,
           descripcion: valores.descripcion,
-          fechaRecepcion: configuracion.fechaReferencia,
+          fechaRecepcion: fechaLocalHoy(),
         },
         actor,
       )

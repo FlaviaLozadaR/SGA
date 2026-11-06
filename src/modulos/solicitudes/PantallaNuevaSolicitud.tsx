@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ETIQUETAS_FORMATO_SOLICITUD, ETIQUETAS_SEGURIDAD } from '@/lib/etiquetas'
-import { formatearFecha } from '@/lib/fechas'
+import { fechaLocalHoy, formatearFecha } from '@/lib/fechas'
 import { tipoAplicaAGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { estadoInicialPara, FORMATOS_SOLICITUD, NIVELES_SEGURIDAD, requiereUbicacion } from '@/modelo'
@@ -29,15 +29,14 @@ import { SelectorVagon } from './SelectorVagon'
 export function PantallaNuevaSolicitud() {
   const { usuario, rol } = useSesion()
   const actor = useActor()
-  const { usuarios, gerencias, tiposDocumentales, configuracion } = useDatosComunes()
+  const { usuarios, gerencias, tiposDocumentales } = useDatosComunes()
   const navegar = useNavigate()
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
 
   const esArchivo = rol === 'archivo_central'
-  const esquema = useMemo(
-    () => crearEsquemaSolicitud({ hoy: configuracion.fechaReferencia, exigeUbicacion: esArchivo }),
-    [configuracion.fechaReferencia, esArchivo],
-  )
+  // La fecha de recepción por defecto, y el límite de «no puede ser futura», son las de hoy de verdad.
+  const hoy = useMemo(() => fechaLocalHoy(), [])
+  const esquema = useMemo(() => crearEsquemaSolicitud({ hoy, exigeUbicacion: esArchivo }), [hoy, esArchivo])
 
   const {
     register,
@@ -49,7 +48,7 @@ export function PantallaNuevaSolicitud() {
   } = useForm<ValoresSolicitud>({
     resolver: zodResolver(esquema),
     defaultValues: {
-      fechaRecepcion: formatearFecha(configuracion.fechaReferencia),
+      fechaRecepcion: formatearFecha(hoy),
       gerenciaId: '',
       solicitante: esArchivo ? '' : usuario.nombre,
       tipoDocumentalIds: [],
