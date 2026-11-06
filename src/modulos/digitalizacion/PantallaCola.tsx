@@ -26,6 +26,7 @@ import {
   puedeOperarDigitalizacion,
   type EstadoCola,
   type EstadoDocumento,
+  type Id,
 } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
@@ -35,6 +36,14 @@ import { colaGlobal, useProgresoCola } from './colaGlobal'
 import { emparejarArchivos, type ArchivoRechazado } from './emparejar'
 import { construirFilas, contarPorEstado, filtrarFilas, filtrarSinEstado, textoBusquedaFila, type FiltrosCola, type FilaCola } from './filas'
 import { InsigniaLimpieza } from './InsigniaLimpieza'
+
+/** Un documento encolado en esta sesión (antes de recargar la página). */
+interface EntradaActiva {
+  documentoId: Id
+  codigoBarras: string
+  /** Nombre del primer archivo, o "N archivos" si se subieron varios. */
+  nombreArchivo: string
+}
 
 const ACEPTADOS = '.pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,application/pdf,image/*'
 const ESTADOS_CAMBIAN_SOLO = new Set<EstadoDocumento>(['por_digitalizar', 'en_digitalizacion', 'observado_imagen'])
@@ -51,6 +60,10 @@ export function PantallaCola() {
   const [rechazados, setRechazados] = useState<ArchivoRechazado[]>([])
   const [arrastrando, setArrastrando] = useState(false)
   const selectorArchivos = useRef<HTMLInputElement>(null)
+  // Docs encolados esta sesión: se quedan arriba hasta "Ocultar terminados" o recargar.
+  const [entradasActivas, setEntradasActivas] = useState<EntradaActiva[]>([])
+  // Resumen de la última subida de varios archivos a la vez.
+  const [ultimoBatch, setUltimoBatch] = useState<{ total: number; documentoIds: Set<Id>; rechazados: number } | null>(null)
 
   // Se vuelve a consultar después de cada acción propia y cuando un documento termina de limpiarse.
   // No se incluye el avance en la clave para evitar re-queries en cada tick de progreso.
@@ -126,6 +139,12 @@ export function PantallaCola() {
       const hayPdf = archivos.some((a) => /\.pdf$/i.test(a.name) || a.type === 'application/pdf')
       if (hayPdf && archivos.length > 1) return toast.error('Sube un solo PDF, o varias imágenes, no las dos cosas.')
       colaGlobal.encolarEscaneo(fila.id, archivos, actor)
+      const nombreArchivo = archivos.length === 1 ? (archivos[0]?.name ?? '') : `${archivos.length} archivos`
+      setEntradasActivas((prev) =>
+        prev.find((e) => e.documentoId === fila.id)
+          ? prev
+          : [...prev, { documentoId: fila.id, codigoBarras: fila.documento.codigoBarras, nombreArchivo }],
+      )
       toast.success(`${fila.documento.codigoBarras}: en cola. Se limpia solo.`)
     },
     [actor],
@@ -138,7 +157,22 @@ export function PantallaCola() {
       const { aceptados, rechazados: noAsignados } = emparejarArchivos(archivos, candidatos, actor)
       for (const { documento, archivos: delDocumento } of aceptados) colaGlobal.encolarEscaneo(documento.id, delDocumento, actor)
       setRechazados(noAsignados)
-      if (aceptados.length > 0) toast.success(`${aceptados.length} ${aceptados.length === 1 ? 'documento en cola' : 'documentos en cola'}. Se limpian solos.`)
+      if (aceptados.length > 0) {
+        setEntradasActivas((prev) => {
+          const nuevas = aceptados
+            .filter((a) => !prev.find((e) => e.documentoId === a.documento.id))
+            .map((a) => ({
+              documentoId: a.documento.id,
+              codigoBarras: a.documento.codigoBarras,
+              nombreArchivo: a.archivos.length === 1 ? (a.archivos[0]?.name ?? '') : `${a.archivos.length} archivos`,
+            }))
+          return [...prev, ...nuevas]
+        })
+        if (archivos.length > 1) {
+          setUltimoBatch({ total: archivos.length, documentoIds: new Set(aceptados.map((a) => a.documento.id)), rechazados: noAsignados.length })
+        }
+        toast.success(`${aceptados.length} ${aceptados.length === 1 ? 'documento en cola' : 'documentos en cola'}. Se limpian solos.`)
+      }
       if (noAsignados.length > 0) toast.warning(`${noAsignados.length} ${noAsignados.length === 1 ? 'archivo no se pudo asignar' : 'archivos no se pudieron asignar'}.`)
     },
     [filas, actor],
@@ -364,6 +398,34 @@ export function PantallaCola() {
         </div>
       )}
 
+      {/* Resumen de la última subida de varios archivos */}
+      {ultimoBatch && (
+        <ResumenBatch
+          batch={ultimoBatch}
+          filas={filas}
+          onDismiss={() => setUltimoBatch(null)}
+        />
+      )}
+
+      {/* Documentos encolados en esta sesión */}
+      {entradasActivas.length > 0 && (
+        <BloqueEnProceso
+          entradas={entradasActivas}
+          filas={filas}
+          puedeOperar={puedeOperar}
+          onCancelar={(id) => colaGlobal.cancelar(id)}
+          onReintentar={reintentar}
+          onOcultar={() =>
+            setEntradasActivas((prev) =>
+              prev.filter((e) => {
+                const fila = filas.find((f) => f.id === e.documentoId)
+                return !fila || fila.fase !== null
+              }),
+            )
+          }
+        />
+      )}
+
       <Card>
         <CardContent className="space-y-5">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
@@ -463,6 +525,172 @@ export function PantallaCola() {
     </div>
   )
 }
+
+// ---------------------------------------------------------------- bloque "en proceso y recién subidos"
+
+function BloqueEnProceso({
+  entradas,
+  filas,
+  puedeOperar,
+  onCancelar,
+  onReintentar,
+  onOcultar,
+}: {
+  entradas: EntradaActiva[]
+  filas: FilaCola[]
+  puedeOperar: boolean
+  onCancelar: (id: Id) => void
+  onReintentar: (fila: FilaCola) => Promise<void>
+  onOcultar: () => void
+}) {
+  const hayTerminados = entradas.some((e) => {
+    const fila = filas.find((f) => f.id === e.documentoId)
+    return fila && fila.fase === null && fila.estado !== 'por_digitalizar'
+  })
+
+  return (
+    <Card>
+      <CardContent className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">En proceso y recién subidos</h2>
+          {hayTerminados && (
+            <Button variant="ghost" size="sm" onClick={onOcultar}>
+              Ocultar terminados
+            </Button>
+          )}
+        </div>
+        <ul className="divide-y text-sm" aria-label="Documentos en proceso o recién subidos">
+          {entradas.map((entrada) => {
+            const fila = filas.find((f) => f.id === entrada.documentoId)
+            const enMarcha = Boolean(fila && fila.fase !== null)
+            const terminado = Boolean(fila && fila.fase === null && fila.estado !== 'por_digitalizar')
+            return (
+              <li key={entrada.documentoId} className="flex flex-wrap items-start gap-3 py-3">
+                <span className="min-w-0 flex-1 space-y-1.5">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="font-medium tabular-nums">{entrada.codigoBarras}</span>
+                    <span className="max-w-56 truncate font-mono text-xs text-muted-foreground">{entrada.nombreArchivo}</span>
+                  </span>
+                  {/* Barra de avance */}
+                  {fila?.progreso && fila.progreso.total > 0 && (
+                    <div className="max-w-xs space-y-0.5">
+                      <div
+                        role="progressbar"
+                        aria-label={`Limpieza de ${entrada.codigoBarras}`}
+                        aria-valuemin={0}
+                        aria-valuemax={fila.progreso.total}
+                        aria-valuenow={fila.progreso.hechas}
+                        aria-valuetext={`${fila.progreso.hechas} de ${fila.progreso.total} páginas`}
+                        className="h-1.5 overflow-hidden rounded-full bg-muted"
+                      >
+                        <div
+                          className="h-full bg-primary transition-[width]"
+                          style={{ width: `${(fila.progreso.hechas / fila.progreso.total) * 100}%` }}
+                        />
+                      </div>
+                      <p className="text-xs tabular-nums text-muted-foreground">
+                        {fila.progreso.hechas} de {fila.progreso.total} páginas
+                        {fila.progreso.paginaActual ? ` · página ${fila.progreso.paginaActual}` : ''}
+                      </p>
+                    </div>
+                  )}
+                  {fila?.fase === 'esperando' && <p className="text-xs text-muted-foreground">En espera de turno…</p>}
+                  {fila?.fase === 'subiendo' && <p className="text-xs text-muted-foreground">Subiendo el escaneo…</p>}
+                  {fila?.fase === 'cancelando' && <p className="text-xs text-muted-foreground">Cancelando…</p>}
+                  {!fila && <p className="text-xs text-muted-foreground">Iniciando…</p>}
+                </span>
+                {/* Estado al terminar */}
+                {fila && terminado && (
+                  <InsigniaLimpieza estado={fila.estado} dudosas={fila.dudosas} className="mt-0.5" />
+                )}
+                {/* Acciones */}
+                <span className="flex flex-wrap items-center gap-1.5">
+                  {puedeOperar && enMarcha && fila?.fase !== 'cancelando' && (
+                    <Button variant="outline" size="sm" onClick={() => onCancelar(entrada.documentoId)}>
+                      <X aria-hidden />
+                      Cancelar
+                      <span className="sr-only"> la limpieza de {entrada.codigoBarras}</span>
+                    </Button>
+                  )}
+                  {puedeOperar && terminado && fila?.estado === 'con_error' && (
+                    <Button size="sm" onClick={() => void onReintentar(fila)}>
+                      <RotateCcw aria-hidden />
+                      Reintentar
+                      <span className="sr-only"> la limpieza de {entrada.codigoBarras}</span>
+                    </Button>
+                  )}
+                  {fila && terminado && fila.paginasActivas > 0 && (
+                    <Button asChild size="sm" variant={fila.estado !== 'con_error' ? 'default' : 'outline'}>
+                      <Link to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: fila.id } })}>
+                        <Eye aria-hidden />
+                        Ver
+                        <span className="sr-only"> el documento {entrada.codigoBarras}</span>
+                      </Link>
+                    </Button>
+                  )}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}
+
+// ---------------------------------------------------------------- resumen de subida múltiple
+
+function ResumenBatch({
+  batch,
+  filas,
+  onDismiss,
+}: {
+  batch: { total: number; documentoIds: Set<Id>; rechazados: number }
+  filas: FilaCola[]
+  onDismiss: () => void
+}) {
+  const filasDelBatch = filas.filter((f) => batch.documentoIds.has(f.id))
+  const enProceso = filasDelBatch.filter((f) => f.fase !== null).length
+  const conError = filasDelBatch.filter((f) => f.fase === null && f.estado === 'con_error').length
+  const terminados = filasDelBatch.filter((f) => f.fase === null && f.estado !== 'por_digitalizar' && f.estado !== 'con_error').length
+
+  const partes: string[] = []
+  if (terminados > 0) partes.push(`${terminados} ${terminados === 1 ? 'limpiado' : 'limpiados'}`)
+  if (enProceso > 0) partes.push(`${enProceso} en proceso`)
+  if (conError > 0) partes.push(`${conError} con error`)
+  if (batch.rechazados > 0) partes.push(`${batch.rechazados} no ${batch.rechazados === 1 ? 'se pudo asignar' : 'se pudieron asignar'}`)
+
+  return (
+    <div role="status" className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+      <div className="flex items-start justify-between gap-2">
+        <div className="space-y-1">
+          <p>
+            <span className="font-medium">Subiste {batch.total} {batch.total === 1 ? 'archivo' : 'archivos'}:</span>{' '}
+            {partes.length > 0 ? partes.join(', ') + '.' : 'procesando…'}
+          </p>
+          {filasDelBatch.length > 0 && (
+            <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+              {filasDelBatch.map((f) => (
+                <Link
+                  key={f.id}
+                  to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: f.id } })}
+                  className="tabular-nums underline underline-offset-2 hover:text-sky-800 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {f.documento.codigoBarras}
+                </Link>
+              ))}
+            </p>
+          )}
+        </div>
+        <button type="button" aria-label="Cerrar este resumen" onClick={onDismiss} className="rounded p-0.5 hover:bg-sky-100">
+          <X className="size-4" aria-hidden />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- chips de filtro por estado
 
 function ChipEstado({ activo, alElegir, etiqueta, cantidad }: { activo: boolean; alElegir: () => void; etiqueta: string; cantidad: number }) {
   return (
