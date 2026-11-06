@@ -1,5 +1,5 @@
 import { AlertTriangle, Eye, RotateCcw, ScanLine, Upload, X } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
@@ -52,8 +52,8 @@ export function PantallaCola() {
   const [arrastrando, setArrastrando] = useState(false)
   const selectorArchivos = useRef<HTMLInputElement>(null)
 
-  // Se vuelve a consultar cada vez que avanza algún trabajo y después de cada acción propia.
-  const avance = progreso.map((p) => `${p.documentoId}:${p.fase}:${p.hechas}`).join('|')
+  // Se vuelve a consultar después de cada acción propia y cuando un documento termina de limpiarse.
+  // No se incluye el avance en la clave para evitar re-queries en cada tick de progreso.
   const consulta = useConsulta(async () => {
     const [documentos, paginas, solicitudes, cajas] = await Promise.all([
       listarTodo(servicios.documentos),
@@ -62,7 +62,16 @@ export function PantallaCola() {
       listarTodo(servicios.cajas),
     ])
     return { documentos, paginas, solicitudes, cajas }
-  }, `cola:${avance}:${version}`)
+  }, `cola:${version}`)
+
+  // Detecta cuando un documento sale de la cola (terminó de limpiarse) y recarga los datos.
+  const prevProgresoRef = useRef(progreso)
+  useEffect(() => {
+    const anterior = prevProgresoRef.current
+    const hayTerminados = anterior.some((p) => !progreso.find((q) => q.documentoId === p.documentoId))
+    if (hayTerminados) setVersion((v) => v + 1)
+    prevProgresoRef.current = progreso
+  }, [progreso])
   const servicio = useConsulta(() => servicios.limpieza.disponible(), `limpieza-disponible:${version}`)
 
   const nombreGerencia = useMemo(() => {

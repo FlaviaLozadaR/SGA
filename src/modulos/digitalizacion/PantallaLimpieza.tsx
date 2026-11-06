@@ -7,12 +7,13 @@ import {
   Eraser,
   Minus,
   Plus,
+  Redo2,
   RotateCcw,
   RotateCw,
   Trash2,
   Undo2,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
@@ -150,6 +151,16 @@ function Elegir({ soloDudosas }: { soloDudosas: boolean }) {
 
 // ---------------------------------------------------------------- un documento: antes y después, y correcciones
 
+interface EntradaDeshacer {
+  operacion: OperacionCorreccion
+  descripcion: string
+}
+
+interface SobreescrituraPagina {
+  hashCorregida?: string | null
+  estadoLimpieza: Pagina['estadoLimpieza']
+}
+
 function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInicial: number }) {
   const actor = useActor()
   const [version, setVersion] = useState(0)
@@ -170,12 +181,29 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   const [radioId, setRadioId] = useState<(typeof RADIOS)[number]['id']>('mediana')
   const [grados, setGrados] = useState('1')
 
+  // Pila de deshacer/rehacer: solo correcciones de esta sesión en la página actual.
+  const [pilaDeshacer, setPilaDeshacer] = useState<EntradaDeshacer[]>([])
+  const [pilaRehacer, setPilaRehacer] = useState<EntradaDeshacer[]>([])
+
+  // Sobreescrituras locales que evitan un re-query completo al corregir.
+  const [sobreescrituras, setSobreescrituras] = useState(new Map<Id, SobreescrituraPagina>())
+  // Si la imagen nueva todavía está cargando, mostramos el indicador "Aplicando…".
+  const [cargandoImagen, setCargandoImagen] = useState(false)
+
+  // Estado original de la página antes de la primera corrección de esta sesión.
+  const estadosOriginalesRef = useRef(new Map<Id, Pagina['estadoLimpieza']>())
+
   const documento = consulta.datos?.documento
   const todas = consulta.datos?.paginas ?? []
   const activas = useMemo(() => paginasActivas(todas), [todas])
   const eliminadas = useMemo(() => todas.filter((p) => p.eliminada), [todas])
-  const actual: Pagina | undefined = activas.find((p) => p.id === paginaId) ?? activas[Math.min(Math.max(paginaInicial, 1), Math.max(activas.length, 1)) - 1]
-  const posicion = actual ? activas.indexOf(actual) : -1
+
+  const actualBase: Pagina | undefined =
+    activas.find((p) => p.id === paginaId) ?? activas[Math.min(Math.max(paginaInicial, 1), Math.max(activas.length, 1)) - 1]
+  const sobreescritura = actualBase ? sobreescrituras.get(actualBase.id) : undefined
+  const actual: Pagina | undefined = sobreescritura ? ({ ...actualBase!, ...sobreescritura } as Pagina) : actualBase
+
+  const posicion = actual ? activas.indexOf(actualBase!) : -1
 
   const impedimento = documento ? motivoNoPuedeCorregir(documento, actor) : null
   const puedeCorregir = Boolean(documento) && impedimento === null && !ocupado
@@ -191,6 +219,8 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
       setRecorte(null)
       setMancha(null)
       setConfirmando(null)
+      setPilaDeshacer([])
+      setPilaRehacer([])
     },
     [activas],
   )
@@ -209,25 +239,139 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
 
   const recargar = () => setVersion((v) => v + 1)
 
-  /** Aplica una corrección en el servicio de imágenes y la deja registrada en el documento. */
+  /** Aplica una corrección y actualiza el estado local sin recargar toda la pantalla. */
   async function corregir(operacion: OperacionCorreccion, descripcion: string) {
     if (!documento || !actual) return
+    const paginaActual = actual
+    const idx = paginaActual.indice ?? paginaActual.numero
     setOcupado(true)
     try {
-      const pagina = await servicios.limpieza.corregir(documento.id, actual.indice ?? actual.numero, operacion)
+      const pagina = await servicios.limpieza.corregir(documento.id, idx, operacion)
       await servicios.digitalizacion.registrarCorreccion(
         documento.id,
-        { indice: actual.indice ?? actual.numero, descripcion, hashCorregida: pagina.hashCorregida },
+        { indice: idx, descripcion, hashCorregida: pagina.hashCorregida },
         actor,
       )
-      toast.success(`Página ${actual.numero}: ${descripcion.charAt(0).toLowerCase()}${descripcion.slice(1)}.`)
+      // Registrar el estado original antes de la primera corrección de esta sesión.
+      if (!estadosOriginalesRef.current.has(paginaActual.id)) {
+        estadosOriginalesRef.current.set(paginaActual.id, paginaActual.estadoLimpieza)
+      }
+      // Actualizar estado local sin re-query para evitar parpadeo.
+      setCargandoImagen(true)
+      setSobreescrituras((prev) => new Map(prev).set(paginaActual.id, { hashCorregida: pagina.hashCorregida, estadoLimpieza: 'corregida' }))
+      setPilaDeshacer((prev) => [...prev, { operacion, descripcion }])
+      setPilaRehacer([])
       setModo(null)
       setRecorte(null)
       setMancha(null)
       setConfirmando(null)
-      recargar()
+      toast.success(`Página ${paginaActual.numero}: ${descripcion.charAt(0).toLowerCase()}${descripcion.slice(1)}.`)
     } catch (error) {
+      setCargandoImagen(false)
       toast.error(error instanceof Error ? error.message : 'No se pudo aplicar la corrección.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  /** Deshace la última corrección aplicada en esta sesión. */
+  async function deshacer() {
+    if (!documento || !actual || pilaDeshacer.length === 0 || ocupado) return
+    const paginaActual = actual
+    const idx = paginaActual.indice ?? paginaActual.numero
+    const ultimaOp = pilaDeshacer[pilaDeshacer.length - 1]!
+    const restantes = pilaDeshacer.slice(0, -1)
+
+    setOcupado(true)
+    try {
+      // Volver a la imagen limpia y re-aplicar las correcciones restantes.
+      const limpia = await servicios.limpieza.corregir(documento.id, idx, { operacion: 'volver_a_la_limpia' })
+      let hashFinal = limpia.hashCorregida
+      let estadoFinal: Pagina['estadoLimpieza'] = estadosOriginalesRef.current.get(paginaActual.id) ?? 'limpia'
+
+      for (const { operacion } of restantes) {
+        const resultado = await servicios.limpieza.corregir(documento.id, idx, operacion)
+        hashFinal = resultado.hashCorregida
+        estadoFinal = 'corregida'
+      }
+
+      const descripcionDeshacer = `Deshizo: ${ultimaOp.descripcion.charAt(0).toLowerCase()}${ultimaOp.descripcion.slice(1)}`
+      await servicios.digitalizacion.registrarCorreccion(
+        documento.id,
+        { indice: idx, descripcion: descripcionDeshacer, hashCorregida: hashFinal },
+        actor,
+      )
+
+      setCargandoImagen(true)
+      setSobreescrituras((prev) => new Map(prev).set(paginaActual.id, { hashCorregida: hashFinal, estadoLimpieza: estadoFinal }))
+      setPilaDeshacer(restantes)
+      setPilaRehacer((prev) => [ultimaOp, ...prev])
+      toast.success(`Deshecho: ${ultimaOp.descripcion.charAt(0).toLowerCase()}${ultimaOp.descripcion.slice(1)}.`)
+    } catch (error) {
+      setCargandoImagen(false)
+      toast.error(error instanceof Error ? error.message : 'No se pudo deshacer.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  /** Vuelve a aplicar la corrección más reciente que se deshizo. */
+  async function rehacer() {
+    if (!documento || !actual || pilaRehacer.length === 0 || ocupado) return
+    const paginaActual = actual
+    const idx = paginaActual.indice ?? paginaActual.numero
+    const proximaOp = pilaRehacer[0]!
+    const pilaConProxima = [...pilaDeshacer, proximaOp]
+
+    setOcupado(true)
+    try {
+      await servicios.limpieza.corregir(documento.id, idx, { operacion: 'volver_a_la_limpia' })
+      let hashFinal = null
+      for (const { operacion } of pilaConProxima) {
+        const resultado = await servicios.limpieza.corregir(documento.id, idx, operacion)
+        hashFinal = resultado.hashCorregida
+      }
+
+      const descripcionRehacer = `Rehízo: ${proximaOp.descripcion.charAt(0).toLowerCase()}${proximaOp.descripcion.slice(1)}`
+      await servicios.digitalizacion.registrarCorreccion(
+        documento.id,
+        { indice: idx, descripcion: descripcionRehacer, hashCorregida: hashFinal },
+        actor,
+      )
+
+      setCargandoImagen(true)
+      setSobreescrituras((prev) => new Map(prev).set(paginaActual.id, { hashCorregida: hashFinal, estadoLimpieza: 'corregida' }))
+      setPilaDeshacer(pilaConProxima)
+      setPilaRehacer((prev) => prev.slice(1))
+      toast.success(`Rehecho: ${proximaOp.descripcion.charAt(0).toLowerCase()}${proximaOp.descripcion.slice(1)}.`)
+    } catch (error) {
+      setCargandoImagen(false)
+      toast.error(error instanceof Error ? error.message : 'No se pudo rehacer.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  /** Vuelve al escaneo original, descartando limpieza y correcciones. */
+  async function volverAlOriginalTotal() {
+    if (!documento || !actual || ocupado) return
+    const paginaActual = actual
+    const idx = paginaActual.indice ?? paginaActual.numero
+    setOcupado(true)
+    try {
+      const pagina = await servicios.limpieza.corregir(documento.id, idx, { operacion: 'volver_al_original' })
+      await servicios.digitalizacion.registrarCorreccion(
+        documento.id,
+        { indice: idx, descripcion: 'Volvió al original, sin limpieza automática', hashCorregida: pagina.hashCorregida },
+        actor,
+      )
+      setSobreescrituras((prev) => new Map(prev).set(paginaActual.id, { hashCorregida: pagina.hashCorregida, estadoLimpieza: 'pendiente' }))
+      setPilaDeshacer([])
+      setPilaRehacer([])
+      setConfirmando(null)
+      toast.success('Volvió al original sin limpieza automática.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo volver al original.')
     } finally {
       setOcupado(false)
     }
@@ -273,6 +417,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   const herramienta: HerramientaActiva =
     modo === 'recortar' ? { tipo: 'recortar', zona: recorte, alCambiar: setRecorte } : modo === 'mancha' ? { tipo: 'mancha', punto: mancha, radio, alCambiar: setMancha } : null
   const sinImagenes = activas.length === 0
+  const aplicando = ocupado || cargandoImagen
 
   return (
     <div className="space-y-5">
@@ -328,14 +473,17 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                     <button
                       type="button"
                       onClick={() => irA(i)}
-                      aria-current={p.id === actual?.id ? 'page' : undefined}
+                      aria-current={p.id === actualBase?.id ? 'page' : undefined}
                       className={cn(
                         'flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                        p.id === actual?.id ? 'bg-accent font-medium' : 'hover:bg-muted',
+                        p.id === actualBase?.id ? 'bg-accent font-medium' : 'hover:bg-muted',
                       )}
                     >
                       <span className="tabular-nums">Página {p.numero}</span>
-                      <EstadoBadge etiqueta={ETIQUETAS_ESTADO_LIMPIEZA[p.estadoLimpieza]} tono={TONO_LIMPIEZA_PAGINA[p.estadoLimpieza]} />
+                      <EstadoBadge
+                        etiqueta={ETIQUETAS_ESTADO_LIMPIEZA[(sobreescrituras.get(p.id)?.estadoLimpieza ?? p.estadoLimpieza)]}
+                        tono={TONO_LIMPIEZA_PAGINA[(sobreescrituras.get(p.id)?.estadoLimpieza ?? p.estadoLimpieza)]}
+                      />
                     </button>
                     {puedeCorregir && (
                       <span className="flex flex-col">
@@ -409,15 +557,88 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                 </Button>
               </div>
             </div>
+
+            {/* Barra de deshacer / rehacer */}
+            {actual && hayImagenLimpia && (
+              <div className="flex flex-wrap items-start gap-3 rounded-lg border bg-muted/20 px-3 py-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={pilaDeshacer.length === 0 || aplicando}
+                    onClick={() => void deshacer()}
+                    aria-label="Deshacer la última corrección"
+                  >
+                    <Undo2 aria-hidden />
+                    Deshacer
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={pilaRehacer.length === 0 || aplicando}
+                    onClick={() => void rehacer()}
+                    aria-label="Rehacer la corrección deshecha"
+                  >
+                    <Redo2 aria-hidden />
+                    Rehacer
+                  </Button>
+                  {confirmando === 'original' ? (
+                    <span className="flex items-center gap-1.5 text-xs">
+                      ¿Descartar la limpieza y volver al escaneo original?
+                      <Button size="sm" disabled={ocupado} onClick={() => void volverAlOriginalTotal()}>
+                        Sí
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setConfirmando(null)}>
+                        No
+                      </Button>
+                    </span>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={aplicando}
+                      onClick={() => setConfirmando('original')}
+                    >
+                      Al original
+                    </Button>
+                  )}
+                </div>
+                {pilaDeshacer.length > 0 && (
+                  <ol className="ml-1 flex flex-col gap-0.5 text-xs text-muted-foreground" aria-label="Correcciones aplicadas">
+                    {[...pilaDeshacer].reverse().slice(0, 5).map((entrada, i) => (
+                      <li key={i} className={cn(i === 0 && 'font-medium text-foreground')}>
+                        {entrada.descripcion}
+                      </li>
+                    ))}
+                    {pilaDeshacer.length > 5 && (
+                      <li className="opacity-60">+{pilaDeshacer.length - 5} más</li>
+                    )}
+                  </ol>
+                )}
+              </div>
+            )}
+
             {actual && (
-              <ComparadorPagina
-                urlAntes={servicios.limpieza.urlImagen(documento.id, indice, 'original')}
-                urlDespues={hayImagenLimpia ? servicios.limpieza.urlImagen(documento.id, indice, 'actual', hashDespues) : null}
-                sinDespues={actual.estadoLimpieza === 'error' ? `No se pudo limpiar esta página: ${actual.razones?.[0] ?? 'error desconocido'}` : 'Esta página todavía no se limpió.'}
-                zoom={zoom}
-                etiquetaPagina={`la página ${actual.numero}`}
-                herramienta={herramienta}
-              />
+              <div className="relative">
+                {aplicando && (
+                  <div
+                    aria-live="polite"
+                    aria-label="Aplicando corrección"
+                    className="absolute inset-0 z-10 flex items-center justify-center rounded-md bg-background/70 backdrop-blur-sm"
+                  >
+                    <span className="rounded-full bg-background px-3 py-1 text-sm shadow-sm">Aplicando…</span>
+                  </div>
+                )}
+                <ComparadorPagina
+                  urlAntes={servicios.limpieza.urlImagen(documento.id, indice, 'original')}
+                  urlDespues={hayImagenLimpia ? servicios.limpieza.urlImagen(documento.id, indice, 'actual', hashDespues) : null}
+                  sinDespues={actual.estadoLimpieza === 'error' ? `No se pudo limpiar esta página: ${actual.razones?.[0] ?? 'error desconocido'}` : 'Esta página todavía no se limpió.'}
+                  zoom={zoom}
+                  etiquetaPagina={`la página ${actual.numero}`}
+                  herramienta={herramienta}
+                  onImagenCargada={() => setCargandoImagen(false)}
+                />
+              </div>
             )}
           </div>
 
@@ -445,7 +666,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                     </ul>
                   )}
                   {actual.estadoLimpieza === 'limpia' && <p className="text-muted-foreground">El sistema la limpió sin dudas. No hace falta tocarla.</p>}
-                  {actual.estadoLimpieza === 'corregida' && <p className="text-muted-foreground">Se corrigió a mano. Puedes volver a la limpieza automática o al original.</p>}
+                  {actual.estadoLimpieza === 'corregida' && <p className="text-muted-foreground">Se corrigió a mano. Puedes deshacer los cambios con los botones de arriba.</p>}
                   {actual.hashOriginal && (
                     <p className="break-all text-xs text-muted-foreground" title="Huella (SHA-256) del original: prueba de que no se modificó.">
                       Original: <span className="font-mono">{actual.hashOriginal.slice(0, 16)}…</span>
@@ -554,33 +775,6 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                     )}
                   </div>
 
-                  <div className="space-y-1.5 border-t pt-3">
-                    <p className="text-xs font-medium text-muted-foreground">Volver atrás</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {actual.estadoLimpieza === 'corregida' && (
-                        <Button variant="outline" size="sm" onClick={() => void corregir({ operacion: 'volver_a_la_limpia' }, 'Volvió a la limpieza automática')}>
-                          <Undo2 aria-hidden />
-                          A la limpia
-                        </Button>
-                      )}
-                      {confirmando === 'original' ? (
-                        <span className="flex items-center gap-1.5 text-xs">
-                          ¿Descartar la limpieza?
-                          <Button size="sm" onClick={() => void corregir({ operacion: 'volver_al_original' }, 'Volvió al original, sin limpieza automática')}>
-                            Sí
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setConfirmando(null)}>
-                            No
-                          </Button>
-                        </span>
-                      ) : (
-                        <Button variant="outline" size="sm" onClick={() => setConfirmando('original')}>
-                          Al original
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-
                   <div className="border-t pt-3">
                     {confirmando === 'eliminar' ? (
                       <span className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -609,4 +803,3 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
     </div>
   )
 }
-

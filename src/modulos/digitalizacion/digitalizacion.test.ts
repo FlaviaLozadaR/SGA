@@ -371,6 +371,34 @@ describe('corrección a mano', () => {
     expect(evento).toMatchObject({ usuarioId: 'u-ruben', detalle: 'Giró 90° a la derecha', valorAnterior: 'Limpio con avisos', valorNuevo: 'Corregido a mano' })
   })
 
+  it('deshacer una corrección queda en el historial con «Deshizo:»', async () => {
+    await servicios.digitalizacion.registrarCorreccion('d-0004', { indice: 1, descripcion: 'Giró 90° a la izquierda', hashCorregida: hash('c1') }, RUBEN)
+    await servicios.digitalizacion.registrarCorreccion('d-0004', { indice: 1, descripcion: 'Deshizo: giró 90° a la izquierda', hashCorregida: hash('l1') }, RUBEN)
+    const eventos = await eventosDe('d-0004')
+    expect(eventos.some((e) => e.detalle?.includes('Deshizo:'))).toBe(true)
+    // La página vuelve a «corregida» tras el deshacer (hay corrección previa de girar registrada)
+    const pagina = (await paginasDe('d-0004')).find((p) => p.numero === 1)
+    expect(pagina?.hashCorregida).toHaveLength(64)
+  })
+
+  it('el hashOriginal de una página no cambia nunca, sin importar las correcciones ni los deshacer', async () => {
+    const paginasAntes = await paginasDe('d-0004')
+    const hashOriginal = paginasAntes.find((p) => p.numero === 1)?.hashOriginal
+    expect(hashOriginal).toBeTruthy()
+
+    // Aplicar tres correcciones
+    await servicios.digitalizacion.registrarCorreccion('d-0004', { indice: 1, descripcion: 'Giró 90° a la izquierda', hashCorregida: hash('c1') }, RUBEN)
+    await servicios.digitalizacion.registrarCorreccion('d-0004', { indice: 1, descripcion: 'Quitó una mancha', hashCorregida: hash('c2') }, RUBEN)
+    // Deshacer todo
+    await servicios.digitalizacion.registrarCorreccion('d-0004', { indice: 1, descripcion: 'Deshizo: quitó una mancha', hashCorregida: hash('c1') }, RUBEN)
+    await servicios.digitalizacion.registrarCorreccion('d-0004', { indice: 1, descripcion: 'Deshizo: giró 90° a la izquierda', hashCorregida: hash('l1') }, RUBEN)
+    // Volver al original
+    await servicios.digitalizacion.registrarCorreccion('d-0004', { indice: 1, descripcion: 'Volvió al original, sin limpieza automática', hashCorregida: null }, RUBEN)
+
+    const paginasDespues = await paginasDe('d-0004')
+    expect(paginasDespues.find((p) => p.numero === 1)?.hashOriginal).toBe(hashOriginal)
+  })
+
   it('eliminar una página la saca del documento, renumera, avisa si el conteo ya no coincide y se puede restaurar', async () => {
     await servicios.digitalizacion.eliminarPagina('d-0004', 'd-0004-p002', RUBEN)
     let paginas = await paginasDe('d-0004')

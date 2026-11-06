@@ -28,6 +28,8 @@ interface Props {
   zoom: number
   etiquetaPagina: string
   herramienta: HerramientaActiva
+  /** Se llama cuando la imagen del «Después» termina de cargar. */
+  onImagenCargada?: () => void
 }
 
 const limitar = (valor: number) => Math.min(1, Math.max(0, valor))
@@ -36,7 +38,7 @@ const limitar = (valor: number) => Math.min(1, Math.max(0, valor))
  * La página original junto a como quedó. Los dos recuadros se desplazan a la vez y comparten el zoom. Sobre
  * «Después» se pueden marcar un recorte o una mancha; las posiciones van de 0 a 1 respecto a la imagen.
  */
-export function ComparadorPagina({ urlAntes, urlDespues, sinDespues, zoom, etiquetaPagina, herramienta }: Props) {
+export function ComparadorPagina({ urlAntes, urlDespues, sinDespues, zoom, etiquetaPagina, herramienta, onImagenCargada }: Props) {
   const antes = useRef<HTMLDivElement>(null)
   const despues = useRef<HTMLDivElement>(null)
   const sincronizando = useRef(false)
@@ -79,7 +81,7 @@ export function ComparadorPagina({ urlAntes, urlDespues, sinDespues, zoom, etiqu
         >
           {urlDespues ? (
             <div className="relative inline-block align-top" style={{ width: `${zoom * 100}%` }}>
-              <img src={urlDespues} alt={`Versión limpia de ${etiquetaPagina}`} className="block w-full max-w-none bg-white" draggable={false} />
+              <img src={urlDespues} alt={`Versión limpia de ${etiquetaPagina}`} className="block w-full max-w-none bg-white" draggable={false} onLoad={onImagenCargada} />
               {herramienta && <Superposicion herramienta={herramienta} />}
             </div>
           ) : (

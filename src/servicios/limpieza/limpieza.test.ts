@@ -65,6 +65,18 @@ describe('LimpiezaReal', () => {
     })
   })
 
+  it('volver_a_la_limpia manda la operación correcta al servicio sin parámetros extra', async () => {
+    const { servicio, llamadas } = cliente(() => json({ ...PAGINA }))
+    await servicio.corregir('d-0004', 2, { operacion: 'volver_a_la_limpia' })
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toMatchObject({ operacion: 'volver_a_la_limpia', documentoId: 'd-0004', pagina: 2 })
+  })
+
+  it('volver_al_original manda la operación correcta al servicio sin parámetros extra', async () => {
+    const { servicio, llamadas } = cliente(() => json({ ...PAGINA }))
+    await servicio.corregir('d-0004', 2, { operacion: 'volver_al_original' })
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toMatchObject({ operacion: 'volver_al_original', documentoId: 'd-0004', pagina: 2 })
+  })
+
   it('arma la dirección de cada versión de la imagen, con el hash para no mostrar una vieja', () => {
     const { servicio } = cliente(() => json({}))
     expect(servicio.urlImagen('d-0004', 3, 'original')).toBe('http://127.0.0.1:8765/paginas/d-0004/3/original')
