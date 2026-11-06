@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_CAJA } from '@/lib/etiquetas'
@@ -25,6 +26,7 @@ import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { SelectorCaja } from '@/components/comunes/SelectorCaja'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { filasResumenCierre } from './resumenCierre'
 import { useActor } from '@/sesion/sesion'
 
 export function PantallaDetalleCaja() {
@@ -302,7 +304,7 @@ function AsistenteCierre({ caja, documentos, actor, onCerrar, onExito }: PropsAs
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onCerrar() }}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Pasar a caja definitiva</DialogTitle>
           <DialogDescription>
@@ -545,8 +547,63 @@ function PasoResumen({
     return [...m.entries()]
   }, [documentos, movimientos])
 
+  const filas = useMemo(
+    () => filasResumenCierre(documentos, movimientos, cajaOrigen, cajaDestino),
+    [documentos, movimientos, cajaOrigen, cajaDestino],
+  )
+  const conCambio = filas.filter((f) => f.cambiaContenedor).length
+
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground" role="status">
+          {conCambio === 0
+            ? 'Ningún documento cambia de contenedor.'
+            : `${conCambio} de ${filas.length} ${filas.length === 1 ? 'documento cambia' : 'documentos cambian'} de contenedor (resaltados).`}
+        </p>
+        {/* Se puede enfocar para recorrer la tabla con el teclado cuando hay muchos documentos. */}
+        <div
+          role="region"
+          tabIndex={0}
+          aria-label="Documentos que se mueven, de dónde a dónde"
+          className="max-h-64 overflow-auto rounded-md border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <table className="w-full caption-bottom text-sm">
+            <TableHeader className="sticky top-0 z-10 bg-card">
+              <TableRow>
+                <TableHead>Código de barras</TableHead>
+                <TableHead>Título</TableHead>
+                <TableHead>De</TableHead>
+                <TableHead>A</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filas.map((f) => (
+                <TableRow key={f.documentoId} data-cambia={f.cambiaContenedor || undefined} className={f.cambiaContenedor ? 'bg-amber-100/60 hover:bg-amber-100' : undefined}>
+                  <TableCell className="font-medium tabular-nums">{f.codigoBarras}</TableCell>
+                  <TableCell className="max-w-56 truncate" title={f.titulo}>{f.titulo}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <span className="block tabular-nums">{f.de.caja}</span>
+                    <span className="block text-xs text-muted-foreground">{f.de.contenedor}</span>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <span className="block tabular-nums">{f.a.caja}</span>
+                    <span className={f.cambiaContenedor ? 'block text-xs font-medium text-amber-900' : 'block text-xs text-muted-foreground'}>
+                      {f.a.contenedor}
+                      {f.cambiaContenedor && (
+                        <>
+                          {' '}
+                          <span className="ml-1 rounded bg-amber-200 px-1 py-0.5 text-[10px] uppercase">Cambia</span>
+                        </>
+                      )}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </table>
+        </div>
+      </div>
       <div className="rounded-lg border p-4 text-sm space-y-2">
         <p><span className="text-muted-foreground w-32 inline-block">Caja origen</span> {cajaOrigen.numero} (temporal)</p>
         <p><span className="text-muted-foreground w-32 inline-block">Caja destino</span> {cajaDestino.numero} (definitiva)</p>
