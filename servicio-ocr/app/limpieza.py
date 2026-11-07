@@ -51,6 +51,8 @@ TINTA_PERDIDA_ALTA = 0.06
 RECORTE_ALTO = 0.30
 # Si tras la limpieza el sistema todavía detecta esta cantidad de motas, hay ruido severo.
 MOTAS_EN_LIMPIA_EXCESIVAS = 40
+# Si se elimina más del 3 % del área como motas, puede que se haya quitado contenido real.
+AREA_MOTAS_ALTA = 3.0
 
 # ---------- Contenido cortado en el borde ----------
 # Supuesto (no es regla del cliente): si más del 1.5 % de los píxeles en una franja de 0.05 pulgadas
@@ -314,7 +316,9 @@ def _quitar_manchas(imagen: np.ndarray, ppp: float) -> tuple[np.ndarray, Manchas
     diminuta = areas <= MOTA_MAXIMA_PULG2 * pulg2
     mayor_del_grupo = np.zeros(n_union, dtype=areas.dtype)
     np.maximum.at(mayor_del_grupo, grupo_de_pieza[1:], areas[1:])
-    solo_polvo = mayor_del_grupo[grupo_de_pieza] <= MOTA_MAXIMA_PULG2 * pulg2
+    # «Solo polvo» solo cuando el grupo tiene POCAS piezas: muchas piezas pequeñas juntas
+    # forman texto fino (tabla de números pequeños, notas al pie), no polvo.
+    solo_polvo = (mayor_del_grupo[grupo_de_pieza] <= MOTA_MAXIMA_PULG2 * pulg2) & (piezas_por_grupo[grupo_de_pieza] < COMPONENTES_DE_TEXTO)
     es_mota = diminuta & (aislada | solo_polvo)
     es_mota[0] = False
     quitar |= es_mota
@@ -470,6 +474,7 @@ def calcular_confianza(
     grapas_restantes: int = 0,
     motas_restantes: int = 0,
     bordes_cortados: list[str] | None = None,
+    area_motas_pct: float = 0.0,
 ) -> tuple[float, list[str]]:
     """Resume en un puntaje de 0 a 1 el riesgo de que la limpieza no haya quedado bien, y por qué.
 
@@ -533,6 +538,13 @@ def calcular_confianza(
         else:
             lista = ", ".join(bordes_cortados[:-1]) + " y " + bordes_cortados[-1]
             razones.append(f"Puede faltar contenido en los bordes {lista}: conviene volver a escanear esta hoja.")
+
+    if area_motas_pct > AREA_MOTAS_ALTA:
+        puntaje -= min(0.40, 0.08 * (area_motas_pct - AREA_MOTAS_ALTA))
+        razones.append(
+            f"Se eliminó un área inusualmente grande como motas ({area_motas_pct:.0f} % de la página): "
+            "compara con el original para verificar que no falta contenido."
+        )
 
     return float(np.clip(puntaje, 0.0, 1.0)), razones
 
@@ -615,6 +627,7 @@ def limpiar_imagen(original: np.ndarray) -> ResultadoLimpieza:
         recorte=recorte,
         contraste=contraste_antes,
         bordes_cortados=bordes_cortados,
+        area_motas_pct=manchas.area_pct,
     )
     metricas: dict[str, float | int | list[str]] = {
         "anguloCorregido": round(angulo_total, 2),

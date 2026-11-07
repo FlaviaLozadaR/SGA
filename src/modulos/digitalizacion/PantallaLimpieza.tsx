@@ -298,6 +298,7 @@ interface EntradaDeshacer {
 
 interface SobreescrituraPagina {
   hashCorregida?: string | null
+  hashOriginal?: string | null
   estadoLimpieza: Pagina['estadoLimpieza']
 }
 
@@ -609,7 +610,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
       await servicios.digitalizacion.reemplazarPagina(documento.id, actual.id, resultado, actor, motivoReemplazar || null)
       setPaginasReemplazadas((prev) => new Map(prev).set(actual.id, actual.hashOriginal ?? ''))
       setCargandoImagen(true)
-      setSobreescrituras((prev) => new Map(prev).set(actual.id, { hashCorregida: paginaOcr.hashLimpia, estadoLimpieza: paginaOcr.dudosa ? 'dudosa' : 'limpia' }))
+      setSobreescrituras((prev) => new Map(prev).set(actual.id, { hashCorregida: paginaOcr.hashLimpia, hashOriginal: paginaOcr.hashOriginal, estadoLimpieza: paginaOcr.dudosa ? 'dudosa' : 'limpia' }))
       setPilaDeshacer([])
       setPilaRehacer([])
       setDialogoReemplazar(false)
@@ -635,7 +636,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
       await servicios.digitalizacion.restaurarPaginaAnterior(documento.id, actual.id, resultado, actor)
       setPaginasReemplazadas((prev) => { const m = new Map(prev); m.delete(actual.id); return m })
       setCargandoImagen(true)
-      setSobreescrituras((prev) => new Map(prev).set(actual.id, { hashCorregida: paginaOcr.hashLimpia, estadoLimpieza: paginaOcr.dudosa ? 'dudosa' : 'limpia' }))
+      setSobreescrituras((prev) => new Map(prev).set(actual.id, { hashCorregida: paginaOcr.hashLimpia, hashOriginal: paginaOcr.hashOriginal, estadoLimpieza: paginaOcr.dudosa ? 'dudosa' : 'limpia' }))
       setPilaDeshacer([])
       setPilaRehacer([])
       toast.success(`Página ${actual.numero} restaurada al escaneo anterior.`)
@@ -689,6 +690,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   }
 
   const estado = estadoDeCola(documento)
+  const hashAntes = actual?.hashOriginal ?? null
   const hashDespues = actual ? (actual.hashCorregida ?? actual.hashLimpia ?? null) : null
   const hayImagenLimpia = Boolean(actual && (actual.estadoLimpieza === 'limpia' || actual.estadoLimpieza === 'dudosa' || actual.estadoLimpieza === 'corregida'))
   const indice = actual ? (actual.indice ?? actual.numero) : 0
@@ -1057,7 +1059,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                   </div>
                 )}
                 <ComparadorPagina
-                  urlAntes={servicios.limpieza.urlImagen(documento.id, indice, 'original')}
+                  urlAntes={servicios.limpieza.urlImagen(documento.id, indice, 'original', hashAntes)}
                   urlDespues={hayImagenLimpia ? servicios.limpieza.urlImagen(documento.id, indice, 'actual', hashDespues) : null}
                   sinDespues={actual.estadoLimpieza === 'error' ? `No se pudo limpiar esta página: ${actual.razones?.[0] ?? 'error desconocido'}` : 'Esta página todavía no se limpió.'}
                   zoom={zoom}

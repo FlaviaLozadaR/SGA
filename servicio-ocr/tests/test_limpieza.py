@@ -1,5 +1,7 @@
 """La limpieza automática: el puntaje de confianza y lo que hace sobre páginas con defectos conocidos."""
 
+import pathlib
+
 import cv2
 import numpy as np
 import pytest
@@ -296,3 +298,71 @@ class TestBordeCortado:
         SIN = dict(angulo=0.0, manchas_que_quedan=0, tinta_perdida=0.0, recorte=0.0, contraste=0.95)
         puntaje, _ = calcular_confianza(**SIN, bordes_cortados=["derecho"])
         assert puntaje < 1.0
+
+
+# ---------------------------------------------------------------- archivo de ejemplo: boletín de medición
+
+
+BOLETIN_PNG = (
+    pathlib.Path(__file__).parent.parent / "escaneos_ejemplo" / "reemplazo_boletin.png"
+)
+
+
+@pytest.fixture(scope="module")
+def boletin_original():
+    img = cv2.imread(str(BOLETIN_PNG))
+    assert img is not None, f"No se pudo leer {BOLETIN_PNG}"
+    return img
+
+
+@pytest.fixture(scope="module")
+def boletin_limpio(boletin_original):
+    return limpiar_imagen(boletin_original)
+
+
+@pytest.mark.skipif(not BOLETIN_PNG.exists(), reason="archivo de ejemplo no generado")
+class TestLimpiezaBoletin:
+    """El boletín de medición (encabezado de color, tabla con números pequeños) se limpia sin destruir contenido.
+
+    Caso de regresión para el bug donde solo_polvo eliminaba texto de fuente pequeña
+    porque agrupaba caracteres aislados con área < 100 px sin verificar cuántas piezas
+    había en el grupo. Con el fix (piezas_por_grupo >= COMPONENTES_DE_TEXTO), el texto
+    de la tabla se conserva.
+    """
+
+    def test_confianza_alta(self, boletin_limpio):
+        resultado = boletin_limpio
+        """Un boletín bien generado debe pasar el umbral sin avisos."""
+        assert resultado.confianza >= UMBRAL_CONFIANZA, (
+            f"confianza {resultado.confianza} < {UMBRAL_CONFIANZA}; razones: {resultado.razones}"
+        )
+
+    def test_motas_quitadas_pocas(self, boletin_limpio):
+        """El fix a solo_polvo debe preservar el texto: pocas motas eliminadas."""
+        assert boletin_limpio.metricas["motasQuitadas"] <= 20, (
+            f"motasQuitadas={boletin_limpio.metricas['motasQuitadas']} — probable destrucción de texto"
+        )
+
+    def test_tabla_conservada(self, boletin_original, boletin_limpio):
+        """La zona de la tabla (filas de datos) conserva al menos el 90 % de su tinta."""
+        # Coordenadas de la zona de datos de la tabla (calculadas con el layout del generador):
+        # y_tab_top=1024, 6 filas x 84px = y_tab_bot=1528
+        y0, y1 = 1024, 1528
+        gris_antes = cv2.cvtColor(boletin_original, cv2.COLOR_BGR2GRAY)[y0:y1, :]
+        gris_limpia = cv2.cvtColor(boletin_limpio.imagen, cv2.COLOR_BGR2GRAY)[y0:y1, :]
+        tinta_antes = float((gris_antes < 128).sum())
+        tinta_limpia = float((gris_limpia < 128).sum())
+        if tinta_antes == 0:
+            return  # nada que medir
+        conservacion = tinta_limpia / tinta_antes
+        assert conservacion >= 0.90, (
+            f"Tabla destruida: tinta antes={tinta_antes:.0f}, limpia={tinta_limpia:.0f}, "
+            f"conservación={conservacion*100:.1f}% < 90%"
+        )
+
+    def test_no_borde_inferior_falso(self, boletin_limpio):
+        """No debe detectarse borde inferior cortado en un documento bien formado."""
+        bordes = boletin_limpio.metricas["bordeCortado"]
+        assert "inferior" not in bordes, (
+            f"borde 'inferior' detectado incorrectamente; bordes={bordes}"
+        )
