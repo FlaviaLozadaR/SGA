@@ -247,15 +247,49 @@ describe('coherencia de contadores y bandeja', () => {
   })
 })
 
-describe('fecha de la cola de trabajo de Calidad', () => {
-  it('un documento devuelto muestra la fecha de su observación, no la de su registro', async () => {
-    const devuelto = datos.documentos.find((d) => d.estado.startsWith('observado'))!
-    datos.observaciones.push({
-      id: 'o-9001', documentoId: devuelto.id, tipoError: 'imagen', descripcion: 'Borrosa', estado: 'abierta',
-      marcadaPorId: 'u-silvia', fecha: '2026-11-06T08:31:20', paginaNumero: null,
-    })
-    const fila = (await cargarBandeja(contexto('calidad'))).find((i) => i.id === `documento:${devuelto.id}`)
-    expect(fila?.fecha).toBe('2026-11-06T08:31:20')
+describe('fecha de la cola de trabajo de un documento devuelto', () => {
+  const HORA_REAL = '2026-11-06T08:31:20'
+
+  /** Calidad devuelve un documento y se mira la cola de cada rol sobre los mismos servicios. */
+  async function devolverDesdeCalidad() {
+    const servicios = crearServiciosMock(new OcrSimulado(datos.ejemplosOcr, 0), datos, { almacenamiento: null, ahora: () => HORA_REAL })
+    const documento = datos.documentos.find((d) => d.estado === 'en_calidad')!
+    await servicios.calidad.devolver(documento.id, { motivo: 'La página 1 está cortada.', paginaNumero: null }, { usuarioId: 'u-silvia', rol: 'calidad' })
+    const filaDe = async (rol: Rol) => {
+      const usuario = datos.usuarios.find((u) => u.id === PERFIL_POR_ROL[rol])!
+      const ctx: ContextoInicio = { servicios, usuario, rol, usuarios: datos.usuarios, configuracion: datos.configuracion }
+      return (await cargarBandeja(ctx)).find((i) => i.id === `documento:${documento.id}`)
+    }
+    return { documento, filaDe }
+  }
+
+  it('en Digitalización muestra la fecha real de la devolución, no la de registro', async () => {
+    const { documento, filaDe } = await devolverDesdeCalidad()
+    expect(documento.fechaRegistro).not.toBe(HORA_REAL.slice(0, 10))
+    const fila = await filaDe('digitalizacion')
+    expect(fila?.estado.etiqueta).toMatch(/imagen/i)
+    expect(fila?.fecha).toBe(HORA_REAL)
+    expect(fila?.devuelto).toBe(true)
+  })
+
+  it('en Calidad también', async () => {
+    const { filaDe } = await devolverDesdeCalidad()
+    expect((await filaDe('calidad'))?.fecha).toBe(HORA_REAL)
+  })
+
+  it('sin observación abierta conserva la fecha de registro', async () => {
+    const documento = datos.documentos.find((d) => d.estado === 'observado_imagen')!
+    datos.observaciones = datos.observaciones.filter((o) => o.documentoId !== documento.id)
+    const fila = (await cargarBandeja(contexto('digitalizacion'))).find((i) => i.id === `documento:${documento.id}`)
+    expect(fila?.fecha).toBe(documento.fechaRegistro)
+    expect(fila?.devuelto).toBe(false)
+  })
+
+  it('un documento que no fue devuelto muestra su fecha de registro', async () => {
+    const porDigitalizar = datos.documentos.find((d) => d.estado === 'por_digitalizar')!
+    const fila = (await cargarBandeja(contexto('digitalizacion'))).find((i) => i.id === `documento:${porDigitalizar.id}`)
+    expect(fila?.fecha).toBe(porDigitalizar.fechaRegistro)
+    expect(fila?.devuelto).toBe(false)
   })
 })
 

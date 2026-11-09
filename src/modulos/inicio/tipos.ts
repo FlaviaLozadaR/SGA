@@ -37,6 +37,8 @@ export interface ItemBandeja {
   estado: EstadoItem
   /** Fecha del pendiente en ISO. */
   fecha: string
+  /** La fecha es la de la devolución del documento, no la de su registro. */
+  devuelto?: boolean
   destino: Destino
 }
 

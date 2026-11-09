@@ -43,9 +43,14 @@ const COLUMNAS: ColumnaTabla<ItemBandeja>[] = [
   {
     id: 'fecha',
     accessorFn: (item) => item.fecha.slice(0, 10),
-    header: 'Fecha',
+    header: 'Desde',
     sortFn: 'text',
-    cell: ({ row }) => <span className="whitespace-nowrap">{formatearFecha(row.original.fecha)}</span>,
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap">
+        {row.original.devuelto && <span className="text-muted-foreground">Devuelto el </span>}
+        {formatearFecha(row.original.fecha)}
+      </span>
+    ),
   },
 ]
 

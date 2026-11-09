@@ -66,16 +66,34 @@ function filaSolicitud(solicitud: Solicitud, detalle: string): ItemBandeja {
   }
 }
 
-function filaDocumento(documento: Documento, pantallaId: string, detalle = documento.titulo, fecha = documento.fechaRegistro): ItemBandeja {
+/**
+ * `devolucion`: fecha en que se devolvió el documento (la de su observación abierta). Si la hay, la fila dice
+ * «Devuelto el»; si no, muestra la fecha de registro.
+ */
+function filaDocumento(documento: Documento, pantallaId: string, detalle = documento.titulo, devolucion?: string): ItemBandeja {
   return {
     id: `documento:${documento.id}`,
     tipo: 'Documento',
     referencia: documento.codigoBarras,
     detalle,
     estado: estadoDocumento(documento.estado),
-    fecha,
+    fecha: devolucion ?? documento.fechaRegistro,
+    devuelto: devolucion !== undefined,
     destino: { pantallaId, filtros: { codigoBarras: documento.codigoBarras } },
   }
+}
+
+/** Fecha de la devolución más reciente de cada documento observado, según sus observaciones abiertas. */
+async function fechasDeDevolucion(ctx: ContextoInicio, documentos: readonly Documento[]) {
+  const observados = new Set(documentos.filter((d) => d.estado.startsWith('observado')).map((d) => d.id))
+  const fechas = new Map<string, string>()
+  if (observados.size === 0) return fechas
+  for (const obs of await listarTodo(ctx.servicios.observaciones, { filtros: { estado: 'abierta' } })) {
+    if (!observados.has(obs.documentoId)) continue
+    const previa = fechas.get(obs.documentoId)
+    if (!previa || obs.fecha > previa) fechas.set(obs.documentoId, obs.fecha)
+  }
+  return fechas
 }
 
 function filaCaja(caja: Caja, pantallaId: string): ItemBandeja {
@@ -180,6 +198,7 @@ async function bandejaProduccion(ctx: ContextoInicio): Promise<ItemBandeja[]> {
     p.misDocumentosPorCorregir(ctx),
     p.misCajasEnTrabajo(ctx),
   ])
+  const devoluciones = await fechasDeDevolucion(ctx, documentos)
   const registrados = await Promise.all(
     solicitudes.map((solicitud) =>
       ctx.servicios.documentos.listar({ filtros: { solicitudId: solicitud.id }, tamanoPagina: 1 }),
@@ -189,7 +208,7 @@ async function bandejaProduccion(ctx: ContextoInicio): Promise<ItemBandeja[]> {
     ...solicitudes.map((solicitud, indice) =>
       filaSolicitud(solicitud, `${registrados[indice]?.total ?? 0} de ${solicitud.cantidadDocumentos} documentos registrados`),
     ),
-    ...documentos.map((documento) => filaDocumento(documento, 'registro')),
+    ...documentos.map((documento) => filaDocumento(documento, 'registro', undefined, devoluciones.get(documento.id))),
     ...cajas.map((caja) => filaCaja(caja, 'cajas')),
   ]
 }
@@ -201,6 +220,7 @@ async function bandejaDigitalizacion(ctx: ContextoInicio): Promise<ItemBandeja[]
     p.paginasDudosas(ctx),
   ])
   const numeros = await numerosDeCaja(ctx, rojos)
+  const devoluciones = await fechasDeDevolucion(ctx, cola)
   const dudosasPorDocumento = new Map<string, number>()
   for (const { documentoId } of dudosas) {
     dudosasPorDocumento.set(documentoId, (dudosasPorDocumento.get(documentoId) ?? 0) + 1)
@@ -214,6 +234,7 @@ async function bandejaDigitalizacion(ctx: ContextoInicio): Promise<ItemBandeja[]
         documento,
         paginas > 0 ? 'limpieza' : 'cola-digitalizacion',
         paginas > 0 ? `${documento.titulo}. ${aviso}` : documento.titulo,
+        devoluciones.get(documento.id),
       )
     }),
   ]
@@ -227,12 +248,7 @@ async function bandejaCalidad(ctx: ContextoInicio): Promise<ItemBandeja[]> {
   ])
   const numeros = await numerosDeCaja(ctx, lotes)
   const descripcion = new Map(observaciones.map((obs) => [obs.documentoId, obs.descripcion]))
-  // Un documento devuelto muestra la fecha en que se devolvió (la de su observación), no la de su registro.
-  const fechaDeLaObservacion = new Map<string, string>()
-  for (const obs of observaciones) {
-    const previa = fechaDeLaObservacion.get(obs.documentoId)
-    if (!previa || obs.fecha > previa) fechaDeLaObservacion.set(obs.documentoId, obs.fecha)
-  }
+  const devoluciones = await fechasDeDevolucion(ctx, documentos)
   return [
     ...lotes.map((lote) => filaLote(lote, numeros.get(lote.cajaId), 'calidad')),
     ...documentos.map((documento) =>
@@ -240,7 +256,7 @@ async function bandejaCalidad(ctx: ContextoInicio): Promise<ItemBandeja[]> {
         documento,
         'calidad',
         descripcion.get(documento.id) ?? documento.titulo,
-        fechaDeLaObservacion.get(documento.id) ?? documento.fechaRegistro,
+        devoluciones.get(documento.id),
       ),
     ),
   ]
