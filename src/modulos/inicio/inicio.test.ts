@@ -247,6 +247,18 @@ describe('coherencia de contadores y bandeja', () => {
   })
 })
 
+describe('fecha de la cola de trabajo de Calidad', () => {
+  it('un documento devuelto muestra la fecha de su observación, no la de su registro', async () => {
+    const devuelto = datos.documentos.find((d) => d.estado.startsWith('observado'))!
+    datos.observaciones.push({
+      id: 'o-9001', documentoId: devuelto.id, tipoError: 'imagen', descripcion: 'Borrosa', estado: 'abierta',
+      marcadaPorId: 'u-silvia', fecha: '2026-11-06T08:31:20', paginaNumero: null,
+    })
+    const fila = (await cargarBandeja(contexto('calidad'))).find((i) => i.id === `documento:${devuelto.id}`)
+    expect(fila?.fecha).toBe('2026-11-06T08:31:20')
+  })
+})
+
 describe('actividad por rol', () => {
   it('muestra los eventos del equipo, del más reciente al más antiguo', async () => {
     for (const rol of ['archivo_central', 'produccion', 'digitalizacion', 'calidad'] as const) {

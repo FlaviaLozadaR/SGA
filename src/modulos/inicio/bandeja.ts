@@ -66,14 +66,14 @@ function filaSolicitud(solicitud: Solicitud, detalle: string): ItemBandeja {
   }
 }
 
-function filaDocumento(documento: Documento, pantallaId: string, detalle = documento.titulo): ItemBandeja {
+function filaDocumento(documento: Documento, pantallaId: string, detalle = documento.titulo, fecha = documento.fechaRegistro): ItemBandeja {
   return {
     id: `documento:${documento.id}`,
     tipo: 'Documento',
     referencia: documento.codigoBarras,
     detalle,
     estado: estadoDocumento(documento.estado),
-    fecha: documento.fechaRegistro,
+    fecha,
     destino: { pantallaId, filtros: { codigoBarras: documento.codigoBarras } },
   }
 }
@@ -227,10 +227,21 @@ async function bandejaCalidad(ctx: ContextoInicio): Promise<ItemBandeja[]> {
   ])
   const numeros = await numerosDeCaja(ctx, lotes)
   const descripcion = new Map(observaciones.map((obs) => [obs.documentoId, obs.descripcion]))
+  // Un documento devuelto muestra la fecha en que se devolvió (la de su observación), no la de su registro.
+  const fechaDeLaObservacion = new Map<string, string>()
+  for (const obs of observaciones) {
+    const previa = fechaDeLaObservacion.get(obs.documentoId)
+    if (!previa || obs.fecha > previa) fechaDeLaObservacion.set(obs.documentoId, obs.fecha)
+  }
   return [
     ...lotes.map((lote) => filaLote(lote, numeros.get(lote.cajaId), 'calidad')),
     ...documentos.map((documento) =>
-      filaDocumento(documento, 'calidad', descripcion.get(documento.id) ?? documento.titulo),
+      filaDocumento(
+        documento,
+        'calidad',
+        descripcion.get(documento.id) ?? documento.titulo,
+        fechaDeLaObservacion.get(documento.id) ?? documento.fechaRegistro,
+      ),
     ),
   ]
 }
