@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowLeft, CheckCircle2, History, Minus, Plus, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
@@ -44,6 +44,8 @@ export function PantallaRevisionCalidad() {
 function Revision({ documentoId }: { documentoId: Id }) {
   const actor = useActor()
   const { gerencias } = useDatosComunes()
+  const [parametros] = useSearchParams()
+  const loteDeOrigen = parametros.get('lote')
   const [version, setVersion] = useState(0)
   const consulta = useConsulta(async () => {
     const [documento, paginas] = await Promise.all([
@@ -182,9 +184,9 @@ function Revision({ documentoId }: { documentoId: Id }) {
         acciones={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="ghost" size="sm">
-              <Link to={rutaDe({ pantallaId: 'calidad' })}>
+              <Link to={loteDeOrigen ? rutaDe({ pantallaId: 'lote-calidad', parametros: { id: loteDeOrigen } }) : rutaDe({ pantallaId: 'calidad' })}>
                 <ArrowLeft aria-hidden />
-                Volver a la cola
+                {loteDeOrigen ? 'Volver al lote' : 'Volver a la cola'}
               </Link>
             </Button>
             <Button variant="outline" size="sm" onClick={() => setVerHistorial(true)}>

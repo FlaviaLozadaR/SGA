@@ -153,7 +153,7 @@ export function TablaDatos<T extends RowData>({
       {(busqueda || filtro) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {busqueda && (
-            <div role="search" className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-md">
+            <div role="search" aria-label={busqueda.etiqueta} className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-md">
               <label htmlFor={idBusqueda} className="text-sm text-muted-foreground">
                 {busqueda.etiqueta}
               </label>

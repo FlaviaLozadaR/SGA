@@ -1,4 +1,4 @@
-import { AlertTriangle, ClipboardCheck, Eye } from 'lucide-react'
+import { ClipboardCheck, Eye, PackageOpen } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
@@ -14,15 +14,30 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
+import { formatearFecha } from '@/lib/fechas'
+import { ETIQUETAS_ESTADO_DOCUMENTO } from '@/lib/etiquetas'
 import { idsConSubareas } from '@/lib/gerencias'
+import { TONO_DOCUMENTO } from '@/lib/tonos'
 import { puedeDecidirCalidad } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { construirFilasCalidad, filtrarFilasCalidad, textoBusquedaFilaCalidad, type FilaCalidad, type FiltrosCalidad } from './filas'
+import { Avisos } from './Avisos'
+import {
+  construirFilasCalidad,
+  construirFilasLote,
+  filtrarFilasCalidad,
+  filtrarFilasLote,
+  textoBusquedaFilaCalidad,
+  textoBusquedaFilaLote,
+  type FilaCalidad,
+  type FilaLote,
+  type FiltrosCalidad,
+} from './filas'
 
 const rutaRevision = (id: string) => rutaDe({ pantallaId: 'revision-calidad', parametros: { id } })
+const rutaLote = (id: string) => rutaDe({ pantallaId: 'lote-calidad', parametros: { id } })
 
 export function PantallaCalidad() {
   const actor = useActor()
@@ -31,13 +46,15 @@ export function PantallaCalidad() {
   const [parametros, setParametros] = useSearchParams()
 
   const consulta = useConsulta(async () => {
-    const [documentos, paginas, solicitudes, cajas] = await Promise.all([
-      listarTodo(servicios.documentos, { filtros: { estado: 'en_calidad' } }),
+    const [lotes, documentos, paginas, solicitudes, cajas, observaciones] = await Promise.all([
+      listarTodo(servicios.lotes),
+      listarTodo(servicios.documentos),
       listarTodo(servicios.paginas),
       listarTodo(servicios.solicitudes),
       listarTodo(servicios.cajas),
+      listarTodo(servicios.observaciones, { filtros: { estado: 'abierta' } }),
     ])
-    return { documentos, paginas, solicitudes, cajas }
+    return { lotes, documentos, paginas, solicitudes, cajas, observaciones }
   }, 'calidad:cola')
 
   const nombreGerencia = useMemo(() => {
@@ -45,7 +62,8 @@ export function PantallaCalidad() {
     return (id: string) => nombres.get(id) ?? id
   }, [gerencias])
 
-  const filas = useMemo(() => (consulta.datos ? construirFilasCalidad(consulta.datos) : []), [consulta.datos])
+  const filasLote = useMemo(() => (consulta.datos ? construirFilasLote(consulta.datos) : []), [consulta.datos])
+  const filasDocumento = useMemo(() => (consulta.datos ? construirFilasCalidad({ ...consulta.datos, incluirDevueltos: true }) : []), [consulta.datos])
 
   // Los filtros viajan en la dirección: se pueden compartir y al volver de una revisión siguen puestos.
   const fijar = (clave: string, valor: string | null) => {
@@ -61,23 +79,101 @@ export function PantallaCalidad() {
     cajaId: parametros.get('caja'),
     soloConAvisos: parametros.get('avisos') === 'si',
   }
-  const visibles = useMemo(
-    () => filtrarFilasCalidad(filas, filtros),
-    [filas, filtros.gerenciaIds, filtros.solicitudId, filtros.cajaId, filtros.soloConAvisos], // eslint-disable-line react-hooks/exhaustive-deps
+  const lotesVisibles = useMemo(
+    () => filtrarFilasLote(filasLote, filtros),
+    [filasLote, filtros.gerenciaIds, filtros.solicitudId, filtros.cajaId, filtros.soloConAvisos], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const documentosVisibles = useMemo(
+    () => filtrarFilasCalidad(filasDocumento, filtros),
+    [filasDocumento, filtros.gerenciaIds, filtros.solicitudId, filtros.cajaId, filtros.soloConAvisos], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const hayFiltros = Boolean(filtros.gerenciaIds || filtros.solicitudId || filtros.cajaId || filtros.soloConAvisos)
-  const conAvisos = filas.filter((f) => f.marcas.conAvisos).length
 
   const solicitudesDeLaCola = useMemo(() => {
-    const ids = new Set(filas.map((f) => f.solicitudId))
+    const ids = new Set([...filasLote.flatMap((f) => f.solicitudIds), ...filasDocumento.map((f) => f.solicitudId)])
     return (consulta.datos?.solicitudes ?? []).filter((s) => ids.has(s.id))
-  }, [filas, consulta.datos])
+  }, [filasLote, filasDocumento, consulta.datos])
   const cajasDeLaCola = useMemo(() => {
-    const ids = new Set(filas.map((f) => f.cajaId))
+    const ids = new Set([...filasLote.map((f) => f.cajaId), ...filasDocumento.map((f) => f.cajaId)])
     return (consulta.datos?.cajas ?? []).filter((c) => ids.has(c.id))
-  }, [filas, consulta.datos])
+  }, [filasLote, filasDocumento, consulta.datos])
 
-  const columnas = useMemo<ColumnaTabla<FilaCalidad>[]>(
+  const columnasLote = useMemo<ColumnaTabla<FilaLote>[]>(
+    () => [
+      {
+        id: 'lote',
+        accessorFn: (f) => f.lote.codigo,
+        header: 'Lote',
+        sortFn: 'alphanumeric',
+        cell: ({ row }) => (
+          <Link
+            to={rutaLote(row.original.id)}
+            className="font-medium tabular-nums text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            aria-label={`Abrir el lote ${row.original.lote.codigo}`}
+          >
+            {row.original.lote.codigo}
+          </Link>
+        ),
+      },
+      {
+        id: 'caja',
+        accessorFn: (f) => f.cajaNumero,
+        header: 'Caja',
+        sortFn: 'text',
+        cell: ({ row }) => (
+          <div className="space-y-0.5">
+            <p className="tabular-nums">{row.original.cajaNumero || '—'}</p>
+            <p className="text-xs text-muted-foreground">{row.original.solicitudCodigos.join(', ')}</p>
+          </div>
+        ),
+      },
+      {
+        id: 'documentos',
+        accessorFn: (f) => f.porAprobar,
+        header: 'Documentos',
+        cell: ({ row }) => (
+          <div className="space-y-0.5 text-sm tabular-nums">
+            <p>
+              {row.original.porAprobar} por aprobar
+              <span className="text-muted-foreground"> · {row.original.paginas} págs.</span>
+            </p>
+            {row.original.devueltos > 0 && <p className="text-xs text-muted-foreground">{row.original.devueltos} devueltos (fuera del lote)</p>}
+          </div>
+        ),
+      },
+      {
+        id: 'avisos',
+        accessorFn: (f) => f.conAvisos,
+        header: 'Avisos de limpieza',
+        cell: ({ row }) =>
+          row.original.conAvisos > 0 ? (
+            <EstadoBadge
+              etiqueta={`${row.original.conAvisos} ${row.original.conAvisos === 1 ? 'documento con avisos' : 'documentos con avisos'}`}
+              tono="atencion"
+            />
+          ) : (
+            <span className="text-xs text-muted-foreground">Sin avisos</span>
+          ),
+      },
+      {
+        id: 'acciones',
+        header: 'Acciones',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <Button asChild size="sm" variant={row.original.conAvisos > 0 ? 'outline' : 'default'}>
+            <Link to={rutaLote(row.original.id)}>
+              <PackageOpen aria-hidden />
+              Abrir lote
+              <span className="sr-only"> {row.original.lote.codigo}</span>
+            </Link>
+          </Button>
+        ),
+      },
+    ],
+    [],
+  )
+
+  const columnasDocumento = useMemo<ColumnaTabla<FilaCalidad>[]>(
     () => [
       {
         id: 'codigo',
@@ -114,68 +210,70 @@ export function PantallaCalidad() {
         },
       },
       {
+        id: 'estado',
+        accessorFn: (f) => ETIQUETAS_ESTADO_DOCUMENTO[f.estado],
+        header: 'Estado',
+        sortFn: 'text',
+        cell: ({ row }) => {
+          const f = row.original
+          return (
+            <div className="space-y-1">
+              <EstadoBadge etiqueta={ETIQUETAS_ESTADO_DOCUMENTO[f.estado]} tono={TONO_DOCUMENTO[f.estado]} />
+              {f.fechaDevolucion && <p className="text-xs text-muted-foreground">Devuelto el {formatearFecha(f.fechaDevolucion)}</p>}
+            </div>
+          )
+        },
+      },
+      {
         id: 'avisos',
         accessorFn: (f) => f.prioridad,
         header: 'Qué revisar',
-        cell: ({ row }) => <Avisos fila={row.original} />,
-      },
-      {
-        id: 'paginas',
-        accessorFn: (f) => f.marcas.conteo?.escaneadas ?? 0,
-        header: 'Páginas',
-        cell: ({ row }) => {
-          const { conteo } = row.original.marcas
-          const registradas = row.original.documento.cantidadPaginas
-          if (!conteo) return <span className="text-xs text-muted-foreground">Registro: {registradas} págs.</span>
-          return (
-            <p className="text-xs tabular-nums text-muted-foreground">
-              {conteo.escaneadas} escaneadas · {registradas} registradas
-            </p>
-          )
-        },
+        cell: ({ row }) =>
+          row.original.motivoDevolucion ? (
+            <p className="line-clamp-3 min-w-40 text-xs text-muted-foreground">{row.original.motivoDevolucion}</p>
+          ) : (
+            <Avisos marcas={row.original.marcas} />
+          ),
       },
       {
         id: 'acciones',
         header: 'Acciones',
         enableSorting: false,
-        cell: ({ row }) => (
-          <Button asChild size="sm" variant={row.original.marcas.conAvisos ? 'default' : 'outline'}>
-            <Link to={rutaRevision(row.original.id)}>
-              {puedeDecidir ? <ClipboardCheck aria-hidden /> : <Eye aria-hidden />}
-              {puedeDecidir ? 'Revisar' : 'Ver'}
-              <span className="sr-only"> el documento {row.original.documento.codigoBarras}</span>
-            </Link>
-          </Button>
-        ),
+        cell: ({ row }) => {
+          const decidible = row.original.estado === 'en_calidad' && puedeDecidir
+          return (
+            <Button asChild size="sm" variant={decidible && row.original.marcas.conAvisos ? 'default' : 'outline'}>
+              <Link to={rutaRevision(row.original.id)}>
+                {decidible ? <ClipboardCheck aria-hidden /> : <Eye aria-hidden />}
+                {decidible ? 'Revisar' : 'Ver'}
+                <span className="sr-only"> el documento {row.original.documento.codigoBarras}</span>
+              </Link>
+            </Button>
+          )
+        },
       },
     ],
     [puedeDecidir],
   )
 
-  const textoDe = useCallback((fila: FilaCalidad) => textoBusquedaFilaCalidad(fila, nombreGerencia), [nombreGerencia])
+  const textoLote = useCallback((fila: FilaLote) => textoBusquedaFilaLote(fila, nombreGerencia), [nombreGerencia])
+  const textoDocumento = useCallback((fila: FilaCalidad) => textoBusquedaFilaCalidad(fila, nombreGerencia), [nombreGerencia])
 
   return (
     <div className="space-y-6">
       <EncabezadoPagina
         titulo="Control de calidad"
-        descripcion="Los documentos ya limpios esperan aquí una sola decisión: aprobar y publicar, o devolver a Digitalización con el motivo."
+        descripcion="Cada lote tiene una sola aprobación: se publica completo, o se abre para revisar documento por documento y devolver los que lo necesiten."
       />
 
       {!puedeDecidir && (
         <p className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-          Aquí ves cómo va cada documento. Solo Calidad aprueba o devuelve.
+          Aquí ves cómo va cada lote y cada documento. Solo Calidad aprueba o devuelve.
         </p>
       )}
 
       <Card>
         <CardContent className="space-y-5">
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {consulta.datos
-              ? `${filas.length} ${filas.length === 1 ? 'documento espera' : 'documentos esperan'} revisión` +
-                (conAvisos > 0 ? `; ${conAvisos} con avisos de limpieza van primero.` : '.')
-              : 'Cargando…'}
-          </p>
-
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Filtros">
             <div className="min-w-0 space-y-1.5">
               <Label htmlFor="calidad-gerencia">Gerencia (con sus subáreas)</Label>
@@ -224,64 +322,68 @@ export function PantallaCalidad() {
               Solo los que tienen avisos de limpieza (páginas dudosas o corregidas a mano)
             </Label>
           </div>
-
-          {consulta.error ? (
-            <MensajeError error={consulta.error}>
-              <Button variant="outline" size="sm" onClick={consulta.reintentar}>
-                Reintentar
-              </Button>
-            </MensajeError>
-          ) : !consulta.datos ? (
-            <div role="status" aria-label="Cargando" className="space-y-2">
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-40 w-full" />
-            </div>
-          ) : (
-            <TablaDatos
-              titulo="Documentos en calidad"
-              datos={visibles}
-              columnas={columnas}
-              idFila={(f) => f.id}
-              tamanoPagina={10}
-              busqueda={{ etiqueta: 'Buscar', placeholder: 'Código, título, pedido, solicitud, caja…', textoDe }}
-              unidad={{ singular: 'documento', plural: 'documentos', ninguno: 'Ningún documento' }}
-              mensajeVacio={
-                hayFiltros
-                  ? 'Ningún documento coincide con los filtros elegidos.'
-                  : 'No hay documentos esperando a Calidad. Aparecen aquí cuando Digitalización termina de limpiarlos.'
-              }
-            />
-          )}
         </CardContent>
       </Card>
-    </div>
-  )
-}
 
-/** Lo que Calidad debe mirar con más atención en este documento. */
-function Avisos({ fila }: { fila: FilaCalidad }) {
-  const { dudosas, corregidas, conAvisos, conteo } = fila.marcas
-  if (!conAvisos && (!conteo || conteo.coincide)) {
-    return <span className="text-xs text-muted-foreground">Sin avisos</span>
-  }
-  return (
-    <div className="min-w-40 space-y-1 text-xs">
-      {conAvisos && <EstadoBadge etiqueta="Con avisos de limpieza" tono="atencion" />}
-      {dudosas.length > 0 && (
-        <p className="text-amber-900">
-          {dudosas.length === 1 ? 'Página dudosa' : 'Páginas dudosas'}: {dudosas.join(', ')}
-        </p>
-      )}
-      {corregidas.length > 0 && (
-        <p className="text-muted-foreground">
-          {corregidas.length === 1 ? 'Corregida a mano' : 'Corregidas a mano'}: {corregidas.join(', ')}
-        </p>
-      )}
-      {conteo && !conteo.coincide && (
-        <p className="flex items-start gap-1 text-amber-900">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          {conteo.aviso}
-        </p>
+      {consulta.error ? (
+        <MensajeError error={consulta.error}>
+          <Button variant="outline" size="sm" onClick={consulta.reintentar}>
+            Reintentar
+          </Button>
+        </MensajeError>
+      ) : !consulta.datos ? (
+        <div role="status" aria-label="Cargando" className="space-y-2">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      ) : (
+        <>
+          <section aria-labelledby="calidad-lotes" className="space-y-3">
+            <h2 id="calidad-lotes" className="text-base font-semibold">
+              Lotes pendientes de aprobar
+            </h2>
+            <Card>
+              <CardContent>
+                <TablaDatos
+                  titulo="Lotes pendientes de aprobar"
+                  datos={lotesVisibles}
+                  columnas={columnasLote}
+                  idFila={(f) => f.id}
+                  tamanoPagina={10}
+                  busqueda={{ etiqueta: 'Buscar lotes', placeholder: 'Lote, caja, solicitud o un documento del lote…', textoDe: textoLote }}
+                  unidad={{ singular: 'lote', plural: 'lotes', ninguno: 'Ningún lote' }}
+                  mensajeVacio={hayFiltros ? 'Ningún lote coincide con los filtros elegidos.' : 'No hay lotes esperando a Calidad.'}
+                />
+              </CardContent>
+            </Card>
+          </section>
+
+          <section aria-labelledby="calidad-documentos" className="space-y-3">
+            <div className="space-y-1">
+              <h2 id="calidad-documentos" className="text-base font-semibold">
+                Documentos devueltos o sueltos
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Los devueltos salieron de su lote y esperan la corrección de Digitalización. Los sueltos están en calidad sin pertenecer a un lote por
+                aprobar, y se deciden de uno en uno.
+              </p>
+            </div>
+            <Card>
+              <CardContent>
+                <TablaDatos
+                  titulo="Documentos devueltos o sueltos"
+                  datos={documentosVisibles}
+                  columnas={columnasDocumento}
+                  idFila={(f) => f.id}
+                  tamanoPagina={10}
+                  busqueda={{ etiqueta: 'Buscar documentos', placeholder: 'Código, título, pedido, solicitud, caja…', textoDe: textoDocumento }}
+                  unidad={{ singular: 'documento', plural: 'documentos', ninguno: 'Ningún documento' }}
+                  mensajeVacio={hayFiltros ? 'Ningún documento coincide con los filtros elegidos.' : 'No hay documentos devueltos ni sueltos.'}
+                />
+              </CardContent>
+            </Card>
+          </section>
+        </>
       )}
     </div>
   )

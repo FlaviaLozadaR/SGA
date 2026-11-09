@@ -38,7 +38,7 @@ El selector de la barra superior cambia de perfil para recorrer la demo como cad
 | 4C | Registro en lote: carga múltiple, cola OCR en paralelo, revisión guiada | Lista |
 | 5 | Cajas y contenedores, cierre de caja temporal a definitiva, etiquetas con código de barras | Lista |
 | 6 | Digitalización con limpieza automática | En curso (hay avances de esta parte aún sin subir desde otra computadora) |
-| 7 | Calidad con una sola aprobación: cola, revisión, aprobar o devolver con motivo | Lista |
+| 7 | Calidad con una sola aprobación por lote: cola de lotes, vista del lote, revisión documento por documento, aprobar o devolver con motivo | Lista |
 | 7b | Demo guiada de la solicitud a publicado, al terminar la parte 7 | Pendiente |
 | 8 a 10 | Ver el orden de construcción en el contexto | Pendiente |
 
@@ -80,7 +80,7 @@ src/
     solicitudes/           Pantallas 2, 3 y 4: crear, listar y asignar, detalle
     documentos/            Pantallas 5 y 5b: registro individual y en lote (OCR en paralelo, revisión guiada)
     cajas/                 Pantallas 6, 6b y 7: lista de cajas, detalle con asistente de cierre y etiquetas
-    calidad/               Pantallas 11 y 11b: cola de calidad y revisión del documento (aprobar o devolver con motivo)
+    calidad/               Pantalla 11 y sus vistas: cola de lotes y documentos, lote (resumen y aprobación) y revisión de un documento (aprobar o devolver con motivo)
     dev-ocr/               Verificación del OCR (solo en desarrollo)
   navegacion/              Catálogo único de pantallas: de ahí salen menú, rutas y permisos
   servicios/               Acceso a datos y OCR: contratos y sus implementaciones
@@ -181,14 +181,17 @@ Estas decisiones son propuestas de diseño de este prototipo, no reglas confirma
 - **Campos que se completan solos:** al escribir un número de pedido ya registrado se ofrece completar GES, contrato marco y proveedor con los de ese pedido; «Crear uno como este» copia los campos comunes y deja vacíos los identificadores.
 - **Sin guardia de cambios:** salir de la pantalla con cambios sin guardar no avisa todavía.
 
-**Suposiciones de la Parte 7 (Calidad con una sola aprobación):**
-- **La decisión es por documento**, no por lote ni por caja: aprobar publica el documento y devolver lo manda a Digitalización. No hay una segunda aprobación. Los lotes de ejemplo no se tocan.
-- **Quién decide:** solo el rol Calidad aprueba o devuelve. Se mantiene la matriz de pantallas existente: las pantallas de Calidad son solo para ese rol; los demás roles ven el estado del documento en sus propias pantallas y en el historial. Aun así, el servicio rechaza la decisión de cualquier otro rol.
-- **Devolver** pasa el documento a «Observado por imagen» (estado que ya existía) y crea una observación abierta con el motivo. El motivo es obligatorio (entre 10 y 300 letras) y se puede señalar una página. «Devolver a Producción» por un error de datos no se construyó: el contexto no lo define para esta parte.
-- **Aprobar** deja las observaciones abiertas del documento como resueltas.
-- **Orden de la cola:** primero los documentos con páginas dudosas o corregidas a mano (más páginas marcadas, antes), luego los que tienen un conteo de páginas distinto del registro y al final los demás. Es una propuesta de ejemplo.
+**Suposiciones de la Parte 7 (Calidad con una sola aprobación por lote):**
+- **Qué es un lote:** un registro (`datos/lotes.json`) ligado a una caja; sus documentos lo señalan con `loteId`. El prototipo no crea lotes: los de ejemplo vienen ya armados (LOTE-2026-0162, con 15 documentos, es el que está en calidad). Un documento reenviado a Calidad sin lote queda «suelto».
+- **Una sola aprobación por lote:** «Aprobar lote» publica de una vez todos los documentos «En calidad» del lote. Si alguno trae avisos de limpieza, la confirmación los lista y pide confirmar. Alternativa: «Revisar documento por documento», donde se puede aprobar o devolver cada uno.
+- **Si se devuelve un documento de un lote,** sale del lote (pierde su `loteId`, y el lote baja sus cifras de documentos y páginas) y queda «Observado por imagen» hasta que Digitalización lo corrija y lo reenvíe; al volver a Calidad aparece suelto, no regresa al lote. El resto del lote se puede aprobar sin esperarlo.
+- **Un lote queda «Aprobado»** cuando todos sus documentos vigentes (sin los devueltos ni los anulados) están publicados, ya sea con «Aprobar lote» o aprobando uno a uno. Al aprobarse guarda la fecha real, y sus «aprobados» y «aceptados» quedan iguales a los documentos publicados (esos dos conceptos siguen sin confirmar). Los devueltos que seguían ligados al lote (los de los datos de ejemplo) salen de él en ese momento.
+- **Historial:** aprobar un lote registra un evento en el lote y uno por cada documento publicado; devolver un documento registra un evento en el documento y otro en el lote («Un documento salió del lote»).
+- **Quién decide:** solo el rol Calidad aprueba o devuelve. Se mantiene la matriz de pantallas existente: las pantallas de Calidad son solo para ese rol; los demás roles ven el estado en sus propias pantallas y en el historial. Aun así, el servicio rechaza la decisión de cualquier otro rol.
+- **Devolver** pasa el documento a «Observado por imagen» (estado que ya existía) y crea una observación abierta con el motivo. El motivo es obligatorio (entre 10 y 300 letras) y se puede señalar una página. «Devolver a Producción» por un error de datos no se construyó: el contexto no lo define para esta parte. Aprobar deja resueltas las observaciones abiertas del documento.
+- **Orden de la cola:** los lotes con más documentos con avisos van primero; entre los documentos sueltos, primero los que traen avisos, luego los de conteo de páginas distinto y al final los devueltos. Es una propuesta de ejemplo.
 - **Caja:** pasa a «Aprobada» cuando todos sus documentos (menos los anulados) están publicados. Si Calidad devuelve un documento de una caja «En calidad», la caja vuelve a «En digitalización». Las cajas ya aprobadas o cerradas no cambian.
-- **Solicitud:** pasa a «Completada» cuando todos sus documentos (menos los anulados) están publicados. Estas dos reglas viven en [src/modelo/calidad.ts](src/modelo/calidad.ts) y no se modificó `flujo.ts`.
-- **Documentos de ejemplo sin escaneo** (la mayoría de los datos iniciales) se pueden aprobar o devolver igual para poder probar el flujo; la revisión avisa que no tienen páginas en el sistema.
+- **Solicitud:** pasa a «Completada» cuando todos sus documentos (menos los anulados) están publicados. Estas dos reglas y las del lote viven en [src/modelo/calidad.ts](src/modelo/calidad.ts) y no se modificó `flujo.ts`.
+- **Documentos de ejemplo sin imagen** (la mayoría de los datos iniciales) se pueden aprobar igual para poder probar el flujo; la revisión y la confirmación del lote lo avisan.
 - **Búsqueda:** no se construyó (parte 8). Un documento aprobado queda con el estado «Publicado», que es lo que la búsqueda usará.
 - El módulo de Calidad reutiliza el comparador de páginas y la insignia de limpieza de `modulos/digitalizacion/` (solo se importan, no se modifican).

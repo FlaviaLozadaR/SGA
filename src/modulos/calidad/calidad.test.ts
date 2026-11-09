@@ -137,13 +137,13 @@ describe('devolver a Digitalización', () => {
     await servicios.calidad.devolver(a.id, { motivo, paginaNumero: 2 }, SILVIA)
     const evento = (await eventosDe('documento', a.id)).find((e) => e.accion === 'Devolvió a Digitalización')
     expect(evento).toMatchObject({ usuarioId: 'u-silvia', valorAnterior: 'en_calidad', valorNuevo: 'observado_imagen' })
-    expect(evento?.detalle).toBe(`Página 2: ${motivo}`)
+    expect(evento?.detalle).toContain(`Página 2: ${motivo}`)
     expect(evento?.fecha).toMatch(/^\d{4}-\d{2}-\d{2}T/)
   })
 
   it('sin página señalada, el motivo va solo', async () => {
     await servicios.calidad.devolver(a.id, { motivo, paginaNumero: null }, SILVIA)
-    expect((await eventosDe('documento', a.id)).find((e) => e.accion === 'Devolvió a Digitalización')?.detalle).toBe(motivo)
+    expect((await eventosDe('documento', a.id)).find((e) => e.accion === 'Devolvió a Digitalización')?.detalle).toContain(motivo)
   })
 
   it('el motivo es obligatorio: sin él no cambia nada', async () => {

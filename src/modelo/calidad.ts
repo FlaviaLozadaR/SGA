@@ -1,4 +1,4 @@
-import type { Caja, Documento, EstadoCaja, EstadoDocumento, Pagina } from './flujo'
+import type { Caja, Documento, EstadoCaja, EstadoDocumento, Lote, Pagina } from './flujo'
 import { compararConteo, paginasActivas, resumirPaginas, type ConteoDePaginas } from './limpieza'
 import type { Actor, EstadoSolicitud, Solicitud } from './solicitud'
 
@@ -132,6 +132,41 @@ export function estadoSolicitudTrasPublicar(
   documentosDeLaSolicitud: readonly Pick<Documento, 'estado'>[],
 ): EstadoSolicitud | null {
   return solicitud.estado === 'en_digitalizacion' && todosPublicados(documentosDeLaSolicitud) ? 'completada' : null
+}
+
+// ---------- Lotes: una sola aprobación del lote completo ----------
+
+/**
+ * Un documento devuelto sale del lote y queda observado hasta que Digitalización lo corrija y lo reenvíe; uno anulado
+ * no cuenta. El resto del lote se puede aprobar sin esperarlo.
+ */
+const FUERA_DEL_LOTE: readonly EstadoDocumento[] = ['observado_datos', 'observado_imagen', 'anulado']
+
+export const estaFueraDelLote = (documento: Pick<Documento, 'estado'>) => FUERA_DEL_LOTE.includes(documento.estado)
+
+/** Los documentos que de verdad forman el lote (sin los devueltos ni los anulados). */
+export const documentosVigentesDelLote = <T extends Pick<Documento, 'estado'>>(documentos: readonly T[]): T[] =>
+  documentos.filter((d) => !estaFueraDelLote(d))
+
+/** Un lote queda «Aprobado» cuando todos sus documentos vigentes están publicados. */
+export function loteQuedaAprobado(documentosDelLote: readonly Pick<Documento, 'estado'>[]): boolean {
+  const vigentes = documentosVigentesDelLote(documentosDelLote)
+  return vigentes.length > 0 && vigentes.every((d) => d.estado === 'publicado')
+}
+
+/** Cantidad de documentos y de páginas que le quedan al lote. */
+export const cifrasDelLote = (documentosDelLote: readonly Pick<Documento, 'cantidadPaginas'>[]) => ({
+  cantidadDocumentos: documentosDelLote.length,
+  paginas: documentosDelLote.reduce((total, d) => total + d.cantidadPaginas, 0),
+})
+
+/** Por qué no se puede aprobar este lote, o `null` si se puede. */
+export function motivoNoPuedeAprobarLote(lote: Pick<Lote, 'estado'>, documentosDelLote: readonly Pick<Documento, 'estado'>[], actor: Actor): string | null {
+  if (!puedeDecidirCalidad(actor)) return SOLO_CALIDAD
+  if (lote.estado === 'aprobado') return 'Este lote ya está aprobado: la decisión ya se tomó.'
+  if (lote.estado === 'en_digitalizacion') return 'Este lote todavía está en Digitalización.'
+  if (!documentosDelLote.some((d) => d.estado === 'en_calidad')) return 'Este lote no tiene documentos en calidad por aprobar.'
+  return null
 }
 
 /** Los estados del documento que cuentan como «ya decidido por Calidad». */

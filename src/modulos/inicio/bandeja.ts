@@ -250,7 +250,10 @@ async function bandejaCalidad(ctx: ContextoInicio): Promise<ItemBandeja[]> {
   const descripcion = new Map(observaciones.map((obs) => [obs.documentoId, obs.descripcion]))
   const devoluciones = await fechasDeDevolucion(ctx, documentos)
   return [
-    ...lotes.map((lote) => filaLote(lote, numeros.get(lote.cajaId), 'calidad')),
+    ...lotes.map((lote) => ({
+      ...filaLote(lote, numeros.get(lote.cajaId), 'calidad'),
+      destino: { pantallaId: 'lote-calidad', parametros: { id: lote.id } },
+    })),
     ...documentos.map((documento) =>
       filaDocumento(
         documento,

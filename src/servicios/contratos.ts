@@ -199,7 +199,19 @@ export interface ResultadoAprobacion {
  * Las decisiones de Calidad: una sola por documento, sin segundas aprobaciones. Validan permiso (solo Calidad) y
  * estado, aplican el cambio de estado y dejan su evento de auditoría. Rechazan con `ErrorServicio`.
  */
+/** Lo que cambia al aprobar un lote completo. */
+export interface ResultadoAprobacionLote {
+  lote: Lote
+  /** Los documentos que se publicaron con el lote. */
+  documentos: Documento[]
+  /** Las cajas y solicitudes que quedaron aprobadas o completadas por este motivo. */
+  cajas: Caja[]
+  solicitudes: Solicitud[]
+}
+
 export interface RepositorioCalidad {
+  /** Una sola aprobación: publica todos los documentos «En calidad» del lote. Los devueltos quedan fuera del lote. */
+  aprobarLote(loteId: Id, actor: Actor): Promise<ResultadoAprobacionLote>
   /** El documento pasa a «publicado»: queda visible para la búsqueda. Su caja y su solicitud avanzan si corresponde. */
   aprobar(documentoId: Id, actor: Actor): Promise<ResultadoAprobacion>
   /** El documento pasa a «observado por imagen» y vuelve a Digitalización, con una observación abierta con el motivo. */
