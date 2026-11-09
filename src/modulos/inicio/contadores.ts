@@ -142,12 +142,20 @@ async function contadoresDigitalizacion(ctx: ContextoInicio): Promise<Contador[]
 }
 
 async function contadoresCalidad(ctx: ContextoInicio): Promise<Contador[]> {
-  const [lotes, documentos, aprobados] = await Promise.all([
+  const [lotes, documentos, aprobados, porRevisar] = await Promise.all([
     p.lotesEnCalidad(ctx),
     p.documentosObservados(ctx),
     p.lotesAprobados(ctx),
+    p.documentosPorRevisar(ctx),
   ])
   return [
+    {
+      id: 'documentos-por-revisar',
+      etiqueta: 'Documentos por revisar',
+      valor: porRevisar.length,
+      ayuda: 'Una sola decisión por documento',
+      destino: { pantallaId: 'calidad', filtros: { estado: 'en_calidad' } },
+    },
     {
       id: 'lotes-pendientes',
       etiqueta: 'Lotes pendientes de aprobar',

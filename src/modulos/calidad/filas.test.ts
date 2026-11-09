@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+import { datos } from '@/datos'
+import type { Documento, Pagina } from '@/modelo'
+import { construirFilasCalidad, filtrarFilasCalidad, SIN_FILTROS_CALIDAD, textoBusquedaFilaCalidad } from './filas'
+
+const base = datos.documentos.find((d) => d.estado === 'en_calidad')!
+const doc = (id: string, cambios: Partial<Documento> = {}): Documento => ({ ...base, id, codigoBarras: id.replace(/\D/g, '').padStart(9, '0'), ...cambios })
+const pagina = (documentoId: string, numero: number, estadoLimpieza: Pagina['estadoLimpieza'] = 'limpia'): Pagina => ({
+  id: `${documentoId}-p${numero}`,
+  documentoId,
+  numero,
+  archivo: 'x',
+  estadoLimpieza,
+  motivoDuda: estadoLimpieza === 'dudosa' ? 'Ángulo' : null,
+})
+
+const documentos = [
+  doc('d-1', { cantidadPaginas: 2, limpieza: 'limpio' }),
+  doc('d-2', { cantidadPaginas: 2, limpieza: 'limpio_con_avisos' }),
+  doc('d-3', { cantidadPaginas: 5, limpieza: 'limpio' }),
+  doc('d-4', { estado: 'publicado' }),
+  doc('d-5', { estado: 'observado_imagen' }),
+  doc('d-6', { cantidadPaginas: 3, limpieza: 'corregido_a_mano' }),
+]
+const paginas = [
+  pagina('d-1', 1),
+  pagina('d-1', 2),
+  pagina('d-2', 1),
+  pagina('d-2', 2, 'dudosa'),
+  pagina('d-3', 1),
+  pagina('d-3', 2),
+  pagina('d-6', 1, 'corregida'),
+  pagina('d-6', 2),
+  pagina('d-6', 3),
+]
+const filas = construirFilasCalidad({ documentos, paginas, solicitudes: datos.solicitudes, cajas: datos.cajas })
+
+describe('cola de calidad', () => {
+  it('solo trae los documentos en calidad', () => {
+    expect(filas.map((f) => f.id).sort()).toEqual(['d-1', 'd-2', 'd-3', 'd-6'])
+  })
+
+  it('los que traen páginas dudosas o corregidas a mano van marcados y primero', () => {
+    const ids = filas.map((f) => f.id)
+    expect(ids.slice(0, 2).sort()).toEqual(['d-2', 'd-6'])
+    expect(filas.filter((f) => f.marcas.conAvisos).map((f) => f.id).sort()).toEqual(['d-2', 'd-6'])
+  })
+
+  it('después van los de conteo distinto y al final los limpios', () => {
+    expect(filas.map((f) => f.id).slice(2)).toEqual(['d-3', 'd-1'])
+  })
+
+  it('cada fila trae el conteo de páginas escaneadas contra registradas', () => {
+    expect(filas.find((f) => f.id === 'd-3')?.marcas.conteo?.coincide).toBe(false)
+    expect(filas.find((f) => f.id === 'd-1')?.marcas.conteo?.coincide).toBe(true)
+  })
+
+  it('el filtro «con avisos» deja solo los marcados', () => {
+    expect(filtrarFilasCalidad(filas, { ...SIN_FILTROS_CALIDAD, soloConAvisos: true }).map((f) => f.id).sort()).toEqual(['d-2', 'd-6'])
+  })
+
+  it('filtra por solicitud, caja y gerencia', () => {
+    const otra = [{ ...documentos[0]!, id: 'd-9', solicitudId: 's-otra', cajaId: 'c-otra', gerenciaId: 'g-otra' }]
+    const todas = [...filas, ...construirFilasCalidad({ documentos: otra, paginas: [], solicitudes: datos.solicitudes, cajas: datos.cajas })]
+    expect(filtrarFilasCalidad(todas, { ...SIN_FILTROS_CALIDAD, solicitudId: 's-otra' }).map((f) => f.id)).toEqual(['d-9'])
+    expect(filtrarFilasCalidad(todas, { ...SIN_FILTROS_CALIDAD, cajaId: 'c-otra' }).map((f) => f.id)).toEqual(['d-9'])
+    expect(filtrarFilasCalidad(todas, { ...SIN_FILTROS_CALIDAD, gerenciaIds: new Set(['g-otra']) }).map((f) => f.id)).toEqual(['d-9'])
+    expect(filtrarFilasCalidad(todas, SIN_FILTROS_CALIDAD)).toHaveLength(5)
+  })
+
+  it('el texto de búsqueda incluye código, título, pedido y gerencia', () => {
+    const texto = textoBusquedaFilaCalidad(filas[0]!, () => 'Gerencia X')
+    expect(texto).toContain(filas[0]!.documento.codigoBarras)
+    expect(texto).toContain(filas[0]!.documento.titulo)
+    expect(texto).toContain('Gerencia X')
+  })
+})

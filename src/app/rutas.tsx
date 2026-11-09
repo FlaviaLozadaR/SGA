@@ -9,6 +9,8 @@ import { ETIQUETAS_ROL } from '@/modelo'
 import { PantallaCajas } from '@/modulos/cajas/PantallaCajas'
 import { PantallaDetalleCaja } from '@/modulos/cajas/PantallaDetalleCaja'
 import { PantallaEtiqueta } from '@/modulos/cajas/PantallaEtiqueta'
+import { PantallaCalidad } from '@/modulos/calidad/PantallaCalidad'
+import { PantallaRevisionCalidad } from '@/modulos/calidad/PantallaRevisionCalidad'
 import { PantallaCola } from '@/modulos/digitalizacion/PantallaCola'
 import { PantallaLimpieza } from '@/modulos/digitalizacion/PantallaLimpieza'
 import { PantallaSubida } from '@/modulos/digitalizacion/PantallaSubida'
@@ -54,6 +56,8 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'cola-digitalizacion': PantallaCola,
   limpieza: PantallaLimpieza,
   subida: PantallaSubida,
+  calidad: PantallaCalidad,
+  'revision-calidad': PantallaRevisionCalidad,
 }
 
 /** Control de acceso por rol. */

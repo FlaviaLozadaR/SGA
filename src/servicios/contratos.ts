@@ -180,6 +180,32 @@ export interface RepositorioDigitalizacion {
   marcarReescanear(documentoId: Id, actor: Actor, motivo?: string | null): Promise<Documento>
 }
 
+/** Lo que se pide al devolver un documento a Digitalización. */
+export interface DatosDevolucion {
+  /** Obligatorio: qué debe corregir Digitalización. */
+  motivo: string
+  /** Página con el problema, si se puede señalar una. */
+  paginaNumero: number | null
+}
+
+/** Lo que cambió al aprobar: el documento y, si avanzaron con él, su caja y su solicitud (`null` si no cambiaron). */
+export interface ResultadoAprobacion {
+  documento: Documento
+  caja: Caja | null
+  solicitud: Solicitud | null
+}
+
+/**
+ * Las decisiones de Calidad: una sola por documento, sin segundas aprobaciones. Validan permiso (solo Calidad) y
+ * estado, aplican el cambio de estado y dejan su evento de auditoría. Rechazan con `ErrorServicio`.
+ */
+export interface RepositorioCalidad {
+  /** El documento pasa a «publicado»: queda visible para la búsqueda. Su caja y su solicitud avanzan si corresponde. */
+  aprobar(documentoId: Id, actor: Actor): Promise<ResultadoAprobacion>
+  /** El documento pasa a «observado por imagen» y vuelve a Digitalización, con una observación abierta con el motivo. */
+  devolver(documentoId: Id, datos: DatosDevolucion, actor: Actor): Promise<{ documento: Documento; observacion: Observacion }>
+}
+
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
 export async function listarTodo<T>(
   repositorio: Repositorio<T>,
@@ -215,6 +241,7 @@ export interface Servicios {
   paginas: Repositorio<Pagina>
   escaneos: Repositorio<Escaneo>
   digitalizacion: RepositorioDigitalizacion
+  calidad: RepositorioCalidad
   lotes: Repositorio<Lote>
   observaciones: Repositorio<Observacion>
   historial: Repositorio<EventoHistorial>

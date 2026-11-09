@@ -76,6 +76,10 @@ export const paginasDudosas = async ({ servicios }: ContextoInicio) =>
 
 // ---------- Control de calidad ----------
 
+/** Documentos que esperan la decisión de Calidad (la cola de la parte 7). */
+export const documentosPorRevisar = ({ servicios }: ContextoInicio) =>
+  listarTodo(servicios.documentos, { filtros: { estado: 'en_calidad' } })
+
 export const documentosObservados = ({ servicios }: ContextoInicio) =>
   listarTodo(servicios.documentos, { filtros: { estado: ESTADOS_DOCUMENTO_OBSERVADO } })
 

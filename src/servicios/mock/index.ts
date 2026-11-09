@@ -6,6 +6,7 @@ import type { OcrService } from '../ocr/contrato'
 import type { Servicios } from '../contratos'
 import { Almacen, type Almacenamiento } from './almacen'
 import { crearRepositorioCajas } from './cajas'
+import { crearRepositorioCalidad } from './calidad'
 import { crearRepositorioDigitalizacion } from './digitalizacion'
 import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
@@ -51,6 +52,7 @@ export function crearServiciosMock(
     paginas: crearRepositorio(de('paginas'), 'la página'),
     escaneos: crearRepositorio(de('escaneos'), 'el escaneo'),
     digitalizacion: crearRepositorioDigitalizacion(almacen, ahora),
+    calidad: crearRepositorioCalidad(almacen, ahora),
     lotes: crearRepositorio(de('lotes'), 'el lote'),
     observaciones: crearRepositorio(de('observaciones'), 'la observación'),
     historial: crearRepositorio(de('historial'), 'el evento'),

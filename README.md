@@ -37,7 +37,8 @@ El selector de la barra superior cambia de perfil para recorrer la demo como cad
 | 4B | Registro de documento con OCR, caja y contenedor | Lista |
 | 4C | Registro en lote: carga múltiple, cola OCR en paralelo, revisión guiada | Lista |
 | 5 | Cajas y contenedores, cierre de caja temporal a definitiva, etiquetas con código de barras | Lista |
-| 6 a 7 | Ver el orden de construcción en el contexto | Pendiente |
+| 6 | Digitalización con limpieza automática | En curso (hay avances de esta parte aún sin subir desde otra computadora) |
+| 7 | Calidad con una sola aprobación: cola, revisión, aprobar o devolver con motivo | Lista |
 | 7b | Demo guiada de la solicitud a publicado, al terminar la parte 7 | Pendiente |
 | 8 a 10 | Ver el orden de construcción en el contexto | Pendiente |
 
@@ -79,6 +80,7 @@ src/
     solicitudes/           Pantallas 2, 3 y 4: crear, listar y asignar, detalle
     documentos/            Pantallas 5 y 5b: registro individual y en lote (OCR en paralelo, revisión guiada)
     cajas/                 Pantallas 6, 6b y 7: lista de cajas, detalle con asistente de cierre y etiquetas
+    calidad/               Pantallas 11 y 11b: cola de calidad y revisión del documento (aprobar o devolver con motivo)
     dev-ocr/               Verificación del OCR (solo en desarrollo)
   navegacion/              Catálogo único de pantallas: de ahí salen menú, rutas y permisos
   servicios/               Acceso a datos y OCR: contratos y sus implementaciones
@@ -147,7 +149,7 @@ Estas decisiones son propuestas de diseño de este prototipo, no reglas confirma
 - **Vagón:** lo define Archivo Central, no quien pide, y es obligatorio salvo en solicitudes solo digitales.
 - **Cancelar:** se puede hasta antes de comenzar el registro. Con el registro en marcha ya hay documentos, así que no se cancela la solicitud entera. Quien la pidió puede cancelarla solo mientras está enviada. Reemplaza al estado "anulada" de la parte 1.
 - **Reasignar:** Archivo Central puede cambiar de responsable también con el registro en marcha.
-- **Completar una solicitud:** ninguna persona lo hace a mano; la regla existe para cuando el sistema la cierre al publicarse el último documento.
+- **Completar una solicitud:** ninguna persona lo hace a mano; el sistema la cierra cuando Calidad publica su último documento (parte 7, regla en [src/modelo/calidad.ts](src/modelo/calidad.ts)).
 - **Acceso al detalle:** Archivo Central ve todas; Producción, las que tiene asignadas; el usuario final, las que pidió. Calidad y Digitalización no tienen esta pantalla.
 - **Pantalla 4:** se dividió en "Mis solicitudes" (lista de Producción y del usuario final) y el detalle, porque hace falta una lista desde donde llegar a él.
 - **Tipos documentales del formulario:** se ofrecen los de la gerencia elegida, sus subáreas y sus áreas superiores.
@@ -178,3 +180,15 @@ Estas decisiones son propuestas de diseño de este prototipo, no reglas confirma
 - **Quién registra:** solo la persona de Producción responsable de la solicitud.
 - **Campos que se completan solos:** al escribir un número de pedido ya registrado se ofrece completar GES, contrato marco y proveedor con los de ese pedido; «Crear uno como este» copia los campos comunes y deja vacíos los identificadores.
 - **Sin guardia de cambios:** salir de la pantalla con cambios sin guardar no avisa todavía.
+
+**Suposiciones de la Parte 7 (Calidad con una sola aprobación):**
+- **La decisión es por documento**, no por lote ni por caja: aprobar publica el documento y devolver lo manda a Digitalización. No hay una segunda aprobación. Los lotes de ejemplo no se tocan.
+- **Quién decide:** solo el rol Calidad aprueba o devuelve. Se mantiene la matriz de pantallas existente: las pantallas de Calidad son solo para ese rol; los demás roles ven el estado del documento en sus propias pantallas y en el historial. Aun así, el servicio rechaza la decisión de cualquier otro rol.
+- **Devolver** pasa el documento a «Observado por imagen» (estado que ya existía) y crea una observación abierta con el motivo. El motivo es obligatorio (entre 10 y 300 letras) y se puede señalar una página. «Devolver a Producción» por un error de datos no se construyó: el contexto no lo define para esta parte.
+- **Aprobar** deja las observaciones abiertas del documento como resueltas.
+- **Orden de la cola:** primero los documentos con páginas dudosas o corregidas a mano (más páginas marcadas, antes), luego los que tienen un conteo de páginas distinto del registro y al final los demás. Es una propuesta de ejemplo.
+- **Caja:** pasa a «Aprobada» cuando todos sus documentos (menos los anulados) están publicados. Si Calidad devuelve un documento de una caja «En calidad», la caja vuelve a «En digitalización». Las cajas ya aprobadas o cerradas no cambian.
+- **Solicitud:** pasa a «Completada» cuando todos sus documentos (menos los anulados) están publicados. Estas dos reglas viven en [src/modelo/calidad.ts](src/modelo/calidad.ts) y no se modificó `flujo.ts`.
+- **Documentos de ejemplo sin escaneo** (la mayoría de los datos iniciales) se pueden aprobar o devolver igual para poder probar el flujo; la revisión avisa que no tienen páginas en el sistema.
+- **Búsqueda:** no se construyó (parte 8). Un documento aprobado queda con el estado «Publicado», que es lo que la búsqueda usará.
+- El módulo de Calidad reutiliza el comparador de páginas y la insignia de limpieza de `modulos/digitalizacion/` (solo se importan, no se modifican).

@@ -126,6 +126,7 @@ describe('contadores de Control de calidad', () => {
   it('se calculan de los datos', async () => {
     const aprobados = datos.lotes.filter((l) => l.estado === 'aprobado')
     const contadores = valores(await cargarContadores(contexto('calidad')))
+    expect(contadores['documentos-por-revisar']).toBe(datos.documentos.filter((d) => d.estado === 'en_calidad').length)
     expect(contadores['lotes-pendientes']).toBe(datos.lotes.filter((l) => l.estado === 'en_calidad').length)
     expect(contadores['documentos-observados']).toBe(
       datos.documentos.filter((d) => d.estado.startsWith('observado')).length,
