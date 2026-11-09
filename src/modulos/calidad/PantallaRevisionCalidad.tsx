@@ -15,10 +15,12 @@ import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_DOCUMENTO, ETIQUETAS_ESTADO_LIMPIEZA } from '@/lib/etiquetas'
 import { TONO_DOCUMENTO, TONO_LIMPIEZA_PAGINA } from '@/lib/tonos'
 import {
+  AVISO_SIN_IMAGENES,
   MOTIVO_DEVOLUCION_MAXIMO,
   marcasDeRevision,
   motivoNoPuedeDecidir,
   paginasActivas,
+  paginaTieneImagen,
   problemaDelMotivo,
   type Id,
 } from '@/modelo'
@@ -117,6 +119,7 @@ function Revision({ documentoId }: { documentoId: Id }) {
   }
 
   const { caja, solicitud, observaciones } = consulta.datos
+  const sinImagenes = !activas.some(paginaTieneImagen)
   const impedimento = motivoNoPuedeDecidir(documento, actor)
   const puedeDecidir = impedimento === null
   const nombreGerencia = gerencias.find((g) => g.id === documento.gerenciaId)?.nombre ?? documento.gerenciaId
@@ -192,6 +195,13 @@ function Revision({ documentoId }: { documentoId: Id }) {
         }
       />
 
+      {sinImagenes && puedeDecidir && (
+        <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p>{AVISO_SIN_IMAGENES}</p>
+        </div>
+      )}
+
       {/* Decisión: una sola */}
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3">
@@ -214,7 +224,8 @@ function Revision({ documentoId }: { documentoId: Id }) {
                 Devolver a Digitalización
               </Button>
               {confirmandoAprobar ? (
-                <span className="flex items-center gap-1.5 text-sm">
+                <span className="flex flex-wrap items-center gap-1.5 text-sm">
+                  {sinImagenes && <span className="basis-full text-amber-900">{AVISO_SIN_IMAGENES}</span>}
                   ¿Aprobar y publicar?
                   <Button disabled={ocupado} onClick={() => void aprobar()}>
                     Sí, aprobar
@@ -287,7 +298,7 @@ function Revision({ documentoId }: { documentoId: Id }) {
                   </p>
                 )
               ) : (
-                <p className="text-muted-foreground">Este documento no tiene escaneo en el sistema (dato de ejemplo).</p>
+                <p className="text-muted-foreground">Este documento no tiene páginas escaneadas en el sistema.</p>
               )}
               {marcas.dudosas.length > 0 && (
                 <p className="text-amber-900">
@@ -381,6 +392,9 @@ function Revision({ documentoId }: { documentoId: Id }) {
                   </Button>
                 </div>
               </div>
+              {!paginaTieneImagen(actual) ? (
+                <CuadrosSinImagen />
+              ) : (
               <ComparadorPagina
                 urlAntes={servicios.limpieza.urlImagen(documento.id, indice, 'original')}
                 urlDespues={hayImagenLimpia ? servicios.limpieza.urlImagen(documento.id, indice, 'actual', hashDespues) : null}
@@ -389,14 +403,11 @@ function Revision({ documentoId }: { documentoId: Id }) {
                 etiquetaPagina={`la página ${actual.numero}`}
                 herramienta={null}
               />
+              )}
               <p className="text-xs text-muted-foreground">Las flechas del teclado cambian de página. Los dos recuadros se desplazan juntos.</p>
             </>
           ) : (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                Este documento no tiene páginas escaneadas en el sistema (es un dato de ejemplo). Puedes decidir con los datos registrados.
-              </CardContent>
-            </Card>
+            <CuadrosSinImagen />
           )}
         </div>
       </div>
@@ -470,5 +481,21 @@ function Dato({ etiqueta, valor, numerico = false }: { etiqueta: string; valor: 
       <dt className="text-muted-foreground">{etiqueta}</dt>
       <dd className={numerico ? 'font-medium tabular-nums' : 'font-medium'}>{valor}</dd>
     </>
+  )
+}
+
+/** Antes y después sin imagen: un cuadro neutro en lugar del icono de imagen rota. */
+function CuadrosSinImagen() {
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {['Antes', 'Después'].map((titulo) => (
+        <section key={titulo} className="min-w-0 space-y-1.5">
+          <h2 className="text-sm font-medium">{titulo}</h2>
+          <div className="flex h-[34rem] items-center justify-center rounded-md border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
+            Este documento de ejemplo no tiene imagen escaneada
+          </div>
+        </section>
+      ))}
+    </div>
   )
 }

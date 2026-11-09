@@ -6,6 +6,7 @@ import {
   estadoSolicitudTrasPublicar,
   marcasDeRevision,
   motivoNoPuedeDecidir,
+  paginaTieneImagen,
   prioridadDeRevision,
   problemaDelMotivo,
 } from './calidad'
@@ -154,5 +155,16 @@ describe('la caja y la solicitud tras una decisión', () => {
     for (const estado of ['enviada', 'recibida', 'asignada', 'en_proceso', 'completada', 'cancelada'] as const) {
       expect(estadoSolicitudTrasPublicar({ estado }, docs('publicado'))).toBeNull()
     }
+  })
+})
+
+describe('páginas con imagen', () => {
+  it('una página de ejemplo, sin huellas, no tiene imagen', () => {
+    expect(paginaTieneImagen(pagina(1))).toBe(false)
+  })
+
+  it('una página escaneada y limpiada sí la tiene', () => {
+    expect(paginaTieneImagen(pagina(1, 'limpia', { hashOriginal: 'abc' }))).toBe(true)
+    expect(paginaTieneImagen(pagina(1, 'corregida', { hashCorregida: 'abc' }))).toBe(true)
   })
 })

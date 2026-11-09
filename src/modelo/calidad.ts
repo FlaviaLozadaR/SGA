@@ -52,6 +52,15 @@ export function problemaDelMotivo(motivo: string): string | null {
   return null
 }
 
+// ---------- Páginas con imagen ----------
+
+/** Una página escaneada y limpiada guarda la huella de su imagen; las de los datos de ejemplo no tienen ninguna. */
+export const paginaTieneImagen = (pagina: Pick<Pagina, 'hashOriginal' | 'hashLimpia' | 'hashCorregida'>) =>
+  Boolean(pagina.hashOriginal || pagina.hashLimpia || pagina.hashCorregida)
+
+export const AVISO_SIN_IMAGENES =
+  'Sin imágenes: en un documento real no se podría aprobar sin escaneo. En el prototipo se permite para poder probar el flujo.'
+
 // ---------- Qué trae cada documento: marcas de revisión ----------
 
 export interface MarcasDeRevision {
