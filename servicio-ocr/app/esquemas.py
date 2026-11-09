@@ -77,6 +77,8 @@ class RespuestaPagina(Esquema):
     hash_original: str | None
     hash_limpia: str | None
     hash_corregida: str | None
+    hash_original_anterior: str | None = None
+    hash_limpia_anterior: str | None = None
     limpia: bool
     corregida: bool
     confianza: float | None
@@ -84,6 +86,13 @@ class RespuestaPagina(Esquema):
     razones: list[str]
     metricas: dict[str, float | int | list[str]]
     correcciones: list[dict]
+
+
+class RespuestaInsercion(RespuestaPagina):
+    """Respuesta de insertar_pagina: incluye el índice asignado y la posición visual pedida."""
+
+    indice_nuevo: int
+    posicion_solicitada: int
 
 
 class RespuestaEscaneo(Esquema):

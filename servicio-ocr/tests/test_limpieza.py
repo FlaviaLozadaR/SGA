@@ -1,5 +1,7 @@
 """La limpieza automática: el puntaje de confianza y lo que hace sobre páginas con defectos conocidos."""
 
+import pathlib
+
 import cv2
 import numpy as np
 import pytest
@@ -263,15 +265,19 @@ class TestBordeCortado:
         assert bordes == []
 
     def test_tinta_en_borde_derecho_se_detecta(self):
+        # Texto que desborda el borde derecho: densidad moderada, no fondo sólido de escáner.
         imagen = np.full((2339, 1654, 3), 255, np.uint8)
-        imagen[:, -3:] = 0
+        for y in range(100, 2200, 60):
+            cv2.putText(imagen, "Rengl", (1620, y), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (20, 20, 20), 2, cv2.LINE_AA)
         from app.limpieza import estimar_ppp
         bordes = _detectar_borde_cortado(imagen, estimar_ppp(imagen))
         assert "derecho" in bordes
 
     def test_tinta_en_borde_superior_se_detecta(self):
+        # Fila de texto en el borde superior: densidad moderada (no 100 % de banda negra de escáner).
         imagen = np.full((2339, 1654, 3), 255, np.uint8)
-        imagen[:3, :] = 0
+        cv2.putText(imagen, "Encabezado cortado por el margen superior", (10, 8),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (20, 20, 20), 1, cv2.LINE_AA)
         from app.limpieza import estimar_ppp
         bordes = _detectar_borde_cortado(imagen, estimar_ppp(imagen))
         assert "superior" in bordes
@@ -292,3 +298,152 @@ class TestBordeCortado:
         SIN = dict(angulo=0.0, manchas_que_quedan=0, tinta_perdida=0.0, recorte=0.0, contraste=0.95)
         puntaje, _ = calcular_confianza(**SIN, bordes_cortados=["derecho"])
         assert puntaje < 1.0
+
+
+# ---------------------------------------------------------------- archivo de ejemplo: boletín de medición
+
+
+BOLETIN_PNG = (
+    pathlib.Path(__file__).parent.parent / "escaneos_ejemplo" / "reemplazo_boletin.png"
+)
+
+
+@pytest.fixture(scope="module")
+def boletin_original():
+    img = cv2.imread(str(BOLETIN_PNG))
+    assert img is not None, f"No se pudo leer {BOLETIN_PNG}"
+    return img
+
+
+@pytest.fixture(scope="module")
+def boletin_limpio(boletin_original):
+    return limpiar_imagen(boletin_original)
+
+
+@pytest.mark.skipif(not BOLETIN_PNG.exists(), reason="archivo de ejemplo no generado")
+class TestLimpiezaBoletin:
+    """El boletín de medición (encabezado de color, tabla con números pequeños) se limpia sin destruir contenido.
+
+    Caso de regresión para el bug donde solo_polvo eliminaba texto de fuente pequeña
+    porque agrupaba caracteres aislados con área < 100 px sin verificar cuántas piezas
+    había en el grupo. Con el fix (piezas_por_grupo >= COMPONENTES_DE_TEXTO), el texto
+    de la tabla se conserva.
+    """
+
+    def test_confianza_alta(self, boletin_limpio):
+        resultado = boletin_limpio
+        """Un boletín bien generado debe pasar el umbral sin avisos."""
+        assert resultado.confianza >= UMBRAL_CONFIANZA, (
+            f"confianza {resultado.confianza} < {UMBRAL_CONFIANZA}; razones: {resultado.razones}"
+        )
+
+    def test_motas_quitadas_pocas(self, boletin_limpio):
+        """El fix a solo_polvo debe preservar el texto: pocas motas eliminadas."""
+        assert boletin_limpio.metricas["motasQuitadas"] <= 20, (
+            f"motasQuitadas={boletin_limpio.metricas['motasQuitadas']} — probable destrucción de texto"
+        )
+
+    def test_tabla_conservada(self, boletin_original, boletin_limpio):
+        """La zona de la tabla (filas de datos) conserva al menos el 90 % de su tinta."""
+        # Coordenadas de la zona de datos de la tabla (calculadas con el layout del generador):
+        # y_tab_top=1024, 6 filas x 84px = y_tab_bot=1528
+        y0, y1 = 1024, 1528
+        gris_antes = cv2.cvtColor(boletin_original, cv2.COLOR_BGR2GRAY)[y0:y1, :]
+        gris_limpia = cv2.cvtColor(boletin_limpio.imagen, cv2.COLOR_BGR2GRAY)[y0:y1, :]
+        tinta_antes = float((gris_antes < 128).sum())
+        tinta_limpia = float((gris_limpia < 128).sum())
+        if tinta_antes == 0:
+            return  # nada que medir
+        conservacion = tinta_limpia / tinta_antes
+        assert conservacion >= 0.90, (
+            f"Tabla destruida: tinta antes={tinta_antes:.0f}, limpia={tinta_limpia:.0f}, "
+            f"conservación={conservacion*100:.1f}% < 90%"
+        )
+
+    def test_no_borde_inferior_falso(self, boletin_limpio):
+        """No debe detectarse borde inferior cortado en un documento bien formado."""
+        bordes = boletin_limpio.metricas["bordeCortado"]
+        assert "inferior" not in bordes, (
+            f"borde 'inferior' detectado incorrectamente; bordes={bordes}"
+        )
+
+
+# ---------------------------------------------------------------- tabla densa: 29 filas a escala 0.45
+
+
+def _imagen_tabla_densa_29filas() -> tuple[np.ndarray, int, int]:
+    """Tabla de 29 filas, escala 0.45: cada carácter ~36 px (bien por debajo de 100 px).
+
+    Propósito: verificar que el fix a solo_polvo preserva las celdas de lecturas
+    (5-6 caracteres → ≥ 4 piezas → no es polvo) aunque los caracteres sean muy pequeños.
+    La columna "Dia" (2 caracteres) sigue siendo eliminada por diseño: 2 piezas < 4 no se
+    distinguen de polvo sin información adicional de disposición horizontal.
+    """
+    H, W = 2338, 1654
+    img = np.full((H, W, 3), 255, np.uint8)
+    FT = cv2.FONT_HERSHEY_DUPLEX
+    rng = np.random.default_rng(99)
+    mar = 80
+    cv2.rectangle(img, (mar, mar), (W - mar, mar + 60), (150, 60, 20), -1)
+    cv2.putText(img, "REGISTRO DE LECTURAS DIARIAS", (mar + 10, mar + 42), FT, 0.65, (255, 255, 255), 1, cv2.LINE_AA)
+    cols  = [mar, 230, 430, 630, 830, 1030, 1230, 1430]
+    heads = ["Dia", "00:00", "03:00", "09:00", "12:00", "15:00", "18:00", "21:00"]
+    alto  = 72
+    y = mar + 80
+    cv2.rectangle(img, (mar, y), (W - mar, y + alto), (220, 230, 255), -1)
+    for x, h in zip(cols, heads):
+        cv2.putText(img, h, (x + 4, y + alto - 10), FT, 0.55, (120, 40, 10), 1, cv2.LINE_AA)
+    y += alto
+    y_top = y
+    for dia in range(1, 30):
+        if dia % 2 == 0:
+            cv2.rectangle(img, (mar, y), (W - mar, y + alto), (248, 248, 250), -1)
+        vals   = rng.uniform(98.5, 101.5, 7)
+        celdas = [str(dia).zfill(2)] + [f"{v:.2f}" for v in vals]
+        for x, v in zip(cols, celdas):
+            cv2.putText(img, v, (x + 4, y + alto - 10), FT, 0.45, (0, 0, 0), 1, cv2.LINE_AA)
+        cv2.line(img, (mar, y + alto), (W - mar, y + alto), (170, 170, 170), 1)
+        y += alto
+    return img, y_top, y
+
+
+@pytest.fixture(scope="module")
+def tabla_densa_29():
+    img, y_top, y_bot = _imagen_tabla_densa_29filas()
+    return img, y_top, y_bot, limpiar_imagen(img)
+
+
+class TestTablaDensa29Filas:
+    """El fix a solo_polvo reduce drásticamente las falsas eliminaciones de texto en tablas densas.
+
+    Escenario: 29 filas de lecturas a escala 0.45 (carácter ~36 px, umbral = 100 px).
+    Sin el fix: solo_polvo eliminaba todos los grupos pequeños sin importar cuántas piezas
+    hubiera, destruyendo las celdas de lecturas (627 motas).
+    Con el fix: las celdas de 5-6 caracteres (≥ 4 piezas) se conservan (< 200 motas).
+    La columna Dia (2 caracteres = 2 piezas) sigue siendo eliminada por el fix actual;
+    distinguirla de polvo requeriría analizar disposición espacial, lo que está fuera del
+    alcance del fix presente.
+    """
+
+    def test_motas_reducidas_frente_a_sin_fix(self, tabla_densa_29):
+        """Con el fix, las motas eliminadas bajan de ~627 (sin fix) a < 200."""
+        _, _, _, resultado = tabla_densa_29
+        assert resultado.metricas["motasQuitadas"] < 200, (
+            f"motasQuitadas={resultado.metricas['motasQuitadas']} >= 200; "
+            "el fix solo_polvo no redujo la eliminación de texto en tabla densa"
+        )
+
+    def test_tinta_no_perdida_por_normalizacion(self, tabla_densa_29):
+        """El pipeline no reporta pérdida de tinta tras el fix (tintaPerdidaPct ≤ 5%)."""
+        _, _, _, resultado = tabla_densa_29
+        assert resultado.metricas["tintaPerdidaPct"] <= 5.0, (
+            f"tintaPerdidaPct={resultado.metricas['tintaPerdidaPct']}% > 5%"
+        )
+
+    def test_confianza_alta(self, tabla_densa_29):
+        _, _, _, resultado = tabla_densa_29
+        assert resultado.confianza >= UMBRAL_CONFIANZA
+
+    def test_no_borde_falso(self, tabla_densa_29):
+        _, _, _, resultado = tabla_densa_29
+        assert resultado.metricas["bordeCortado"] == []

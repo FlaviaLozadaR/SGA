@@ -51,6 +51,8 @@ TINTA_PERDIDA_ALTA = 0.06
 RECORTE_ALTO = 0.30
 # Si tras la limpieza el sistema todavía detecta esta cantidad de motas, hay ruido severo.
 MOTAS_EN_LIMPIA_EXCESIVAS = 40
+# Si se elimina más del 3 % del área como motas, puede que se haya quitado contenido real.
+AREA_MOTAS_ALTA = 3.0
 
 # ---------- Contenido cortado en el borde ----------
 # Supuesto (no es regla del cliente): si más del 1.5 % de los píxeles en una franja de 0.05 pulgadas
@@ -58,6 +60,7 @@ MOTAS_EN_LIMPIA_EXCESIVAS = 40
 # Los valores son estimaciones conservadoras; ajustar si aparecen muchos falsos positivos en producción.
 BORDE_TINTA_FRANJA_PULG = 0.05   # Ancho de la franja de borde que se examina
 BORDE_TINTA_MINIMA = 0.015        # Fracción mínima de píxeles de tinta para avisar
+BORDE_TINTA_MAXIMA = 0.50         # Por encima de este valor es fondo oscuro del escáner, no texto cortado
 
 
 @dataclass
@@ -313,7 +316,9 @@ def _quitar_manchas(imagen: np.ndarray, ppp: float) -> tuple[np.ndarray, Manchas
     diminuta = areas <= MOTA_MAXIMA_PULG2 * pulg2
     mayor_del_grupo = np.zeros(n_union, dtype=areas.dtype)
     np.maximum.at(mayor_del_grupo, grupo_de_pieza[1:], areas[1:])
-    solo_polvo = mayor_del_grupo[grupo_de_pieza] <= MOTA_MAXIMA_PULG2 * pulg2
+    # «Solo polvo» solo cuando el grupo tiene POCAS piezas: muchas piezas pequeñas juntas
+    # forman texto fino (tabla de números pequeños, notas al pie), no polvo.
+    solo_polvo = (mayor_del_grupo[grupo_de_pieza] <= MOTA_MAXIMA_PULG2 * pulg2) & (piezas_por_grupo[grupo_de_pieza] < COMPONENTES_DE_TEXTO)
     es_mota = diminuta & (aislada | solo_polvo)
     es_mota[0] = False
     quitar |= es_mota
@@ -429,11 +434,13 @@ def _contraste(imagen: np.ndarray) -> float:
 
 
 def _detectar_borde_cortado(imagen: np.ndarray, ppp: float) -> list[str]:
-    """Detecta si hay tinta pegada al borde exterior de la imagen limpia.
+    """Detecta si hay tinta de texto pegada al borde exterior de la imagen original.
 
-    Tras la limpieza el fondo es casi blanco. Si quedan píxeles oscuros en la franja más exterior
-    es probable que el contenido llegue hasta el borde del escaneo y falte algo fuera de él.
-    Se comprueban los cuatro lados por separado.
+    Se examina la franja más exterior antes de la limpieza (el pipeline puede rotar/recortar
+    el texto cortado haciendo que desaparezca del borde). Se comprueban los cuatro lados.
+
+    Solo se avisa si la fracción de tinta está entre BORDE_TINTA_MINIMA y BORDE_TINTA_MAXIMA:
+    valores por encima del máximo indican fondo oscuro del escáner (página negra, tapa), no texto.
     """
     gris = _a_gris(imagen)
     tinta = gris < 128
@@ -447,8 +454,10 @@ def _detectar_borde_cortado(imagen: np.ndarray, ppp: float) -> list[str]:
         ("izquierdo", tinta[:, :franja_px]),
         ("derecho", tinta[:, -franja_px:]),
     ):
-        if franja.size > 0 and float(franja.sum()) / franja.size > BORDE_TINTA_MINIMA:
-            nombres.append(nombre)
+        if franja.size > 0:
+            densidad = float(franja.sum()) / franja.size
+            if BORDE_TINTA_MINIMA < densidad < BORDE_TINTA_MAXIMA:
+                nombres.append(nombre)
     return nombres
 
 
@@ -465,6 +474,7 @@ def calcular_confianza(
     grapas_restantes: int = 0,
     motas_restantes: int = 0,
     bordes_cortados: list[str] | None = None,
+    area_motas_pct: float = 0.0,
 ) -> tuple[float, list[str]]:
     """Resume en un puntaje de 0 a 1 el riesgo de que la limpieza no haya quedado bien, y por qué.
 
@@ -529,6 +539,13 @@ def calcular_confianza(
             lista = ", ".join(bordes_cortados[:-1]) + " y " + bordes_cortados[-1]
             razones.append(f"Puede faltar contenido en los bordes {lista}: conviene volver a escanear esta hoja.")
 
+    if area_motas_pct > AREA_MOTAS_ALTA:
+        puntaje -= min(0.40, 0.08 * (area_motas_pct - AREA_MOTAS_ALTA))
+        razones.append(
+            f"Se eliminó un área inusualmente grande como motas ({area_motas_pct:.0f} % de la página): "
+            "compara con el original para verificar que no falta contenido."
+        )
+
     return float(np.clip(puntaje, 0.0, 1.0)), razones
 
 
@@ -539,6 +556,7 @@ def limpiar_imagen(original: np.ndarray) -> ResultadoLimpieza:
     """Limpia una página (BGR). No modifica `original`."""
     alto0, ancho0 = original.shape[:2]
     ppp = estimar_ppp(original)
+    ppp_original = ppp  # se guarda antes del recorte para la detección de borde cortado
     transformacion = np.eye(3)
     imagen = original
 
@@ -601,7 +619,7 @@ def limpiar_imagen(original: np.ndarray) -> ResultadoLimpieza:
     perdida = float(np.count_nonzero(tinta_antes & ~tinta_despues)) / total_tinta if total_tinta else 0.0
 
     quedan = manchas.sin_resolver
-    bordes_cortados = _detectar_borde_cortado(limpia, ppp)
+    bordes_cortados = _detectar_borde_cortado(original, ppp_original)
     confianza, razones = calcular_confianza(
         angulo=angulo_total,
         manchas_que_quedan=quedan,
@@ -609,6 +627,7 @@ def limpiar_imagen(original: np.ndarray) -> ResultadoLimpieza:
         recorte=recorte,
         contraste=contraste_antes,
         bordes_cortados=bordes_cortados,
+        area_motas_pct=manchas.area_pct,
     )
     metricas: dict[str, float | int | list[str]] = {
         "anguloCorregido": round(angulo_total, 2),

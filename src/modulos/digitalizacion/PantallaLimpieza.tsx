@@ -6,6 +6,8 @@ import {
   ChevronRight,
   Crop,
   Eraser,
+  FilePlus,
+  History,
   Minus,
   Plus,
   Redo2,
@@ -296,6 +298,7 @@ interface EntradaDeshacer {
 
 interface SobreescrituraPagina {
   hashCorregida?: string | null
+  hashOriginal?: string | null
   estadoLimpieza: Pagina['estadoLimpieza']
 }
 
@@ -316,6 +319,16 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   const [confirmando, setConfirmando] = useState<'original' | 'eliminar' | null>(null)
   const [dialogoReescaneo, setDialogoReescaneo] = useState(false)
   const [motivoReescaneo, setMotivoReescaneo] = useState('')
+  const [dialogoReemplazar, setDialogoReemplazar] = useState(false)
+  const [motivoReemplazar, setMotivoReemplazar] = useState('')
+  const [archivoReemplazar, setArchivoReemplazar] = useState<File | null>(null)
+  const [errorArchivoReemplazar, setErrorArchivoReemplazar] = useState<string | null>(null)
+  const [dialogoInsertar, setDialogoInsertar] = useState(false)
+  const [archivoInsertar, setArchivoInsertar] = useState<File | null>(null)
+  const [posicionInsertar, setPosicionInsertar] = useState('1')
+  const [errorArchivoInsertar, setErrorArchivoInsertar] = useState<string | null>(null)
+  // Páginas reemplazadas en esta sesión (por id): guarda el hash del original anterior para mostrar "Restaurar".
+  const [paginasReemplazadas, setPaginasReemplazadas] = useState(new Map<Id, string>())
   const [recorte, setRecorte] = useState<Zona | null>(null)
   const [mancha, setMancha] = useState<PuntoMancha | null>(null)
   const [modo, setModo] = useState<'recortar' | 'mancha' | null>(null)
@@ -587,6 +600,76 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
     }
   }
 
+  async function confirmarReemplazar() {
+    if (!documento || !actual || !archivoReemplazar) return
+    const idx = actual.indice ?? actual.numero
+    setOcupado(true)
+    try {
+      const paginaOcr = await servicios.limpieza.reemplazarPagina(documento.id, idx, archivoReemplazar)
+      const resultado = { indice: idx, estado: paginaOcr.dudosa ? 'dudosa' as const : 'limpia' as const, confianza: paginaOcr.confianza, razones: paginaOcr.razones, hashOriginal: paginaOcr.hashOriginal, hashLimpia: paginaOcr.hashLimpia }
+      await servicios.digitalizacion.reemplazarPagina(documento.id, actual.id, resultado, actor, motivoReemplazar || null)
+      setPaginasReemplazadas((prev) => new Map(prev).set(actual.id, actual.hashOriginal ?? ''))
+      setCargandoImagen(true)
+      setSobreescrituras((prev) => new Map(prev).set(actual.id, { hashCorregida: paginaOcr.hashLimpia, hashOriginal: paginaOcr.hashOriginal, estadoLimpieza: paginaOcr.dudosa ? 'dudosa' : 'limpia' }))
+      setPilaDeshacer([])
+      setPilaRehacer([])
+      setDialogoReemplazar(false)
+      setArchivoReemplazar(null)
+      setMotivoReemplazar('')
+      toast.success(`Página ${actual.numero} reemplazada y limpiada.`)
+      recargar()
+    } catch (error) {
+      setCargandoImagen(false)
+      toast.error(error instanceof Error ? error.message : 'No se pudo reemplazar la página.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function confirmarRestaurar() {
+    if (!documento || !actual) return
+    const idx = actual.indice ?? actual.numero
+    setOcupado(true)
+    try {
+      const paginaOcr = await servicios.limpieza.restaurarPaginaAnterior(documento.id, idx)
+      const resultado = { indice: idx, estado: paginaOcr.dudosa ? 'dudosa' as const : 'limpia' as const, confianza: paginaOcr.confianza, razones: paginaOcr.razones, hashOriginal: paginaOcr.hashOriginal, hashLimpia: paginaOcr.hashLimpia }
+      await servicios.digitalizacion.restaurarPaginaAnterior(documento.id, actual.id, resultado, actor)
+      setPaginasReemplazadas((prev) => { const m = new Map(prev); m.delete(actual.id); return m })
+      setCargandoImagen(true)
+      setSobreescrituras((prev) => new Map(prev).set(actual.id, { hashCorregida: paginaOcr.hashLimpia, hashOriginal: paginaOcr.hashOriginal, estadoLimpieza: paginaOcr.dudosa ? 'dudosa' : 'limpia' }))
+      setPilaDeshacer([])
+      setPilaRehacer([])
+      toast.success(`Página ${actual.numero} restaurada al escaneo anterior.`)
+      recargar()
+    } catch (error) {
+      setCargandoImagen(false)
+      toast.error(error instanceof Error ? error.message : 'No se pudo restaurar la versión anterior.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function confirmarInsertar() {
+    if (!documento || !archivoInsertar) return
+    const posNum = Number(posicionInsertar)
+    if (!Number.isInteger(posNum) || posNum < 1) return
+    setOcupado(true)
+    try {
+      const paginaOcr = await servicios.limpieza.insertarPagina(documento.id, posNum, archivoInsertar)
+      const resultado = { indice: paginaOcr.indiceNuevo, estado: paginaOcr.dudosa ? 'dudosa' as const : 'limpia' as const, confianza: paginaOcr.confianza, razones: paginaOcr.razones, hashOriginal: paginaOcr.hashOriginal, hashLimpia: paginaOcr.hashLimpia }
+      await servicios.digitalizacion.insertarPagina(documento.id, posNum, resultado, actor)
+      setDialogoInsertar(false)
+      setArchivoInsertar(null)
+      setPosicionInsertar('1')
+      toast.success(`Página insertada en la posición ${posNum}.`)
+      recargar()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo insertar la página.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   if (consulta.error) {
     return (
       <div className="space-y-4">
@@ -607,6 +690,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   }
 
   const estado = estadoDeCola(documento)
+  const hashAntes = actual?.hashOriginal ?? null
   const hashDespues = actual ? (actual.hashCorregida ?? actual.hashLimpia ?? null) : null
   const hayImagenLimpia = Boolean(actual && (actual.estadoLimpieza === 'limpia' || actual.estadoLimpieza === 'dudosa' || actual.estadoLimpieza === 'corregida'))
   const indice = actual ? (actual.indice ?? actual.numero) : 0
@@ -628,7 +712,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                 Reenviar a Calidad
               </Button>
             )}
-            {puedeOperar && (documento.estado === 'en_digitalizacion' || documento.estado === 'observado_imagen') && (
+            {puedeOperar && (documento.estado === 'en_digitalizacion' || documento.estado === 'observado_imagen' || documento.estado === 'en_calidad') && (
               <Button size="sm" variant="outline" disabled={ocupado} onClick={() => setDialogoReescaneo(true)}>
                 <ScanLine className="size-3.5" aria-hidden />
                 Reescanear
@@ -675,6 +759,97 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
         </DialogContent>
       </Dialog>
 
+      {/* Diálogo: reemplazar página */}
+      <Dialog open={dialogoReemplazar} onOpenChange={(v) => { setDialogoReemplazar(v); if (!v) { setArchivoReemplazar(null); setErrorArchivoReemplazar(null); setMotivoReemplazar('') } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reemplazar página {actual?.numero}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2 text-sm">
+            <p>Sube una imagen o PDF de <strong>una sola hoja</strong>. Se limpiará automáticamente y ocupará el mismo lugar. El escaneo anterior queda guardado y se puede restaurar.</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="archivo-reemplazar">Archivo (PNG, JPG o PDF de una página)</Label>
+              <Input
+                id="archivo-reemplazar"
+                type="file"
+                accept="image/png,image/jpeg,image/tiff,.pdf"
+                className="cursor-pointer"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null
+                  setArchivoReemplazar(f)
+                  setErrorArchivoReemplazar(null)
+                }}
+              />
+              {errorArchivoReemplazar && <p className="text-xs text-destructive">{errorArchivoReemplazar}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="motivo-reemplazar">Motivo (opcional)</Label>
+              <Textarea
+                id="motivo-reemplazar"
+                placeholder="Ej: página borrosa, contenido cortado…"
+                value={motivoReemplazar}
+                onChange={(e) => setMotivoReemplazar(e.target.value)}
+                rows={2}
+                className="resize-none"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogoReemplazar(false)} disabled={ocupado}>Cancelar</Button>
+            <Button onClick={() => void confirmarReemplazar()} disabled={ocupado || !archivoReemplazar}>Reemplazar y limpiar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Diálogo: insertar página */}
+      <Dialog open={dialogoInsertar} onOpenChange={(v) => { setDialogoInsertar(v); if (!v) { setArchivoInsertar(null); setErrorArchivoInsertar(null) } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Agregar página faltante</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2 text-sm">
+            <p>Sube una imagen o PDF de <strong>una sola hoja</strong>. Se limpiará automáticamente y se insertará en la posición elegida.</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="archivo-insertar">Archivo (PNG, JPG o PDF de una página)</Label>
+              <Input
+                id="archivo-insertar"
+                type="file"
+                accept="image/png,image/jpeg,image/tiff,.pdf"
+                className="cursor-pointer"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null
+                  setArchivoInsertar(f)
+                  setErrorArchivoInsertar(null)
+                }}
+              />
+              {errorArchivoInsertar && <p className="text-xs text-destructive">{errorArchivoInsertar}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="posicion-insertar">Posición (1 = antes de todas)</Label>
+              <Input
+                id="posicion-insertar"
+                type="number"
+                min={1}
+                max={activas.length + 1}
+                value={posicionInsertar}
+                onChange={(e) => setPosicionInsertar(e.target.value)}
+                className="h-8 w-24"
+              />
+              <p className="text-xs text-muted-foreground">El documento tiene {activas.length} página{activas.length !== 1 ? 's' : ''}. La nueva puede ir en 1–{activas.length + 1}.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogoInsertar(false)} disabled={ocupado}>Cancelar</Button>
+            <Button
+              onClick={() => void confirmarInsertar()}
+              disabled={ocupado || !archivoInsertar || !Number.isInteger(Number(posicionInsertar)) || Number(posicionInsertar) < 1 || Number(posicionInsertar) > activas.length + 1}
+            >
+              Insertar y limpiar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Banner de etapa */}
       {banner && (
         <div
@@ -710,7 +885,15 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
           {/* Páginas */}
           <Card className="min-w-0 gap-3 py-4">
             <CardHeader className="px-4">
-              <CardTitle className="text-base">Páginas ({activas.length})</CardTitle>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-base">Páginas ({activas.length})</CardTitle>
+                {puedeCorregir && (
+                  <Button size="sm" variant="ghost" className="h-7 gap-1 px-2 text-xs" onClick={() => { setPosicionInsertar(String(activas.length + 1)); setDialogoInsertar(true) }}>
+                    <FilePlus className="size-3.5" aria-hidden />
+                    Agregar
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="px-2">
               <ol className="max-h-[30rem] space-y-1 overflow-y-auto pr-1" aria-label="Páginas del documento">
@@ -876,7 +1059,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                   </div>
                 )}
                 <ComparadorPagina
-                  urlAntes={servicios.limpieza.urlImagen(documento.id, indice, 'original')}
+                  urlAntes={servicios.limpieza.urlImagen(documento.id, indice, 'original', hashAntes)}
                   urlDespues={hayImagenLimpia ? servicios.limpieza.urlImagen(documento.id, indice, 'actual', hashDespues) : null}
                   sinDespues={actual.estadoLimpieza === 'error' ? `No se pudo limpiar esta página: ${actual.razones?.[0] ?? 'error desconocido'}` : 'Esta página todavía no se limpió.'}
                   zoom={zoom}
@@ -1021,7 +1204,17 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                     )}
                   </div>
 
-                  <div className="border-t pt-3">
+                  <div className="space-y-2 border-t pt-3">
+                    <Button variant="outline" size="sm" className="w-full justify-start" disabled={aplicando} onClick={() => setDialogoReemplazar(true)}>
+                      <ScanLine className="size-3.5" aria-hidden />
+                      Reemplazar con nuevo escaneo
+                    </Button>
+                    {(actual.hashOriginalAnterior ?? paginasReemplazadas.has(actual.id)) && (
+                      <Button variant="outline" size="sm" className="w-full justify-start" disabled={aplicando} onClick={() => void confirmarRestaurar()}>
+                        <History className="size-3.5" aria-hidden />
+                        Restaurar versión anterior
+                      </Button>
+                    )}
                     {confirmando === 'eliminar' ? (
                       <span className="flex flex-wrap items-center gap-1.5 text-xs">
                         ¿Eliminar la página {actual.numero}?

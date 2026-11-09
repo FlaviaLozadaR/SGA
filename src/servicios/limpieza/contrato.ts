@@ -13,8 +13,27 @@ export interface LimpiezaService {
   limpiarPagina(documentoId: Id, indice: number, senal?: AbortSignal): Promise<PaginaLimpiada>
   /** Corrección a mano sobre la página. Parte de la limpia o de lo ya corregido; el original no se toca. */
   corregir(documentoId: Id, indice: number, operacion: OperacionCorreccion, senal?: AbortSignal): Promise<PaginaLimpiada>
+  /**
+   * Reemplaza el original de una página con un archivo de UNA SOLA hoja; lo limpia automáticamente.
+   * El original anterior se conserva en el backend y se puede restaurar con `restaurarPaginaAnterior`.
+   */
+  reemplazarPagina(documentoId: Id, indice: number, archivo: File, senal?: AbortSignal): Promise<PaginaLimpiada>
+  /** Restaura el original anterior de una página (deshace el último reemplazo). */
+  restaurarPaginaAnterior(documentoId: Id, indice: number, senal?: AbortSignal): Promise<PaginaLimpiada>
+  /**
+   * Inserta una página nueva (una sola hoja) en la posición visual indicada.
+   * Devuelve la página con su índice real en el almacén; el frontend mueve a la posición pedida.
+   */
+  insertarPagina(documentoId: Id, posicion: number, archivo: File, senal?: AbortSignal): Promise<PaginaInsertada>
   /** Dirección de la imagen de una página. `hash` evita mostrar una versión vieja guardada en la caché. */
   urlImagen(documentoId: Id, indice: number, version: VersionImagen, hash?: string | null): string
+}
+
+export interface PaginaInsertada extends PaginaLimpiada {
+  /** Índice asignado en el almacén (siempre al final del escaneo). */
+  indiceNuevo: number
+  /** Posición visual pedida por el usuario. */
+  posicionSolicitada: number
 }
 
 /** `actual` es la corregida si existe y, si no, la limpia. */
