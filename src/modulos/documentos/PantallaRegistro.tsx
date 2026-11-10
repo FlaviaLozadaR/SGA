@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Layers } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { BotonVolver } from '@/components/comunes/BotonVolver'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -159,10 +160,11 @@ export function PantallaRegistro() {
     )
   }
 
-  const estado = ubicacion.state as { plantilla?: Partial<DatosDocumento>; lote?: EstadoLoteNavegacion; resultadoOcrLote?: ResultadoOcr } | null
+  const estado = ubicacion.state as { plantilla?: Partial<DatosDocumento>; lote?: EstadoLoteNavegacion; resultadoOcrLote?: ResultadoOcr; tipoSugeridoLote?: string | null } | null
   const plantilla = estado?.plantilla ?? null
   const datosLote = estado?.lote ?? null
   const resultadoOcrLote = estado?.resultadoOcrLote ?? null
+  const tipoSugeridoLote = estado?.tipoSugeridoLote ?? null
 
   return (
     <EditorConLote
@@ -175,6 +177,7 @@ export function PantallaRegistro() {
       recargar={consulta.reintentar}
       datosLote={datosLote}
       resultadoOcrLote={resultadoOcrLote}
+      tipoSugeridoLote={tipoSugeridoLote}
     />
   )
 }
@@ -191,9 +194,10 @@ interface PropsEditorConLote {
   recargar: () => void
   datosLote: EstadoLoteNavegacion | null
   resultadoOcrLote: ResultadoOcr | null
+  tipoSugeridoLote: string | null
 }
 
-function EditorConLote({ solicitud, documento, padre, plantilla, documentos, cajas, recargar, datosLote, resultadoOcrLote }: PropsEditorConLote) {
+function EditorConLote({ solicitud, documento, padre, plantilla, documentos, cajas, recargar, datosLote, resultadoOcrLote, tipoSugeridoLote }: PropsEditorConLote) {
   const navegar = useNavigate()
   const [archivoLote, setArchivoLote] = useState<File | null>(null)
 
@@ -251,11 +255,14 @@ function EditorConLote({ solicitud, documento, padre, plantilla, documentos, caj
 
   return (
     <div className="space-y-4">
+      {/* Volver, siempre arriba a la izquierda: al lote si se revisa un documento del lote; si no, a la solicitud. */}
+      <BotonVolver a={rutaLote ?? rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } })}>
+        {rutaLote ? 'Volver al lote' : 'Volver a la solicitud'}
+      </BotonVolver>
       {datosLote && rutaLote && (
         <BarraNavLote
           posicion={datosLote.posicion}
           total={datosLote.total}
-          rutaLote={rutaLote}
           anteriorId={datosLote.anteriorId}
           siguienteId={datosLote.siguienteId}
           onIrA={irA}
@@ -271,6 +278,7 @@ function EditorConLote({ solicitud, documento, padre, plantilla, documentos, caj
         recargar={recargar}
         archivoInicial={datosLote ? archivoLote : null}
         resultadoOcrInicial={resultadoOcrLote}
+        tipoSugeridoInicial={tipoSugeridoLote}
         alRegistrarEnLote={datosLote ? alRegistrarEnLote : undefined}
       />
     </div>
@@ -282,14 +290,12 @@ function EditorConLote({ solicitud, documento, padre, plantilla, documentos, caj
 function BarraNavLote({
   posicion,
   total,
-  rutaLote,
   anteriorId,
   siguienteId,
   onIrA,
 }: {
   posicion: number
   total: number
-  rutaLote: string
   anteriorId: string | null
   siguienteId: string | null
   onIrA: (id: string | null) => void
@@ -320,9 +326,6 @@ function BarraNavLote({
         >
           Siguiente
           <ArrowRight className="size-4" aria-hidden />
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <Link to={rutaLote}>Volver al lote</Link>
         </Button>
       </div>
     </div>

@@ -1,7 +1,8 @@
-import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardCheck, Eye, ListChecks } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Eye, ListChecks } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { BotonVolver } from '@/components/comunes/BotonVolver'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -199,17 +200,10 @@ function VistaLote({ loteId }: { loteId: Id }) {
 
   return (
     <div className="space-y-6">
+      <BotonVolver a={rutaDe({ pantallaId: 'calidad' })}>Volver a la cola</BotonVolver>
       <EncabezadoPagina
         titulo={`Lote ${lote.codigo}`}
         descripcion={`${caja ? `Caja ${caja.numero}` : 'Sin caja'}${codigosDeSolicitud.length > 0 ? ` · ${codigosDeSolicitud.join(', ')}` : ''}`}
-        acciones={
-          <Button asChild variant="ghost" size="sm">
-            <Link to={rutaDe({ pantallaId: 'calidad' })}>
-              <ArrowLeft aria-hidden />
-              Volver a la cola
-            </Link>
-          </Button>
-        }
       />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

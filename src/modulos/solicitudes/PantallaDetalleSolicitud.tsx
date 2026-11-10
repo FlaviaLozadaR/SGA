@@ -1,9 +1,10 @@
-import { ArrowLeft, Check, CircleSlash, History, Layers, Plus, Printer } from 'lucide-react'
+import { Check, CircleSlash, History, Layers, Plus, Printer } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
+import { BotonVolver } from '@/components/comunes/BotonVolver'
 import { EnlaceTabla } from '@/components/comunes/EnlaceTabla'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -11,6 +12,7 @@ import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
 import { Timeline } from '@/components/comunes/Timeline'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConsulta } from '@/hooks/useConsulta'
@@ -44,6 +46,7 @@ import { useActor } from '@/sesion/sesion'
 import { calcularAvance, type Avance } from './avance'
 import { textoBusquedaDocumento } from './busquedaDocumentos'
 import { DialogoAccion } from './DialogoAccion'
+import { botonRegistrarEnLote, contarBorradores, mensajeDeBorradores } from './registroDeLaSolicitud'
 import type { AccionConDialogo, PeticionAccion } from './tipos'
 
 export function PantallaDetalleSolicitud() {
@@ -52,14 +55,7 @@ export function PantallaDetalleSolicitud() {
   const consulta = useConsulta(() => servicios.solicitudes.obtener(id), `solicitud:${id}`)
   const rutaLista = rutaDe({ pantallaId: actor.rol === 'archivo_central' ? 'solicitudes' : 'mis-solicitudes' })
 
-  const volver = (
-    <Button asChild variant="ghost" size="sm" className="-ml-2">
-      <Link to={rutaLista}>
-        <ArrowLeft aria-hidden />
-        Volver a la lista
-      </Link>
-    </Button>
-  )
+  const volver = <BotonVolver a={rutaLista}>Volver a la lista</BotonVolver>
 
   if (consulta.error) {
     const noExiste = consulta.error instanceof ErrorServicio && consulta.error.codigo === 'no_encontrado'
@@ -216,6 +212,8 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
   const actor = useActor()
   const [peticion, setPeticion] = useState<PeticionAccion | null>(null)
   const [errorAccion, setErrorAccion] = useState<unknown>(null)
+  // Si quedan borradores, finalizar el registro pide confirmar antes; guarda cuántos hay.
+  const [borradoresPorConfirmar, setBorradoresPorConfirmar] = useState<number | null>(null)
   // Cambia con cada actualización de la solicitud, para que las consultas de abajo se renueven.
   const version = JSON.stringify(solicitud)
 
@@ -276,7 +274,14 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
     }
   }
 
-  const motivoComenzar = motivoNoPermitido('comenzar_registro', solicitud, actor)
+  /** Si hay borradores, antes de finalizar se avisa; si no, se finaliza como siempre. */
+  function pedirFinalizarRegistro() {
+    const borradores = contarBorradores(documentos.datos ?? [])
+    if (borradores > 0) setBorradoresPorConfirmar(borradores)
+    else void finalizarRegistro()
+  }
+
+  const loteDisponible = botonRegistrarEnLote(solicitud, actor)
   const motivoFinalizar = motivoNoPermitido('completar', solicitud, actor)
 
   // El registro terminó cuando la solicitud ya no admite documentos (en_digitalizacion o posterior).
@@ -284,13 +289,12 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
 
   const motivos = [
     ...accionesDelRol.map(({ accion, etiqueta }) => ({ etiqueta, motivo: motivoNoPermitido(accion, solicitud, actor) })),
-    ...(actor.rol === 'produccion'
-      ? [
-          { etiqueta: 'Registrar en lote', motivo: motivoComenzar },
-          { etiqueta: 'Finalizar registro', motivo: motivoFinalizar },
-        ]
-      : []),
+    ...(actor.rol === 'produccion' ? [{ etiqueta: 'Finalizar registro', motivo: motivoFinalizar }] : []),
   ].filter((m): m is { etiqueta: string; motivo: string } => m.motivo !== null && !registroTerminado)
+  // «Registrar en lote» explica por qué no se puede también cuando el registro ya terminó.
+  if (actor.rol === 'produccion' && !loteDisponible.habilitado && loteDisponible.motivo) {
+    motivos.push({ etiqueta: 'Registrar en lote', motivo: loteDisponible.motivo })
+  }
 
   const describirCambio = (evento: EventoHistorial) => {
     const legible = (valor: string | null) => {
@@ -328,25 +332,27 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
           {(accionesDelRol.length > 0 || actor.rol === 'produccion') && (
             <div className="space-y-2">
               <div className="flex flex-wrap gap-2">
-                {actor.rol === 'produccion' && (
-                  <Button
-                    asChild
-                    variant="outline"
-                    disabled={motivoComenzar !== null}
-                    title={motivoComenzar ?? undefined}
-                  >
-                    <Link to={rutaDe({ pantallaId: 'registro-lote', filtros: { solicitud: solicitud.codigoGenerico } })}>
+                {actor.rol === 'produccion' &&
+                  (loteDisponible.habilitado ? (
+                    <Button asChild variant="outline">
+                      <Link to={rutaDe({ pantallaId: 'registro-lote', filtros: { solicitud: solicitud.codigoGenerico } })}>
+                        <Layers aria-hidden />
+                        Registrar en lote
+                      </Link>
+                    </Button>
+                  ) : (
+                    // Un enlace no se puede deshabilitar: se muestra como botón apagado, con su motivo.
+                    <Button variant="outline" disabled title={loteDisponible.motivo ?? undefined}>
                       <Layers aria-hidden />
                       Registrar en lote
-                    </Link>
-                  </Button>
-                )}
+                    </Button>
+                  ))}
                 {actor.rol === 'produccion' && (
                   <Button
                     variant="outline"
                     disabled={motivoFinalizar !== null}
                     title={motivoFinalizar ?? undefined}
-                    onClick={() => void finalizarRegistro()}
+                    onClick={pedirFinalizarRegistro}
                   >
                     <Check aria-hidden />
                     Finalizar registro
@@ -484,6 +490,29 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={borradoresPorConfirmar !== null} onOpenChange={(abierto) => !abierto && setBorradoresPorConfirmar(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>¿Finalizar el registro?</DialogTitle>
+            <DialogDescription>{borradoresPorConfirmar !== null && mensajeDeBorradores(borradoresPorConfirmar)}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setBorradoresPorConfirmar(null)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setBorradoresPorConfirmar(null)
+                void finalizarRegistro()
+              }}
+            >
+              Finalizar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {peticion && <DialogoAccion peticion={peticion} alCerrar={() => setPeticion(null)} alTerminar={refrescar} />}
 

@@ -25,7 +25,7 @@ export interface DatosRecordados {
 
 /**
  * El número de pedido se repite entre los documentos de un mismo contrato: si ya se registró alguno, se
- * ofrece completar el GES, el contrato marco y el proveedor. Solo ofrece; nunca escribe por su cuenta.
+ * ofrece completar el HES, el contrato marco y el proveedor. Solo ofrece; nunca escribe por su cuenta.
  */
 export function recordarPorPedido(
   documentos: readonly Documento[],

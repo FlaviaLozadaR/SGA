@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 /** Un rectángulo en proporciones de la imagen (0 a 1). */
@@ -42,6 +43,12 @@ export function ComparadorPagina({ urlAntes, urlDespues, sinDespues, zoom, etiqu
   const antes = useRef<HTMLDivElement>(null)
   const despues = useRef<HTMLDivElement>(null)
   const sincronizando = useRef(false)
+  // «Lado a lado» (los dos recuadros) o «Grande» (uno solo, a todo el ancho, para alternar entre antes y después).
+  // Con una herramienta de marcado activa siempre va lado a lado: se marca sobre «Después».
+  const [vista, setVista] = useState<'lado' | 'grande'>('lado')
+  const [cual, setCual] = useState<'antes' | 'despues'>('despues')
+  const enGrande = vista === 'grande' && !herramienta
+  const mostrado = enGrande && !urlDespues ? 'antes' : cual
 
   /** Mueve el otro recuadro a la misma posición relativa. */
   const sincronizar = (origen: HTMLDivElement | null, destino: HTMLDivElement | null) => {
@@ -56,8 +63,38 @@ export function ComparadorPagina({ urlAntes, urlDespues, sinDespues, zoom, etiqu
     })
   }
 
+  const alto = enGrande ? 'h-[46rem]' : 'h-[40rem]'
+
   return (
-    <div className="grid min-h-0 gap-3 md:grid-cols-2">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Cómo ver las imágenes" className="inline-flex rounded-md border bg-background p-0.5">
+          {(['lado', 'grande'] as const).map((opcion) => (
+            <Button
+              key={opcion}
+              type="button"
+              size="sm"
+              variant={vista === opcion ? 'secondary' : 'ghost'}
+              aria-pressed={vista === opcion}
+              disabled={opcion === 'grande' && Boolean(herramienta)}
+              onClick={() => setVista(opcion)}
+            >
+              {opcion === 'lado' ? 'Lado a lado' : 'Grande'}
+            </Button>
+          ))}
+        </div>
+        {enGrande && urlDespues && (
+          <div role="group" aria-label="Qué imagen ver" className="inline-flex rounded-md border bg-background p-0.5">
+            {(['antes', 'despues'] as const).map((opcion) => (
+              <Button key={opcion} type="button" size="sm" variant={mostrado === opcion ? 'secondary' : 'ghost'} aria-pressed={mostrado === opcion} onClick={() => setCual(opcion)}>
+                {opcion === 'antes' ? 'Antes' : 'Después'}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className={cn('grid min-h-0 gap-3', !enGrande && 'md:grid-cols-2')}>
+      {(!enGrande || mostrado === 'antes') && (
       <Recuadro titulo="Antes" subtitulo="Original, tal como se escaneó">
         <div
           ref={antes}
@@ -65,11 +102,13 @@ export function ComparadorPagina({ urlAntes, urlDespues, sinDespues, zoom, etiqu
           tabIndex={0}
           aria-label={`Antes: ${etiquetaPagina}`}
           onScroll={() => sincronizar(antes.current, despues.current)}
-          className="h-[34rem] overflow-auto rounded-md border bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className={cn(alto, 'overflow-auto rounded-md border bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}
         >
           <img src={urlAntes} alt={`Original de ${etiquetaPagina}`} className="block max-w-none bg-white" style={{ width: `${zoom * 100}%` }} draggable={false} />
         </div>
       </Recuadro>
+      )}
+      {(!enGrande || mostrado === 'despues') && (
       <Recuadro titulo="Después" subtitulo={herramienta ? 'Marca sobre esta imagen' : 'Como quedó tras la limpieza'}>
         <div
           ref={despues}
@@ -77,7 +116,7 @@ export function ComparadorPagina({ urlAntes, urlDespues, sinDespues, zoom, etiqu
           tabIndex={0}
           aria-label={`Después: ${etiquetaPagina}`}
           onScroll={() => sincronizar(despues.current, antes.current)}
-          className="h-[34rem] overflow-auto rounded-md border bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className={cn(alto, 'overflow-auto rounded-md border bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}
         >
           {urlDespues ? (
             <div className="relative inline-block align-top" style={{ width: `${zoom * 100}%` }}>
@@ -89,6 +128,8 @@ export function ComparadorPagina({ urlAntes, urlDespues, sinDespues, zoom, etiqu
           )}
         </div>
       </Recuadro>
+      )}
+      </div>
     </div>
   )
 }

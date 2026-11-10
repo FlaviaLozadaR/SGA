@@ -17,10 +17,12 @@ import {
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatearFecha } from '@/lib/fechas'
-import type { Documento, TipoDocumental } from '@/modelo'
+import { hesDelDocumento, type Documento, type TipoDocumental } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useConsulta } from '@/hooks/useConsulta'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { descargarPaginasEnPdf, imagenesDelDocumento } from './imagenesDelDocumento'
+import { MENSAJE_SIN_IMAGEN, VisorImagenesDelDocumento } from './VisorImagenesDelDocumento'
 import {
   aniosDisponibles,
   ETIQUETAS_CLASE,
@@ -28,14 +30,28 @@ import {
   FILTROS_VACIOS,
   hayFiltrosActivos,
   nombreArchivoDescarga,
+  nombreArchivoPdf,
   type FiltrosBusqueda,
 } from './busqueda'
 
 const TODOS = ''
 const UNIDAD_DOCUMENTOS = { singular: 'documento', plural: 'documentos', ninguno: 'Ningún documento' }
-const MENSAJE_SIN_IMAGEN = 'Este documento de ejemplo no tiene imagen escaneada.'
+/** Un documento con escaneo se descarga en PDF, con las páginas limpias; uno de ejemplo, sin imagen, como ficha de texto. */
+async function descargarDoc(doc: Documento, tiposDocumentales: readonly TipoDocumental[]) {
+  try {
+    const imagenes = await imagenesDelDocumento(doc)
+    if (imagenes.length === 0) return descargarFicha(doc, tiposDocumentales)
+    await toast.promise(descargarPaginasEnPdf(imagenes, nombreArchivoPdf(doc)), {
+      loading: `Preparando el PDF de ${doc.codigoBarras}…`,
+      success: `${doc.codigoBarras}.pdf descargado (${imagenes.length} ${imagenes.length === 1 ? 'página' : 'páginas'}).`,
+      error: (error: unknown) => (error instanceof Error ? error.message : 'No se pudo descargar el documento.'),
+    })
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'No se pudo descargar el documento.')
+  }
+}
 
-function descargarDoc(doc: Documento, tiposDocumentales: readonly TipoDocumental[]) {
+function descargarFicha(doc: Documento, tiposDocumentales: readonly TipoDocumental[]) {
   const tipo = tiposDocumentales.find((t) => t.id === doc.tipoDocumentalId)?.nombre ?? doc.tipoDocumentalId
   const lineas = [
     `Título: ${doc.titulo}`,
@@ -44,7 +60,7 @@ function descargarDoc(doc: Documento, tiposDocumentales: readonly TipoDocumental
     `Fecha del documento: ${doc.fechaDocumento ?? 'No registrada'}`,
     `Número de pedido: ${doc.numeroPedido ?? '—'}`,
     `Contrato marco: ${doc.contratoMarco ?? '—'}`,
-    `Orden de servicio: ${doc.ges ?? '—'}`,
+    `HES: ${hesDelDocumento(doc) ?? '—'}`,
     '',
     MENSAJE_SIN_IMAGEN,
     'En producción, aquí se descargaría el archivo PDF del documento escaneado.',
@@ -150,14 +166,9 @@ export function PantallaBusqueda() {
         accessorFn: (d) => [d.contratoMarco, d.numeroPedido].filter(Boolean).join(' · ') || '—',
       },
       {
-        id: 'ges',
-        header: 'Ord. servicio',
-        accessorFn: (d) => d.ges ?? '—',
-      },
-      {
         id: 'hes',
-        header: 'Nro. HES',
-        accessorFn: (d) => d.valoresCampos['c-hes'] ?? '—',
+        header: 'HES',
+        accessorFn: (d) => hesDelDocumento(d) ?? '—',
       },
       {
         id: 'refGestor',
@@ -199,7 +210,7 @@ export function PantallaBusqueda() {
                 variant="ghost"
                 size="sm"
                 title="Descargar"
-                onClick={() => descargarDoc(doc, tiposDocumentales)}
+                onClick={() => void descargarDoc(doc, tiposDocumentales)}
               >
                 <Download className="size-4" aria-hidden />
                 <span className="sr-only">Descargar</span>
@@ -407,14 +418,12 @@ export function PantallaBusqueda() {
 
       {/* Diálogo Ver imagen */}
       <Dialog open={docImagen !== null} onOpenChange={(open) => { if (!open) setDocImagen(null) }}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Imagen del documento</DialogTitle>
             {docImagen && <DialogDescription>{docImagen.titulo}</DialogDescription>}
           </DialogHeader>
-          <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            {MENSAJE_SIN_IMAGEN}
-          </div>
+          {docImagen && <VisorImagenesDelDocumento documento={docImagen} />}
         </DialogContent>
       </Dialog>
     </div>

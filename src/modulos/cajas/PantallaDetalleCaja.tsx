@@ -9,6 +9,7 @@ import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
+import { BotonVolver } from '@/components/comunes/BotonVolver'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -96,6 +97,7 @@ export function PantallaDetalleCaja() {
 
   return (
     <div className="space-y-6">
+      <BotonVolver a={rutaDe({ pantallaId: 'cajas' })}>Volver a cajas</BotonVolver>
       <EncabezadoPagina
         titulo={`Caja ${caja.numero}`}
         descripcion={caja.descripcion || 'Sin descripción.'}

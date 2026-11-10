@@ -33,7 +33,7 @@ interface CatalogosBusqueda {
   proveedores: readonly Proveedor[]
 }
 
-/** Texto indexable del documento: título, pedido, boletín, contrato marco, GES, tipo documental, proveedor y campos propios. */
+/** Texto indexable del documento: título, pedido, boletín, contrato marco, HES, tipo documental, proveedor y campos propios. */
 export function textoBusquedaDoc(doc: Documento, catalogos: CatalogosBusqueda): string {
   const tipo = catalogos.tiposDocumentales.find((t) => t.id === doc.tipoDocumentalId)
   const proveedor = doc.proveedorId ? catalogos.proveedores.find((p) => p.id === doc.proveedorId) : null
@@ -90,6 +90,11 @@ export function filtrarDocumentos(
 /** Nombre del archivo que se descarga: código de barras + extensión .txt */
 export function nombreArchivoDescarga(doc: Pick<Documento, 'codigoBarras'>): string {
   return `${doc.codigoBarras}.txt`
+}
+
+/** Nombre del PDF con las páginas escaneadas: código de barras + .pdf */
+export function nombreArchivoPdf(doc: Pick<Documento, 'codigoBarras'>): string {
+  return `${doc.codigoBarras}.pdf`
 }
 
 /** Años de gestión únicos de los documentos publicados, de más reciente a más antiguo. */

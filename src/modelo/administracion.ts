@@ -64,7 +64,7 @@ export interface CampoDeTipo {
   identificador: boolean
 }
 
-/** Uno de los datos que todo documento puede tener (pedido, boletín, GES…): el tipo decide cuáles pide. */
+/** Uno de los datos que todo documento puede tener (pedido, boletín, HES…): el tipo decide cuáles pide. */
 export interface CampoBaseDeTipo {
   campo: CampoBase
   obligatorio: boolean
@@ -83,7 +83,7 @@ export interface TipoDocumental {
   /** `null` en tipos que no son fiscalización ni contrato, como "Libro contable". */
   clase: ClaseDocumento | null
   gerenciaIds: Id[]
-  /** Datos de la contratación (pedido, boletín, GES…) que pide este tipo. */
+  /** Datos de la contratación (pedido, boletín, HES…) que pide este tipo. */
   camposBase: CampoBaseDeTipo[]
   /** Campos propios del tipo. */
   campos: CampoDeTipo[]

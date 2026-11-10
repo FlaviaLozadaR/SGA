@@ -1,4 +1,4 @@
-import { FileUp, Paperclip } from 'lucide-react'
+import { FileUp, Info, Paperclip } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { FormProvider, useForm, type FieldErrors, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -25,6 +25,7 @@ import { useConsulta } from '@/hooks/useConsulta'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor, useSesion } from '@/sesion/sesion'
 import { documentosDeLaEntrega } from '../solicitudes/avance'
+import { guardarArchivoDelRegistro } from './archivoDelRegistro'
 import { AvisoDuplicado } from './AvisoDuplicado'
 import { datosComunes, recordarPorPedido, type DatosRecordados } from './ayudas'
 import { planearCambioDeTipo } from './cambioDeTipo'
@@ -45,7 +46,7 @@ import { PanelOcr } from './PanelOcr'
 import { PestanaAdicionales } from './PestanaAdicionales'
 import { PestanaAdjuntos } from './PestanaAdjuntos'
 import { PestanaDatos } from './PestanaDatos'
-import { altasSinAceptar, pendientesDeRevision, sugerenciasDelOcr, type ResultadoSugerencias, type Sugerencia } from './sugerencias'
+import { altasSinAceptar, fechaDelDocumentoDeOcr, pendientesDeRevision, sugerenciasDelOcr, type ResultadoSugerencias, type Sugerencia } from './sugerencias'
 import { useLecturaOcr, type EstadoLectura } from './useLecturaOcr'
 
 interface Props {
@@ -70,6 +71,8 @@ interface Props {
    * Se aplica una sola vez; sustituye a subir un archivo manualmente.
    */
   resultadoOcrInicial?: ResultadoOcr | null
+  /** En modo lote: otro tipo que el OCR cree que es el archivo; se avisa en la revisión, no se aplica. */
+  tipoSugeridoInicial?: string | null
   /**
    * En modo lote: se llama al registrar el documento en lugar de volver a la solicitud.
    * Recibe el documento guardado.
@@ -99,7 +102,7 @@ function primeraClaveConError(errores: FieldErrors<ValoresFormulario>): string |
  * El registro de un documento: visor con el archivo a la izquierda y el formulario a la derecha. Reúne la
  * lectura del OCR, las sugerencias por confirmar, la caja, el aviso de duplicados y las acciones.
  */
-export function EditorDocumento({ solicitud, documento: documentoInicial, padre, plantilla, documentosSolicitud, cajas, recargar, archivoInicial, resultadoOcrInicial, alRegistrarEnLote }: Props) {
+export function EditorDocumento({ solicitud, documento: documentoInicial, padre, plantilla, documentosSolicitud, cajas, recargar, archivoInicial, resultadoOcrInicial, tipoSugeridoInicial, alRegistrarEnLote }: Props) {
   const navegar = useNavigate()
   const actor = useActor()
   const { usuario } = useSesion()
@@ -204,6 +207,9 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   const [sinAplicar, setSinAplicar] = useState<ResultadoSugerencias['sinAplicar']>([])
   const [confirmadas, setConfirmadas] = useState<ReadonlySet<ClaveCampo>>(new Set())
   const [resultadoOcr, setResultadoOcr] = useState<ResultadoOcr | null>(null)
+  // Otro tipo que el OCR cree que es el archivo: se pregunta a la persona, nunca se aplica solo.
+  const [tipoSugerido, setTipoSugerido] = useState<string | null>(tipoSugeridoInicial ?? null)
+  const releerConTipo = useRef<string | null>(null)
   const [campoActivo, setCampoActivo] = useState<ClaveCampo | null>(null)
   const [paginaPedida, setPaginaPedida] = useState<{ pagina: number; vez: number } | null>(null)
   const [pestana, setPestana] = useState('datos')
@@ -222,8 +228,10 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   const aplicarResultado = useCallback(
     (resultado: ResultadoOcr) => {
       const tipoLeido = tiposDocumentales.find((t) => t.id === resultado.tipoDocumentalId)
-      if (!getValues('tipoDocumentalId') && tipoLeido) setValue('tipoDocumentalId', tipoLeido.id, { shouldDirty: true })
-      const tipoUsado = tipoLeido ?? tiposDocumentales.find((t) => t.id === getValues('tipoDocumentalId'))
+      const tipoElegido = tiposDocumentales.find((t) => t.id === getValues('tipoDocumentalId'))
+      // Solo si la persona no eligió tipo, vale el que reconoció el servicio. Si ya eligió uno, ese manda.
+      if (!tipoElegido && tipoLeido) setValue('tipoDocumentalId', tipoLeido.id, { shouldDirty: true })
+      const tipoUsado = tipoElegido ?? tipoLeido
       const descriptoresUsados = descriptoresDelTipo(tipoUsado, campos)
       const { porClave, sinAplicar: noAplicadas } = sugerenciasDelOcr(resultado, descriptoresUsados, proveedores)
 
@@ -243,6 +251,9 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
 
       const paginas = resultado.paginas.length
       if (paginas > 0 && !Number(getValues('cantidadPaginas'))) setValue('cantidadPaginas', String(paginas), { shouldDirty: true })
+      // La fecha del documento sale del texto leído; si la persona ya escribió una, no se pisa.
+      const fechaLeida = fechaDelDocumentoDeOcr(resultado)
+      if (fechaLeida && getValues('fechaDocumento').trim() === '') setValue('fechaDocumento', formatearFecha(fechaLeida), { shouldDirty: true })
       if (getValues('titulo').trim() === '' && tipoUsado) {
         setValue('titulo', tituloSugerido(tipoUsado, getValues()), { shouldDirty: true })
       }
@@ -274,15 +285,34 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
         lectura.reiniciar()
         return
       }
-      const resultado = await lectura.leer(nuevo, {
+      setTipoSugerido(null)
+      const leida = await lectura.leer(nuevo, {
         ...(elegido ? { tipoDocumentalId: elegido } : {}),
         incluirImagenes: tipoDeArchivo(nuevo) === 'otro',
         listas: { proveedores: proveedores.map((p) => p.empresa) },
       })
-      if (resultado) aplicarResultado(resultado)
+      if (leida) {
+        aplicarResultado(leida.resultado)
+        setTipoSugerido(leida.tipoSugerido)
+      }
     },
     [aplicarResultado, estadoOcr.datos, getValues, lectura, proveedores],
   )
+
+  // Al aceptar el tipo sugerido, el archivo se lee de nuevo con ese tipo, para llenar sus campos.
+  useEffect(() => {
+    if (releerConTipo.current && releerConTipo.current === valores.tipoDocumentalId) {
+      releerConTipo.current = null
+      if (archivo) void leerArchivo(archivo)
+    }
+  }, [valores.tipoDocumentalId, archivo, leerArchivo])
+
+  const aceptarTipoSugerido = () => {
+    if (!tipoSugerido) return
+    releerConTipo.current = tipoSugerido
+    setTipoSugerido(null)
+    cambiarTipo(tipoSugerido)
+  }
 
   const elegirArchivo = useCallback(
     (nuevo: File | null) => {
@@ -480,6 +510,8 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
               : await servicios.documentos.registrar(datos, actor, documento?.id)
           setDocumento(guardado)
           terminado = true
+          // El archivo adjunto queda guardado con el documento: Digitalización lo toma de aquí, sin pedir que se suba otra vez.
+          if (archivo) void guardarArchivoDelRegistro(guardado.id, archivo)
           if (accion === 'borrador') {
             recargar()
             // Lo guardado pasa a ser el punto de partida: ya no hay cambios sin guardar.
@@ -510,7 +542,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
       }, alFallarValidacion)()
       return terminado
     },
-    [actor, alFallarValidacion, contextoDatos, documento?.id, documentosSolicitud, form, getValues, navegar, recargar, solicitud.codigoGenerico, solicitud.id],
+    [actor, alFallarValidacion, archivo, contextoDatos, documento?.id, documentosSolicitud, form, getValues, navegar, recargar, solicitud.codigoGenerico, solicitud.id],
   )
 
   const agregarAdjunto = async () => {
@@ -624,6 +656,24 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
           {/* ---------- Formulario ---------- */}
           <div className="min-w-0 space-y-4">
             {sinPlantillaAviso && <AvisoOcr mensaje="Este tipo documental no tiene plantilla de lectura: el archivo se muestra, pero los campos se llenan a mano." />}
+            {tipoSugerido && tipoSugerido !== valores.tipoDocumentalId && (
+              <div role="status" className="space-y-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+                <p className="flex items-start gap-2">
+                  <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    Este archivo parece de tipo <strong>{tiposDocumentales.find((t) => t.id === tipoSugerido)?.nombre ?? tipoSugerido}</strong>. ¿Cambiar?
+                  </span>
+                </p>
+                <div className="flex flex-wrap gap-2 pl-6">
+                  <Button type="button" size="sm" variant="outline" className="bg-white" onClick={aceptarTipoSugerido}>
+                    Cambiar a {tiposDocumentales.find((t) => t.id === tipoSugerido)?.nombre ?? tipoSugerido}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setTipoSugerido(null)}>
+                    Mantener {tipo?.nombre ?? 'el tipo elegido'}
+                  </Button>
+                </div>
+              </div>
+            )}
             <PanelOcr
               estado={estadoPanelOcr}
               hayArchivo={Boolean(archivo)}

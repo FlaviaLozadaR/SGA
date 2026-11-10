@@ -1,4 +1,4 @@
-import { formatearFecha } from '@/lib/fechas'
+import { formatearFecha, interpretarFecha } from '@/lib/fechas'
 import { normalizarTexto } from '@/lib/texto'
 import type { ClaveCampo, Proveedor } from '@/modelo'
 import type { CampoPropuesto, PosicionOcr, ResultadoOcr } from '@/servicios'
@@ -47,6 +47,33 @@ function sugerenciaDeProveedor(campos: readonly CampoPropuesto[], proveedores: r
   const proveedor = encontradoPorCodigo || encontradoPorEmpresa
   const origen = encontradoPorCodigo ? porCodigo : porEmpresa
   return { proveedor, origen, porEmpresa, leidos: [porCodigo, porEmpresa].filter((c): c is CampoPropuesto => Boolean(c)) }
+}
+
+/**
+ * Fechas que son LA fecha del documento: la de emisión, elaboración, suscripción… Las de vigencia, inicio o final de un
+ * periodo no lo son. «Fecha:» a secas también vale.
+ */
+const FECHA_DEL_DOCUMENTO =
+  /\bfecha(?:\s+del?)?\s*(?:emisi[oó]n|elaboraci[oó]n|suscripci[oó]n|recepci[oó]n|documento)?\s*[:\-]?\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{4})\b/gi
+
+/**
+ * La fecha del documento escrita en su texto, en ISO, o `null` si no hay una clara. El servicio de OCR solo entrega
+ * las fechas que su plantilla pide (por ejemplo, la de emisión como «inicio»), así que se busca aquí, en el texto leído.
+ */
+export function fechaDelDocumentoDeOcr(resultado: Pick<ResultadoOcr, 'paginas'>): string | null {
+  for (const pagina of resultado.paginas) {
+    // Una línea a la vez: «Fecha de inicio: … Fecha final: …» en la misma línea no es la fecha del documento.
+    for (const linea of pagina.texto.split('\n')) {
+      const sinAcentos = normalizarTexto(linea)
+      for (const coincidencia of sinAcentos.matchAll(FECHA_DEL_DOCUMENTO)) {
+        const antes = sinAcentos.slice(Math.max(0, (coincidencia.index ?? 0) - 12), coincidencia.index)
+        if (/(inicio|final|vigencia|fin)\s*$/i.test(antes)) continue
+        const iso = interpretarFecha(`${coincidencia[1]}/${coincidencia[2]}/${coincidencia[3]}`)
+        if (iso) return iso
+      }
+    }
+  }
+  return null
 }
 
 /** Traduce lo que leyó el OCR a sugerencias para los campos del tipo documental elegido. */

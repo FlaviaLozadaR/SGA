@@ -210,6 +210,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     roles: ['digitalizacion'],
     seccion: 'Digitalización',
     icono: Sparkles,
+    anchoCompleto: true,
     parte: 6,
   },
   {

@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { servicios, type OpcionesOcr, type ResultadoOcr } from '@/servicios'
+import type { Id } from '@/modelo'
+import { leerRespetandoElTipo, servicios, type OpcionesOcr, type ResultadoOcr } from '@/servicios'
 
 export type EstadoLectura =
   | { fase: 'inactiva' }
   | { fase: 'leyendo'; segundos: number; archivo: string }
-  | { fase: 'lista'; resultado: ResultadoOcr }
+  | { fase: 'lista'; resultado: ResultadoOcr; /** Otro tipo que el servicio cree que es el archivo; se pregunta, no se aplica. */ tipoSugerido?: Id | null }
   | { fase: 'error'; error: unknown }
+
+/** Lo que devuelve una lectura: lo leído y, si el servicio cree que es de otro tipo, ese otro tipo. */
+export interface LecturaTerminada {
+  resultado: ResultadoOcr
+  tipoSugerido: Id | null
+}
 
 /**
  * Lee un documento con el OCR. Cada página tarda varios segundos, así que se informa el tiempo
- * transcurrido y se puede cancelar. Solo cuenta la lectura más reciente.
+ * transcurrido y se puede cancelar. Solo cuenta la lectura más reciente. Si se indica `tipoDocumentalId`, ese tipo
+ * manda: se lee con él y, si el servicio reconoce otro, se devuelve como sugerencia.
  */
 export function useLecturaOcr() {
   const [estado, setEstado] = useState<EstadoLectura>({ fase: 'inactiva' })
@@ -23,7 +31,7 @@ export function useLecturaOcr() {
   }, [])
 
   const leer = useCallback(
-    async (archivo: File, opciones: Omit<OpcionesOcr, 'signal'> = {}): Promise<ResultadoOcr | null> => {
+    async (archivo: File, opciones: Omit<OpcionesOcr, 'signal'> = {}): Promise<LecturaTerminada | null> => {
       control.current?.abort()
       detenerReloj()
       const actual = ++numero.current
@@ -34,10 +42,16 @@ export function useLecturaOcr() {
         setEstado((anterior) => (anterior.fase === 'leyendo' ? { ...anterior, segundos: anterior.segundos + 1 } : anterior))
       }, 1000)
       try {
-        const resultado = await servicios.ocr.analizar(archivo, { ...opciones, signal: abortador.signal })
+        const { tipoDocumentalId, ...resto } = opciones
+        const lectura = await leerRespetandoElTipo(servicios.ocr, archivo, tipoDocumentalId, { ...resto, signal: abortador.signal })
         if (actual !== numero.current) return null
-        setEstado({ fase: 'lista', resultado })
-        return resultado
+        // El tipo elegido no tiene plantilla de lectura: no hay nada que leer.
+        if (!lectura.resultado) {
+          setEstado({ fase: 'inactiva' })
+          return null
+        }
+        setEstado({ fase: 'lista', resultado: lectura.resultado, tipoSugerido: lectura.tipoSugerido })
+        return { resultado: lectura.resultado, tipoSugerido: lectura.tipoSugerido }
       } catch (error) {
         if (actual === numero.current) setEstado({ fase: 'error', error })
         return null

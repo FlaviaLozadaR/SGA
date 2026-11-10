@@ -19,6 +19,7 @@ import {
   type ColumnaDetectada,
   type FilaBusqueda,
   type TipoColumna,
+  resumenDeTitulos,
 } from './auditoria'
 
 const ETIQUETA_TIPO: Record<TipoColumna, string> = {
@@ -263,10 +264,8 @@ export function PantallaAuditoria() {
                             <strong>{fila.documentos.length}</strong>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-muted-foreground">
-                          {fila.documentos.length === 0
-                            ? '—'
-                            : fila.documentos.map((d) => d.titulo).join(' · ')}
+                        <td className="px-4 py-2 text-muted-foreground" title={fila.documentos.map((d) => d.titulo).join('\n')}>
+                          {resumenDeTitulos(fila.documentos.map((d) => d.titulo))}
                         </td>
                       </tr>
                     ))}

@@ -25,6 +25,7 @@ import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { MensajeError } from '@/components/comunes/MensajeError'
 import { Button } from '@/components/ui/button'
+import { BotonVolver } from '@/components/comunes/BotonVolver'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -37,6 +38,7 @@ import { TONO_LIMPIEZA_PAGINA } from '@/lib/tonos'
 import { cn } from '@/lib/utils'
 import {
   compararConteo,
+  devolucionDeCalidad,
   estadoDeCola,
   motivoNoPuedeCorregir,
   paginasActivas,
@@ -307,11 +309,12 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   const navigate = useNavigate()
   const [version, setVersion] = useState(0)
   const consulta = useConsulta(async () => {
-    const [documento, paginas] = await Promise.all([
+    const [documento, paginas, observaciones] = await Promise.all([
       servicios.documentos.obtener(documentoId),
       listarTodo(servicios.paginas, { filtros: { documentoId } }),
+      listarTodo(servicios.observaciones, { filtros: { documentoId, estado: 'abierta' } }),
     ])
-    return { documento, paginas }
+    return { documento, paginas, observaciones }
   }, `revision:${documentoId}:${version}`)
   const [paginaId, setPaginaId] = useState<Id | null>(null)
   const [zoom, setZoom] = useState(1)
@@ -375,6 +378,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   const siguienteDoc = conAvisosPendientes[0] ?? null
 
   // Banner informativo sobre la etapa del documento.
+  const devolucion = useMemo(() => (documento ? devolucionDeCalidad(consulta.datos?.observaciones ?? [], documento.id) : null), [documento, consulta.datos])
   const banner = useMemo((): { texto: string; detalle: string; tono: 'exito' | 'info' | 'aviso' } | null => {
     if (!documento) return null
     if (documento.estado === 'en_calidad') {
@@ -701,6 +705,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
 
   return (
     <div className="space-y-5">
+      <BotonVolver a={rutaDe({ pantallaId: 'cola-digitalizacion' })}>Volver a la cola</BotonVolver>
       <EncabezadoPagina
         titulo={`Documento ${documento.codigoBarras}`}
         descripcion={documento.titulo}
@@ -718,12 +723,14 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                 Reescanear
               </Button>
             )}
-            <Button asChild size="sm">
-              <Link to={siguienteDoc ? rutaDe({ pantallaId: 'limpieza', filtros: { documento: siguienteDoc.id } }) : rutaDe({ pantallaId: 'cola-digitalizacion' })}>
-                {siguienteDoc ? `Siguiente con avisos (${conAvisosPendientes.length})` : 'Volver a la cola'}
-                <ChevronRight aria-hidden />
-              </Link>
-            </Button>
+            {siguienteDoc && (
+              <Button asChild size="sm">
+                <Link to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: siguienteDoc.id } })}>
+                  Siguiente con avisos ({conAvisosPendientes.length})
+                  <ChevronRight aria-hidden />
+                </Link>
+              </Button>
+            )}
           </div>
         }
       />
@@ -863,6 +870,19 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
         >
           <span className="font-medium">{banner.texto}</span>{' '}
           <span className="opacity-80">{banner.detalle}</span>
+          {documento.estado === 'observado_imagen' && devolucion && (
+            <div className="mt-2 flex flex-wrap items-start gap-x-3 gap-y-1 rounded-md bg-white/70 px-3 py-2">
+              <p className="min-w-0 flex-1">
+                <span className="font-medium">Motivo de Calidad:</span> «{devolucion.motivo}»
+                {devolucion.paginaNumero !== null && <span className="font-medium"> · Página señalada: {devolucion.paginaNumero}</span>}
+              </p>
+              {devolucion.paginaNumero !== null && activas.some((p) => p.numero === devolucion.paginaNumero) && (
+                <Button type="button" size="sm" variant="outline" className="bg-white" onClick={() => irA(activas.findIndex((p) => p.numero === devolucion.paginaNumero))}>
+                  Ir a la página {devolucion.paginaNumero}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1216,20 +1236,29 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                       </Button>
                     )}
                     {confirmando === 'eliminar' ? (
-                      <span className="flex flex-wrap items-center gap-1.5 text-xs">
-                        ¿Eliminar la página {actual.numero}?
+                      <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs">
+                        <p className="font-medium">¿Eliminar la página {actual.numero}?</p>
+                        <div className="grid grid-cols-2 gap-2">
                         <Button size="sm" variant="destructive" onClick={() => void sobreElDocumento(() => servicios.digitalizacion.eliminarPagina(documento.id, actual.id, actor), `Página ${actual.numero} eliminada. El original sigue guardado.`)}>
                           Sí, eliminar
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setConfirmando(null)}>
+                        <Button size="sm" variant="outline" onClick={() => setConfirmando(null)}>
                           No
                         </Button>
-                      </span>
+                        </div>
+                      </div>
                     ) : (
-                      <Button variant="outline" size="sm" onClick={() => setConfirmando('eliminar')}>
-                        <Trash2 aria-hidden />
-                        Eliminar esta página
-                      </Button>
+                      <>
+                        <Button variant="outline" size="sm" disabled={activas.length <= 1} onClick={() => setConfirmando('eliminar')}>
+                          <Trash2 aria-hidden />
+                          Eliminar esta página
+                        </Button>
+                        {activas.length <= 1 && (
+                          <p className="text-xs text-muted-foreground">
+                            Es la única página del documento y no se puede eliminar. Si el escaneo está mal, usa «Reemplazar con nuevo escaneo».
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
                 </CardContent>

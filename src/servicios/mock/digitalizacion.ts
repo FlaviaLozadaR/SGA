@@ -277,7 +277,7 @@ export function crearRepositorioDigitalizacion(almacen: Almacen, ahora: () => st
           const paginas = paginasDe(documentoId)
           const pagina = paginas.find((p) => p.id === paginaId)
           if (!pagina || pagina.eliminada) throw noEncontrado('Esa página no existe o ya está eliminada.')
-          if (paginasActivas(paginas).length <= 1) throw accionNoPermitida('Un documento no puede quedarse sin páginas.')
+          if (paginasActivas(paginas).length <= 1) throw accionNoPermitida('Un documento no puede quedarse sin páginas. Si el escaneo está mal, usa «Reemplazar con nuevo escaneo».')
           guardarPaginas(documentoId, renumerar(paginas.map((p) => (p.id === paginaId ? { ...p, eliminada: true } : p))))
           return structuredClone(
             marcarCorregido(

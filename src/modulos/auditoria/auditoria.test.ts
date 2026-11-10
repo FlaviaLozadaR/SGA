@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { datos } from '@/datos'
 import type { Documento } from '@/modelo'
-import { buscarPorClaves, detectarColumna, extraerValores, nombreEnZip } from './auditoria'
+import { buscarPorClaves, contenidoTxt, detectarColumna, extraerValores, nombreEnZip, resumenDeTitulos } from './auditoria'
 
 // ---------- Fixtures ----------
 
@@ -174,5 +175,27 @@ describe('nombreEnZip', () => {
   it('agrega -1 y -2 cuando hay dos documentos', () => {
     expect(nombreEnZip('4500123789', 0, 2)).toBe('4500123789-1.txt')
     expect(nombreEnZip('4500123789', 1, 2)).toBe('4500123789-2.txt')
+  })
+})
+
+describe('títulos de una fila', () => {
+  it('con pocos, todos; con muchos, los primeros y «y N más»', () => {
+    expect(resumenDeTitulos([])).toBe('—')
+    expect(resumenDeTitulos(['A'])).toBe('A')
+    expect(resumenDeTitulos(['A', 'B'])).toBe('A · B')
+    expect(resumenDeTitulos(['A', 'B', 'C'])).toBe('A · B y 1 más')
+    expect(resumenDeTitulos(['A', 'B', 'C', 'D', 'E'])).toBe('A · B y 3 más')
+    expect(resumenDeTitulos(['A', 'B', 'C', 'D'], 1)).toBe('A y 3 más')
+  })
+})
+
+describe('HES en las fichas descargadas', () => {
+  it('la ficha dice HES (no «Orden de servicio»), con el valor del campo propio o el dato fijo', () => {
+    const base = datos.documentos[0]!
+    const ficha = (extra: object) => contenidoTxt({ ...base, ...extra } as never, datos.tiposDocumentales)
+    expect(ficha({ valoresCampos: { 'c-hes': '1000001909' }, ges: '4500000121' })).toContain('HES: 1000001909')
+    expect(ficha({ valoresCampos: {}, ges: '4500000121' })).toContain('HES: 4500000121')
+    expect(ficha({ valoresCampos: {}, ges: null })).toContain('HES: —')
+    expect(ficha({})).not.toMatch(/Orden de servicio|GES/)
   })
 })

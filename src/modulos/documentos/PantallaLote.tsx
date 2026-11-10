@@ -14,6 +14,7 @@ import { useCallback, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AvisoOcr } from '@/components/comunes/AvisoOcr'
+import { BotonVolver } from '@/components/comunes/BotonVolver'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -23,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { rutaGerencia, tipoAplicaAGerencia } from '@/lib/gerencias'
 import { cn } from '@/lib/utils'
-import { motivoNoPuedeRegistrarEn, type Solicitud } from '@/modelo'
+import { leerContenedor, motivoNoPuedeRegistrarEn, type Solicitud } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { ErrorServicio, listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -36,7 +37,8 @@ import {
   type EstadoLoteNavegacion,
   type ItemLote,
 } from './lote-tipos'
-import { useLoteOcr } from './useLoteOcr'
+import { contenedorDelLote, registradosDeLaSolicitud, textoEnLote, textoEnSolicitud } from './resumenLote'
+import { ajustesGuardados, useLoteOcr } from './useLoteOcr'
 
 // ---------- Pantalla principal ----------
 
@@ -140,7 +142,8 @@ interface PropsContenido {
 function ContenidoLote({ solicitud, cajas, ajustesIniciales, rutaGerenciaTexto, tiposDocumentales, gerencias }: PropsContenido) {
   const navegar = useNavigate()
   const actor = useActor()
-  const [ajustes, setAjustes] = useState<AjustesCompartidosLote>(ajustesIniciales)
+  // Al volver de revisar un documento, el lote sigue con los ajustes que se eligieron (tipo, caja y contenedor).
+  const [ajustes, setAjustes] = useState<AjustesCompartidosLote>(() => ajustesGuardados(solicitud.id) ?? ajustesIniciales)
   const lote = useLoteOcr(solicitud.id, ajustes)
 
   const abrirRevision = useCallback(
@@ -173,6 +176,7 @@ function ContenidoLote({ solicitud, cajas, ajustesIniciales, rutaGerenciaTexto, 
             lote: estadoLote,
             plantilla,
             resultadoOcrLote: item.resultadoOcr,
+            tipoSugeridoLote: item.tipoSugerido ?? null,
           },
         },
       )
@@ -197,17 +201,9 @@ function ContenidoLote({ solicitud, cajas, ajustesIniciales, rutaGerenciaTexto, 
 
   return (
     <div className="space-y-6">
-      <EncabezadoPagina
-        titulo="Registro en lote"
-        descripcion={`${solicitud.codigoGenerico} · ${rutaGerenciaTexto}`}
-        acciones={
-          <Button asChild variant="ghost" size="sm">
-            <Link to={rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } })}>
-              Volver a la solicitud
-            </Link>
-          </Button>
-        }
-      />
+      <BotonVolver a={rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } })}>Volver a la solicitud</BotonVolver>
+
+      <EncabezadoPagina titulo="Registro en lote" descripcion={`${solicitud.codigoGenerico} · ${rutaGerenciaTexto}`} />
 
       {/* Avisos de posibles duplicados */}
       {avisosActivos.map((aviso) => {
@@ -320,6 +316,16 @@ function FaseCarga({
 }) {
   const entradaArchivo = useRef<HTMLInputElement>(null)
   const [arrastrando, setArrastrando] = useState(false)
+  // El contenedor se arma como en Crear documento: el tipo (Carpeta, Anillado…) y su número, juntos.
+  const { configuracion } = useDatosComunes()
+  const inicial = leerContenedor(ajustes.contenedor)
+  const [tipoContenedor, setTipoContenedor] = useState(inicial.numero ? inicial.tipo : (configuracion.tiposContenedor[0] ?? ''))
+  const [numeroContenedor, setNumeroContenedor] = useState(inicial.numero)
+  const cambiarContenedor = (tipo: string, numero: string) => {
+    setTipoContenedor(tipo)
+    setNumeroContenedor(numero)
+    alCambiarAjustes({ ...ajustes, contenedor: contenedorDelLote(tipo, numero) })
+  }
 
   const elegirArchivos = (nuevos: FileList | null) => {
     if (!nuevos || nuevos.length === 0) return
@@ -451,19 +457,38 @@ function FaseCarga({
             </div>
 
             {ajustes.cajaId && (
-              <div className="space-y-1">
-                <label htmlFor="ajuste-contenedor" className="text-sm font-medium">
-                  Contenedor (opcional)
-                </label>
-                <input
-                  id="ajuste-contenedor"
-                  type="text"
-                  value={ajustes.contenedor ?? ''}
-                  onChange={(e) => alCambiarAjustes({ ...ajustes, contenedor: e.target.value || null })}
-                  placeholder="Ej.: Carpeta 01"
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                />
-              </div>
+              <>
+                <div className="space-y-1">
+                  <label htmlFor="ajuste-tipo-contenedor" className="text-sm font-medium">
+                    Tipo de contenedor
+                  </label>
+                  <select
+                    id="ajuste-tipo-contenedor"
+                    value={tipoContenedor}
+                    onChange={(e) => cambiarContenedor(e.target.value, numeroContenedor)}
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  >
+                    {configuracion.tiposContenedor.map((tipo) => (
+                      <option key={tipo} value={tipo}>
+                        {tipo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="ajuste-contenedor" className="text-sm font-medium">
+                    Número del contenedor (opcional)
+                  </label>
+                  <input
+                    id="ajuste-contenedor"
+                    type="text"
+                    value={numeroContenedor}
+                    onChange={(e) => cambiarContenedor(tipoContenedor, e.target.value)}
+                    placeholder="Ej.: 01"
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  />
+                </div>
+              </>
             )}
           </div>
         </CardContent>
@@ -612,6 +637,9 @@ function ItemFila({ item, onRevisar }: { item: ItemLote; onRevisar?: () => void 
         {item.estado === 'registrado' && item.codigoBarras && (
           <p className="text-xs text-muted-foreground">Código: {item.codigoBarras}</p>
         )}
+        {item.tipoSugerido && (
+          <p className="text-xs text-amber-700">El OCR cree que es de otro tipo documental: se te avisará al revisarlo.</p>
+        )}
         {item.estado === 'con_dudas' && item.resultadoOcr && (
           <p className="text-xs text-amber-700">
             {item.resultadoOcr.campos.filter((c) => c.requiereRevision).length} campo
@@ -652,7 +680,13 @@ function FaseResumen({
   const hayPendientes = pendientesRevision > 0
   const [confirmando, setConfirmando] = useState(false)
   const [finalizando, setFinalizando] = useState(false)
-  const cantidadDifiere = registrados !== solicitud.cantidadDocumentos
+  // El total de la solicitud es el real: incluye lo registrado antes y fuera de este lote.
+  const documentosSolicitud = useConsulta(
+    () => listarTodo(servicios.documentos, { filtros: { solicitudId: solicitud.id } }),
+    `lote-resumen:${solicitud.id}:${registrados}`,
+  )
+  const registradosEnLaSolicitud = documentosSolicitud.datos ? registradosDeLaSolicitud(documentosSolicitud.datos) : null
+  const cantidadDifiere = (registradosEnLaSolicitud ?? registrados) !== solicitud.cantidadDocumentos
 
   async function handleFinalizar() {
     if (!onFinalizarRegistro) return
@@ -703,9 +737,10 @@ function FaseResumen({
             )}
           </dl>
 
-          <p className="text-sm text-muted-foreground">
-            {registrados} de {solicitud.cantidadDocumentos} esperados en la solicitud.
-          </p>
+          <div className="space-y-0.5 text-sm text-muted-foreground">
+            <p>{textoEnLote(registrados)}</p>
+            <p>{registradosEnLaSolicitud === null ? 'En la solicitud: …' : textoEnSolicitud(registradosEnLaSolicitud, solicitud.cantidadDocumentos)}</p>
+          </div>
 
           {hayPendientes && onRevisarSiguiente && (
             <AvisoOcr
@@ -718,8 +753,8 @@ function FaseResumen({
               <div className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <p>
-                  Se registraron <strong>{registrados}</strong> documentos, pero la solicitud
-                  indicaba <strong>{solicitud.cantidadDocumentos}</strong> esperados.
+                  Hay <strong>{registradosEnLaSolicitud ?? registrados}</strong> documentos registrados en la solicitud, pero se
+                  esperaban <strong>{solicitud.cantidadDocumentos}</strong>.
                   ¿Deseas finalizar el registro de todas formas?
                 </p>
               </div>

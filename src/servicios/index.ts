@@ -64,3 +64,4 @@ export type {
   ResultadoOcr,
 } from './ocr/contrato'
 export { ErrorOcr } from './ocr/contrato'
+export { leerRespetandoElTipo, type LecturaConTipo } from './ocr/lectura-con-tipo'

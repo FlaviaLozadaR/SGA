@@ -29,6 +29,8 @@ export interface ItemLote {
   codigoBarras: string | null
   /** Mensaje de error si estado === 'error'. */
   errorMensaje: string | null
+  /** Otro tipo que el OCR cree que es el archivo. No se aplica: se avisa en la revisión del documento. */
+  tipoSugerido?: string | null
 }
 
 // ---------- Ajustes comunes para todos los documentos ----------

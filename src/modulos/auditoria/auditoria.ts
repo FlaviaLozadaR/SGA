@@ -1,5 +1,5 @@
 import { normalizarTexto } from '@/lib/texto'
-import type { Documento, TipoDocumental } from '@/modelo'
+import { hesDelDocumento, type Documento, type TipoDocumental } from '@/modelo'
 
 export type TipoColumna = 'numeroPedido' | 'caja'
 
@@ -72,6 +72,13 @@ export function buscarPorClaves(
   }))
 }
 
+/** Los títulos de una fila: los primeros y «y N más», para que no ocupen media pantalla cuando son muchos. */
+export function resumenDeTitulos(titulos: readonly string[], maximo = 2): string {
+  if (titulos.length === 0) return '—'
+  if (titulos.length <= maximo) return titulos.join(' · ')
+  return `${titulos.slice(0, maximo).join(' · ')} y ${titulos.length - maximo} más`
+}
+
 /** Nombre del archivo dentro del .zip: `{clave}.txt` si es único, `{clave}-N.txt` si hay varios. */
 export function nombreEnZip(clave: string, indice: number, total: number): string {
   return total === 1 ? `${clave}.txt` : `${clave}-${indice + 1}.txt`
@@ -87,7 +94,7 @@ export function contenidoTxt(doc: Documento, tipos: readonly TipoDocumental[]): 
     `Fecha del documento: ${doc.fechaDocumento ?? 'No registrada'}`,
     `Número de pedido: ${doc.numeroPedido ?? '—'}`,
     `Contrato marco: ${doc.contratoMarco ?? '—'}`,
-    `Orden de servicio: ${doc.ges ?? '—'}`,
+    `HES: ${hesDelDocumento(doc) ?? '—'}`,
     '',
     'Documento de ejemplo. En producción, aquí se descargaría el archivo PDF escaneado.',
   ].join('\n')
