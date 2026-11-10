@@ -1,0 +1,368 @@
+import { Download, Eye, PackageSearch, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import { EstadoBloque } from '@/components/comunes/Bloque'
+import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
+import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
+import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { formatearFecha } from '@/lib/fechas'
+import { AVISO_SIN_IMAGENES } from '@/modelo'
+import type { Documento } from '@/modelo'
+import { listarTodo, servicios } from '@/servicios'
+import { useConsulta } from '@/hooks/useConsulta'
+import { useDatosComunes } from '@/sesion/datos-comunes'
+import {
+  aniosDisponibles,
+  ETIQUETAS_CLASE,
+  filtrarDocumentos,
+  FILTROS_VACIOS,
+  hayFiltrosActivos,
+  type FiltrosBusqueda,
+} from './busqueda'
+
+const TODOS = ''
+const UNIDAD_DOCUMENTOS = { singular: 'documento', plural: 'documentos', ninguno: 'Ningún documento' }
+
+export function PantallaBusqueda() {
+  const { tiposDocumentales, proveedores, campos } = useDatosComunes()
+  const [filtros, setFiltros] = useState<FiltrosBusqueda>(FILTROS_VACIOS)
+  const [avanzado, setAvanzado] = useState(false)
+  const [docImagen, setDocImagen] = useState<Documento | null>(null)
+
+  const consulta = useConsulta(() => listarTodo(servicios.documentos), 'busqueda:docs')
+  const documentos = consulta.datos ?? []
+
+  const catalogos = useMemo(() => ({ tiposDocumentales, proveedores }), [tiposDocumentales, proveedores])
+  const resultados = useMemo(
+    () => filtrarDocumentos(documentos, filtros, catalogos),
+    [documentos, filtros, catalogos],
+  )
+  const anios = useMemo(() => aniosDisponibles(documentos), [documentos])
+  const hayFiltros = hayFiltrosActivos(filtros)
+
+  function cambiar<K extends keyof FiltrosBusqueda>(clave: K, valor: FiltrosBusqueda[K]) {
+    setFiltros((f) => ({ ...f, [clave]: valor }))
+  }
+
+  function limpiar() {
+    setFiltros(FILTROS_VACIOS)
+  }
+
+  const columnas: ColumnaTabla<Documento>[] = useMemo(
+    () => [
+      {
+        id: 'titulo',
+        header: 'Título',
+        accessorKey: 'titulo',
+        enableSorting: true,
+        cell: ({ row }) => <span className="font-medium">{row.original.titulo}</span>,
+      },
+      {
+        id: 'tipo',
+        header: 'Tipo documental',
+        accessorFn: (d) => tiposDocumentales.find((t) => t.id === d.tipoDocumentalId)?.nombre ?? '—',
+        enableSorting: true,
+      },
+      {
+        id: 'subtipo',
+        header: 'Subtipo',
+        accessorFn: (d) => ETIQUETAS_CLASE[d.clase ?? ''] ?? '—',
+        enableSorting: true,
+      },
+      {
+        id: 'fechaDocumento',
+        header: 'Fecha del doc.',
+        accessorKey: 'fechaDocumento',
+        enableSorting: true,
+        cell: ({ getValue }) => formatearFecha(getValue() as string | null),
+      },
+      {
+        id: 'contrato',
+        header: 'Contrato / Pedido',
+        accessorFn: (d) => [d.contratoMarco, d.numeroPedido].filter(Boolean).join(' · ') || '—',
+      },
+      {
+        id: 'ges',
+        header: 'Ord. servicio',
+        accessorFn: (d) => d.ges ?? '—',
+      },
+      {
+        id: 'hes',
+        header: 'Nro. HES',
+        // HES no está en los datos de ejemplo; se mostrará cuando el tipo documental lo incluya
+        cell: () => '—',
+      },
+      {
+        id: 'refGestor',
+        header: 'Ref. gestor',
+        accessorFn: (d) => d.codigoDocumento ?? '—',
+      },
+      {
+        id: 'acciones',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const doc = row.original
+          return (
+            <div className="flex gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                title="Ver imagen"
+                onClick={() => setDocImagen(doc)}
+              >
+                <Eye className="size-4" aria-hidden />
+                <span className="sr-only">Ver imagen</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                title="Solicitar préstamo"
+                onClick={() =>
+                  toast.info('Próximamente: el flujo de préstamos se construye en una próxima parte.')
+                }
+              >
+                <PackageSearch className="size-4" aria-hidden />
+                <span className="sr-only">Solicitar</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                title="Descargar"
+                onClick={() =>
+                  toast.info('Sin archivo disponible: en el prototipo los documentos no tienen imagen escaneada.')
+                }
+              >
+                <Download className="size-4" aria-hidden />
+                <span className="sr-only">Descargar</span>
+              </Button>
+            </div>
+          )
+        },
+      },
+    ],
+    [tiposDocumentales],
+  )
+
+  return (
+    <div className="space-y-6">
+      <EncabezadoPagina
+        titulo="Búsqueda"
+        descripcion="Encuentra documentos por palabra clave, proveedor, número de pedido o tipo documental."
+      />
+
+      <Card>
+        <CardContent className="space-y-4 pt-5">
+          {/* Búsqueda inteligente */}
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={filtros.texto}
+              onChange={(e) => cambiar('texto', e.target.value)}
+              placeholder="Título, número de pedido, proveedor, tipo documental…"
+              autoComplete="off"
+              className="pl-9"
+              aria-label="Búsqueda inteligente"
+            />
+          </div>
+
+          {/* Fila de gestión + contador + botón avanzado */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-muted-foreground" htmlFor="filtro-anio">
+                Gestión
+              </label>
+              <Select
+                value={filtros.anio || TODOS}
+                onValueChange={(v) => cambiar('anio', v === TODOS ? '' : v)}
+              >
+                <SelectTrigger id="filtro-anio" size="sm" className="w-28">
+                  <SelectValue placeholder="Todos" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TODOS}>Todos</SelectItem>
+                  {anios.map((a) => (
+                    <SelectItem key={a} value={a}>
+                      {a}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              <strong className="text-foreground">{resultados.length}</strong>{' '}
+              {resultados.length === 1 ? 'documento' : 'documentos'}
+            </p>
+
+            <div className="ml-auto flex gap-2">
+              {hayFiltros && (
+                <Button type="button" variant="ghost" size="sm" onClick={limpiar}>
+                  <X className="size-3.5" aria-hidden />
+                  Limpiar
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setAvanzado((v) => !v)}
+                aria-expanded={avanzado}
+              >
+                <SlidersHorizontal className="size-3.5" aria-hidden />
+                Búsqueda avanzada
+              </Button>
+            </div>
+          </div>
+
+          {/* Filtros avanzados (plegables) */}
+          {avanzado && (
+            <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
+              <div className="flex items-center gap-2">
+                <label className="w-28 shrink-0 text-sm text-muted-foreground" htmlFor="filtro-tipo">
+                  Tipo documental
+                </label>
+                <Select
+                  value={filtros.tipoDocumentalId || TODOS}
+                  onValueChange={(v) => cambiar('tipoDocumentalId', v === TODOS ? '' : v)}
+                >
+                  <SelectTrigger id="filtro-tipo" size="sm" className="flex-1">
+                    <SelectValue placeholder="Todos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={TODOS}>Todos</SelectItem>
+                    {tiposDocumentales.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.nombre}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="w-28 shrink-0 text-sm text-muted-foreground" htmlFor="filtro-clase">
+                  Subtipo
+                </label>
+                <Select
+                  value={filtros.clase || TODOS}
+                  onValueChange={(v) => cambiar('clase', v === TODOS ? '' : v)}
+                >
+                  <SelectTrigger id="filtro-clase" size="sm" className="flex-1">
+                    <SelectValue placeholder="Todos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={TODOS}>Todos</SelectItem>
+                    <SelectItem value="fiscalizacion">Fiscalización</SelectItem>
+                    <SelectItem value="contrato">Contrato</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="w-28 shrink-0 text-sm text-muted-foreground" htmlFor="filtro-campo">
+                  Campo
+                </label>
+                <Select
+                  value={filtros.campoId || TODOS}
+                  onValueChange={(v) => {
+                    cambiar('campoId', v === TODOS ? '' : v)
+                    cambiar('valorCampo', '')
+                  }}
+                >
+                  <SelectTrigger id="filtro-campo" size="sm" className="flex-1">
+                    <SelectValue placeholder="Ninguno" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={TODOS}>Ninguno</SelectItem>
+                    {campos.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.nombre}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {filtros.campoId && (
+                <div className="flex items-center gap-2">
+                  <label className="w-28 shrink-0 text-sm text-muted-foreground" htmlFor="filtro-valor">
+                    Valor
+                  </label>
+                  <Input
+                    id="filtro-valor"
+                    value={filtros.valorCampo}
+                    onChange={(e) => cambiar('valorCampo', e.target.value)}
+                    placeholder="Valor del campo…"
+                    autoComplete="off"
+                    className="h-8 flex-1 text-sm"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Tabla de resultados */}
+      <EstadoBloque consulta={consulta} esqueleto={<EsqueletoFilas filas={8} />} esVacio={() => false}>
+        {() => (
+          <div className="overflow-x-auto">
+            <TablaDatos
+              titulo="Resultados de búsqueda"
+              datos={resultados}
+              columnas={columnas}
+              idFila={(d) => d.id}
+              ordenInicial={{ id: 'fechaDocumento', desc: true }}
+              tamanoPagina={10}
+              unidad={UNIDAD_DOCUMENTOS}
+              mensajeVacio={
+                hayFiltros
+                  ? 'Ningún documento coincide con los criterios de búsqueda.'
+                  : 'No hay documentos publicados.'
+              }
+            />
+            {hayFiltros && resultados.length === 0 && (
+              <div className="mt-3 text-center">
+                <Button variant="outline" size="sm" onClick={limpiar}>
+                  Limpiar la búsqueda
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </EstadoBloque>
+
+      {/* Diálogo Ver imagen */}
+      <Dialog open={docImagen !== null} onOpenChange={(open) => { if (!open) setDocImagen(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Imagen del documento</DialogTitle>
+            {docImagen && <DialogDescription>{docImagen.titulo}</DialogDescription>}
+          </DialogHeader>
+          <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            {AVISO_SIN_IMAGENES}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
