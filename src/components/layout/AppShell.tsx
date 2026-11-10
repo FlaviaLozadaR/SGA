@@ -1,12 +1,13 @@
 import { Menu } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Outlet, useMatches } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import { toast, Toaster } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import { NOMBRE_PRODUCTO, type Pantalla } from '@/navegacion/pantallas'
+import { NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
+import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { BarraLateral } from './BarraLateral'
 import { BotonRestablecer, tomarAvisoPendiente } from './BotonRestablecer'
 import { SelectorPerfil } from './SelectorPerfil'
@@ -77,11 +78,3 @@ export function AppShell() {
   )
 }
 
-function usePantallaActual(): Pantalla | undefined {
-  const matches = useMatches()
-  for (let i = matches.length - 1; i >= 0; i--) {
-    const handle = matches[i]?.handle as { pantalla?: Pantalla } | undefined
-    if (handle?.pantalla) return handle.pantalla
-  }
-  return undefined
-}

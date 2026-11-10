@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/utils'
-import { ICONO_MARCA, menuParaRol, NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
+import { ICONO_MARCA, idDelMenuActivo, menuParaRol, NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
+import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { useSesion } from '@/sesion/sesion'
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
 export function BarraLateral({ alNavegar }: Props) {
   const { rol } = useSesion()
   const IconoMarca = ICONO_MARCA
+  // En una pantalla anidada (el detalle de una solicitud, por ejemplo) se marca la opción del menú a la que pertenece.
+  const idActivo = idDelMenuActivo(usePantallaActual(), rol)
 
   return (
     <div className="flex h-full flex-col bg-card">
@@ -38,7 +41,7 @@ export function BarraLateral({ alNavegar }: Props) {
                         cn(
                           'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
                           'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                          isActive
+                          isActive || idActivo === pantalla.id
                             ? 'bg-accent font-medium text-accent-foreground'
                             : 'text-foreground/80 hover:bg-muted hover:text-foreground',
                         )

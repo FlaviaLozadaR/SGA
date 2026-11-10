@@ -1,5 +1,5 @@
 import { AlertCircle } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { crearNumeroSeguimiento, ErrorServicio } from '@/servicios/errores'
 
 interface Props {
@@ -11,6 +11,10 @@ interface Props {
 export function MensajeError({ error, children }: Props) {
   const conocido = error instanceof ErrorServicio ? error : null
   const [numeroPropio] = useState(crearNumeroSeguimiento)
+  // Lo que no se reconoce no se muestra con detalle técnico, pero queda en la consola para quien investiga.
+  useEffect(() => {
+    if (error && !conocido) console.error(`[${numeroPropio}] Error inesperado:`, error)
+  }, [error, conocido, numeroPropio])
   // Lo que la persona puede arreglar sola no lleva número de soporte; lo desconocido, sí.
   const ofreceSoporte = conocido ? conocido.requiereSoporte : true
   return (

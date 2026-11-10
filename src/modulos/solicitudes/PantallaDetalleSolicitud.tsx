@@ -1,6 +1,6 @@
-import { ArrowLeft, Check, CircleSlash, FileSearch, History, Layers, Plus, Printer } from 'lucide-react'
+import { ArrowLeft, Check, CircleSlash, History, Layers, Plus, Printer } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
@@ -166,6 +166,20 @@ function columnasDocumentos(
       cell: ({ row }) => numeroDeCaja(row.original.cajaId) || '—',
     },
     ...COLUMNAS_DOCUMENTOS,
+    {
+      id: 'acciones',
+      header: 'Acciones',
+      enableSorting: false,
+      cell: ({ row }) =>
+        puedeEditar && row.original.estado === 'borrador' ? (
+          <Button asChild size="sm" variant="outline">
+            <Link to={rutaDe({ pantallaId: 'registro', filtros: { solicitud: codigoSolicitud, documento: row.original.id } })}>
+              Continuar
+              <span className="sr-only"> el borrador {row.original.codigoBarras}</span>
+            </Link>
+          </Button>
+        ) : null,
+    },
   ]
 }
 
@@ -200,7 +214,6 @@ const COLUMNAS_DOCUMENTOS: ColumnaTabla<Documento>[] = [
 function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
   const { gerencias, usuarios, tiposDocumentales } = useDatosComunes()
   const actor = useActor()
-  const navegar = useNavigate()
   const [peticion, setPeticion] = useState<PeticionAccion | null>(null)
   const [errorAccion, setErrorAccion] = useState<unknown>(null)
   // Cambia con cada actualización de la solicitud, para que las consultas de abajo se renueven.
@@ -252,17 +265,6 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
         ? [{ accion: 'cancelar', etiqueta: 'Cancelar solicitud', peligro: true }]
         : []
 
-  async function comenzarRegistro() {
-    setErrorAccion(null)
-    try {
-      await servicios.solicitudes.comenzarRegistro(solicitud.id, actor)
-      if (solicitud.estado === 'asignada') toast.success(`${solicitud.codigoGenerico}: registro comenzado.`)
-      navegar(rutaDe({ pantallaId: 'registro', filtros: { solicitud: solicitud.codigoGenerico } }))
-    } catch (error) {
-      setErrorAccion(error)
-    }
-  }
-
   async function finalizarRegistro() {
     setErrorAccion(null)
     try {
@@ -284,7 +286,6 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
     ...accionesDelRol.map(({ accion, etiqueta }) => ({ etiqueta, motivo: motivoNoPermitido(accion, solicitud, actor) })),
     ...(actor.rol === 'produccion'
       ? [
-          { etiqueta: 'Comenzar registro', motivo: motivoComenzar },
           { etiqueta: 'Registrar en lote', motivo: motivoComenzar },
           { etiqueta: 'Finalizar registro', motivo: motivoFinalizar },
         ]
@@ -327,16 +328,6 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
           {(accionesDelRol.length > 0 || actor.rol === 'produccion') && (
             <div className="space-y-2">
               <div className="flex flex-wrap gap-2">
-                {actor.rol === 'produccion' && (
-                  <Button
-                    onClick={comenzarRegistro}
-                    disabled={motivoComenzar !== null}
-                    title={motivoComenzar ?? undefined}
-                  >
-                    <FileSearch aria-hidden />
-                    {solicitud.estado === 'en_proceso' ? 'Continuar registro' : 'Comenzar registro'}
-                  </Button>
-                )}
                 {actor.rol === 'produccion' && (
                   <Button
                     asChild

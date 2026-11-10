@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ROLES } from '@/modelo'
-import { menuParaRol, PANTALLAS } from './pantallas'
+import { idDelMenuActivo, menuParaRol, PANTALLAS } from './pantallas'
 
 describe('catálogo de pantallas', () => {
   it('cubre las 18 pantallas del contexto', () => {
@@ -42,5 +42,39 @@ describe('catálogo de pantallas', () => {
 
   it('ninguna sección queda vacía', () => {
     for (const rol of ROLES) for (const grupo of menuParaRol(rol)) expect(grupo.pantallas.length).toBeGreaterThan(0)
+  })
+
+  describe('opción del menú marcada como activa', () => {
+    const pantalla = (id: string) => PANTALLAS.find((p) => p.id === id)!
+
+    it('en el detalle de una solicitud se marca «Mis solicitudes» (o «Solicitudes y asignación» para Archivo Central)', () => {
+      expect(idDelMenuActivo(pantalla('detalle-solicitud'), 'produccion')).toBe('mis-solicitudes')
+      expect(idDelMenuActivo(pantalla('detalle-solicitud'), 'usuario_final')).toBe('mis-solicitudes')
+      expect(idDelMenuActivo(pantalla('detalle-solicitud'), 'archivo_central')).toBe('solicitudes')
+    })
+
+    it('las demás pantallas anidadas marcan la opción de la que cuelgan', () => {
+      expect(idDelMenuActivo(pantalla('registro-lote'), 'produccion')).toBe('registro')
+      expect(idDelMenuActivo(pantalla('detalle-caja'), 'produccion')).toBe('cajas')
+      expect(idDelMenuActivo(pantalla('detalle-caja'), 'archivo_central')).toBe('cajas')
+      expect(idDelMenuActivo(pantalla('lote-calidad'), 'calidad')).toBe('calidad')
+      expect(idDelMenuActivo(pantalla('revision-calidad'), 'calidad')).toBe('calidad')
+    })
+
+    it('una pantalla del menú se marca a sí misma', () => {
+      expect(idDelMenuActivo(pantalla('cajas'), 'produccion')).toBe('cajas')
+      expect(idDelMenuActivo(undefined, 'produccion')).toBeUndefined()
+    })
+
+    it('toda pantalla fuera del menú marca, para cada rol que la ve, una opción que ese rol sí tiene en su menú', () => {
+      for (const p of PANTALLAS.filter((x) => x.fueraDelMenu)) {
+        for (const rol of p.roles) {
+          const id = idDelMenuActivo(p, rol)
+          const delMenu = menuParaRol(rol).flatMap((g) => g.pantallas.map((x) => x.id))
+          expect(id, `${p.id} para ${rol}`).toBeDefined()
+          expect(delMenu, `${p.id} para ${rol}`).toContain(id)
+        }
+      }
+    })
   })
 })

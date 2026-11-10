@@ -29,7 +29,6 @@ import { AvisoDuplicado } from './AvisoDuplicado'
 import { datosComunes, recordarPorPedido, type DatosRecordados } from './ayudas'
 import { planearCambioDeTipo } from './cambioDeTipo'
 import { descriptoresDelTipo } from './campos'
-import { DocumentoRegistrado } from './DocumentoRegistrado'
 import {
   crearEsquema,
   datosAValores,
@@ -72,7 +71,7 @@ interface Props {
    */
   resultadoOcrInicial?: ResultadoOcr | null
   /**
-   * En modo lote: se llama al registrar el documento en lugar de mostrar DocumentoRegistrado.
+   * En modo lote: se llama al registrar el documento en lugar de volver a la solicitud.
    * Recibe el documento guardado.
    */
   alRegistrarEnLote?: (documento: Documento) => void
@@ -108,7 +107,6 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
 
   // El documento puede crearse al guardar: desde entonces se actualiza ese mismo, sin recargar la pantalla.
   const [documento, setDocumento] = useState<Documento | null>(documentoInicial)
-  const [registrado, setRegistrado] = useState<Documento | null>(null)
   const padreId = padre?.id ?? documentoInicial?.documentoPadreId ?? null
   const esAdjunto = padreId !== null
 
@@ -482,8 +480,8 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
               : await servicios.documentos.registrar(datos, actor, documento?.id)
           setDocumento(guardado)
           terminado = true
-          recargar()
           if (accion === 'borrador') {
+            recargar()
             // Lo guardado pasa a ser el punto de partida: ya no hay cambios sin guardar.
             form.reset(getValues())
             toast.success(`Borrador guardado · código de barras ${guardado.codigoBarras}`)
@@ -501,7 +499,8 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
             const siguiente = pendientesDeLaSolicitud[0]
             navegar(rutaDe({ pantallaId: 'registro', filtros: siguiente ? { solicitud: solicitud.codigoGenerico, documento: siguiente.id } : { solicitud: solicitud.codigoGenerico, nuevo: '1' } }))
           } else {
-            setRegistrado(guardado)
+            // El aviso de éxito ya salió: se vuelve a la solicitud, donde el documento aparece como registrado.
+            navegar(rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } }))
           }
         } catch (error) {
           setErrorEnvio(error)
@@ -511,7 +510,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
       }, alFallarValidacion)()
       return terminado
     },
-    [actor, alFallarValidacion, contextoDatos, documento?.id, documentosSolicitud, form, getValues, navegar, recargar, solicitud.codigoGenerico],
+    [actor, alFallarValidacion, contextoDatos, documento?.id, documentosSolicitud, form, getValues, navegar, recargar, solicitud.codigoGenerico, solicitud.id],
   )
 
   const agregarAdjunto = async () => {
@@ -530,7 +529,6 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   const registrados = entrega.filter((d) => d.estado !== 'borrador').length
   const posicion = esAdjunto ? null : documento ? [...entrega].sort((a, b) => a.id.localeCompare(b.id)).findIndex((d) => d.id === documento.id) + 1 : entrega.length + 1
   const adjuntos = documentosSolicitud.filter((d) => documento && d.documentoPadreId === documento.id)
-  const cajaRegistrada = registrado ? (cajas.find((c) => c.id === registrado.cajaId) ?? null) : null
   const conteoPorCaja = useMemo(() => {
     const conteo = new Map<string, number>()
     for (const d of documentosSolicitud) if (d.cajaId) conteo.set(d.cajaId, (conteo.get(d.cajaId) ?? 0) + 1)
@@ -538,19 +536,6 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   }, [documentosSolicitud])
   const gestor = documento ? (usuarios.find((u) => u.id === documento.gestorId)?.nombre ?? 'Sin dato') : usuario.nombre
   const huboCambios = form.formState.isDirty
-
-  if (registrado) {
-    return (
-      <DocumentoRegistrado
-        documento={registrado}
-        caja={cajaRegistrada}
-        solicitud={solicitud}
-        registrados={registrados}
-        alCrearComoEste={() => nuevoComoEste(registrado)}
-        alRegistrarOtro={() => navegar(rutaDe({ pantallaId: 'registro', filtros: { solicitud: solicitud.codigoGenerico, nuevo: '1' } }))}
-      />
-    )
-  }
 
   const bloqueadoPorOcr = pendientes.length > 0
   const sinPlantillaAviso = archivo && tipoSinPlantilla
