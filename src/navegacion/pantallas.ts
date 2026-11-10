@@ -126,7 +126,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'registro',
     numero: 5,
     ruta: '/registro',
-    titulo: 'Registro de documento',
+    titulo: 'Crear documento',
     descripcion: 'Formulario con campos sugeridos por OCR para validar; caja temporal o definitiva en la misma pantalla.',
     roles: ['produccion'],
     seccion: 'Registro',
