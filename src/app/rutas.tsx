@@ -18,6 +18,7 @@ import { PantallaSubida } from '@/modulos/digitalizacion/PantallaSubida'
 import { PantallaLote } from '@/modulos/documentos/PantallaLote'
 import { PantallaRegistro } from '@/modulos/documentos/PantallaRegistro'
 import { PantallaBusqueda } from '@/modulos/busqueda/PantallaBusqueda'
+import { PantallaAuditoria } from '@/modulos/auditoria/PantallaAuditoria'
 import { PantallaInicio } from '@/modulos/inicio/PantallaInicio'
 import { PantallaDetalleSolicitud } from '@/modulos/solicitudes/PantallaDetalleSolicitud'
 import { PantallaMisSolicitudes } from '@/modulos/solicitudes/PantallaMisSolicitudes'
@@ -46,6 +47,7 @@ export const router = createBrowserRouter([
 /** Pantallas ya construidas, por id. Las demás muestran el marcador. */
 const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   busqueda: PantallaBusqueda,
+  auditoria: PantallaAuditoria,
   inicio: PantallaInicio,
   'nueva-solicitud': PantallaNuevaSolicitud,
   solicitudes: PantallaSolicitudes,
