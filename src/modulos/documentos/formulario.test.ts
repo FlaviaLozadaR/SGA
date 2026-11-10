@@ -35,6 +35,7 @@ describe('campos del tipo', () => {
       'valoresCampos.c-fiscalizador',
       'valoresCampos.c-monto',
       'valoresCampos.c-moneda',
+      'valoresCampos.c-hes',
     ])
   })
 

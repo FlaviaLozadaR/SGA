@@ -87,6 +87,11 @@ export function filtrarDocumentos(
   })
 }
 
+/** Nombre del archivo que se descarga: código de barras + extensión .txt */
+export function nombreArchivoDescarga(doc: Pick<Documento, 'codigoBarras'>): string {
+  return `${doc.codigoBarras}.txt`
+}
+
 /** Años de gestión únicos de los documentos publicados, de más reciente a más antiguo. */
 export function aniosDisponibles(documentos: readonly Documento[]): string[] {
   return [

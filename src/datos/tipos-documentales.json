@@ -79,6 +79,13 @@
         "obligatorio": true,
         "cargaMasiva": true,
         "identificador": false
+      },
+      {
+        "campoId": "c-hes",
+        "orden": 5,
+        "obligatorio": false,
+        "cargaMasiva": true,
+        "identificador": false
       }
     ]
   },
@@ -136,6 +143,13 @@
       {
         "campoId": "c-lugar",
         "orden": 3,
+        "obligatorio": false,
+        "cargaMasiva": true,
+        "identificador": false
+      },
+      {
+        "campoId": "c-hes",
+        "orden": 4,
         "obligatorio": false,
         "cargaMasiva": true,
         "identificador": false
@@ -201,6 +215,13 @@
       {
         "campoId": "c-lugar",
         "orden": 3,
+        "obligatorio": false,
+        "cargaMasiva": true,
+        "identificador": false
+      },
+      {
+        "campoId": "c-hes",
+        "orden": 4,
         "obligatorio": false,
         "cargaMasiva": true,
         "identificador": false

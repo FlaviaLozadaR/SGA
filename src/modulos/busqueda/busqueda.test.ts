@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
-import { anioDeGestion, aniosDisponibles, filtrarDocumentos, FILTROS_VACIOS } from './busqueda'
+import { anioDeGestion, aniosDisponibles, filtrarDocumentos, FILTROS_VACIOS, nombreArchivoDescarga } from './busqueda'
 
 const catalogos = {
   tiposDocumentales: datos.tiposDocumentales,
@@ -135,6 +135,44 @@ describe('filtrarDocumentos — filtros avanzados', () => {
   })
 })
 
+describe('datos de ejemplo — coherencia de campos', () => {
+  it('los documentos publicados de tipo BM/fisc/pedido tienen c-hes', () => {
+    const conHES = datos.documentos.filter(
+      (d) =>
+        d.estado === 'publicado' &&
+        ['td-bm', 'td-fisc', 'td-pedido'].includes(d.tipoDocumentalId),
+    )
+    expect(conHES.length).toBeGreaterThan(0)
+    for (const doc of conHES) {
+      expect(doc.valoresCampos['c-hes'], `${doc.id} debe tener c-hes`).toBeTruthy()
+    }
+  })
+
+  it('los valores de HES empiezan con 1000 y tienen 10 dígitos', () => {
+    const conHES = datos.documentos.filter((d) => d.valoresCampos['c-hes'])
+    for (const doc of conHES) {
+      const hes = doc.valoresCampos['c-hes']!
+      expect(hes, `${doc.id}: HES debe tener 10 dígitos`).toMatch(/^\d{10}$/)
+      expect(hes.startsWith('1000'), `${doc.id}: HES debe empezar con 1000`).toBe(true)
+    }
+  })
+
+  it('los documentos con ges usan formato 4500xxxxxx', () => {
+    const conGes = datos.documentos.filter((d) => d.ges)
+    expect(conGes.length).toBeGreaterThan(0)
+    for (const doc of conGes) {
+      expect(doc.ges, `${doc.id}: ges debe ser 4500xxxxxx`).toMatch(/^4500\d{6}$/)
+    }
+  })
+
+  it('los documentos publicados tienen codigoDocumento (Ref. Gestor)', () => {
+    const publicados = datos.documentos.filter((d) => d.estado === 'publicado')
+    for (const doc of publicados) {
+      expect(doc.codigoDocumento, `${doc.id} debe tener codigoDocumento`).toBeTruthy()
+    }
+  })
+})
+
 describe('anioDeGestion', () => {
   it('usa fechaDocumento si existe', () => {
     expect(anioDeGestion({ fechaDocumento: '2025-06-15', fechaRegistro: '2026-10-01' })).toBe('2025')
@@ -142,6 +180,17 @@ describe('anioDeGestion', () => {
 
   it('usa fechaRegistro cuando fechaDocumento es null', () => {
     expect(anioDeGestion({ fechaDocumento: null, fechaRegistro: '2026-10-01' })).toBe('2026')
+  })
+})
+
+describe('nombreArchivoDescarga', () => {
+  it('usa el código de barras como nombre y extensión .txt', () => {
+    expect(nombreArchivoDescarga({ codigoBarras: '014230101' })).toBe('014230101.txt')
+  })
+
+  it('el nombre de archivo de un documento publicado es su codigoBarras + .txt', () => {
+    const doc = datos.documentos.find((d) => d.estado === 'publicado')!
+    expect(nombreArchivoDescarga(doc)).toBe(`${doc.codigoBarras}.txt`)
   })
 })
 

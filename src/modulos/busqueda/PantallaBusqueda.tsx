@@ -17,8 +17,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatearFecha } from '@/lib/fechas'
-import { AVISO_SIN_IMAGENES } from '@/modelo'
-import type { Documento } from '@/modelo'
+import type { Documento, TipoDocumental } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useConsulta } from '@/hooks/useConsulta'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -28,11 +27,38 @@ import {
   filtrarDocumentos,
   FILTROS_VACIOS,
   hayFiltrosActivos,
+  nombreArchivoDescarga,
   type FiltrosBusqueda,
 } from './busqueda'
 
 const TODOS = ''
 const UNIDAD_DOCUMENTOS = { singular: 'documento', plural: 'documentos', ninguno: 'Ningún documento' }
+const MENSAJE_SIN_IMAGEN = 'Este documento de ejemplo no tiene imagen escaneada.'
+
+function descargarDoc(doc: Documento, tiposDocumentales: readonly TipoDocumental[]) {
+  const tipo = tiposDocumentales.find((t) => t.id === doc.tipoDocumentalId)?.nombre ?? doc.tipoDocumentalId
+  const lineas = [
+    `Título: ${doc.titulo}`,
+    `Código de barras: ${doc.codigoBarras}`,
+    `Tipo documental: ${tipo}`,
+    `Fecha del documento: ${doc.fechaDocumento ?? 'No registrada'}`,
+    `Número de pedido: ${doc.numeroPedido ?? '—'}`,
+    `Contrato marco: ${doc.contratoMarco ?? '—'}`,
+    `Orden de servicio: ${doc.ges ?? '—'}`,
+    '',
+    MENSAJE_SIN_IMAGEN,
+    'En producción, aquí se descargaría el archivo PDF del documento escaneado.',
+  ]
+  const blob = new Blob([lineas.join('\n')], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = nombreArchivoDescarga(doc)
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
 
 export function PantallaBusqueda() {
   const { tiposDocumentales, proveedores, campos } = useDatosComunes()
@@ -100,8 +126,7 @@ export function PantallaBusqueda() {
       {
         id: 'hes',
         header: 'Nro. HES',
-        // HES no está en los datos de ejemplo; se mostrará cuando el tipo documental lo incluya
-        cell: () => '—',
+        accessorFn: (d) => d.valoresCampos['c-hes'] ?? '—',
       },
       {
         id: 'refGestor',
@@ -143,9 +168,7 @@ export function PantallaBusqueda() {
                 variant="ghost"
                 size="sm"
                 title="Descargar"
-                onClick={() =>
-                  toast.info('Sin archivo disponible: en el prototipo los documentos no tienen imagen escaneada.')
-                }
+                onClick={() => descargarDoc(doc, tiposDocumentales)}
               >
                 <Download className="size-4" aria-hidden />
                 <span className="sr-only">Descargar</span>
@@ -359,7 +382,7 @@ export function PantallaBusqueda() {
             {docImagen && <DialogDescription>{docImagen.titulo}</DialogDescription>}
           </DialogHeader>
           <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            {AVISO_SIN_IMAGENES}
+            {MENSAJE_SIN_IMAGEN}
           </div>
         </DialogContent>
       </Dialog>

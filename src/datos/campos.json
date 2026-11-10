@@ -80,6 +80,12 @@
     "catalogo": "Contabilidad"
   },
   {
+    "id": "c-hes",
+    "nombre": "Número de HES",
+    "tipo": "texto",
+    "catalogo": "Fiscalización"
+  },
+  {
     "id": "c-ficha",
     "nombre": "Número de ficha",
     "tipo": "texto",
