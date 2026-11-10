@@ -1,7 +1,7 @@
 [
   {
     "id": "u-lucia",
-    "nombre": "Juan Carlos Antezana Gonzales",
+    "nombre": "Juan Carlos",
     "area": "Archivo Central",
     "roles": [
       "archivo_central"
@@ -10,7 +10,7 @@
   },
   {
     "id": "u-hernan",
-    "nombre": "Hernán Quispe Vargas",
+    "nombre": "Herman",
     "area": "Archivo Central",
     "roles": [
       "archivo_central"
@@ -19,7 +19,16 @@
   },
   {
     "id": "u-daniela",
-    "nombre": "Edmundo Arias Roque",
+    "nombre": "Edmundo",
+    "area": "Producción",
+    "roles": [
+      "produccion"
+    ],
+    "activo": true
+  },
+  {
+    "id": "u-marco",
+    "nombre": "Samuel",
     "area": "Producción",
     "roles": [
       "produccion",
@@ -28,17 +37,8 @@
     "activo": true
   },
   {
-    "id": "u-marco",
-    "nombre": "Marco Choque Salazar",
-    "area": "Producción",
-    "roles": [
-      "produccion"
-    ],
-    "activo": true
-  },
-  {
     "id": "u-ruben",
-    "nombre": "Aaron Rivero Mendoza",
+    "nombre": "Aaron",
     "area": "Digitalización",
     "roles": [
       "digitalizacion"
@@ -47,7 +47,7 @@
   },
   {
     "id": "u-silvia",
-    "nombre": "Juan Carlos Antezana Gonzales",
+    "nombre": "Juan Carlos",
     "area": "Control de calidad",
     "roles": [
       "calidad"
@@ -56,7 +56,7 @@
   },
   {
     "id": "u-andrea",
-    "nombre": "Andrea Rivero Céspedes",
+    "nombre": "Andrea",
     "area": "Finanzas",
     "roles": [
       "usuario_final"
@@ -65,7 +65,7 @@
   },
   {
     "id": "u-oscar",
-    "nombre": "Óscar Suárez Montaño",
+    "nombre": "Óscar",
     "area": "Mantenimiento",
     "roles": [
       "usuario_final"
@@ -74,7 +74,7 @@
   },
   {
     "id": "u-paola",
-    "nombre": "Paola Aguilera Vaca",
+    "nombre": "Paola",
     "area": "Sistemas",
     "roles": [
       "administrador"
@@ -83,7 +83,7 @@
   },
   {
     "id": "u-julio",
-    "nombre": "Julio Tórrez Ayala",
+    "nombre": "Julio",
     "area": "Digitalización",
     "roles": [
       "digitalizacion"

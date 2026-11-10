@@ -4,7 +4,7 @@
     "codigoGenerico": "SOL-2026-0414",
     "fechaRecepcion": "2026-11-04",
     "gerenciaId": "g-mant",
-    "solicitante": "Óscar Suárez Montaño",
+    "solicitante": "Óscar",
     "solicitanteId": "u-oscar",
     "tipoDocumentalIds": [
       "td-bm",
@@ -44,7 +44,7 @@
     "codigoGenerico": "SOL-2026-0413",
     "fechaRecepcion": "2026-11-04",
     "gerenciaId": "g-fin",
-    "solicitante": "Andrea Rivero Céspedes",
+    "solicitante": "Andrea",
     "solicitanteId": "u-andrea",
     "tipoDocumentalIds": [
       "td-factura",
@@ -64,7 +64,7 @@
     "codigoGenerico": "SOL-2026-0409",
     "fechaRecepcion": "2026-11-03",
     "gerenciaId": "g-mant",
-    "solicitante": "Óscar Suárez Montaño",
+    "solicitante": "Óscar",
     "solicitanteId": "u-oscar",
     "tipoDocumentalIds": [
       "td-bm",
@@ -212,7 +212,7 @@
     "codigoGenerico": "SOL-2026-0368",
     "fechaRecepcion": "2026-09-08",
     "gerenciaId": "g-cont",
-    "solicitante": "Andrea Rivero Céspedes",
+    "solicitante": "Andrea",
     "solicitanteId": "u-andrea",
     "tipoDocumentalIds": [
       "td-factura",
@@ -232,7 +232,7 @@
     "codigoGenerico": "SOL-2026-0355",
     "fechaRecepcion": "2026-08-11",
     "gerenciaId": "g-mant",
-    "solicitante": "Óscar Suárez Montaño",
+    "solicitante": "Óscar",
     "solicitanteId": "u-oscar",
     "tipoDocumentalIds": [
       "td-pedido",

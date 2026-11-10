@@ -37,7 +37,7 @@ const OTRA_PRODUCCION: Actor = { usuarioId: 'u-daniela', rol: 'produccion' }
 const NUEVA: NuevaSolicitud = {
   fechaRecepcion: '2026-11-05',
   gerenciaId: 'g-cas',
-  solicitante: 'Andrea Rivero Céspedes',
+  solicitante: 'Andrea',
   solicitanteId: 'u-andrea',
   tipoDocumentalIds: ['td-bm'],
   cantidadDocumentos: 5,
@@ -566,9 +566,9 @@ describe('filtros de la lista', () => {
   })
 
   it('busca por texto sin importar tildes ni mayúsculas', () => {
-    const resultado = filtrarSolicitudes(originales.solicitudes, todos('q=OSCAR suarez'), originales.gerencias)
+    const resultado = filtrarSolicitudes(originales.solicitudes, todos('q=OSCAR'), originales.gerencias)
     expect(resultado.length).toBeGreaterThan(0)
-    expect(resultado.every((s) => s.solicitante === 'Óscar Suárez Montaño')).toBe(true)
+    expect(resultado.every((s) => s.solicitante === 'Óscar')).toBe(true)
     expect(filtrarSolicitudes(originales.solicitudes, todos('q=sol-2026-0412'), originales.gerencias)).toHaveLength(1)
   })
 
