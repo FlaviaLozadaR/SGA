@@ -1,7 +1,7 @@
 [
   {
     "id": "u-lucia",
-    "nombre": "Lucía Mamani Rojas",
+    "nombre": "Juan Carlos Antezana Gonzales",
     "area": "Archivo Central",
     "roles": [
       "archivo_central"
@@ -19,7 +19,7 @@
   },
   {
     "id": "u-daniela",
-    "nombre": "Daniela Flores Antelo",
+    "nombre": "Edmundo Arias Roque",
     "area": "Producción",
     "roles": [
       "produccion",
@@ -38,7 +38,7 @@
   },
   {
     "id": "u-ruben",
-    "nombre": "Rubén Condori Paz",
+    "nombre": "Aaron Rivero Mendoza",
     "area": "Digitalización",
     "roles": [
       "digitalizacion"
@@ -47,7 +47,7 @@
   },
   {
     "id": "u-silvia",
-    "nombre": "Silvia Gutiérrez Justiniano",
+    "nombre": "Juan Carlos Antezana Gonzales",
     "area": "Control de calidad",
     "roles": [
       "calidad"

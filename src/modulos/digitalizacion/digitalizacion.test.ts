@@ -252,7 +252,7 @@ describe('cancelar y reintentar', () => {
     await cola.alTerminar()
     const doc = await documento('d-0004')
     expect(doc.limpieza).toBe('con_error')
-    expect(doc.motivoLimpieza).toMatch(/Cancelada por Rubén/)
+    expect(doc.motivoLimpieza).toMatch(/Cancelada por Aaron/)
     expect(doc.estado).toBe('en_digitalizacion')
     const eventos = await eventosDe('d-0004')
     expect(eventos.map((e) => e.accion)).toContain('Canceló la limpieza')

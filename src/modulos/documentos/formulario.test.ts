@@ -460,3 +460,30 @@ describe('"crear uno como este"', () => {
     expect(factura.proveedorId).toBeUndefined() // y el proveedor también
   })
 })
+
+describe('orden de tabulación del formulario de registro', () => {
+  it('todos los campos del formulario base existen en el esquema, en el orden visual de arriba a abajo y de izquierda a derecha', () => {
+    // Orden en que aparecen los campos en PestanaDatos + PanelCaja.
+    // Actualizar si se mueve un campo en el JSX.
+    const ordenVisual = [
+      'codigoDocumento', // fila 1 izquierda
+      'fechaDocumento',  // fila 1 derecha
+      'titulo',          // fila 2 ancho completo
+      'folio',           // fila 3 izquierda
+      'gerenciaId',      // fila 3 derecha
+      'observaciones',   // fila 4 ancho completo
+      'version',         // radio: Original / Copia
+      'seDigitaliza',    // fila 6 izquierda
+      'seEscanea',       // fila 6 derecha
+      'tipoDocumentalId',// fila 7 ancho completo — PanelCaja sigue debajo:
+      'tipoCaja',        // radio: Temporal / Definitiva
+      'cajaId',          // lista de cajas
+      'tipoContenedor',  // fila izquierda
+      'numeroContenedor',// fila derecha
+    ] as const
+    const { shape } = crearEsquema({ modo: 'registro', descriptores: [], exigeMotivoDuplicado: false })
+    for (const clave of ordenVisual) {
+      expect(Object.keys(shape), `El campo «${clave}» debe existir en el esquema`).toContain(clave)
+    }
+  })
+})

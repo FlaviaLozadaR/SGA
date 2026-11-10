@@ -42,6 +42,7 @@ import proveedores from './proveedores.json'
 import retencion from './retencion.json'
 import solicitudes from './solicitudes.json'
 import tiposDocumentales from './tipos-documentales.json'
+// NOTA: los nombres asignados a cada rol son provisionales; el cliente los confirmará en la siguiente reunión.
 import usuarios from './usuarios.json'
 import vinculos from './vinculos.json'
 
