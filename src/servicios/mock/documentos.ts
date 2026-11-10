@@ -216,6 +216,15 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
             valorNuevo: nuevo.estado,
             detalle: `Código de barras ${nuevo.codigoBarras}${detalleDeCaja(nuevo)}${detalleDeDuplicado(nuevo)}`,
           })
+          // Historial del principal cuando se le agrega un adjunto.
+          if (nuevo.documentoPadreId) {
+            auditor('documento', nuevo.documentoPadreId, actor, {
+              accion: 'Se agregó un adjunto',
+              valorAnterior: null,
+              valorNuevo: nuevo.codigoBarras,
+              detalle: nuevo.titulo,
+            })
+          }
         } else {
           if (cambios && cambios.filas.length > 0) {
             auditor('documento', nuevo.id, actor, {

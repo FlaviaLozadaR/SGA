@@ -3257,7 +3257,7 @@
     "loteId": "l-2026-0120",
     "gestorId": "u-marco",
     "fechaRegistro": "2026-08-14",
-    "documentoPadreId": null,
+    "documentoPadreId": "d-0080",
     "valoresCampos": {
       "c-monto": "221000",
       "c-moneda": "BOB",

@@ -75,6 +75,20 @@ export function PantallaBusqueda() {
     [documentos, filtros, catalogos],
   )
   const anios = useMemo(() => aniosDisponibles(documentos), [documentos])
+
+  const codigosPorId = useMemo(
+    () => new Map(documentos.map((d) => [d.id, d.codigoBarras])),
+    [documentos],
+  )
+  const conteoAdjuntos = useMemo(() => {
+    const conteo = new Map<string, number>()
+    for (const d of documentos) {
+      if (d.estado === 'publicado' && d.documentoPadreId) {
+        conteo.set(d.documentoPadreId, (conteo.get(d.documentoPadreId) ?? 0) + 1)
+      }
+    }
+    return conteo
+  }, [documentos])
   const hayFiltros = hayFiltrosActivos(filtros)
 
   function cambiar<K extends keyof FiltrosBusqueda>(clave: K, valor: FiltrosBusqueda[K]) {
@@ -92,7 +106,24 @@ export function PantallaBusqueda() {
         header: 'Título',
         accessorKey: 'titulo',
         enableSorting: true,
-        cell: ({ row }) => <span className="font-medium">{row.original.titulo}</span>,
+        cell: ({ row }) => {
+          const d = row.original
+          const codPadre = d.documentoPadreId ? (codigosPorId.get(d.documentoPadreId) ?? d.documentoPadreId) : null
+          const nAdj = conteoAdjuntos.get(d.id) ?? 0
+          return (
+            <div>
+              <span className="font-medium">{d.titulo}</span>
+              {codPadre && (
+                <span className="block text-xs text-muted-foreground">Adjunto de: {codPadre}</span>
+              )}
+              {nAdj > 0 && (
+                <span className="block text-xs text-muted-foreground">
+                  {nAdj} {nAdj === 1 ? 'adjunto' : 'adjuntos'}
+                </span>
+              )}
+            </div>
+          )
+        },
       },
       {
         id: 'tipo',
@@ -178,7 +209,7 @@ export function PantallaBusqueda() {
         },
       },
     ],
-    [tiposDocumentales],
+    [tiposDocumentales, codigosPorId, conteoAdjuntos],
   )
 
   return (
