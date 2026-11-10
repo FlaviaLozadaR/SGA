@@ -4,7 +4,7 @@ import { Campo } from '@/components/comunes/Campo'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { GrupoOpciones } from '@/components/comunes/GrupoOpciones'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { DEFINICION_CAMPOS_BASE, type ClaveCampo, type Gerencia, type Proveedor, type TipoDocumental } from '@/modelo'
@@ -28,6 +28,16 @@ interface Props {
   /** Cambiar la gerencia invalida la caja elegida, que es de otra. */
   alCambiarGerencia: () => void
 }
+
+const OPCIONES_VERSION = [
+  { valor: 'original', etiqueta: 'Original' },
+  { valor: 'copia', etiqueta: 'Copia' },
+] as const
+
+const OPCIONES_SI_NO = [
+  { valor: 'si', etiqueta: 'Sí' },
+  { valor: 'no', etiqueta: 'No' },
+] as const
 
 /** Pestaña 1: los datos del documento y los campos propios de su tipo documental. */
 export function PestanaDatos({
@@ -93,14 +103,7 @@ export function PestanaDatos({
               control={control}
               name="version"
               render={({ field }) => (
-                <RadioGroup aria-labelledby={id} value={field.value} onValueChange={field.onChange} className="flex gap-5">
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="original" /> Original
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="copia" /> Copia
-                  </label>
-                </RadioGroup>
+                <GrupoOpciones aria-labelledby={id} opciones={OPCIONES_VERSION} valor={field.value} alCambiar={field.onChange} className="flex gap-5" />
               )}
             />
           )}
@@ -113,14 +116,7 @@ export function PestanaDatos({
                   control={control}
                   name={nombre}
                   render={({ field }) => (
-                    <RadioGroup aria-labelledby={id} value={field.value} onValueChange={field.onChange} className="flex gap-4">
-                      <label className="flex items-center gap-2 text-sm">
-                        <RadioGroupItem value="si" /> Sí
-                      </label>
-                      <label className="flex items-center gap-2 text-sm">
-                        <RadioGroupItem value="no" /> No
-                      </label>
-                    </RadioGroup>
+                    <GrupoOpciones aria-labelledby={id} opciones={OPCIONES_SI_NO} valor={field.value} alCambiar={field.onChange} className="flex gap-4" />
                   )}
                 />
               )}

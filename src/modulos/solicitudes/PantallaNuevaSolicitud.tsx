@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { GrupoOpciones } from '@/components/comunes/GrupoOpciones'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ETIQUETAS_FORMATO_SOLICITUD, ETIQUETAS_SEGURIDAD } from '@/lib/etiquetas'
@@ -25,6 +25,11 @@ import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor, useSesion } from '@/sesion/sesion'
 import { aNuevaSolicitud, crearEsquemaSolicitud, MAXIMO_OBSERVACIONES, type ValoresSolicitud } from './esquema'
 import { SelectorVagon } from './SelectorVagon'
+
+const OPCIONES_FORMATO_SOLICITUD = FORMATOS_SOLICITUD.map((f) => ({
+  valor: f,
+  etiqueta: ETIQUETAS_FORMATO_SOLICITUD[f],
+}))
 
 export function PantallaNuevaSolicitud() {
   const { usuario, rol } = useSesion()
@@ -247,20 +252,14 @@ export function PantallaNuevaSolicitud() {
                     control={control}
                     name="formato"
                     render={({ field }) => (
-                      <RadioGroup
+                      <GrupoOpciones
                         aria-labelledby={id}
                         {...controlCampo}
-                        value={field.value}
-                        onValueChange={field.onChange}
+                        opciones={OPCIONES_FORMATO_SOLICITUD}
+                        valor={field.value}
+                        alCambiar={field.onChange}
                         className="flex flex-wrap gap-5"
-                      >
-                        {FORMATOS_SOLICITUD.map((opcion) => (
-                          <label key={opcion} className="flex items-center gap-2 text-sm">
-                            <RadioGroupItem value={opcion} />
-                            {ETIQUETAS_FORMATO_SOLICITUD[opcion]}
-                          </label>
-                        ))}
-                      </RadioGroup>
+                      />
                     )}
                   />
                 )}
