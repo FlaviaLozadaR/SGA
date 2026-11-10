@@ -49,13 +49,13 @@ beforeEach(() => {
 
 const rechazo = (promesa: Promise<unknown>) => promesa.then(() => null, (error: unknown) => error as ErrorServicio)
 
-/** Un boletín válido de mantenimiento, para la solicitud s-409 de Daniela, listo para registrar. */
-function boletin(cajaId: string, extra: Partial<DatosDocumento> = {}): DatosDocumento {
+/** Un contrato SAP válido de mantenimiento, para la solicitud s-409 de Daniela, listo para registrar. */
+function contrato(cajaId: string, extra: Partial<DatosDocumento> = {}): DatosDocumento {
   return {
     solicitudId: 's-409',
     documentoPadreId: null,
     codigoDocumento: null,
-    titulo: 'Boletín de medición BM-9001 – pedido 4599990001',
+    titulo: 'Contrato SAP CM-2026-900 – pedido 4599990001',
     fechaDocumento: null,
     folio: null,
     observaciones: null,
@@ -63,16 +63,16 @@ function boletin(cajaId: string, extra: Partial<DatosDocumento> = {}): DatosDocu
     seDigitaliza: true,
     seEscanea: true,
     gerenciaId: 'g-mant',
-    tipoDocumentalId: 'td-bm',
+    tipoDocumentalId: 'td-contrato-sap',
     numeroPedido: '4599990001',
-    numeroBoletin: 'BM-9001',
-    detalleBoletin: 'Inspección de ductos',
-    ges: 'GES-2026-900',
+    numeroBoletin: null,
+    detalleBoletin: null,
+    ges: null,
     contratoMarco: 'CM-2026-900',
     proveedorId: 'pr-1',
-    fechaInicio: '2026-10-01',
-    fechaFinal: '2026-10-31',
-    valoresCampos: { 'c-periodo': '2026-10', 'c-fiscalizador': 'Rodrigo Saavedra', 'c-monto': '1000', 'c-moneda': 'BOB' },
+    fechaInicio: null,
+    fechaFinal: null,
+    valoresCampos: { 'c-codigo-de-proveedor': '100234' },
     tema: null,
     formato: 'fisico',
     nivelSeguridad: 'corporativa',
@@ -193,8 +193,8 @@ describe('numeración de cajas', () => {
 })
 
 describe('validación de los datos del documento', () => {
-  const tipo = originales.tiposDocumentales.find((t) => t.id === 'td-bm')!
-  const completo = boletin('cx-x')
+  const tipo = originales.tiposDocumentales.find((t) => t.id === 'td-contrato-sap')!
+  const completo = contrato('cx-x')
 
   it('un documento completo no tiene problemas', () => {
     expect(problemasParaRegistrar(completo, tipo)).toEqual([])
@@ -209,24 +209,34 @@ describe('validación de los datos del documento', () => {
 
   it('para registrar pide lo obligatorio del tipo, con el nombre del campo, y la caja', () => {
     const problemas = problemasParaRegistrar(
-      { ...completo, titulo: '', numeroBoletin: null, proveedorId: null, valoresCampos: { 'c-periodo': '2026-10' }, cajaId: null, contenedor: null, cantidadPaginas: 0 },
+      { ...completo, titulo: '', numeroPedido: null, contratoMarco: null, cajaId: null, contenedor: null, cantidadPaginas: 0 },
       tipo,
       (id) => originales.campos.find((c) => c.id === id)?.nombre ?? id,
     )
     expect(problemas).toEqual(
       expect.arrayContaining([
         'Escribe el título del documento.',
-        'Completa «Número de boletín».',
-        'Completa «Proveedor».',
-        'Completa «Fiscalizador».',
-        'Completa «Monto».',
-        'Completa «Moneda».',
+        'Completa «Solicitud de Pedido».',
+        'Completa «Contrato Marco/Pedido».',
         'Elige o crea la caja donde va el documento.',
         'Indica el contenedor dentro de la caja.',
         'Indica cuántas páginas tiene el documento.',
       ]),
     )
-    expect(problemas.some((p) => p.includes('Periodo'))).toBe(false)
+    expect(problemas.some((p) => p.includes('Proveedor'))).toBe(false)
+  })
+
+  it('los campos propios obligatorios del tipo se piden con su nombre (Comprobante RT y EPP)', () => {
+    const comprobante = originales.tiposDocumentales.find((t) => t.id === 'td-comprobante-rt-y-epp')!
+    const problemas = problemasParaRegistrar(
+      { ...completo, tipoDocumentalId: comprobante.id, valoresCampos: { 'c-matricula': 'MAT-1' } },
+      comprobante,
+      (id) => originales.campos.find((c) => c.id === id)?.nombre ?? id,
+    )
+    expect(problemas).toEqual(
+      expect.arrayContaining(['Completa «Lugar de Trabajo».', 'Completa «NRO SOLICITUD».', 'Completa «Nombre y Apellido».', 'Completa «Gerencia».', 'Completa «Gestión».']),
+    )
+    expect(problemas.some((p) => p.includes('Matrícula'))).toBe(false)
   })
 
   it('no valida el formato de pedido, GES ni contrato marco: no están confirmados', () => {
@@ -243,19 +253,19 @@ describe('validación de los datos del documento', () => {
 describe('guardar un borrador', () => {
   it('crea el documento con código de barras de 9 dígitos puesto por el sistema', async () => {
     const { servicios, caja } = await conCaja()
-    const creado = await servicios.documentos.guardar(boletin(caja.id), DANIELA)
+    const creado = await servicios.documentos.guardar(contrato(caja.id), DANIELA)
     expect(creado.codigoBarras).toMatch(FORMATO_CODIGO_BARRAS)
     expect(creado.estado).toBe('borrador')
     expect(creado.gestorId).toBe('u-daniela')
     expect(creado.fechaRegistro).toBe('2026-11-05')
-    expect(creado.clase).toBe('fiscalizacion')
+    expect(creado.clase).toBe('contrato')
     expect(creado.id).toMatch(/^d-\d{4}$/)
     expect(datos.documentos.map((d) => d.id)).not.toContain(creado.id) // No toca los datos de ejemplo
   })
 
   it('no obedece a un código de barras, gestor o estado que venga de afuera', async () => {
     const { servicios, caja } = await conCaja()
-    const intento = { ...boletin(caja.id), codigoBarras: '000000001', gestorId: 'u-marco', estado: 'publicado' } as DatosDocumento
+    const intento = { ...contrato(caja.id), codigoBarras: '000000001', gestorId: 'u-marco', estado: 'publicado' } as DatosDocumento
     const creado = await servicios.documentos.guardar(intento, DANIELA)
     expect(creado.codigoBarras).not.toBe('000000001')
     expect(creado.gestorId).toBe('u-daniela')
@@ -264,8 +274,8 @@ describe('guardar un borrador', () => {
 
   it('actualiza el mismo documento sin cambiar su código de barras', async () => {
     const { servicios, caja } = await conCaja()
-    const creado = await servicios.documentos.guardar(boletin(caja.id), DANIELA)
-    const cambiado = await servicios.documentos.guardar(boletin(caja.id, { folio: '15', titulo: 'Otro título' }), DANIELA, creado.id)
+    const creado = await servicios.documentos.guardar(contrato(caja.id), DANIELA)
+    const cambiado = await servicios.documentos.guardar(contrato(caja.id, { folio: '15', titulo: 'Otro título' }), DANIELA, creado.id)
     expect(cambiado.id).toBe(creado.id)
     expect(cambiado.codigoBarras).toBe(creado.codigoBarras)
     expect(cambiado.folio).toBe('15')
@@ -275,12 +285,12 @@ describe('guardar un borrador', () => {
   it('limpia espacios y descarta los campos que el tipo no pide', async () => {
     const { servicios, caja } = await conCaja()
     const creado = await servicios.documentos.guardar(
-      boletin(caja.id, { titulo: '  Con espacios  ', folio: '   ', valoresCampos: { 'c-periodo': ' 2026-10 ', 'c-ficha': 'F-1', 'c-monto': '' } }),
+      contrato(caja.id, { titulo: '  Con espacios  ', folio: '   ', valoresCampos: { 'c-codigo-de-proveedor': ' 100234 ', 'c-matricula': 'F-1', 'c-hes': '' } }),
       DANIELA,
     )
     expect(creado.titulo).toBe('Con espacios')
     expect(creado.folio).toBeNull()
-    expect(creado.valoresCampos).toEqual({ 'c-periodo': '2026-10' })
+    expect(creado.valoresCampos).toEqual({ 'c-codigo-de-proveedor': '100234' })
   })
 
   it('rechaza lo que no existe o no corresponde, sin dejar rastro', async () => {
@@ -296,7 +306,7 @@ describe('guardar un borrador', () => {
       [{ documentoPadreId: 'd-no-existe' }, /documento principal/],
     ]
     for (const [parche, mensaje] of casos) {
-      const error = await rechazo(servicios.documentos.guardar(boletin(caja.id, parche), DANIELA))
+      const error = await rechazo(servicios.documentos.guardar(contrato(caja.id, parche), DANIELA))
       expect(error?.codigo, JSON.stringify(parche)).toBe('datos_invalidos')
       expect(error?.message).toMatch(mensaje)
     }
@@ -307,7 +317,7 @@ describe('guardar un borrador', () => {
   it('no admite una caja que ya no está abierta', async () => {
     const servicios = serviciosDePrueba(datos)
     const cerrada = datos.cajas.find((c) => c.gerenciaId === 'g-mant' && c.estado !== 'abierta')!
-    const error = await rechazo(servicios.documentos.guardar(boletin(cerrada.id), DANIELA))
+    const error = await rechazo(servicios.documentos.guardar(contrato(cerrada.id), DANIELA))
     expect(error?.message).toMatch(/no está abierta/)
   })
 })
@@ -320,37 +330,37 @@ describe('permisos en el repositorio', () => {
   ])('rechaza a %s', async (_, actor) => {
     const { servicios, caja } = await conCaja()
     const eventos = (await listarTodo(servicios.historial)).length
-    const error = await rechazo(servicios.documentos.guardar(boletin(caja.id), actor))
+    const error = await rechazo(servicios.documentos.guardar(contrato(caja.id), actor))
     expect(error?.codigo).toBe('accion_no_permitida')
-    expect((await rechazo(servicios.documentos.registrar(boletin(caja.id), actor)))?.codigo).toBe('accion_no_permitida')
+    expect((await rechazo(servicios.documentos.registrar(contrato(caja.id), actor)))?.codigo).toBe('accion_no_permitida')
     expect(await listarTodo(servicios.historial)).toHaveLength(eventos)
   })
 
   it('rechaza una solicitud que no admite documentos', async () => {
     const { servicios, caja } = await conCaja()
     await servicios.solicitudes.cancelar('s-409', 'Se retiró el pedido', ARCHIVO)
-    expect((await rechazo(servicios.documentos.guardar(boletin(caja.id), DANIELA)))?.message).toMatch(/cancelada/)
+    expect((await rechazo(servicios.documentos.guardar(contrato(caja.id), DANIELA)))?.message).toMatch(/cancelada/)
   })
 
   it('rechaza una solicitud o un documento que no existen', async () => {
     const { servicios, caja } = await conCaja()
-    expect((await rechazo(servicios.documentos.guardar(boletin(caja.id, { solicitudId: 's-0' }), DANIELA)))?.codigo).toBe('no_encontrado')
-    expect((await rechazo(servicios.documentos.guardar(boletin(caja.id), DANIELA, 'd-9999')))?.codigo).toBe('no_encontrado')
+    expect((await rechazo(servicios.documentos.guardar(contrato(caja.id, { solicitudId: 's-0' }), DANIELA)))?.codigo).toBe('no_encontrado')
+    expect((await rechazo(servicios.documentos.guardar(contrato(caja.id), DANIELA, 'd-9999')))?.codigo).toBe('no_encontrado')
   })
 
   it('no deja editar un documento que ya se registró', async () => {
     const { servicios, caja } = await conCaja()
-    const registrado = await servicios.documentos.registrar(boletin(caja.id), DANIELA)
-    const error = await rechazo(servicios.documentos.guardar(boletin(caja.id, { folio: '1' }), DANIELA, registrado.id))
+    const registrado = await servicios.documentos.registrar(contrato(caja.id), DANIELA)
+    const error = await rechazo(servicios.documentos.guardar(contrato(caja.id, { folio: '1' }), DANIELA, registrado.id))
     expect(error?.codigo).toBe('accion_no_permitida')
     expect(error?.message).toMatch(/ya no se puede editar/)
-    expect((await rechazo(servicios.documentos.registrar(boletin(caja.id), DANIELA, registrado.id)))?.codigo).toBe('accion_no_permitida')
+    expect((await rechazo(servicios.documentos.registrar(contrato(caja.id), DANIELA, registrado.id)))?.codigo).toBe('accion_no_permitida')
   })
 
   it('no mueve un documento a otra solicitud', async () => {
     const { servicios, caja } = await conCaja()
-    const creado = await servicios.documentos.guardar(boletin(caja.id), DANIELA)
-    const error = await rechazo(servicios.documentos.guardar(boletin(caja.id, { solicitudId: 's-401' }), DANIELA, creado.id))
+    const creado = await servicios.documentos.guardar(contrato(caja.id), DANIELA)
+    const error = await rechazo(servicios.documentos.guardar(contrato(caja.id, { solicitudId: 's-401' }), DANIELA, creado.id))
     expect(error?.codigo).toBe('accion_no_permitida')
   })
 })
@@ -359,7 +369,7 @@ describe('registrar', () => {
   it('pasa el documento a por digitalizar y la solicitud a en proceso', async () => {
     const { servicios, caja } = await conCaja()
     expect((await servicios.solicitudes.obtener('s-409')).estado).toBe('asignada')
-    const registrado = await servicios.documentos.registrar(boletin(caja.id), DANIELA)
+    const registrado = await servicios.documentos.registrar(contrato(caja.id), DANIELA)
     expect(registrado.estado).toBe('por_digitalizar')
     expect(registrado.cajaId).toBe(caja.id)
     expect(registrado.contenedor).toBe('Carpeta 01')
@@ -368,8 +378,8 @@ describe('registrar', () => {
 
   it('un borrador guardado se registra después, sin cambiar su código de barras', async () => {
     const { servicios, caja } = await conCaja()
-    const borrador = await servicios.documentos.guardar(boletin(caja.id), DANIELA)
-    const registrado = await servicios.documentos.registrar(boletin(caja.id), DANIELA, borrador.id)
+    const borrador = await servicios.documentos.guardar(contrato(caja.id), DANIELA)
+    const registrado = await servicios.documentos.registrar(contrato(caja.id), DANIELA, borrador.id)
     expect(registrado.id).toBe(borrador.id)
     expect(registrado.codigoBarras).toBe(borrador.codigoBarras)
     expect(registrado.estado).toBe('por_digitalizar')
@@ -378,7 +388,7 @@ describe('registrar', () => {
   it('exige todo lo obligatorio, la caja y el contenedor, y no cambia nada si falta algo', async () => {
     const { servicios } = await conCaja()
     const antes = await listarTodo(servicios.documentos)
-    const error = await rechazo(servicios.documentos.registrar(boletin('', { titulo: '', cajaId: null, contenedor: null }), DANIELA))
+    const error = await rechazo(servicios.documentos.registrar(contrato('', { titulo: '', cajaId: null, contenedor: null }), DANIELA))
     expect(error?.codigo).toBe('datos_invalidos')
     expect(error?.message).toContain('Escribe el título del documento.')
     expect(error?.message).toContain('Elige o crea la caja')
@@ -405,7 +415,7 @@ describe('auditoría de documentos', () => {
 
   it('crear un borrador deja quién, qué, cuándo, sobre qué y el valor', async () => {
     const { servicios, caja } = await conCaja()
-    const creado = await servicios.documentos.guardar(boletin(caja.id), DANIELA)
+    const creado = await servicios.documentos.guardar(contrato(caja.id), DANIELA)
     expect(await eventosDe(servicios, creado.id)).toMatchObject([
       {
         entidad: 'documento',
@@ -421,25 +431,25 @@ describe('auditoría de documentos', () => {
 
   it('actualizar deja el antes y el después de lo que cambió, y no deja evento si no cambió nada', async () => {
     const { servicios, caja } = await conCaja()
-    const creado = await servicios.documentos.guardar(boletin(caja.id), DANIELA)
-    await servicios.documentos.guardar(boletin(caja.id), DANIELA, creado.id)
+    const creado = await servicios.documentos.guardar(contrato(caja.id), DANIELA)
+    await servicios.documentos.guardar(contrato(caja.id), DANIELA, creado.id)
     expect(await eventosDe(servicios, creado.id)).toHaveLength(1)
-    await servicios.documentos.guardar(boletin(caja.id, { folio: '15', valoresCampos: { ...boletin(caja.id).valoresCampos, 'c-monto': '2500' } }), DANIELA, creado.id)
+    await servicios.documentos.guardar(contrato(caja.id, { folio: '15', valoresCampos: { ...contrato(caja.id).valoresCampos, 'c-codigo-de-proveedor': '100587' } }), DANIELA, creado.id)
     const [, cambio] = await eventosDe(servicios, creado.id)
     expect(cambio).toMatchObject({
       accion: 'Actualizó el borrador',
       valorAnterior: expect.stringContaining('Folio: vacío'),
       valorNuevo: expect.stringContaining('Folio: 15'),
-      detalle: expect.stringMatching(/Cambió 2 campos: .*Folio.*Monto|Cambió 2 campos: .*Monto.*Folio/),
+      detalle: expect.stringMatching(/Cambió 2 campos: .*Folio.*Código de Proveedor|Cambió 2 campos: .*Código de Proveedor.*Folio/),
     })
-    expect(cambio!.valorAnterior).toContain('Monto: 1000')
-    expect(cambio!.valorNuevo).toContain('Monto: 2500')
+    expect(cambio!.valorAnterior).toContain('Código de Proveedor: 100234')
+    expect(cambio!.valorNuevo).toContain('Código de Proveedor: 100587')
   })
 
   it('registrar deja el cambio de estado, la caja y el contenedor', async () => {
     const { servicios, caja } = await conCaja()
-    const borrador = await servicios.documentos.guardar(boletin(caja.id), DANIELA)
-    await servicios.documentos.registrar(boletin(caja.id), DANIELA, borrador.id)
+    const borrador = await servicios.documentos.guardar(contrato(caja.id), DANIELA)
+    await servicios.documentos.registrar(contrato(caja.id), DANIELA, borrador.id)
     const eventos = await eventosDe(servicios, borrador.id)
     expect(eventos.at(-1)).toMatchObject({
       accion: 'Registró el documento',
@@ -451,7 +461,7 @@ describe('auditoría de documentos', () => {
 
   it('registrar directo deja un solo evento, con valor anterior vacío', async () => {
     const { servicios, caja } = await conCaja()
-    const registrado = await servicios.documentos.registrar(boletin(caja.id), DANIELA)
+    const registrado = await servicios.documentos.registrar(contrato(caja.id), DANIELA)
     const eventos = await eventosDe(servicios, registrado.id)
     expect(eventos).toHaveLength(1)
     expect(eventos[0]).toMatchObject({ accion: 'Registró el documento', valorAnterior: null, valorNuevo: 'por_digitalizar' })
@@ -459,7 +469,7 @@ describe('auditoría de documentos', () => {
 
   it('comenzar el registro de la solicitud y crear la caja también quedan registrados', async () => {
     const { servicios, caja } = await conCaja()
-    const registrado = await servicios.documentos.registrar(boletin(caja.id), DANIELA)
+    const registrado = await servicios.documentos.registrar(contrato(caja.id), DANIELA)
     const solicitud = await listarTodo(servicios.historial, { filtros: { entidad: 'solicitud', entidadId: 's-409' } })
     expect(solicitud.at(-1)).toMatchObject({ accion: 'Comenzó el registro', valorAnterior: 'asignada', valorNuevo: 'en_proceso', usuarioId: 'u-daniela' })
     const deCaja = await listarTodo(servicios.historial, { filtros: { entidad: 'caja', entidadId: caja.id } })
@@ -470,14 +480,14 @@ describe('auditoría de documentos', () => {
   it('la bitácora solo agrega: lo anterior no cambia', async () => {
     const { servicios, caja } = await conCaja()
     const antes = structuredClone(await listarTodo(servicios.historial))
-    await servicios.documentos.registrar(boletin(caja.id), DANIELA)
+    await servicios.documentos.registrar(contrato(caja.id), DANIELA)
     expect((await listarTodo(servicios.historial)).slice(0, antes.length)).toEqual(antes)
   })
 
   it('un registro que falla no deja eventos', async () => {
     const { servicios, caja } = await conCaja()
     const antes = (await listarTodo(servicios.historial)).length
-    await rechazo(servicios.documentos.registrar(boletin(caja.id, { titulo: '' }), DANIELA))
+    await rechazo(servicios.documentos.registrar(contrato(caja.id, { titulo: '' }), DANIELA))
     expect(await listarTodo(servicios.historial)).toHaveLength(antes)
   })
 })
@@ -485,7 +495,7 @@ describe('auditoría de documentos', () => {
 describe('el código de barras no se repite', () => {
   it('ni con registros simultáneos', async () => {
     const { servicios, caja } = await conCaja()
-    const creados = await Promise.all(Array.from({ length: 40 }, (_, i) => servicios.documentos.guardar(boletin(caja.id, { folio: String(i) }), DANIELA)))
+    const creados = await Promise.all(Array.from({ length: 40 }, (_, i) => servicios.documentos.guardar(contrato(caja.id, { folio: String(i) }), DANIELA)))
     const codigos = (await listarTodo(servicios.documentos)).map((d) => d.codigoBarras)
     expect(new Set(creados.map((d) => d.codigoBarras)).size).toBe(40)
     expect(new Set(codigos).size).toBe(codigos.length)
@@ -503,8 +513,8 @@ describe('el código de barras no se repite', () => {
     const total = originales.documentos.length
     const lotes = await Promise.all(
       Array.from({ length: 10 }, (_, i) => [
-        pestanaA.documentos.guardar(boletin(caja.id, { folio: `A${i}` }), DANIELA),
-        pestanaB.documentos.guardar(boletin(caja.id, { folio: `B${i}` }), DANIELA),
+        pestanaA.documentos.guardar(contrato(caja.id, { folio: `A${i}` }), DANIELA),
+        pestanaB.documentos.guardar(contrato(caja.id, { folio: `B${i}` }), DANIELA),
       ]).flat(),
     )
     const codigos = lotes.map((d) => d.codigoBarras)
@@ -521,9 +531,9 @@ describe('el código de barras no se repite', () => {
     const compartido = memoria()
     const antes = serviciosDePrueba(structuredClone(originales), compartido)
     const caja = await antes.cajas.crear(CAJA_MANT, DANIELA)
-    const primero = await antes.documentos.guardar(boletin(caja.id), DANIELA)
+    const primero = await antes.documentos.guardar(contrato(caja.id), DANIELA)
     const despues = serviciosDePrueba(structuredClone(originales), compartido)
-    const segundo = await despues.documentos.guardar(boletin(caja.id), DANIELA)
+    const segundo = await despues.documentos.guardar(contrato(caja.id), DANIELA)
     expect(segundo.codigoBarras).not.toBe(primero.codigoBarras)
     expect(Number(segundo.codigoBarras)).toBeGreaterThan(Number(primero.codigoBarras))
   })
@@ -581,20 +591,20 @@ describe('cajas', () => {
 })
 
 describe('posibles duplicados', () => {
-  const tipoPedido = originales.tiposDocumentales.find((t) => t.id === 'td-pedido')!
-  const existente = originales.documentos.find((d) => d.tipoDocumentalId === 'td-pedido' && d.numeroPedido)!
+  const tipoPedido = originales.tiposDocumentales.find((t) => t.id === 'td-contrato-sap')!
+  const existente = originales.documentos.find((d) => d.tipoDocumentalId === 'td-contrato-sap' && d.numeroPedido && d.contratoMarco)!
   const comoExistente = (): DatosDocumento => ({
-    ...boletin('cx-x'),
-    tipoDocumentalId: 'td-pedido',
+    ...contrato('cx-x'),
+    tipoDocumentalId: 'td-contrato-sap',
     numeroPedido: existente.numeroPedido,
-    numeroBoletin: null,
+    contratoMarco: existente.contratoMarco,
     valoresCampos: {},
   })
 
   it('avisa cuando coinciden todos los campos identificadores del tipo', () => {
     const encontrados = encontrarDuplicados(comoExistente(), originales.documentos, tipoPedido)
     expect(encontrados.map((d) => d.id)).toContain(existente.id)
-    expect(encontrados.every((d) => d.tipoDocumentalId === 'td-pedido')).toBe(true)
+    expect(encontrados.every((d) => d.tipoDocumentalId === 'td-contrato-sap')).toBe(true)
   })
 
   it('no distingue mayúsculas, tildes ni espacios sobrantes', () => {
@@ -611,11 +621,10 @@ describe('posibles duplicados', () => {
     expect(encontrarDuplicados(comoExistente(), anulados, tipoPedido)).toEqual([])
   })
 
-  it('exige todos los identificadores: dos boletines con el mismo pedido pero distinto número no son duplicados', () => {
-    const tipoBm = originales.tiposDocumentales.find((t) => t.id === 'td-bm')!
-    const bm = originales.documentos.find((d) => d.tipoDocumentalId === 'td-bm' && d.numeroBoletin)!
-    expect(encontrarDuplicados({ ...bm, numeroBoletin: 'BM-0000' }, originales.documentos, tipoBm)).toEqual([])
-    expect(encontrarDuplicados(bm, originales.documentos, tipoBm).map((d) => d.id)).toContain(bm.id)
+  it('exige todos los identificadores: el mismo pedido con otro contrato marco no es duplicado', () => {
+    const doc = originales.documentos.find((d) => d.id === existente.id)!
+    expect(encontrarDuplicados({ ...doc, contratoMarco: 'CM-0000-000' }, originales.documentos, tipoPedido)).toEqual([])
+    expect(encontrarDuplicados(doc, originales.documentos, tipoPedido).map((d) => d.id)).toContain(doc.id)
   })
 
   it('un tipo sin identificadores nunca avisa', () => {
@@ -626,7 +635,7 @@ describe('posibles duplicados', () => {
   it('registrar pide el motivo y lo guarda; sin duplicado, no lo guarda', async () => {
     const servicios = serviciosDePrueba(datos)
     const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
-    const base = { ...comoExistente(), cajaId: caja.id, gerenciaId: 'g-mant', titulo: 'Pedido repetido', valoresCampos: { 'c-monto': '10', 'c-moneda': 'BOB' } }
+    const base = { ...comoExistente(), cajaId: caja.id, gerenciaId: 'g-mant', titulo: 'Pedido repetido', valoresCampos: {} }
     expect((await servicios.documentos.buscarDuplicados(base)).length).toBeGreaterThan(0)
 
     const sinMotivo = await rechazo(servicios.documentos.registrar(base, DANIELA))
@@ -647,35 +656,35 @@ describe('posibles duplicados', () => {
   it('al editar un documento no se avisa de duplicado contra sí mismo', async () => {
     const servicios = serviciosDePrueba(datos)
     const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
-    const creado = await servicios.documentos.guardar({ ...boletin(caja.id), numeroPedido: '4511112222', numeroBoletin: 'BM-7777' }, DANIELA)
-    expect(await servicios.documentos.buscarDuplicados({ ...boletin(caja.id), numeroPedido: '4511112222', numeroBoletin: 'BM-7777' }, creado.id)).toEqual([])
-    expect((await servicios.documentos.buscarDuplicados({ ...boletin(caja.id), numeroPedido: '4511112222', numeroBoletin: 'BM-7777' })).map((d) => d.id)).toEqual([creado.id])
+    const creado = await servicios.documentos.guardar({ ...contrato(caja.id), numeroPedido: '4511112222', contratoMarco: 'CM-7777' }, DANIELA)
+    expect(await servicios.documentos.buscarDuplicados({ ...contrato(caja.id), numeroPedido: '4511112222', contratoMarco: 'CM-7777' }, creado.id)).toEqual([])
+    expect((await servicios.documentos.buscarDuplicados({ ...contrato(caja.id), numeroPedido: '4511112222', contratoMarco: 'CM-7777' })).map((d) => d.id)).toEqual([creado.id])
   })
 })
 
 describe('adjuntos', () => {
   it('se crean como un documento nuevo, ligados a un documento principal ya guardado', async () => {
     const { servicios, caja } = await conCaja()
-    const padre = await servicios.documentos.guardar(boletin(caja.id), DANIELA)
-    const hijo = await servicios.documentos.guardar(boletin(caja.id, { documentoPadreId: padre.id, titulo: 'Anexo', numeroBoletin: 'BM-9002' }), DANIELA)
+    const padre = await servicios.documentos.guardar(contrato(caja.id), DANIELA)
+    const hijo = await servicios.documentos.guardar(contrato(caja.id, { documentoPadreId: padre.id, titulo: 'Anexo', contratoMarco: 'CM-9002' }), DANIELA)
     expect(hijo.documentoPadreId).toBe(padre.id)
     expect(hijo.codigoBarras).not.toBe(padre.codigoBarras)
   })
 
   it('el documento principal debe existir, ser de la misma solicitud y no ser a su vez un adjunto', async () => {
     const { servicios, caja } = await conCaja()
-    const padre = await servicios.documentos.guardar(boletin(caja.id), DANIELA)
-    const hijo = await servicios.documentos.guardar(boletin(caja.id, { documentoPadreId: padre.id }), DANIELA)
-    const error = (parche: Partial<DatosDocumento>) => rechazo(servicios.documentos.guardar(boletin(caja.id, parche), DANIELA))
+    const padre = await servicios.documentos.guardar(contrato(caja.id), DANIELA)
+    const hijo = await servicios.documentos.guardar(contrato(caja.id, { documentoPadreId: padre.id }), DANIELA)
+    const error = (parche: Partial<DatosDocumento>) => rechazo(servicios.documentos.guardar(contrato(caja.id, parche), DANIELA))
     expect((await error({ documentoPadreId: hijo.id }))?.message).toMatch(/no puede tener a su vez otros adjuntos/)
     expect((await error({ documentoPadreId: 'd-0001' }))?.message).toMatch(/misma solicitud/)
-    expect((await rechazo(servicios.documentos.guardar(boletin(caja.id, { documentoPadreId: padre.id }), DANIELA, padre.id)))?.message).toMatch(/de sí mismo/)
+    expect((await rechazo(servicios.documentos.guardar(contrato(caja.id, { documentoPadreId: padre.id }), DANIELA, padre.id)))?.message).toMatch(/de sí mismo/)
   })
 
   it('los adjuntos no cuentan en el avance de la solicitud', async () => {
     const { servicios, caja } = await conCaja()
-    const padre = await servicios.documentos.registrar(boletin(caja.id), DANIELA)
-    await servicios.documentos.registrar(boletin(caja.id, { documentoPadreId: padre.id, numeroBoletin: 'BM-9003' }), DANIELA)
+    const padre = await servicios.documentos.registrar(contrato(caja.id), DANIELA)
+    await servicios.documentos.registrar(contrato(caja.id, { documentoPadreId: padre.id, contratoMarco: 'CM-9003' }), DANIELA)
     const solicitud = await servicios.solicitudes.obtener('s-409')
     const documentos = await listarTodo(servicios.documentos, { filtros: { solicitudId: 's-409' } })
     expect(documentos).toHaveLength(2)
@@ -689,7 +698,7 @@ describe('persistencia', () => {
     const compartido = memoria()
     const antes = serviciosDePrueba(structuredClone(originales), compartido)
     const caja = await antes.cajas.crear(CAJA_MANT, DANIELA)
-    const registrado = await antes.documentos.registrar(boletin(caja.id), DANIELA)
+    const registrado = await antes.documentos.registrar(contrato(caja.id), DANIELA)
     const recargado = serviciosDePrueba(structuredClone(originales), compartido)
     expect((await recargado.documentos.obtener(registrado.id)).estado).toBe('por_digitalizar')
     expect((await recargado.solicitudes.obtener('s-409')).estado).toBe('en_proceso')
@@ -703,7 +712,7 @@ describe('persistencia', () => {
     const compartido = memoria()
     const servicios = serviciosDePrueba(structuredClone(originales), compartido)
     const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
-    await servicios.documentos.guardar(boletin(caja.id), DANIELA)
+    await servicios.documentos.guardar(contrato(caja.id), DANIELA)
     const { tablas } = JSON.parse(compartido.contenido[CLAVE_ALMACEN_DATOS]!) as { tablas: object }
     expect(Object.keys(tablas).sort()).toEqual(['cajas', 'documentos', 'historial', 'observaciones', 'solicitudes'])
   })
@@ -733,17 +742,16 @@ describe('los datos de ejemplo cumplen las reglas nuevas', () => {
     }
   })
 
-  it('cada tipo tiene clase y campos base coherentes', () => {
+  it('ningún tipo repite un campo base', () => {
     for (const tipo of originales.tiposDocumentales) {
-      expect(tipo.clase === null, tipo.id).toBe(tipo.camposBase.length === 0)
       expect(new Set(tipo.camposBase.map((c) => c.campo)).size, tipo.id).toBe(tipo.camposBase.length)
     }
   })
 
-  it('cada tipo de contratación define al menos un identificador', () => {
-    for (const tipo of originales.tiposDocumentales) {
-      const identificadores = [...tipo.camposBase, ...tipo.campos].filter((c) => c.identificador)
-      expect(identificadores.length, tipo.id).toBeGreaterThan(0)
-    }
+  it('el aviso de duplicados solo está definido donde el catálogo lo pide (Contrato SAP)', () => {
+    const conIdentificadores = originales.tiposDocumentales
+      .filter((t) => [...t.camposBase, ...t.campos].some((c) => c.identificador))
+      .map((t) => t.id)
+    expect(conIdentificadores).toEqual(['td-contrato-sap'])
   })
 })

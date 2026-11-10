@@ -7,7 +7,7 @@ export type Almacenamiento = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 export const CLAVE_ALMACEN_DATOS = 'archivo-digital.datos'
 
 /** Subir este número al cambiar la forma de los datos: lo guardado antes se descarta. */
-export const VERSION_DATOS = 4
+export const VERSION_DATOS = 6
 
 type NombreTabla = keyof DatosEjemplo
 

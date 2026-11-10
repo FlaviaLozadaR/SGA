@@ -182,7 +182,7 @@ export function problemasParaRegistrar(
   if (tipo) {
     for (const base of tipo.camposBase) {
       if (base.obligatorio && vacio(datos[base.campo] as string | null)) {
-        problemas.push(`Completa «${DEFINICION_CAMPOS_BASE[base.campo].etiqueta}».`)
+        problemas.push(`Completa «${base.etiqueta ?? DEFINICION_CAMPOS_BASE[base.campo].etiqueta}».`)
       }
     }
     for (const campo of tipo.campos) {

@@ -48,6 +48,10 @@ export interface Campo {
   catalogo: string
   /** Solo para campos de tipo `lista`. */
   opciones?: string[]
+  /** Valor con el que aparece el campo en un documento nuevo (por ejemplo, «Documento» en Nivel PTD). */
+  porDefecto?: string
+  /** Claves con las que el OCR entrega este dato, si no es el propio id del campo. */
+  clavesOcr?: string[]
 }
 
 export interface CampoDeTipo {
@@ -66,6 +70,10 @@ export interface CampoBaseDeTipo {
   obligatorio: boolean
   /** Si coinciden en todos los campos identificadores, se avisa de un posible duplicado. */
   identificador: boolean
+  /** Cómo lo llama este tipo («Solicitud de Pedido» en vez de «Número de pedido»). */
+  etiqueta?: string
+  /** Lugar entre todos los campos del tipo, base y propios. Sin él, va antes de los propios. */
+  orden?: number
 }
 
 /** Define qué campos pide un documento: el formulario de registro es dinámico. */
@@ -79,6 +87,10 @@ export interface TipoDocumental {
   camposBase: CampoBaseDeTipo[]
   /** Campos propios del tipo. */
   campos: CampoDeTipo[]
+  /** Id de la plantilla del servicio de OCR que lee este tipo. Sin ella, el tipo no se lee con OCR. */
+  plantillaOcr?: string | null
+  /** Nota del catálogo, por ejemplo «PENDIENTE: campos reales de este tipo». */
+  comentario?: string
 }
 
 /**

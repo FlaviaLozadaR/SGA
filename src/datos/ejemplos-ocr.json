@@ -1,7 +1,7 @@
 [
   {
     "id": "ocr-bm",
-    "tipoDocumentalId": "td-bm",
+    "tipoDocumentalId": "td-migracion-boletin-de-medicion",
     "campos": [
       {
         "campo": "numeroPedido",
@@ -61,7 +61,7 @@
   },
   {
     "id": "ocr-pedido",
-    "tipoDocumentalId": "td-pedido",
+    "tipoDocumentalId": "td-anexos-procesos",
     "campos": [
       {
         "campo": "numeroPedido",
@@ -103,7 +103,7 @@
   },
   {
     "id": "ocr-contrato",
-    "tipoDocumentalId": "td-contrato",
+    "tipoDocumentalId": "td-contrato-sap",
     "campos": [
       {
         "campo": "contratoMarco",

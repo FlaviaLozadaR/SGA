@@ -1,0 +1,959 @@
+{
+  "comentario": "catálogo real del SGA, se irá completando",
+  "ayuda": [
+    "Para agregar un tipo: copie un bloque de \"tipos\" y cambie id, nombre y campos. El id es interno (td- y el nombre sin tildes).",
+    "Cada campo: etiqueta, control (texto, fecha, lista, casilla o proveedor), obligatorio (true si lleva *), y opcionalmente porDefecto.",
+    "Un campo con \"lista\" usa una de las listas reutilizables de abajo; con \"opciones\" lleva las suyas.",
+    "\"base\" liga el campo a uno de los datos que usan la búsqueda y el OCR (numeroPedido, contratoMarco, proveedorId, fechaInicio, fechaFinal).",
+    "\"plantillaOcr\" es el id de la plantilla del servicio de OCR (servicio-ocr/plantillas). Sin ella, el tipo no se lee con OCR.",
+    "Los campos de un tipo con el comentario PENDIENTE son provisionales: otra herramienta los completará."
+  ],
+  "gerenciaIds": [
+    "g-peb"
+  ],
+  "camposComunes": [
+    {
+      "etiqueta": "Código del Documento",
+      "control": "texto"
+    },
+    {
+      "etiqueta": "Título del Documento",
+      "control": "texto"
+    },
+    {
+      "etiqueta": "Se digitaliza",
+      "control": "casilla",
+      "opciones": [
+        "Sí",
+        "No"
+      ],
+      "porDefecto": "No"
+    },
+    {
+      "etiqueta": "Se escanea",
+      "control": "casilla",
+      "opciones": [
+        "Sí",
+        "No"
+      ],
+      "porDefecto": "No"
+    },
+    {
+      "etiqueta": "Versión",
+      "control": "lista",
+      "opciones": [
+        "Original",
+        "Copia"
+      ],
+      "porDefecto": "Original"
+    },
+    {
+      "etiqueta": "Fecha del documento",
+      "control": "fecha"
+    },
+    {
+      "etiqueta": "Folio",
+      "control": "texto"
+    },
+    {
+      "etiqueta": "Observaciones",
+      "control": "texto largo"
+    },
+    {
+      "etiqueta": "Gerencia",
+      "control": "lista",
+      "comentario": "Sale de datos/gerencias.json (incluye PEB / CORP / CAS)"
+    },
+    {
+      "etiqueta": "Tipo Documental",
+      "control": "lista",
+      "comentario": "Los 27 tipos de \"tipos\""
+    }
+  ],
+  "listas": {
+    "Nivel PTD": {
+      "opciones": [
+        "Documento",
+        "Serie"
+      ],
+      "porDefecto": "Documento"
+    },
+    "Tipo de Proceso": {
+      "opciones": [
+        "Entrada",
+        "Salida",
+        "Entrada y Salida",
+        "Interno",
+        "InterEdificio"
+      ],
+      "porDefecto": "Entrada"
+    }
+  },
+  "tipos": [
+    {
+      "id": "td-actas-de-apertura",
+      "nombre": "Actas de Apertura",
+      "clase": null,
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-anexos-procesos",
+      "nombre": "Anexos Procesos",
+      "clase": null,
+      "plantillaOcr": "td-pedido",
+      "campos": [
+        {
+          "etiqueta": "Solicitud de Pedido",
+          "control": "texto",
+          "obligatorio": true,
+          "base": "numeroPedido"
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "texto",
+          "obligatorio": true,
+          "base": "contratoMarco"
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId"
+        },
+        {
+          "etiqueta": "Código de Proveedor",
+          "control": "texto",
+          "clavesOcr": [
+            "proveedor"
+          ]
+        },
+        {
+          "etiqueta": "HES",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Addenda No.",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "No. AJUR",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "DIPs",
+          "control": "casilla"
+        }
+      ]
+    },
+    {
+      "id": "td-cartas",
+      "nombre": "Cartas",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Solicitud de Pedido",
+          "control": "texto",
+          "obligatorio": true,
+          "base": "numeroPedido"
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "texto",
+          "obligatorio": true,
+          "base": "contratoMarco"
+        },
+        {
+          "etiqueta": "RefGestor",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Recepción: Código, CITE; COMEP; Guía de Remesas;",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Objeto",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Fecha",
+          "control": "fecha"
+        },
+        {
+          "etiqueta": "Tipo de Proceso",
+          "control": "lista",
+          "lista": "Tipo de Proceso",
+          "comentario": "PENDIENTE: las opciones de este tipo no se confirmaron; se usa la lista reutilizable (suposición)"
+        },
+        {
+          "etiqueta": "Emisor",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Destino",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-clasificador-de-documentos-del-proveedor",
+      "nombre": "Clasificador de Documentos del Proveedor",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Código de Proveedor",
+          "control": "texto",
+          "obligatorio": true,
+          "clavesOcr": [
+            "proveedor"
+          ]
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "obligatorio": true,
+          "base": "proveedorId"
+        },
+        {
+          "etiqueta": "Clasificador de Documentos del Proveedor",
+          "control": "lista",
+          "opciones": [
+            "Nit",
+            "Razón Social",
+            "Certificación de Calidad",
+            "Formulario Registro de Proveedor",
+            "CRCP",
+            "Informe de Evaluación Legal",
+            "Certificado de Evaluación Legal",
+            "Certificado de Actualización de Matrícula de Comercio",
+            "Comprobante de Pago de Patente",
+            "Licencia de Funcionamiento",
+            "Cedula de Identidad",
+            "Certificados de Tradición Comercial de los Poderes y sus Modificaciones",
+            "Modificaciones a la Constitución",
+            "Escritura de Constitución",
+            "Poderes de Representación Legal",
+            "Anexo 2-Declaración",
+            "Registro de Empleador",
+            "Evaluación Legal",
+            "Evaluación Financiera",
+            "Evaluación Técnica"
+          ],
+          "porDefecto": "Nit",
+          "comentario": "PENDIENTE: la lista de opciones puede seguir"
+        },
+        {
+          "etiqueta": "Documentos para anexar",
+          "control": "casilla"
+        },
+        {
+          "etiqueta": "Ubicación en Sección de Dossier",
+          "control": "lista",
+          "opciones": [
+            "5.0",
+            "5.1",
+            "5.B",
+            "5.B.1",
+            "5.B.2",
+            "5.B.3",
+            "5.B.4",
+            "5.B.5",
+            "5.B.6",
+            "5.B.7",
+            "5.B.8",
+            "5.B.9",
+            "5.B.10",
+            "5.B.12",
+            "5.B.N",
+            "5.C",
+            "5.D",
+            "5.E",
+            "5.F",
+            "5.G"
+          ],
+          "porDefecto": "5.0",
+          "comentario": "PENDIENTE: la lista puede seguir; copiada tal cual, falta la 5.B.11"
+        },
+        {
+          "etiqueta": "NRO SOLICITUD",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-comprobante-rt-y-epp",
+      "nombre": "Comprobante RT y EPP",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Lugar de Trabajo",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "NRO SOLICITUD",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nombre y Apellido",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Matrícula",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Gerencia",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Gestión",
+          "control": "texto",
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-contrato-sap",
+      "nombre": "Contrato SAP",
+      "clase": "contrato",
+      "plantillaOcr": "td-contrato",
+      "campos": [
+        {
+          "etiqueta": "Solicitud de Pedido",
+          "control": "texto",
+          "obligatorio": true,
+          "base": "numeroPedido",
+          "identificador": true
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "texto",
+          "obligatorio": true,
+          "base": "contratoMarco",
+          "identificador": true
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId"
+        },
+        {
+          "etiqueta": "Código de Proveedor",
+          "control": "texto",
+          "clavesOcr": [
+            "proveedor"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "td-correspondencia",
+      "nombre": "CORRESPONDENCIA",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "RefGestor",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Objeto",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Tipo de Proceso",
+          "control": "lista",
+          "lista": "Tipo de Proceso"
+        },
+        {
+          "etiqueta": "Emisor",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Destino",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Recepción: Código, CITE; COMEP; Guía de Remesas;",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Volumen/Tomo",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "NRO SOLICITUD",
+          "control": "texto",
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-datos-del-personal-peb",
+      "nombre": "Datos del Personal PEB",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Matrícula",
+          "control": "texto",
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-documentacion-oficina-la-paz",
+      "nombre": "Documentacion oficina La Paz",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "RefGestor",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefNotasAclaratorias",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefGerencia",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefEmpresa",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Fecha",
+          "control": "fecha"
+        }
+      ]
+    },
+    {
+      "id": "td-documentacion-oficina-sucre",
+      "nombre": "Documentacion oficina Sucre",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "RefEmpresa",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefGerencia",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefNotasAclaratorias",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefGestor",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-documentos-tecnicos",
+      "nombre": "Documentos técnicos",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "RefNotasAclaratorias",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefGerencia",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "RefEmpresa",
+          "control": "texto"
+        },
+        { "etiqueta": "Objeto", "control": "texto" },
+        { "etiqueta": "No.AJUR", "control": "texto" },
+        { "etiqueta": "Codigo plano PEP", "control": "texto" },
+        { "etiqueta": "TAG de Equipo", "control": "texto" },
+        { "etiqueta": "Codigo Externo", "control": "texto" },
+        { "etiqueta": "No. de Obra", "control": "texto" },
+        { "etiqueta": "Obra", "control": "texto" },
+        { "etiqueta": "RefGestión", "control": "texto" },
+        { "etiqueta": "Proveedor", "control": "proveedor", "base": "proveedorId" },
+        {
+          "etiqueta": "Tipo de Documento Técnico",
+          "control": "lista",
+          "porDefecto": "Control de calidad",
+          "opciones": [
+            "Control de calidad",
+            "Cuadernillo soportes",
+            "Diagrama de conexionado",
+            "Diagrama de lazos",
+            "Especificacón Técnica",
+            "Estructuras metalicas",
+            "Garantia de calidad",
+            "Hoja de datos",
+            "Lista de cables",
+            "Lista de filtros",
+            "Lista de documentos",
+            "Lista equipos",
+            "Lista materiales",
+            "Lista valvulas",
+            "Manual de operaciones y mantenimiento",
+            "Memoria de calculo",
+            "Performance Test",
+            "Planilla de hierros",
+            "Plano de arquitectura",
+            "Plano de canalizaciones electricas",
+            "Plano clasificación área",
+            "Plano construcción",
+            "Plano diagrama conexionado",
+            "Plano diagrama funcional",
+            "Plano fundaciones",
+            "Plano isometricos",
+            "Plano Layout",
+            "Plano Skid",
+            "Plano típico montaje",
+            "Plano unifilar",
+            "Databook (hojas de datos, manuales de operaciones y mantenimiento,PID, listado de partes)",
+            "PID/PFD",
+            "Sin Definir",
+            "Catalogo",
+            "As Built"
+          ]
+        },
+        { "etiqueta": "NRO SOLICITUD", "control": "texto", "obligatorio": true }
+      ]
+    },
+    {
+      "id": "td-estados-financieros",
+      "nombre": "Estados Financieros",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Sociedad",
+          "control": "lista",
+          "opciones": ["SAL"],
+          "porDefecto": "SAL",
+          "comentario": "PENDIENTE: las demás opciones no se conocen"
+        },
+        { "etiqueta": "Nivel PTD", "control": "lista", "lista": "Nivel PTD" },
+        { "etiqueta": "RefGerencia", "control": "texto" },
+        { "etiqueta": "Proveedor", "control": "proveedor", "base": "proveedorId" },
+        { "etiqueta": "RefGestión", "control": "texto" },
+        { "etiqueta": "Objeto", "control": "texto" },
+        { "etiqueta": "NRO SOLICITUD", "control": "texto", "obligatorio": true }
+      ]
+    },
+    {
+      "id": "td-file-del-personal",
+      "nombre": "FILE DEL PERSONAL",
+      "clase": null,
+      "campos": [
+        { "etiqueta": "Carnet de Identidad", "control": "texto", "obligatorio": true },
+        { "etiqueta": "Matrícula", "control": "texto", "obligatorio": true },
+        { "etiqueta": "Nombres y Apellidos 2", "control": "texto", "obligatorio": true },
+        { "etiqueta": "Responsable/Gestor (Nombres y Apellidos)", "control": "texto", "obligatorio": true },
+        { "etiqueta": "Llave", "control": "texto" }
+      ]
+    },
+    {
+      "id": "td-fiscalizacion-de-contratos-administrativos",
+      "nombre": "Fiscalización de Contratos Administrativos",
+      "clase": "fiscalizacion",
+      "campos": [
+        { "etiqueta": "Proveedor", "control": "proveedor", "obligatorio": true, "base": "proveedorId" },
+        { "etiqueta": "Código de Proveedor", "control": "texto", "obligatorio": true, "clavesOcr": ["proveedor"] },
+        { "etiqueta": "Orden de Servicio", "control": "texto", "obligatorio": true },
+        { "etiqueta": "Contrato Marco/Pedido", "control": "texto", "obligatorio": true },
+        { "etiqueta": "HES", "control": "texto", "obligatorio": true },
+        { "etiqueta": "No.AJUR", "control": "texto" },
+        { "etiqueta": "Boletin de Medición", "control": "texto" },
+        { "etiqueta": "Objeto", "control": "texto" },
+        { "etiqueta": "Fecha Fin", "control": "fecha" },
+        { "etiqueta": "Fecha de Inicio", "control": "fecha" },
+        { "etiqueta": "RefGestión", "control": "texto" },
+        { "etiqueta": "Periodo de Medición", "control": "texto" },
+        { "etiqueta": "Orden de Servicio (OT)", "control": "casilla" },
+        { "etiqueta": "Prefactura", "control": "casilla" },
+        { "etiqueta": "Análisis Preliminar de Riesgo (APR'S)", "control": "casilla" },
+        { "etiqueta": "Permisos de Trabajo (PT's)", "control": "casilla" },
+        { "etiqueta": "Otros", "control": "casilla" },
+        { "etiqueta": "Proforma - Cotización", "control": "casilla" },
+        { "etiqueta": "Respaldos Adjuntos", "control": "casilla" }
+      ]
+    },
+    {
+      "id": "td-gestion-de-pago-de-sueldo",
+      "nombre": "GESTION DE PAGO DE SUELDO",
+      "clase": null,
+      "campos": [
+        { "etiqueta": "Descripción", "control": "texto", "obligatorio": true },
+        { "etiqueta": "ENTIDAD", "control": "texto", "obligatorio": true },
+        { "etiqueta": "Fecha de Inicio", "control": "fecha", "obligatorio": true },
+        { "etiqueta": "Fecha Fin", "control": "fecha", "obligatorio": true },
+        {
+          "etiqueta": "Período - Mes",
+          "control": "lista",
+          "opciones": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"],
+          "porDefecto": "01",
+          "comentario": "PENDIENTE: solo se confirmó la opción 01"
+        },
+        { "etiqueta": "Ejercicio", "control": "texto", "obligatorio": true },
+        {
+          "etiqueta": "Empresa",
+          "control": "lista",
+          "opciones": ["SAL"],
+          "porDefecto": "SAL",
+          "comentario": "PENDIENTE: solo se confirmó la opción SAL"
+        }
+      ]
+    },
+    {
+      "id": "td-informacion-administrativa",
+      "nombre": "Información Administrativa",
+      "clase": null,
+      "campos": [
+        { "etiqueta": "Contrato Marco/Pedido", "control": "texto", "obligatorio": true },
+        {
+          "etiqueta": "Tipo de Documento",
+          "control": "lista",
+          "opciones": [
+            "Control de Caja Chica",
+            "Ubicación del Personal en Alojamiento",
+            "Orden de Vuelos",
+            "Formato de Solicitud de Apoyo Logístico",
+            "Informes Mensuales de Descarga de Sustancias Controladas",
+            "Documentos Personal de la Empresa",
+            "Evaluación operativa por Visitante Personal",
+            "Planilla de resumen para pago de alojamiento y alimentacion",
+            "Respaldos de Archivo",
+            "Respaldos de Contrato",
+            "Otros"
+          ],
+          "porDefecto": "Control de Caja Chica"
+        },
+        { "etiqueta": "Tipo de Servicio", "control": "texto" },
+        { "etiqueta": "Lugar-Ubicación", "control": "texto" },
+        { "etiqueta": "Descripción", "control": "texto" },
+        { "etiqueta": "Volumen/Tomo", "control": "texto" },
+        { "etiqueta": "Desde", "control": "texto" },
+        { "etiqueta": "Hasta", "control": "texto" },
+        { "etiqueta": "Fecha de Inicio", "control": "fecha" },
+        { "etiqueta": "Fecha Fin", "control": "fecha" },
+        { "etiqueta": "RefGestión", "control": "texto" },
+        { "etiqueta": "Proveedor", "control": "proveedor", "base": "proveedorId" },
+        { "etiqueta": "NRO SOLICITUD", "control": "texto", "obligatorio": true }
+      ]
+    },
+    {
+      "id": "td-informacion-confidencial",
+      "nombre": "INFORMACION CONFIDENCIAL",
+      "clase": null,
+      "campos": [
+        { "etiqueta": "Solicitud", "control": "texto" },
+        { "etiqueta": "No. de Caja", "control": "texto", "obligatorio": true },
+        { "etiqueta": "Precinto 1", "control": "texto", "obligatorio": true },
+        { "etiqueta": "Precinto 2", "control": "texto", "obligatorio": true },
+        { "etiqueta": "Referencia", "control": "texto", "obligatorio": true }
+      ]
+    },
+    {
+      "id": "td-informacion-financiera",
+      "nombre": "Información Financiera",
+      "clase": null,
+      "campos": [
+        { "etiqueta": "Código de Proveedor", "control": "texto", "obligatorio": true, "clavesOcr": ["proveedor"] },
+        { "etiqueta": "Proveedor", "control": "proveedor", "obligatorio": true, "base": "proveedorId" },
+        { "etiqueta": "NIT", "control": "texto" },
+        { "etiqueta": "RefGestión", "control": "texto" },
+        { "etiqueta": "Descripción", "control": "texto" }
+      ]
+    },
+    {
+      "id": "td-informacion-tecnica",
+      "nombre": "Información Técnica",
+      "clase": null,
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-migracion-adm",
+      "nombre": "Migración ADM",
+      "clase": null,
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-migracion-boletin-de-medicion",
+      "nombre": "Migración Boletín de Medición",
+      "clase": "fiscalizacion",
+      "plantillaOcr": "td-bm",
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-migracion-cajas-custodia-externa",
+      "nombre": "MIGRACION CAJAS_CUSTODIA EXTERNA",
+      "clase": null,
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-pago-a-proveedores-contratacion-directa",
+      "nombre": "PAGO A PROVEEDORES - CONTRATACION DIRECTA",
+      "clase": null,
+      "plantillaOcr": "td-factura",
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-pago-a-proveedores-contrato-marco",
+      "nombre": "PAGO A PROVEEDORES - CONTRATO MARCO",
+      "clase": null,
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-proceso-de-contratacion",
+      "nombre": "Proceso de Contratación",
+      "clase": "contrato",
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-respaldos-adenda",
+      "nombre": "Respaldos Adenda",
+      "clase": "contrato",
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-resumen-ejecutivo",
+      "nombre": "Resumen Ejecutivo",
+      "clase": null,
+      "comentario": "PENDIENTE: campos reales de este tipo",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "texto"
+        }
+      ]
+    }
+  ]
+}

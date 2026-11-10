@@ -10,6 +10,7 @@ import { MensajeError } from '@/components/comunes/MensajeError'
 import { VisorDocumento, type Resaltado } from '@/components/comunes/VisorDocumento'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ETIQUETAS_ESTADO_DOCUMENTO } from '@/lib/etiquetas'
 import { fechaLocalHoy, formatearFecha } from '@/lib/fechas'
@@ -26,6 +27,7 @@ import { useActor, useSesion } from '@/sesion/sesion'
 import { documentosDeLaEntrega } from '../solicitudes/avance'
 import { AvisoDuplicado } from './AvisoDuplicado'
 import { datosComunes, recordarPorPedido, type DatosRecordados } from './ayudas'
+import { planearCambioDeTipo } from './cambioDeTipo'
 import { descriptoresDelTipo } from './campos'
 import { DocumentoRegistrado } from './DocumentoRegistrado'
 import {
@@ -33,6 +35,7 @@ import {
   datosAValores,
   documentoADatos,
   leerValor,
+  rutaDe as rutaCampo,
   tituloSugerido,
   valoresADatos,
   type ModoValidacion,
@@ -120,7 +123,6 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
           tipoDocumentalId: padre?.tipoDocumentalId ?? unicoTipo,
           nivelSeguridad: padre?.nivelSeguridad ?? solicitud.nivelSeguridad,
           formato,
-          seEscanea: formato === 'fisico',
           cajaId: padre?.cajaId ?? null,
           contenedor: padre?.contenedor ?? null,
           ...plantilla,
@@ -165,6 +167,34 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
     () => tiposDocumentales.filter((t) => t.id === valores.tipoDocumentalId || tipoAplicaAGerencia(t.gerenciaIds, valores.gerenciaId, gerencias)),
     [tiposDocumentales, valores.gerenciaId, valores.tipoDocumentalId, gerencias],
   )
+  // ---------- Cambiar el tipo documental ----------
+  // Los campos del tipo anterior se reemplazan por los del nuevo; si había datos escritos, se pide confirmar.
+  const [cambioDeTipo, setCambioDeTipo] = useState<{ tipoId: string; nombre: string; perdidos: string[] } | null>(null)
+
+  const aplicarTipo = useCallback(
+    (tipoId: string) => {
+      const nuevo = tiposDocumentales.find((t) => t.id === tipoId)
+      const plan = planearCambioDeTipo(descriptoresRef.current, descriptoresDelTipo(nuevo, campos), getValues())
+      for (const clave of plan.vaciar) setValue(rutaCampo(clave).join('.') as never, '' as never, { shouldDirty: true })
+      for (const { clave, valor } of plan.porDefecto) setValue(rutaCampo(clave).join('.') as never, valor as never, { shouldDirty: true })
+      setValue('tipoDocumentalId', tipoId, { shouldDirty: true })
+      setSugerencias({})
+      setConfirmadas(new Set())
+    },
+    [campos, getValues, setValue, tiposDocumentales],
+  )
+
+  const cambiarTipo = useCallback(
+    (tipoId: string) => {
+      if (tipoId === getValues('tipoDocumentalId')) return
+      const nuevo = tiposDocumentales.find((t) => t.id === tipoId)
+      const plan = planearCambioDeTipo(descriptoresRef.current, descriptoresDelTipo(nuevo, campos), getValues())
+      if (plan.perdidos.length === 0) return aplicarTipo(tipoId)
+      setCambioDeTipo({ tipoId, nombre: nuevo?.nombre ?? '', perdidos: plan.perdidos })
+    },
+    [aplicarTipo, campos, getValues, tiposDocumentales],
+  )
+
   const contextoDatos = useMemo(
     () => ({ solicitudId: solicitud.id, documentoPadreId: padreId, descriptores }),
     [solicitud.id, padreId, descriptores],
@@ -649,6 +679,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                       alConfirmar={confirmar}
                       alEnfocar={alEnfocarCampo}
                       alCambiarGerencia={() => setValue('cajaId', '')}
+                      alCambiarTipo={cambiarTipo}
                     />
                   </TabsContent>
                   <TabsContent value="adicionales" className="pt-4">
@@ -735,6 +766,31 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
           </div>
         </div>
       </form>
+
+      <Dialog open={cambioDeTipo !== null} onOpenChange={(abierto) => !abierto && setCambioDeTipo(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>¿Cambiar el tipo documental?</DialogTitle>
+            <DialogDescription>
+              Los campos de este documento se reemplazan por los de «{cambioDeTipo?.nombre}». Se perderán los datos escritos en: {cambioDeTipo?.perdidos.join(', ')}.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setCambioDeTipo(null)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                if (cambioDeTipo) aplicarTipo(cambioDeTipo.tipoId)
+                setCambioDeTipo(null)
+              }}
+            >
+              Cambiar de tipo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </FormProvider>
   )
 }

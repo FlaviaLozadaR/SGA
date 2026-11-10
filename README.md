@@ -71,7 +71,7 @@ src/
   components/ui/           Componentes base de shadcn/ui (generados; no se editan a mano salvo lo mínimo)
   components/layout/       Estructura: barra lateral, barra superior, selector de perfil, restablecer datos
   components/comunes/      Piezas compartidas por las pantallas: tablas, tarjetas, campos, errores, línea de tiempo
-  datos/                   Datos de ejemplo en JSON, editables
+  datos/                   Datos de ejemplo en JSON, editables. catalogo-sga.json es el catálogo real de tipos documentales y sus campos
   hooks/                   Hooks compartidos, como la carga de datos con estados de carga y error
   lib/                     Fechas en día/mes/año, etiquetas en español, números, gerencias y retención
   modelo/                  Tipos del dominio, estados, transiciones y permisos
@@ -195,3 +195,14 @@ Estas decisiones son propuestas de diseño de este prototipo, no reglas confirma
 - **Documentos de ejemplo sin imagen** (la mayoría de los datos iniciales) se pueden aprobar igual para poder probar el flujo; la revisión y la confirmación del lote lo avisan.
 - **Búsqueda:** no se construyó (parte 8). Un documento aprobado queda con el estado «Publicado», que es lo que la búsqueda usará.
 - El módulo de Calidad reutiliza el comparador de páginas y la insignia de limpieza de `modulos/digitalizacion/` (solo se importan, no se modifican).
+
+**Catálogo real del SGA (parte 8c):**
+- **Un solo archivo:** [src/datos/catalogo-sga.json](src/datos/catalogo-sga.json) trae los 27 tipos documentales con sus campos, las listas reutilizables (Nivel PTD y Tipo de Proceso) y los campos comunes. Dice «catálogo real del SGA, se irá completando». Reemplaza a `tipos-documentales.json` y `campos.json`. [src/datos/catalogo.ts](src/datos/catalogo.ts) lo convierte a lo que usa el sistema y rechaza errores con un mensaje claro.
+- **Cómo ampliarlo:** copiar un bloque de `tipos` y cambiar `id`, `nombre` y `campos`. Cada campo lleva `etiqueta`, `control` (`texto`, `fecha`, `lista`, `casilla`), `obligatorio` y, si hace falta, `porDefecto`. Con `lista` usa una de las listas reutilizables. El id de un campo sale de su etiqueta: el mismo nombre en dos tipos es el mismo campo.
+- **Pendiente:** los 18 tipos sin campos confirmados (1 y 11 a 27) llevan 4 campos provisionales (Nivel PTD, Fecha de Inicio, Fecha Fin, RefGestión) y el comentario `PENDIENTE: campos reales de este tipo`; otra herramienta los completará. También son pendientes las opciones del tipo de proceso de «Cartas» y las listas del clasificador y del dossier, que pueden seguir.
+- **Proveedor:** es el mismo selector en todos los tipos que lo tienen; «Código de Proveedor» es un campo de texto aparte. «Solicitud de Pedido», «Contrato Marco/Pedido», «Proveedor» y las fechas de inicio y fin se guardan en los datos fijos del documento (los que usan la búsqueda y el OCR); el resto, en `valoresCampos`.
+- **Gerencias y clase:** los 27 tipos aplican a todas las gerencias (el catálogo real no las restringe). La clase queda como dato de ejemplo editable: fiscalización (Fiscalización de Contratos Administrativos y Migración Boletín de Medición) y contrato (Contrato SAP, Proceso de Contratación y Respaldos Adenda).
+- **Duplicados:** solo «Contrato SAP» define identificadores (Solicitud de Pedido y Contrato Marco/Pedido); ningún otro tipo avisa de duplicados.
+- **Formulario:** al elegir el tipo, los campos aparecen solos (no hay «Traer campos»), en el orden del catálogo. Los obligatorios se resaltan en amarillo con borde rojo, bloquean «Registrar» y no «Guardar borrador». Al cambiar de tipo se reemplazan los campos y se avisa de los datos escritos que se perderían. «Se digitaliza» y «Se escanea» empiezan en «No».
+- **OCR:** `servicio-ocr/` no cambió. Cada tipo dice con `plantillaOcr` qué plantilla del servicio lo lee (Migración Boletín de Medición, Anexos Procesos, Contrato SAP y PAGO A PROVEEDORES - CONTRATACION DIRECTA); el front traduce los ids ([ocr-con-catalogo.ts](src/servicios/ocr/ocr-con-catalogo.ts)). Los demás tipos no se leen con OCR. El relleno solo llena los campos que tienen equivalente.
+- **Datos de ejemplo:** los 107 documentos pasaron a tipos reales (Boletín de medición → Migración Boletín de Medición, Pedido de compra → Anexos Procesos, Informe de fiscalización → Fiscalización de Contratos Administrativos, Factura de proveedor → PAGO A PROVEEDORES - CONTRATACION DIRECTA, Contrato de servicios → Contrato SAP, Adenda de contrato → Respaldos Adenda, Libro contable → Información Financiera, Legajo de personal → FILE DEL PERSONAL) y 12 se reasignaron a Cartas, Clasificador, CORRESPONDENCIA, Comprobante RT y EPP y Datos del Personal PEB, con valores ficticios. Los tiempos de retención de los tipos nuevos son de ejemplo.

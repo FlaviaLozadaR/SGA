@@ -36,7 +36,7 @@ export function CampoDelTipo({ descriptor, sugerencia, confirmada, proveedores, 
   const pideConfirmar = sugerencia?.nivel === 'revisar' && !confirmada
 
   return (
-    <div onFocusCapture={() => alEnfocar(clave)} data-campo-tipo={clave}>
+    <div onFocusCapture={() => alEnfocar(clave)} data-campo-tipo={clave} data-obligatorio={descriptor.obligatorio || undefined}>
       <Campo
         etiqueta={descriptor.etiqueta}
         obligatorio={descriptor.obligatorio}

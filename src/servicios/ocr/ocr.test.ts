@@ -177,11 +177,11 @@ describe('caída al simulado', () => {
 
   it('con el servicio caído, responde con el simulado y avisa', async () => {
     const { ocr } = clienteCon(fallaDeRed)
-    const resultado = await new OcrConRespaldo(ocr, simulado).analizar(archivo(), { tipoDocumentalId: 'td-bm' })
+    const resultado = await new OcrConRespaldo(ocr, simulado).analizar(archivo(), { tipoDocumentalId: 'td-migracion-boletin-de-medicion' })
     expect(resultado.simulado).toBe(true)
     expect(resultado.aviso).toBe(AVISO_RESPALDO)
     expect(resultado.campos.length).toBeGreaterThan(0)
-    expect(resultado.tipoDocumentalId).toBe('td-bm')
+    expect(resultado.tipoDocumentalId).toBe('td-migracion-boletin-de-medicion')
   })
 
   it('un archivo ilegible no cae al simulado: se informa', async () => {

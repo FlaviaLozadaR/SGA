@@ -136,12 +136,8 @@ describe('filtrarDocumentos — filtros avanzados', () => {
 })
 
 describe('datos de ejemplo — coherencia de campos', () => {
-  it('los documentos publicados de tipo BM/fisc/pedido tienen c-hes', () => {
-    const conHES = datos.documentos.filter(
-      (d) =>
-        d.estado === 'publicado' &&
-        ['td-bm', 'td-fisc', 'td-pedido'].includes(d.tipoDocumentalId),
-    )
+  it('los documentos publicados de Anexos Procesos tienen HES (c-hes)', () => {
+    const conHES = datos.documentos.filter((d) => d.estado === 'publicado' && d.tipoDocumentalId === 'td-anexos-procesos')
     expect(conHES.length).toBeGreaterThan(0)
     for (const doc of conHES) {
       expect(doc.valoresCampos['c-hes'], `${doc.id} debe tener c-hes`).toBeTruthy()

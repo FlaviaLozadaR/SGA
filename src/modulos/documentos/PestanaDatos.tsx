@@ -28,6 +28,8 @@ interface Props {
   alEnfocar: (clave: ClaveCampo) => void
   /** Cambiar la gerencia invalida la caja elegida, que es de otra. */
   alCambiarGerencia: () => void
+  /** Elegir otro tipo reemplaza los campos; el editor avisa si había datos que se pierden. */
+  alCambiarTipo: (tipoId: string) => void
 }
 
 const OPCIONES_VERSION = [
@@ -53,6 +55,7 @@ export function PestanaDatos({
   alConfirmar,
   alEnfocar,
   alCambiarGerencia,
+  alCambiarTipo,
 }: Props) {
   const { register, control, formState } = useFormContext<ValoresFormulario>()
   const errores = formState.errors
@@ -137,7 +140,7 @@ export function PestanaDatos({
                 control={control}
                 name="tipoDocumentalId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select value={field.value} onValueChange={alCambiarTipo}>
                     <SelectTrigger className="w-full" {...c} data-clave="tipoDocumentalId">
                       <SelectValue placeholder="Elige un tipo documental" />
                     </SelectTrigger>

@@ -5283,7 +5283,7 @@
   {
     "id": "h-00529",
     "entidad": "tipo_documental",
-    "entidadId": "td-libro",
+    "entidadId": "td-informacion-financiera",
     "usuarioId": "u-paola",
     "accion": "Cambió los campos del tipo documental",
     "fecha": "2026-11-02T12:25:00",
@@ -5563,7 +5563,7 @@
   {
     "id": "h-00557",
     "entidad": "tipo_documental",
-    "entidadId": "td-bm",
+    "entidadId": "td-migracion-boletin-de-medicion",
     "usuarioId": "u-paola",
     "accion": "Marcó un campo identificador",
     "fecha": "2026-11-04T17:05:00",

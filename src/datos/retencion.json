@@ -1,58 +1,191 @@
 [
   {
-    "tipoDocumentalId": "td-bm",
+    "tipoDocumentalId": "td-actas-de-apertura",
     "tiempoAI": 24,
     "tiempoAC": 60,
     "tiempoCE": 120,
     "unidad": "meses"
   },
   {
-    "tipoDocumentalId": "td-pedido",
+    "tipoDocumentalId": "td-anexos-procesos",
     "tiempoAI": 24,
     "tiempoAC": 60,
     "tiempoCE": 0,
     "unidad": "meses"
   },
   {
-    "tipoDocumentalId": "td-fisc",
+    "tipoDocumentalId": "td-cartas",
     "tiempoAI": 24,
     "tiempoAC": 60,
     "tiempoCE": 120,
     "unidad": "meses"
   },
   {
-    "tipoDocumentalId": "td-factura",
+    "tipoDocumentalId": "td-clasificador-de-documentos-del-proveedor",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-comprobante-rt-y-epp",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-contrato-sap",
+    "tiempoAI": 36,
+    "tiempoAC": 120,
+    "tiempoCE": 240,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-correspondencia",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-datos-del-personal-peb",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-documentacion-oficina-la-paz",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-documentacion-oficina-sucre",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-documentos-tecnicos",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-estados-financieros",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-file-del-personal",
+    "tiempoAI": 60,
+    "tiempoAC": 120,
+    "tiempoCE": 360,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-fiscalizacion-de-contratos-administrativos",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-gestion-de-pago-de-sueldo",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-informacion-administrativa",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-informacion-confidencial",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-informacion-financiera",
+    "tiempoAI": 12,
+    "tiempoAC": 120,
+    "tiempoCE": 0,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-informacion-tecnica",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-migracion-adm",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-migracion-boletin-de-medicion",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-migracion-cajas-custodia-externa",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-pago-a-proveedores-contratacion-directa",
     "tiempoAI": 12,
     "tiempoAC": 60,
     "tiempoCE": 60,
     "unidad": "meses"
   },
   {
-    "tipoDocumentalId": "td-contrato",
+    "tipoDocumentalId": "td-pago-a-proveedores-contrato-marco",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-proceso-de-contratacion",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
+    "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-respaldos-adenda",
     "tiempoAI": 36,
     "tiempoAC": 120,
     "tiempoCE": 240,
     "unidad": "meses"
   },
   {
-    "tipoDocumentalId": "td-adenda",
-    "tiempoAI": 36,
-    "tiempoAC": 120,
-    "tiempoCE": 240,
-    "unidad": "meses"
-  },
-  {
-    "tipoDocumentalId": "td-libro",
-    "tiempoAI": 12,
-    "tiempoAC": 120,
-    "tiempoCE": 0,
-    "unidad": "meses"
-  },
-  {
-    "tipoDocumentalId": "td-legajo",
-    "tiempoAI": 60,
-    "tiempoAC": 120,
-    "tiempoCE": 360,
+    "tipoDocumentalId": "td-resumen-ejecutivo",
+    "tiempoAI": 24,
+    "tiempoAC": 60,
+    "tiempoCE": 120,
     "unidad": "meses"
   }
 ]

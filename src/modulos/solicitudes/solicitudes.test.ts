@@ -645,12 +645,13 @@ describe('formulario', () => {
   })
 
   it('los tipos documentales dependen de la gerencia, incluidas subáreas y áreas superiores', () => {
-    const bm = originales.tiposDocumentales.find((t) => t.id === 'td-bm')!
-    const libro = originales.tiposDocumentales.find((t) => t.id === 'td-libro')!
-    expect(tipoAplicaAGerencia(bm.gerenciaIds, 'g-cas', originales.gerencias)).toBe(true)
-    expect(tipoAplicaAGerencia(bm.gerenciaIds, 'g-arch', originales.gerencias)).toBe(true) // subárea de CAS
-    expect(tipoAplicaAGerencia(bm.gerenciaIds, 'g-corp', originales.gerencias)).toBe(true) // área superior de CAS
-    expect(tipoAplicaAGerencia(libro.gerenciaIds, 'g-mant', originales.gerencias)).toBe(false)
+    const tipo = originales.tiposDocumentales[0]!
+    expect(tipoAplicaAGerencia(tipo.gerenciaIds, 'g-cas', originales.gerencias)).toBe(true)
+    expect(tipoAplicaAGerencia(tipo.gerenciaIds, 'g-arch', originales.gerencias)).toBe(true) // subárea de CAS
+    expect(tipoAplicaAGerencia(tipo.gerenciaIds, 'g-corp', originales.gerencias)).toBe(true) // área superior de CAS
+    // Un tipo de gerencias concretas sí se limita a ellas (el catálogo real del SGA no restringe por gerencia).
+    expect(tipoAplicaAGerencia(['g-fin'], 'g-mant', originales.gerencias)).toBe(false)
+    expect(tipoAplicaAGerencia(['g-fin'], 'g-fin', originales.gerencias)).toBe(true)
   })
 })
 

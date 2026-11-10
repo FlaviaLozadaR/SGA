@@ -58,3 +58,9 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* Los campos obligatorios del tipo documental se pintan como en el SGA: fondo amarillo y borde rojo. */
+[data-obligatorio] :is(input:not([type='checkbox'], [type='radio']), textarea, [role='combobox']) {
+  background-color: #fefce8;
+  border-color: #dc2626;
+}
