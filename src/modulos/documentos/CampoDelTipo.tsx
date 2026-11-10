@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react'
 import { Controller, get, useFormContext, type Path } from 'react-hook-form'
 import { Campo } from '@/components/comunes/Campo'
+import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { SelectorProveedor } from '@/components/comunes/SelectorProveedor'
 import { Button } from '@/components/ui/button'
@@ -95,7 +96,13 @@ export function CampoDelTipo({ descriptor, sugerencia, confirmada, proveedores, 
                 />
               )
             case 'fecha':
-              return <Input {...comunes} inputMode="numeric" placeholder="dd/mm/aaaa" {...register(nombre)} />
+              return (
+                <Controller
+                  control={control}
+                  name={nombre}
+                  render={({ field }) => <CampoFechaTexto {...comunes} name={field.name} ref={field.ref} onBlur={field.onBlur} value={String(field.value ?? '')} onChange={field.onChange} />}
+                />
+              )
             case 'numero':
               return <Input {...comunes} inputMode="decimal" {...register(nombre)} />
             default:

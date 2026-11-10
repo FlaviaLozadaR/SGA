@@ -1,6 +1,7 @@
 import { Lightbulb } from 'lucide-react'
 import { Controller, useFormContext } from 'react-hook-form'
 import { Campo } from '@/components/comunes/Campo'
+import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -63,7 +64,13 @@ export function PestanaDatos({
           {(c) => <Input {...c} data-clave="codigoDocumento" autoComplete="off" {...register('codigoDocumento')} />}
         </Campo>
         <Campo etiqueta="Fecha del documento" ayuda="Día/mes/año." error={errores.fechaDocumento?.message}>
-          {(c) => <Input {...c} data-clave="fechaDocumento" inputMode="numeric" placeholder="dd/mm/aaaa" {...register('fechaDocumento')} />}
+          {(c) => (
+            <Controller
+              control={control}
+              name="fechaDocumento"
+              render={({ field }) => <CampoFechaTexto {...c} data-clave="fechaDocumento" name={field.name} ref={field.ref} onBlur={field.onBlur} value={field.value} onChange={field.onChange} />}
+            />
+          )}
         </Campo>
         <div className="sm:col-span-2">
           <Campo etiqueta="Título" obligatorio error={errores.titulo?.message}>

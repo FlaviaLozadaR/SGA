@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, Box, CheckCircle2, ChevronRight, History, Package } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -12,6 +12,7 @@ import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { CampoFecha } from '@/components/comunes/CampoFecha'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -670,7 +671,7 @@ function DialogoCrearDefinitiva({
   alCrear: (c: Caja) => void
 }) {
   const [error, setError] = useState<string | null>(null)
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ValoresDef>({
+  const { register, control, handleSubmit, formState: { errors, isSubmitting } } = useForm<ValoresDef>({
     resolver: zodResolver(esquemaNuevaDef),
     defaultValues: { ubicacion: '', codigoAnterior: '', precinto1: '', precinto2: '', descripcion: '', fechaRecepcion: fechaLocalHoy() },
   })
@@ -712,7 +713,11 @@ function DialogoCrearDefinitiva({
           </div>
           <div className="space-y-1">
             <Label htmlFor="fecha-def">Fecha de recepción *</Label>
-            <Input id="fecha-def" type="date" {...register('fechaRecepcion')} />
+            <Controller
+              control={control}
+              name="fechaRecepcion"
+              render={({ field }) => <CampoFecha id="fecha-def" valor={field.value} alCambiar={field.onChange} vaciarSiEsInvalida />}
+            />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>

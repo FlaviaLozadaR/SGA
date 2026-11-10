@@ -10,6 +10,7 @@ import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
 import { Input } from '@/components/ui/input'
 import { GrupoOpciones } from '@/components/comunes/GrupoOpciones'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -117,7 +118,13 @@ export function PantallaNuevaSolicitud() {
                 ayuda="Día/mes/año."
                 error={errors.fechaRecepcion?.message}
               >
-                {(controlCampo) => <Input {...controlCampo} inputMode="numeric" {...register('fechaRecepcion')} />}
+                {(controlCampo) => (
+                  <Controller
+                    control={control}
+                    name="fechaRecepcion"
+                    render={({ field }) => <CampoFechaTexto {...controlCampo} name={field.name} ref={field.ref} onBlur={field.onBlur} value={field.value} onChange={field.onChange} />}
+                  />
+                )}
               </Campo>
 
               <Campo etiqueta="Gerencia" obligatorio error={errors.gerenciaId?.message}>
