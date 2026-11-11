@@ -1,6 +1,7 @@
 import { normalizarTexto } from '@/lib/texto'
 import {
   compararConteo,
+  devolucionDeCalidad,
   estadoDeCola,
   paginasActivas,
   resumirPaginas,
@@ -10,6 +11,7 @@ import {
   type EstadoCola,
   type EstadoDocumento,
   type Id,
+  type Observacion,
   type Pagina,
   type Solicitud,
 } from '@/modelo'
@@ -39,6 +41,8 @@ export interface FilaCola {
   conteo: ConteoDePaginas | null
   /** Por qué terminó con error, o por qué no se pudo subir. */
   motivo: string | null
+  /** Si Calidad lo devolvió por la imagen: lo que escribió y la página que señaló. */
+  devolucion: { motivo: string; paginaNumero: number | null } | null
 }
 
 interface Entradas {
@@ -49,6 +53,8 @@ interface Entradas {
   progreso: readonly ProgresoDeDocumento[]
   /** Por qué falló un documento antes de empezar. */
   fallo: (documentoId: Id) => string | undefined
+  /** Las observaciones abiertas, para mostrar por qué Calidad devolvió un documento. */
+  observaciones?: readonly Observacion[]
 }
 
 const MOTIVO_INTERRUMPIDO = 'La limpieza se interrumpió (se cerró o se recargó la página). Reintenta: solo se vuelven a limpiar las páginas pendientes.'
@@ -63,7 +69,7 @@ const PRIORIDAD: Record<EstadoCola, number> = {
   limpio: 5,
 }
 
-export function construirFilas({ documentos, paginas, solicitudes, cajas, progreso, fallo }: Entradas): FilaCola[] {
+export function construirFilas({ documentos, paginas, solicitudes, cajas, progreso, fallo, observaciones = [] }: Entradas): FilaCola[] {
   const codigoDeSolicitud = new Map(solicitudes.map((s) => [s.id, s.codigoGenerico]))
   const numeroDeCaja = new Map(cajas.map((c) => [c.id, c.numero]))
   const trabajoDe = new Map(progreso.map((p) => [p.documentoId, p]))
@@ -97,6 +103,7 @@ export function construirFilas({ documentos, paginas, solicitudes, cajas, progre
       conError: resumen.conError.length,
       conteo: tieneEscaneo ? compararConteo(documento.cantidadPaginas, resumen.total) : null,
       motivo: interrumpido ? MOTIVO_INTERRUMPIDO : (documento.motivoLimpieza ?? fallo(documento.id) ?? null),
+      devolucion: documento.estado === 'observado_imagen' ? devolucionDeCalidad(observaciones, documento.id) : null,
     })
   }
   return filas.sort((a, b) => PRIORIDAD[a.estado] - PRIORIDAD[b.estado] || a.documento.codigoBarras.localeCompare(b.documento.codigoBarras))

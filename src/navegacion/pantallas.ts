@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FilePlus2,
   FileSearch,
+  FolderDown,
   FolderSymlink,
   Handshake,
   Home,
@@ -45,6 +46,11 @@ export interface Pantalla {
   ruta: string
   /** No aparece en el menú: se llega desde otra pantalla. */
   fueraDelMenu?: boolean
+  /**
+   * Para una pantalla fuera del menú: el id de la opción del menú que se marca como activa mientras se está aquí
+   * (por rol, si cambia según quién la ve). Por ejemplo, el detalle de una solicitud marca «Mis solicitudes».
+   */
+  activaEn?: string | Partial<Record<Rol, string>>
   /** Usa todo el ancho disponible, para pantallas de dos columnas como el registro. */
   anchoCompleto?: boolean
   titulo: string
@@ -113,6 +119,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'detalle-solicitud',
     numero: 4,
     ruta: '/solicitudes/:id',
+    activaEn: { archivo_central: 'solicitudes', produccion: 'mis-solicitudes', usuario_final: 'mis-solicitudes' },
     fueraDelMenu: true,
     titulo: 'Detalle de solicitud',
     descripcion: 'Documentos de la solicitud y el estado de cada uno.',
@@ -125,7 +132,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'registro',
     numero: 5,
     ruta: '/registro',
-    titulo: 'Registro de documento',
+    titulo: 'Crear documento',
     descripcion: 'Formulario con campos sugeridos por OCR para validar; caja temporal o definitiva en la misma pantalla.',
     roles: ['produccion'],
     seccion: 'Registro',
@@ -137,6 +144,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'registro-lote',
     numero: 5,
     ruta: '/registro-lote',
+    activaEn: 'registro',
     fueraDelMenu: true,
     anchoCompleto: true,
     titulo: 'Registro en lote',
@@ -161,6 +169,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'detalle-caja',
     numero: 6,
     ruta: '/cajas/:id',
+    activaEn: 'cajas',
     fueraDelMenu: true,
     titulo: 'Detalle de caja',
     descripcion: 'Datos de la caja, contenedores agrupados y cierre de caja temporal.',
@@ -201,6 +210,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     roles: ['digitalizacion'],
     seccion: 'Digitalización',
     icono: Sparkles,
+    anchoCompleto: true,
     parte: 6,
   },
   {
@@ -235,6 +245,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     roles: ['calidad'],
     seccion: 'Calidad',
     icono: ClipboardCheck,
+    activaEn: 'calidad',
     fueraDelMenu: true,
     parte: 7,
   },
@@ -247,6 +258,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     roles: ['calidad'],
     seccion: 'Calidad',
     icono: ClipboardCheck,
+    activaEn: 'calidad',
     fueraDelMenu: true,
     parte: 7,
   },
@@ -270,6 +282,18 @@ export const PANTALLAS: readonly Pantalla[] = [
     roles: [...OPERATIVOS, 'administrador'],
     seccion: 'Consulta',
     icono: PackageSearch,
+    parte: 8,
+  },
+  {
+    id: 'auditoria',
+    numero: 12,
+    ruta: '/auditoria',
+    titulo: 'Recuperación para auditoría',
+    tituloMenu: 'Auditoría',
+    descripcion: 'Sube un Excel o CSV con pedidos o cajas y descarga todos sus documentos de un golpe.',
+    roles: ['usuario_final', ...OPERATIVOS],
+    seccion: 'Consulta',
+    icono: FolderDown,
     parte: 8,
   },
   {
@@ -355,6 +379,14 @@ export const PANTALLAS: readonly Pantalla[] = [
 export interface SeccionConPantallas {
   seccion: SeccionMenu
   pantallas: Pantalla[]
+}
+
+/** El id de la opción del menú que se marca como activa en esta pantalla, para este rol. */
+export function idDelMenuActivo(pantalla: Pantalla | undefined, rol: Rol): string | undefined {
+  if (!pantalla) return undefined
+  if (!pantalla.fueraDelMenu) return pantalla.id
+  const { activaEn } = pantalla
+  return typeof activaEn === 'string' ? activaEn : activaEn?.[rol]
 }
 
 export function menuParaRol(rol: Rol): SeccionConPantallas[] {

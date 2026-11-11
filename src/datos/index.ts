@@ -1,6 +1,5 @@
 import type {
   Caja,
-  Campo,
   ConfiguracionEjemplo,
   Documento,
   Escaneo,
@@ -17,13 +16,13 @@ import type {
   RegistroError,
   Solicitud,
   TablaRetencion,
-  TipoDocumental,
   Usuario,
   Vinculo,
 } from '@/modelo'
 import type { EjemploOcr } from '@/servicios/ocr/ocr-simulado'
 import cajas from './cajas.json'
-import campos from './campos.json'
+import catalogoSga from './catalogo-sga.json'
+import { construirCatalogo, type CatalogoSga } from './catalogo'
 import configuracion from './configuracion.json'
 import documentos from './documentos.json'
 import ejemplosOcr from './ejemplos-ocr.json'
@@ -41,9 +40,11 @@ import prestamos from './prestamos.json'
 import proveedores from './proveedores.json'
 import retencion from './retencion.json'
 import solicitudes from './solicitudes.json'
-import tiposDocumentales from './tipos-documentales.json'
+// NOTA: los nombres de pila y la asignación de roles son provisionales; el cliente los confirmará en la siguiente reunión.
 import usuarios from './usuarios.json'
 import vinculos from './vinculos.json'
+
+const catalogo = construirCatalogo(catalogoSga as unknown as CatalogoSga)
 
 /**
  * Datos de ejemplo, editables. El JSON no conoce los tipos de unión del modelo:
@@ -52,7 +53,7 @@ import vinculos from './vinculos.json'
  */
 export const datos = {
   cajas: cajas as Caja[],
-  campos: campos as Campo[],
+  campos: catalogo.campos,
   configuracion: configuracion as ConfiguracionEjemplo,
   documentos: documentos as unknown as Documento[],
   ejemplosOcr: ejemplosOcr as EjemploOcr[],
@@ -70,7 +71,7 @@ export const datos = {
   proveedores: proveedores as Proveedor[],
   retencion: retencion as TablaRetencion[],
   solicitudes: solicitudes as Solicitud[],
-  tiposDocumentales: tiposDocumentales as TipoDocumental[],
+  tiposDocumentales: catalogo.tiposDocumentales,
   usuarios: usuarios as Usuario[],
   vinculos: vinculos as Vinculo[],
 }

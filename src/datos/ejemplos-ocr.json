@@ -1,7 +1,7 @@
 [
   {
     "id": "ocr-bm",
-    "tipoDocumentalId": "td-bm",
+    "tipoDocumentalId": "td-migracion-boletin-de-medicion",
     "campos": [
       {
         "campo": "numeroPedido",
@@ -23,8 +23,8 @@
       },
       {
         "campo": "ges",
-        "etiqueta": "GES",
-        "valor": "GES-2026-118",
+        "etiqueta": "HES",
+        "valor": "HES-2026-118",
         "confianza": 0.92
       },
       {
@@ -61,7 +61,7 @@
   },
   {
     "id": "ocr-pedido",
-    "tipoDocumentalId": "td-pedido",
+    "tipoDocumentalId": "td-anexos-procesos",
     "campos": [
       {
         "campo": "numeroPedido",
@@ -71,8 +71,8 @@
       },
       {
         "campo": "ges",
-        "etiqueta": "GES",
-        "valor": "GES-2026-163",
+        "etiqueta": "HES",
+        "valor": "HES-2026-163",
         "confianza": 0.9
       },
       {
@@ -103,7 +103,7 @@
   },
   {
     "id": "ocr-contrato",
-    "tipoDocumentalId": "td-contrato",
+    "tipoDocumentalId": "td-contrato-sap",
     "campos": [
       {
         "campo": "contratoMarco",

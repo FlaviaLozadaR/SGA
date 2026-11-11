@@ -16,6 +16,7 @@ const ocr = crearOcr({
   modo: import.meta.env.VITE_OCR,
   url: import.meta.env.VITE_OCR_URL,
   ejemplos: datos.ejemplosOcr,
+  tipos: datos.tiposDocumentales,
 })
 
 /**
@@ -63,3 +64,4 @@ export type {
   ResultadoOcr,
 } from './ocr/contrato'
 export { ErrorOcr } from './ocr/contrato'
+export { leerRespetandoElTipo, type LecturaConTipo } from './ocr/lectura-con-tipo'

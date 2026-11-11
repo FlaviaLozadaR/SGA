@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { EventoHistorial } from '@/modelo'
 import { describirCambioDeDocumento, entradasDeHistorialDeDocumento } from './historial'
 
-const nombre = (id: string) => ({ 'u-daniela': 'Daniela Flores Antelo' })[id] ?? id
+const nombre = (id: string) => ({ 'u-daniela': 'Edmundo' })[id] ?? id
 
 const evento = (cambios: Partial<EventoHistorial> & Pick<EventoHistorial, 'id' | 'accion'>): EventoHistorial => ({
   entidad: 'documento',
@@ -66,7 +66,7 @@ describe('entradasDeHistorialDeDocumento', () => {
     expect(movido).toEqual({
       id: 'h-00003',
       titulo: 'Movido de caja',
-      autor: 'Daniela Flores Antelo',
+      autor: 'Edmundo',
       fecha: '2026-11-06T08:31:00',
       cambio: 'De 013000642 · Sobre 01 → a 023000541 · Sobre 01',
       detalle: 'Cierre de caja',

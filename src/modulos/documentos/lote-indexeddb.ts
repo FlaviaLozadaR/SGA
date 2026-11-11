@@ -104,3 +104,67 @@ export async function eliminarArchivosLoteIDB(solicitudId: string, itemIds: read
     // ok
   }
 }
+
+/** Los identificadores guardados bajo un espacio (la parte de la clave antes de «:»). No lanza. */
+export async function listarClavesIDB(espacio: string): Promise<string[]> {
+  if (!disponible()) return []
+  try {
+    const db = await abrirDB()
+    const claves = await new Promise<IDBValidKey[]>((resolve, reject) => {
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAllKeys()
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    const prefijo = `${espacio}:`
+    return claves.filter((c): c is string => typeof c === 'string' && c.startsWith(prefijo)).map((c) => c.slice(prefijo.length))
+  } catch {
+    return []
+  }
+}
+
+/** Guarda un valor simple (sin `File` ni `Blob`) bajo una clave. No lanza. */
+export async function guardarValorIDB(clave: string, valor: unknown): Promise<void> {
+  if (!disponible()) return
+  try {
+    const db = await abrirDB()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite')
+      tx.objectStore(STORE).put(valor, clave)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+  } catch {
+    // Sin almacenamiento: el archivo no se conserva y Digitalización pedirá subirlo.
+  }
+}
+
+/** Lee un valor guardado con `guardarValorIDB`, o `null` si no existe o falla. */
+export async function obtenerValorIDB<T>(clave: string): Promise<T | null> {
+  if (!disponible()) return null
+  try {
+    const db = await abrirDB()
+    return await new Promise<T | null>((resolve, reject) => {
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(clave)
+      req.onsuccess = () => resolve((req.result as T | undefined) ?? null)
+      req.onerror = () => reject(req.error)
+    })
+  } catch {
+    return null
+  }
+}
+
+/** Borra una clave cualquiera. No lanza. */
+export async function eliminarValorIDB(clave: string): Promise<void> {
+  if (!disponible()) return
+  try {
+    const db = await abrirDB()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite')
+      tx.objectStore(STORE).delete(clave)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+  } catch {
+    // ok
+  }
+}

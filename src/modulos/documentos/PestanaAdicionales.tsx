@@ -1,7 +1,7 @@
 import { Controller, useFormContext } from 'react-hook-form'
 import { Campo } from '@/components/comunes/Campo'
 import { Input } from '@/components/ui/input'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { GrupoOpciones } from '@/components/comunes/GrupoOpciones'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ETIQUETAS_SEGURIDAD } from '@/lib/etiquetas'
 import { NIVELES_SEGURIDAD } from '@/modelo'
@@ -22,6 +22,11 @@ function DatoDelSistema({ etiqueta, valor, ayuda }: { etiqueta: string; valor: s
     </Campo>
   )
 }
+
+const OPCIONES_FORMATO = [
+  { valor: 'fisico', etiqueta: 'Físico' },
+  { valor: 'digital', etiqueta: 'Digital' },
+] as const
 
 /** Pestaña 2: lo que el sistema llena solo, más el tema, el formato y la seguridad. */
 export function PestanaAdicionales({ codigoBarras, fechaRegistro, gestor }: Props) {
@@ -50,14 +55,7 @@ export function PestanaAdicionales({ codigoBarras, fechaRegistro, gestor }: Prop
             control={control}
             name="formato"
             render={({ field }) => (
-              <RadioGroup aria-labelledby={id} value={field.value} onValueChange={field.onChange} className="flex gap-5">
-                <label className="flex items-center gap-2 text-sm">
-                  <RadioGroupItem value="fisico" /> Físico
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <RadioGroupItem value="digital" /> Digital
-                </label>
-              </RadioGroup>
+              <GrupoOpciones aria-labelledby={id} opciones={OPCIONES_FORMATO} valor={field.value} alCambiar={field.onChange} className="flex gap-5" />
             )}
           />
         )}

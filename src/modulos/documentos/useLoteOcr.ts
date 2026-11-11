@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { servicios } from '@/servicios'
+import { leerRespetandoElTipo, servicios, type ResultadoOcr } from '@/servicios'
 import {
   CLAVE_LOTE,
   VERSION_LOTE,
@@ -31,6 +31,11 @@ function cargarDesdLocalStorage(solicitudId: string): EstadoLotePersistido | nul
   } catch {
     return null
   }
+}
+
+/** Los ajustes compartidos del lote guardado, para no perderlos al volver de revisar un documento. */
+export function ajustesGuardados(solicitudId: string): AjustesCompartidosLote | null {
+  return cargarDesdLocalStorage(solicitudId)?.ajustes ?? null
 }
 
 function guardarEnLocalStorage(estado: EstadoLotePersistido) {
@@ -124,6 +129,9 @@ export function useLoteOcr(solicitudId: string, ajustesIniciales: AjustesCompart
   const activos = useRef<Map<string, AbortController>>(new Map())
   const cancelado = useRef(false)
   const avisoCounter = useRef(0)
+  // Siempre el último tipo elegido, aunque cambie mientras la cola trabaja.
+  const ajustesRef = useRef(ajustesIniciales)
+  ajustesRef.current = ajustesIniciales
 
   // ---------- Persistencia automática ----------
 
@@ -220,12 +228,18 @@ export function useLoteOcr(solicitudId: string, ajustesIniciales: AjustesCompart
       // Calcular hash en paralelo con el OCR
       const promesaHash = hashArchivo(archivo)
 
-      let resultado = null
+      let resultado: ResultadoOcr | null = null
+      let tipoSugerido: string | null = null
+      let sinLectura = false
       let errorMsg: string | null = null
       try {
-        resultado = await servicios.ocr.analizar(archivo, {
-          signal: abortador.signal,
-        })
+        // El tipo documental elegido para el lote manda: se pasa al servicio. Si el servicio cree que el archivo es de
+        // otro tipo, no se cambia nada: queda como sugerencia para la revisión.
+        const lectura = await leerRespetandoElTipo(servicios.ocr, archivo, ajustesRef.current.tipoDocumentalId, { signal: abortador.signal })
+        resultado = lectura.resultado
+        tipoSugerido = lectura.tipoSugerido
+        // El tipo elegido no tiene plantilla de lectura: no es un error, los campos se llenan a mano.
+        sinLectura = resultado === null
       } catch (error) {
         if (abortador.signal.aborted) {
           activos.current.delete(item.id)
@@ -245,8 +259,11 @@ export function useLoteOcr(solicitudId: string, ajustesIniciales: AjustesCompart
         } else if (resultado) {
           const tieneDudas =
             resultado.campos.some((c) => c.requiereRevision) ||
-            resultado.simulado // Los datos simulados siempre se revisan
+            resultado.simulado || // Los datos simulados siempre se revisan
+            tipoSugerido !== null // Si parece de otro tipo, se mira primero
           nuevoEstado = tieneDudas ? 'con_dudas' : 'listo'
+        } else if (sinLectura) {
+          nuevoEstado = tipoSugerido ? 'con_dudas' : 'listo'
         } else {
           nuevoEstado = 'error'
           errorMsg = 'No se pudo leer el archivo.'
@@ -259,6 +276,7 @@ export function useLoteOcr(solicitudId: string, ajustesIniciales: AjustesCompart
                 estado: nuevoEstado,
                 archivoHash: hash || null,
                 resultadoOcr: resultado,
+                tipoSugerido,
                 errorMensaje: errorMsg,
               }
             : i,

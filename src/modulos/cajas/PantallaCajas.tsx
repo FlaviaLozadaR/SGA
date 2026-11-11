@@ -12,6 +12,7 @@ import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { CampoFecha } from '@/components/comunes/CampoFecha'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -345,7 +346,11 @@ function DialogoCrearCaja({ abierto, onCerrar, actor, gerencias, alCrear }: Prop
           </div>
           <div className="space-y-1">
             <Label htmlFor="fecha-recepcion">Fecha de recepción *</Label>
-            <Input id="fecha-recepcion" type="date" {...register('fechaRecepcion')} />
+            <Controller
+              control={control}
+              name="fechaRecepcion"
+              render={({ field }) => <CampoFecha id="fecha-recepcion" valor={field.value} alCambiar={field.onChange} vaciarSiEsInvalida />}
+            />
             {errors.fechaRecepcion && <p className="text-xs text-destructive">{errors.fechaRecepcion.message}</p>}
           </div>
           {errorGuardar && <p className="text-sm text-destructive">{errorGuardar}</p>}

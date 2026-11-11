@@ -216,7 +216,11 @@ export function datosAValores({ datos, caja, tipoContenedorPorDefecto, descripto
     if (!esCampoPropio(descriptor.clave)) continue
     const id = idDeCampoPropio(descriptor.clave)
     const guardado = datos.valoresCampos?.[id]
-    if (guardado === undefined) continue
+    if (guardado === undefined) {
+      // Un documento nuevo empieza con el valor por defecto del campo, si lo tiene.
+      if (descriptor.porDefecto !== undefined) valoresCampos[id] = descriptor.porDefecto
+      continue
+    }
     valoresCampos[id] = descriptor.control === 'fecha' ? formatearFecha(guardado).replace('—', '') : guardado
   }
   const texto = (valor: string | null | undefined) => valor ?? ''
@@ -228,8 +232,9 @@ export function datosAValores({ datos, caja, tipoContenedorPorDefecto, descripto
     folio: texto(datos.folio),
     observaciones: texto(datos.observaciones),
     version: datos.version ?? 'original',
-    seDigitaliza: datos.seDigitaliza === false ? 'no' : 'si',
-    seEscanea: datos.seEscanea === false ? 'no' : 'si',
+    // Sin dato (un documento nuevo), ambos empiezan en «No».
+    seDigitaliza: datos.seDigitaliza === true ? 'si' : 'no',
+    seEscanea: datos.seEscanea === true ? 'si' : 'no',
     gerenciaId: datos.gerenciaId,
     tipoDocumentalId: datos.tipoDocumentalId,
     ...Object.fromEntries(CAMPOS_BASE.map((campo) => [campo, FECHAS_BASE.includes(campo) ? fecha(datos[campo]) : texto(datos[campo])])),

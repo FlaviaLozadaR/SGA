@@ -37,7 +37,7 @@ const OTRA_PRODUCCION: Actor = { usuarioId: 'u-daniela', rol: 'produccion' }
 const NUEVA: NuevaSolicitud = {
   fechaRecepcion: '2026-11-05',
   gerenciaId: 'g-cas',
-  solicitante: 'Andrea Rivero Céspedes',
+  solicitante: 'Andrea',
   solicitanteId: 'u-andrea',
   tipoDocumentalIds: ['td-bm'],
   cantidadDocumentos: 5,
@@ -566,9 +566,9 @@ describe('filtros de la lista', () => {
   })
 
   it('busca por texto sin importar tildes ni mayúsculas', () => {
-    const resultado = filtrarSolicitudes(originales.solicitudes, todos('q=OSCAR suarez'), originales.gerencias)
+    const resultado = filtrarSolicitudes(originales.solicitudes, todos('q=OSCAR'), originales.gerencias)
     expect(resultado.length).toBeGreaterThan(0)
-    expect(resultado.every((s) => s.solicitante === 'Óscar Suárez Montaño')).toBe(true)
+    expect(resultado.every((s) => s.solicitante === 'Óscar')).toBe(true)
     expect(filtrarSolicitudes(originales.solicitudes, todos('q=sol-2026-0412'), originales.gerencias)).toHaveLength(1)
   })
 
@@ -645,12 +645,13 @@ describe('formulario', () => {
   })
 
   it('los tipos documentales dependen de la gerencia, incluidas subáreas y áreas superiores', () => {
-    const bm = originales.tiposDocumentales.find((t) => t.id === 'td-bm')!
-    const libro = originales.tiposDocumentales.find((t) => t.id === 'td-libro')!
-    expect(tipoAplicaAGerencia(bm.gerenciaIds, 'g-cas', originales.gerencias)).toBe(true)
-    expect(tipoAplicaAGerencia(bm.gerenciaIds, 'g-arch', originales.gerencias)).toBe(true) // subárea de CAS
-    expect(tipoAplicaAGerencia(bm.gerenciaIds, 'g-corp', originales.gerencias)).toBe(true) // área superior de CAS
-    expect(tipoAplicaAGerencia(libro.gerenciaIds, 'g-mant', originales.gerencias)).toBe(false)
+    const tipo = originales.tiposDocumentales[0]!
+    expect(tipoAplicaAGerencia(tipo.gerenciaIds, 'g-cas', originales.gerencias)).toBe(true)
+    expect(tipoAplicaAGerencia(tipo.gerenciaIds, 'g-arch', originales.gerencias)).toBe(true) // subárea de CAS
+    expect(tipoAplicaAGerencia(tipo.gerenciaIds, 'g-corp', originales.gerencias)).toBe(true) // área superior de CAS
+    // Un tipo de gerencias concretas sí se limita a ellas (el catálogo real del SGA no restringe por gerencia).
+    expect(tipoAplicaAGerencia(['g-fin'], 'g-mant', originales.gerencias)).toBe(false)
+    expect(tipoAplicaAGerencia(['g-fin'], 'g-fin', originales.gerencias)).toBe(true)
   })
 })
 

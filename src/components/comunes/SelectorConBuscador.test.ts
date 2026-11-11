@@ -17,7 +17,7 @@ const cajas: CajaElegible[] = [
 ]
 
 const solicitudes: SolicitudElegible[] = [
-  { id: 's-1', codigoGenerico: 'SOL-2026-0401', gerenciaId: 'g2', solicitante: 'Óscar Suárez Montaño', estado: 'en_proceso', cantidadDocumentos: 10, ubicacionTemporal: 'Vagón 3' },
+  { id: 's-1', codigoGenerico: 'SOL-2026-0401', gerenciaId: 'g2', solicitante: 'Óscar', estado: 'en_proceso', cantidadDocumentos: 10, ubicacionTemporal: 'Vagón 3' },
   { id: 's-2', codigoGenerico: 'SOL-2026-0402', gerenciaId: 'g1', solicitante: 'Verónica Ibáñez', estado: 'asignada', cantidadDocumentos: 4, ubicacionTemporal: null },
   { id: 's-3', codigoGenerico: 'SOL-2026-0410', gerenciaId: 'g3', solicitante: 'Ángel Terrazas', estado: 'recibida', cantidadDocumentos: 1, ubicacionTemporal: 'Vagón 3' },
 ]

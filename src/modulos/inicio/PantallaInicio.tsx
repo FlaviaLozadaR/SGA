@@ -18,6 +18,7 @@ import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 import { cargarActividad } from './actividad'
 import { BloqueBandeja } from './BloqueBandeja'
+import { BotonCrearRegistro } from './BotonCrearRegistro'
 import { BloqueGrafico } from './BloqueGrafico'
 import { cargarContadores } from './contadores'
 import { tieneGrafico } from './grafico'
@@ -49,13 +50,17 @@ export function PantallaInicio() {
           titulo={vista.titulo}
           descripcion={vista.descripcion}
           acciones={
-            vista.accionPrincipal && (
+            rol === 'produccion' ? (
+              <BotonCrearRegistro />
+            ) : (
+              vista.accionPrincipal && (
               <Button asChild>
                 <Link to={rutaDe(vista.accionPrincipal.destino)}>
                   <Plus aria-hidden />
                   {vista.accionPrincipal.etiqueta}
                 </Link>
               </Button>
+              )
             )
           }
         />

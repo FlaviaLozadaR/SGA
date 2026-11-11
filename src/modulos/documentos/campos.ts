@@ -20,16 +20,19 @@ export interface DescriptorCampo {
   ejemplo?: string
   /** Claves con las que el OCR entrega este dato. */
   clavesOcr: string[]
+  /** Valor con el que aparece en un documento nuevo. */
+  porDefecto?: string
 }
 
-/** Los campos del tipo, en orden: primero los datos de la contratación y luego los propios del tipo. */
+/** Los campos del tipo en el orden del catálogo (los datos de la contratación y los propios van mezclados). */
 export function descriptoresDelTipo(tipo: TipoDocumental | undefined, campos: readonly Campo[]): DescriptorCampo[] {
   if (!tipo) return []
-  const base: DescriptorCampo[] = tipo.camposBase.map((c) => {
+  const base: Ordenado[] = tipo.camposBase.map((c, indice) => {
     const definicion = DEFINICION_CAMPOS_BASE[c.campo]
     return {
+      orden: c.orden ?? indice - 1000,
       clave: c.campo,
-      etiqueta: definicion.etiqueta,
+      etiqueta: c.etiqueta ?? definicion.etiqueta,
       control: definicion.tipo === 'texto' ? 'texto' : definicion.tipo,
       obligatorio: c.obligatorio,
       identificador: c.identificador,
@@ -39,22 +42,25 @@ export function descriptoresDelTipo(tipo: TipoDocumental | undefined, campos: re
       clavesOcr: c.campo === 'proveedorId' ? ['proveedor', 'proveedorEmpresa'] : [c.campo],
     }
   })
-  const propios: DescriptorCampo[] = [...tipo.campos]
-    .sort((a, b) => a.orden - b.orden)
+  const propios: Ordenado[] = tipo.campos
     .flatMap((c) => {
       const campo = campos.find((x) => x.id === c.campoId)
       if (!campo) return []
       return [
         {
+          orden: c.orden,
           clave: claveCampoPropio(campo.id),
           etiqueta: campo.nombre,
           control: campo.tipo,
           obligatorio: c.obligatorio,
           identificador: c.identificador,
           opciones: campo.opciones ?? [],
-          clavesOcr: [campo.id],
+          clavesOcr: campo.clavesOcr ?? [campo.id],
+          ...(campo.porDefecto !== undefined ? { porDefecto: campo.porDefecto } : {}),
         },
       ]
     })
-  return [...base, ...propios]
+  return [...base, ...propios].sort((a, b) => a.orden - b.orden).map(({ orden: _orden, ...descriptor }) => descriptor)
 }
+
+type Ordenado = DescriptorCampo & { orden: number }

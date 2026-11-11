@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, History, Minus, Plus, Undo2 } f
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { BotonVolver } from '@/components/comunes/BotonVolver'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -178,22 +179,17 @@ function Revision({ documentoId }: { documentoId: Id }) {
 
   return (
     <div className="space-y-6">
+      <BotonVolver a={loteDeOrigen ? rutaDe({ pantallaId: 'lote-calidad', parametros: { id: loteDeOrigen } }) : rutaDe({ pantallaId: 'calidad' })}>
+        {loteDeOrigen ? 'Volver al lote' : 'Volver a la cola'}
+      </BotonVolver>
       <EncabezadoPagina
         titulo={`Revisión · ${documento.codigoBarras}`}
         descripcion={documento.titulo}
         acciones={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="ghost" size="sm">
-              <Link to={loteDeOrigen ? rutaDe({ pantallaId: 'lote-calidad', parametros: { id: loteDeOrigen } }) : rutaDe({ pantallaId: 'calidad' })}>
-                <ArrowLeft aria-hidden />
-                {loteDeOrigen ? 'Volver al lote' : 'Volver a la cola'}
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setVerHistorial(true)}>
-              <History aria-hidden />
-              Historial
-            </Button>
-          </div>
+          <Button variant="outline" size="sm" onClick={() => setVerHistorial(true)}>
+            <History aria-hidden />
+            Historial
+          </Button>
         }
       />
 

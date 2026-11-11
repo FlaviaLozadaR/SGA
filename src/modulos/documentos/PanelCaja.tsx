@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { GrupoOpciones } from '@/components/comunes/GrupoOpciones'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,6 +21,11 @@ import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import type { ValoresFormulario } from './formulario'
+
+const OPCIONES_TIPO_CAJA = [
+  { valor: 'temporal', etiqueta: 'Temporal' },
+  { valor: 'definitiva', etiqueta: 'Definitiva' },
+] as const
 
 interface Props {
   gerenciaId: string
@@ -70,24 +76,18 @@ export function PanelCaja({ gerenciaId, cajas, usuarios, conteoPorCaja, descripc
               control={control}
               name="tipoCaja"
               render={({ field }) => (
-                <RadioGroup
+                <GrupoOpciones
                   aria-labelledby={id}
-                  value={field.value}
-                  onValueChange={(valor) => {
+                  opciones={OPCIONES_TIPO_CAJA}
+                  valor={field.value}
+                  alCambiar={(valor) => {
                     field.onChange(valor)
                     // Una caja de otro tipo ya no sirve: se vuelve a elegir.
                     const actual = cajas.find((c) => c.id === cajaElegida)
                     if (actual && actual.tipo !== valor) setValue('cajaId', '')
                   }}
                   className="flex flex-wrap gap-5"
-                >
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="temporal" /> Temporal
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="definitiva" /> Definitiva
-                  </label>
-                </RadioGroup>
+                />
               )}
             />
           )}

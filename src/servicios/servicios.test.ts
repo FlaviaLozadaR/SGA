@@ -89,7 +89,7 @@ describe('OcrSimulado', () => {
   })
 
   it('respeta el tipo documental pedido', async () => {
-    for (const tipoDocumentalId of ['td-bm', 'td-pedido', 'td-contrato']) {
+    for (const tipoDocumentalId of ['td-migracion-boletin-de-medicion', 'td-anexos-procesos', 'td-contrato-sap']) {
       const resultado = await ocr.analizar(pdf('x.pdf'), { tipoDocumentalId })
       expect(resultado.tipoDocumentalId).toBe(tipoDocumentalId)
     }
@@ -118,7 +118,7 @@ describe('OcrSimulado', () => {
   })
 
   it('el catálogo de ejemplos llega al servicio', async () => {
-    const resultado = await servicios.ocr.analizar(pdf('a.pdf'), { tipoDocumentalId: 'td-bm' })
-    expect(resultado.tipoDocumentalId).toBe('td-bm')
+    const resultado = await servicios.ocr.analizar(pdf('a.pdf'), { tipoDocumentalId: 'td-migracion-boletin-de-medicion' })
+    expect(resultado.tipoDocumentalId).toBe('td-migracion-boletin-de-medicion')
   })
 })

@@ -1,4 +1,4 @@
-import type { Caja, Documento, EstadoCaja, EstadoDocumento, Lote, Pagina } from './flujo'
+import type { Caja, Documento, EstadoCaja, EstadoDocumento, Lote, Observacion, Pagina } from './flujo'
 import { compararConteo, paginasActivas, resumirPaginas, type ConteoDePaginas } from './limpieza'
 import type { Actor, EstadoSolicitud, Solicitud } from './solicitud'
 
@@ -50,6 +50,24 @@ export function problemaDelMotivo(motivo: string): string | null {
   }
   if (texto.length > MOTIVO_DEVOLUCION_MAXIMO) return `El motivo admite hasta ${MOTIVO_DEVOLUCION_MAXIMO} letras.`
   return null
+}
+
+// ---------- Lo que Calidad escribió al devolver ----------
+
+export interface DevolucionDeCalidad {
+  motivo: string
+  /** La página que Calidad señaló, si señaló una. */
+  paginaNumero: number | null
+  fecha: string
+}
+
+/** La devolución por imagen más reciente que sigue abierta en un documento, o `null` si no tiene. */
+export function devolucionDeCalidad(observaciones: readonly Observacion[], documentoId: string): DevolucionDeCalidad | null {
+  const abiertas = observaciones
+    .filter((o) => o.documentoId === documentoId && o.tipoError === 'imagen' && o.estado === 'abierta')
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+  const ultima = abiertas[0]
+  return ultima ? { motivo: ultima.descripcion, paginaNumero: ultima.paginaNumero, fecha: ultima.fecha } : null
 }
 
 // ---------- Páginas con imagen ----------

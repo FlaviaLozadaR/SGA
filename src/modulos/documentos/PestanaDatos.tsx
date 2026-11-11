@@ -1,10 +1,11 @@
 import { Lightbulb } from 'lucide-react'
 import { Controller, useFormContext } from 'react-hook-form'
 import { Campo } from '@/components/comunes/Campo'
+import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { GrupoOpciones } from '@/components/comunes/GrupoOpciones'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { DEFINICION_CAMPOS_BASE, type ClaveCampo, type Gerencia, type Proveedor, type TipoDocumental } from '@/modelo'
@@ -27,7 +28,19 @@ interface Props {
   alEnfocar: (clave: ClaveCampo) => void
   /** Cambiar la gerencia invalida la caja elegida, que es de otra. */
   alCambiarGerencia: () => void
+  /** Elegir otro tipo reemplaza los campos; el editor avisa si había datos que se pierden. */
+  alCambiarTipo: (tipoId: string) => void
 }
+
+const OPCIONES_VERSION = [
+  { valor: 'original', etiqueta: 'Original' },
+  { valor: 'copia', etiqueta: 'Copia' },
+] as const
+
+const OPCIONES_SI_NO = [
+  { valor: 'si', etiqueta: 'Sí' },
+  { valor: 'no', etiqueta: 'No' },
+] as const
 
 /** Pestaña 1: los datos del documento y los campos propios de su tipo documental. */
 export function PestanaDatos({
@@ -42,6 +55,7 @@ export function PestanaDatos({
   alConfirmar,
   alEnfocar,
   alCambiarGerencia,
+  alCambiarTipo,
 }: Props) {
   const { register, control, formState } = useFormContext<ValoresFormulario>()
   const errores = formState.errors
@@ -53,7 +67,13 @@ export function PestanaDatos({
           {(c) => <Input {...c} data-clave="codigoDocumento" autoComplete="off" {...register('codigoDocumento')} />}
         </Campo>
         <Campo etiqueta="Fecha del documento" ayuda="Día/mes/año." error={errores.fechaDocumento?.message}>
-          {(c) => <Input {...c} data-clave="fechaDocumento" inputMode="numeric" placeholder="dd/mm/aaaa" {...register('fechaDocumento')} />}
+          {(c) => (
+            <Controller
+              control={control}
+              name="fechaDocumento"
+              render={({ field }) => <CampoFechaTexto {...c} data-clave="fechaDocumento" name={field.name} ref={field.ref} onBlur={field.onBlur} value={field.value} onChange={field.onChange} />}
+            />
+          )}
         </Campo>
         <div className="sm:col-span-2">
           <Campo etiqueta="Título" obligatorio error={errores.titulo?.message}>
@@ -93,14 +113,7 @@ export function PestanaDatos({
               control={control}
               name="version"
               render={({ field }) => (
-                <RadioGroup aria-labelledby={id} value={field.value} onValueChange={field.onChange} className="flex gap-5">
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="original" /> Original
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="copia" /> Copia
-                  </label>
-                </RadioGroup>
+                <GrupoOpciones aria-labelledby={id} opciones={OPCIONES_VERSION} valor={field.value} alCambiar={field.onChange} className="flex gap-5" />
               )}
             />
           )}
@@ -113,14 +126,7 @@ export function PestanaDatos({
                   control={control}
                   name={nombre}
                   render={({ field }) => (
-                    <RadioGroup aria-labelledby={id} value={field.value} onValueChange={field.onChange} className="flex gap-4">
-                      <label className="flex items-center gap-2 text-sm">
-                        <RadioGroupItem value="si" /> Sí
-                      </label>
-                      <label className="flex items-center gap-2 text-sm">
-                        <RadioGroupItem value="no" /> No
-                      </label>
-                    </RadioGroup>
+                    <GrupoOpciones aria-labelledby={id} opciones={OPCIONES_SI_NO} valor={field.value} alCambiar={field.onChange} className="flex gap-4" />
                   )}
                 />
               )}
@@ -134,7 +140,7 @@ export function PestanaDatos({
                 control={control}
                 name="tipoDocumentalId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select value={field.value} onValueChange={alCambiarTipo}>
                     <SelectTrigger className="w-full" {...c} data-clave="tipoDocumentalId">
                       <SelectValue placeholder="Elige un tipo documental" />
                     </SelectTrigger>

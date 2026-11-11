@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, Pagina } from '@/modelo'
 import {
+  devolucionDeCalidad,
   estadoCajaTrasDevolver,
   estadoCajaTrasPublicar,
   estadoSolicitudTrasPublicar,
@@ -166,5 +167,28 @@ describe('páginas con imagen', () => {
   it('una página escaneada y limpiada sí la tiene', () => {
     expect(paginaTieneImagen(pagina(1, 'limpia', { hashOriginal: 'abc' }))).toBe(true)
     expect(paginaTieneImagen(pagina(1, 'corregida', { hashCorregida: 'abc' }))).toBe(true)
+  })
+})
+
+describe('lo que Calidad escribió al devolver', () => {
+  const obs = (extra: Record<string, unknown>) => ({
+    id: 'o-1', documentoId: 'd-1', tipoError: 'imagen', descripcion: 'Cortada.', estado: 'abierta', marcadaPorId: 'u-silvia',
+    fecha: '2026-11-06T08:00:00', paginaNumero: 3, ...extra,
+  }) as never
+
+  it('devuelve el motivo, la página y la fecha de la devolución abierta', () => {
+    expect(devolucionDeCalidad([obs({})], 'd-1')).toEqual({ motivo: 'Cortada.', paginaNumero: 3, fecha: '2026-11-06T08:00:00' })
+  })
+
+  it('toma la más reciente, e ignora las resueltas, las de datos y las de otros documentos', () => {
+    const lista = [
+      obs({ id: 'o-1', descripcion: 'Vieja', fecha: '2026-11-01T08:00:00' }),
+      obs({ id: 'o-2', descripcion: 'Nueva', fecha: '2026-11-05T08:00:00' }),
+      obs({ id: 'o-3', descripcion: 'Resuelta', estado: 'resuelta', fecha: '2026-11-09T08:00:00' }),
+      obs({ id: 'o-4', descripcion: 'Datos', tipoError: 'datos', fecha: '2026-11-09T08:00:00' }),
+      obs({ id: 'o-5', descripcion: 'Otro', documentoId: 'd-2', fecha: '2026-11-09T08:00:00' }),
+    ]
+    expect(devolucionDeCalidad(lista, 'd-1')?.motivo).toBe('Nueva')
+    expect(devolucionDeCalidad(lista, 'd-9')).toBeNull()
   })
 })

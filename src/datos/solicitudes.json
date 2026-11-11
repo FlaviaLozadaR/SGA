@@ -4,11 +4,11 @@
     "codigoGenerico": "SOL-2026-0414",
     "fechaRecepcion": "2026-11-04",
     "gerenciaId": "g-mant",
-    "solicitante": "Óscar Suárez Montaño",
+    "solicitante": "Óscar",
     "solicitanteId": "u-oscar",
     "tipoDocumentalIds": [
-      "td-bm",
-      "td-fisc"
+      "td-migracion-boletin-de-medicion",
+      "td-fiscalizacion-de-contratos-administrativos"
     ],
     "cantidadDocumentos": 6,
     "formato": "fisico",
@@ -27,8 +27,8 @@
     "solicitante": "Beatriz Paniagua",
     "solicitanteId": null,
     "tipoDocumentalIds": [
-      "td-bm",
-      "td-pedido"
+      "td-migracion-boletin-de-medicion",
+      "td-anexos-procesos"
     ],
     "cantidadDocumentos": 14,
     "formato": "fisico",
@@ -44,11 +44,11 @@
     "codigoGenerico": "SOL-2026-0413",
     "fechaRecepcion": "2026-11-04",
     "gerenciaId": "g-fin",
-    "solicitante": "Andrea Rivero Céspedes",
+    "solicitante": "Andrea",
     "solicitanteId": "u-andrea",
     "tipoDocumentalIds": [
-      "td-factura",
-      "td-libro"
+      "td-pago-a-proveedores-contratacion-directa",
+      "td-informacion-financiera"
     ],
     "cantidadDocumentos": 3,
     "formato": "fisico",
@@ -64,11 +64,11 @@
     "codigoGenerico": "SOL-2026-0409",
     "fechaRecepcion": "2026-11-03",
     "gerenciaId": "g-mant",
-    "solicitante": "Óscar Suárez Montaño",
+    "solicitante": "Óscar",
     "solicitanteId": "u-oscar",
     "tipoDocumentalIds": [
-      "td-bm",
-      "td-pedido"
+      "td-migracion-boletin-de-medicion",
+      "td-anexos-procesos"
     ],
     "cantidadDocumentos": 8,
     "formato": "fisico",
@@ -87,11 +87,11 @@
     "solicitante": "Claudia Rocabado",
     "solicitanteId": null,
     "tipoDocumentalIds": [
-      "td-factura",
-      "td-pedido",
-      "td-adenda",
-      "td-bm",
-      "td-contrato"
+      "td-pago-a-proveedores-contratacion-directa",
+      "td-anexos-procesos",
+      "td-respaldos-adenda",
+      "td-migracion-boletin-de-medicion",
+      "td-contrato-sap"
     ],
     "cantidadDocumentos": 12,
     "formato": "fisico",
@@ -110,7 +110,7 @@
     "solicitante": "Mónica Arteaga",
     "solicitanteId": null,
     "tipoDocumentalIds": [
-      "td-legajo"
+      "td-file-del-personal"
     ],
     "cantidadDocumentos": 2,
     "formato": "fisico",
@@ -129,8 +129,8 @@
     "solicitante": "Fernando Limachi",
     "solicitanteId": null,
     "tipoDocumentalIds": [
-      "td-fisc",
-      "td-bm"
+      "td-fiscalizacion-de-contratos-administrativos",
+      "td-migracion-boletin-de-medicion"
     ],
     "cantidadDocumentos": 10,
     "formato": "mixto",
@@ -149,9 +149,9 @@
     "solicitante": "Iván Rojas",
     "solicitanteId": null,
     "tipoDocumentalIds": [
-      "td-pedido",
-      "td-bm",
-      "td-contrato"
+      "td-anexos-procesos",
+      "td-migracion-boletin-de-medicion",
+      "td-contrato-sap"
     ],
     "cantidadDocumentos": 8,
     "formato": "mixto",
@@ -170,10 +170,10 @@
     "solicitante": "Beatriz Paniagua",
     "solicitanteId": null,
     "tipoDocumentalIds": [
-      "td-fisc",
-      "td-bm",
-      "td-pedido",
-      "td-adenda"
+      "td-fiscalizacion-de-contratos-administrativos",
+      "td-migracion-boletin-de-medicion",
+      "td-anexos-procesos",
+      "td-respaldos-adenda"
     ],
     "cantidadDocumentos": 15,
     "formato": "fisico",
@@ -192,11 +192,12 @@
     "solicitante": "Claudia Rocabado",
     "solicitanteId": null,
     "tipoDocumentalIds": [
-      "td-bm",
-      "td-factura",
-      "td-contrato",
-      "td-pedido",
-      "td-adenda"
+      "td-migracion-boletin-de-medicion",
+      "td-pago-a-proveedores-contratacion-directa",
+      "td-contrato-sap",
+      "td-anexos-procesos",
+      "td-respaldos-adenda",
+      "td-cartas"
     ],
     "cantidadDocumentos": 22,
     "formato": "mixto",
@@ -212,11 +213,12 @@
     "codigoGenerico": "SOL-2026-0368",
     "fechaRecepcion": "2026-09-08",
     "gerenciaId": "g-cont",
-    "solicitante": "Andrea Rivero Céspedes",
+    "solicitante": "Andrea",
     "solicitanteId": "u-andrea",
     "tipoDocumentalIds": [
-      "td-factura",
-      "td-libro"
+      "td-pago-a-proveedores-contratacion-directa",
+      "td-informacion-financiera",
+      "td-clasificador-de-documentos-del-proveedor"
     ],
     "cantidadDocumentos": 18,
     "formato": "mixto",
@@ -232,13 +234,15 @@
     "codigoGenerico": "SOL-2026-0355",
     "fechaRecepcion": "2026-08-11",
     "gerenciaId": "g-mant",
-    "solicitante": "Óscar Suárez Montaño",
+    "solicitante": "Óscar",
     "solicitanteId": "u-oscar",
     "tipoDocumentalIds": [
-      "td-pedido",
-      "td-bm",
-      "td-contrato",
-      "td-fisc"
+      "td-anexos-procesos",
+      "td-migracion-boletin-de-medicion",
+      "td-contrato-sap",
+      "td-fiscalizacion-de-contratos-administrativos",
+      "td-correspondencia",
+      "td-comprobante-rt-y-epp"
     ],
     "cantidadDocumentos": 20,
     "formato": "mixto",
@@ -257,7 +261,8 @@
     "solicitante": "Mónica Arteaga",
     "solicitanteId": null,
     "tipoDocumentalIds": [
-      "td-legajo"
+      "td-file-del-personal",
+      "td-datos-del-personal-peb"
     ],
     "cantidadDocumentos": 9,
     "formato": "mixto",

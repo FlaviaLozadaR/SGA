@@ -7,7 +7,7 @@ import type { Actor, Solicitud } from './solicitud'
 
 /**
  * Reglas del registro de documentos, en un solo lugar: lo que consultan las pantallas para avisar
- * y el repositorio para rechazar. Los formatos de pedido, GES o contrato marco no se validan: salen
+ * y el repositorio para rechazar. Los formatos de pedido, HES o contrato marco no se validan: salen
  * de los datos de ejemplo y no están confirmados.
  */
 
@@ -36,7 +36,7 @@ export const DEFINICION_CAMPOS_BASE: Record<CampoBase, DefinicionCampoBase> = {
   numeroPedido: { etiqueta: 'Número de pedido', tipo: 'texto', ejemplo: '4500123456' },
   numeroBoletin: { etiqueta: 'Número de boletín', tipo: 'texto', ejemplo: 'BM-2417' },
   detalleBoletin: { etiqueta: 'Detalle del boletín', tipo: 'texto' },
-  ges: { etiqueta: 'GES', tipo: 'texto', ejemplo: 'GES-2026-118' },
+  ges: { etiqueta: 'HES', tipo: 'texto', ejemplo: '1000001909' },
   contratoMarco: { etiqueta: 'Contrato marco', tipo: 'texto', ejemplo: 'CM-2024-017' },
   proveedorId: { etiqueta: 'Proveedor', tipo: 'proveedor' },
   fechaInicio: { etiqueta: 'Fecha de inicio', tipo: 'fecha' },
@@ -89,6 +89,14 @@ export interface DatosDocumento {
 }
 
 // ---------- Estados y permisos ----------
+
+/**
+ * El HES del documento. El SGA lo llama HES; en los datos puede estar en el campo propio del tipo (`c-hes`) o, en los
+ * documentos más antiguos, en el dato fijo `ges`. Es el mismo dato: se muestra con un solo nombre.
+ */
+export function hesDelDocumento(doc: Pick<Documento, 'valoresCampos' | 'ges'>): string | null {
+  return doc.valoresCampos['c-hes'] || doc.ges || null
+}
 
 /** Un documento se corrige mientras es borrador o lo devolvió Calidad por un error de datos. */
 export const ESTADOS_EDITABLES: readonly EstadoDocumento[] = ['borrador', 'observado_datos']
@@ -182,7 +190,7 @@ export function problemasParaRegistrar(
   if (tipo) {
     for (const base of tipo.camposBase) {
       if (base.obligatorio && vacio(datos[base.campo] as string | null)) {
-        problemas.push(`Completa «${DEFINICION_CAMPOS_BASE[base.campo].etiqueta}».`)
+        problemas.push(`Completa «${base.etiqueta ?? DEFINICION_CAMPOS_BASE[base.campo].etiqueta}».`)
       }
     }
     for (const campo of tipo.campos) {

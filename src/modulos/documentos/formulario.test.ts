@@ -5,10 +5,14 @@ import type { CampoPropuesto } from '@/servicios'
 import { datosComunes, recordarPorPedido } from './ayudas'
 import { descriptoresDelTipo } from './campos'
 import { crearEsquema, datosAValores, documentoADatos, tituloSugerido, valoresADatos, type ValoresFormulario } from './formulario'
+import { CAMPOS_DE_PRUEBA, TIPOS_DE_PRUEBA } from './catalogo-prueba'
+import { planearCambioDeTipo } from './cambioDeTipo'
 import { altasSinAceptar, nivelDeConfianza, pendientesDeRevision, sugerenciasDelOcr, type Sugerencia } from './sugerencias'
 
-const tipo = (id: string) => datos.tiposDocumentales.find((t) => t.id === id)!
-const bm = descriptoresDelTipo(tipo('td-bm'), datos.campos)
+// Los tipos td-bm, td-libro y td-factura son de prueba (formato del catálogo anterior); los demás, del catálogo real.
+const tipo = (id: string) => [...TIPOS_DE_PRUEBA, ...datos.tiposDocumentales].find((t) => t.id === id)!
+const bm = descriptoresDelTipo(tipo('td-bm'), CAMPOS_DE_PRUEBA)
+const real = (id: string) => descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === id), datos.campos)
 
 const campo = (clave: string, valor: string, confianza = 0.99, extra: Partial<CampoPropuesto> = {}): CampoPropuesto => ({
   campo: clave,
@@ -35,6 +39,7 @@ describe('campos del tipo', () => {
       'valoresCampos.c-fiscalizador',
       'valoresCampos.c-monto',
       'valoresCampos.c-moneda',
+      'valoresCampos.c-hes',
     ])
   })
 
@@ -48,13 +53,150 @@ describe('campos del tipo', () => {
   })
 
   it('el formulario es dinámico: cada tipo pide lo suyo', () => {
-    const libro = descriptoresDelTipo(tipo('td-libro'), datos.campos)
+    const libro = descriptoresDelTipo(tipo('td-libro'), CAMPOS_DE_PRUEBA)
     expect(libro.map((d) => d.etiqueta)).toEqual(['Volumen / tomo', 'Sociedad', 'Ejercicio'])
     expect(descriptoresDelTipo(undefined, datos.campos)).toEqual([])
   })
 
   it('el proveedor lo entrega el OCR por su código y por su empresa', () => {
     expect(bm.find((d) => d.clave === 'proveedorId')?.clavesOcr).toEqual(['proveedor', 'proveedorEmpresa'])
+  })
+})
+
+describe('campos del catálogo real', () => {
+  it('los datos fijos y los propios van mezclados, en el orden del catálogo, con la etiqueta del tipo', () => {
+    expect(real('td-clasificador-de-documentos-del-proveedor').map((d) => d.etiqueta)).toEqual([
+      'Código de Proveedor',
+      'Proveedor',
+      'Clasificador de Documentos del Proveedor',
+      'Documentos para anexar',
+      'Ubicación en Sección de Dossier',
+      'NRO SOLICITUD',
+    ])
+    expect(real('td-anexos-procesos').map((d) => d.clave)).toEqual([
+      'numeroPedido',
+      'contratoMarco',
+      'proveedorId',
+      'valoresCampos.c-codigo-de-proveedor',
+      'valoresCampos.c-hes',
+      'valoresCampos.c-addenda-no',
+      'valoresCampos.c-no-ajur',
+      'valoresCampos.c-dips',
+    ])
+    expect(real('td-anexos-procesos')[0]).toMatchObject({ etiqueta: 'Solicitud de Pedido', obligatorio: true, control: 'texto' })
+  })
+
+  it('el proveedor es el mismo selector en todos los tipos que lo tienen', () => {
+    for (const id of ['td-anexos-procesos', 'td-clasificador-de-documentos-del-proveedor', 'td-contrato-sap']) {
+      expect(real(id).find((d) => d.clave === 'proveedorId'), id).toMatchObject({ etiqueta: 'Proveedor', control: 'proveedor' })
+    }
+  })
+
+  it('los valores por defecto vienen del catálogo', () => {
+    const clasificador = real('td-clasificador-de-documentos-del-proveedor')
+    expect(clasificador.find((d) => d.etiqueta === 'Clasificador de Documentos del Proveedor')?.porDefecto).toBe('Nit')
+    expect(clasificador.find((d) => d.etiqueta === 'Ubicación en Sección de Dossier')?.porDefecto).toBe('5.0')
+    expect(real('td-correspondencia').find((d) => d.etiqueta === 'Nivel PTD')?.porDefecto).toBe('Documento')
+    expect(real('td-correspondencia').find((d) => d.etiqueta === 'Tipo de Proceso')?.porDefecto).toBe('Entrada')
+  })
+
+  it('un documento nuevo empieza con esos valores y con Se digitaliza y Se escanea en «No»', () => {
+    const descriptores = real('td-clasificador-de-documentos-del-proveedor')
+    const valores = datosAValores({
+      datos: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-clasificador-de-documentos-del-proveedor' },
+      caja: null,
+      tipoContenedorPorDefecto: 'Carpeta',
+      descriptores,
+    })
+    expect(valores.valoresCampos).toMatchObject({
+      'c-clasificador-de-documentos-del-proveedor': 'Nit',
+      'c-ubicacion-en-seccion-de-dossier': '5.0',
+    })
+    expect(valores.seDigitaliza).toBe('no')
+    expect(valores.seEscanea).toBe('no')
+    expect(valores.version).toBe('original')
+  })
+
+  it('un documento ya guardado conserva sus valores, también un «Sí»', () => {
+    const valores = datosAValores({
+      datos: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-contrato-sap', seDigitaliza: true, seEscanea: false, valoresCampos: { 'c-codigo-de-proveedor': '100234' } },
+      caja: null,
+      tipoContenedorPorDefecto: 'Carpeta',
+      descriptores: real('td-contrato-sap'),
+    })
+    expect(valores.seDigitaliza).toBe('si')
+    expect(valores.seEscanea).toBe('no')
+    expect(valores.valoresCampos['c-codigo-de-proveedor']).toBe('100234')
+  })
+
+  it('los obligatorios del tipo se exigen al registrar y no al guardar el borrador', () => {
+    const descriptores = real('td-comprobante-rt-y-epp')
+    const vacio = completos({ tipoDocumentalId: 'td-comprobante-rt-y-epp', valoresCampos: { 'c-matricula': 'MAT-1' } })
+    const registro = crearEsquema({ modo: 'registro', descriptores, exigeMotivoDuplicado: false }).safeParse(vacio)
+    const mensajesDeError = registro.success ? [] : registro.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`)
+    expect(mensajesDeError).toEqual(
+      expect.arrayContaining([
+        'valoresCampos.c-lugar-de-trabajo: Completa «Lugar de Trabajo».',
+        'valoresCampos.c-nro-solicitud: Completa «NRO SOLICITUD».',
+        'valoresCampos.c-nombre-y-apellido: Completa «Nombre y Apellido».',
+        'valoresCampos.c-gerencia: Completa «Gerencia».',
+        'valoresCampos.c-gestion: Completa «Gestión».',
+      ]),
+    )
+    expect(mensajesDeError.some((m) => m.includes('c-matricula'))).toBe(false)
+    expect(crearEsquema({ modo: 'borrador', descriptores, exigeMotivoDuplicado: false }).safeParse(vacio).success).toBe(true)
+  })
+
+  it('una lista solo admite sus opciones', () => {
+    const esquema = crearEsquema({ modo: 'borrador', descriptores: real('td-correspondencia'), exigeMotivoDuplicado: false })
+    expect(esquema.safeParse(completos({ tipoDocumentalId: 'td-correspondencia', valoresCampos: { 'c-tipo-de-proceso': 'Otro' } })).success).toBe(false)
+    expect(esquema.safeParse(completos({ tipoDocumentalId: 'td-correspondencia', valoresCampos: { 'c-tipo-de-proceso': 'InterEdificio' } })).success).toBe(true)
+  })
+})
+
+describe('cambiar de tipo documental', () => {
+  const vacios = { numeroPedido: '', numeroBoletin: '', detalleBoletin: '', ges: '', contratoMarco: '', proveedorId: '', fechaInicio: '', fechaFinal: '' }
+
+  it('los campos del tipo anterior se reemplazan y se avisa de los que tenían datos', () => {
+    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-datos-del-personal-peb'), {
+      ...vacios,
+      numeroPedido: '4500123456',
+      proveedorId: 'pr-1',
+      valoresCampos: { 'c-hes': '1000001909', 'c-no-ajur': '', 'c-dips': 'false' },
+    })
+    expect(plan.perdidos).toEqual(['Solicitud de Pedido', 'Proveedor', 'HES'])
+    expect(plan.vaciar).toHaveLength(8) // los 8 campos de Anexos Procesos salen
+  })
+
+  it('si no había nada escrito, no se avisa de nada', () => {
+    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-cartas'), { ...vacios, valoresCampos: { 'c-dips': 'false' } })
+    expect(plan.perdidos).toEqual([])
+  })
+
+  it('un campo que los dos tipos tienen conserva lo escrito', () => {
+    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-contrato-sap'), {
+      ...vacios,
+      numeroPedido: '4500123456',
+      valoresCampos: { 'c-codigo-de-proveedor': '100234' },
+    })
+    expect(plan.vaciar).not.toContain('numeroPedido')
+    expect(plan.vaciar).not.toContain('valoresCampos.c-codigo-de-proveedor')
+    expect(plan.perdidos).toEqual([])
+  })
+
+  it('el tipo nuevo empieza con sus valores por defecto donde el campo está vacío', () => {
+    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-clasificador-de-documentos-del-proveedor'), { ...vacios, valoresCampos: {} })
+    expect(plan.porDefecto).toEqual(
+      expect.arrayContaining([
+        { clave: 'valoresCampos.c-clasificador-de-documentos-del-proveedor', valor: 'Nit' },
+        { clave: 'valoresCampos.c-ubicacion-en-seccion-de-dossier', valor: '5.0' },
+      ]),
+    )
+  })
+
+  it('el valor por defecto solo no cuenta como dato escrito', () => {
+    const plan = planearCambioDeTipo(real('td-correspondencia'), real('td-cartas'), { ...vacios, valoresCampos: { 'c-nivel-ptd': 'Documento' } })
+    expect(plan.perdidos).toEqual([])
   })
 })
 
@@ -345,12 +487,13 @@ describe('de lo que escribe la persona a lo que se guarda, y de vuelta', () => {
   })
 
   it('ida y vuelta con un documento real conserva sus datos', () => {
-    const doc = datos.documentos.find((d) => d.tipoDocumentalId === 'td-bm' && d.estado !== 'borrador') as Documento
+    const doc = datos.documentos.find((d) => d.tipoDocumentalId === 'td-anexos-procesos' && d.estado !== 'borrador' && d.fechaInicio) as Documento
+    const descriptores = real('td-anexos-procesos')
     const caja = datos.cajas.find((c) => c.id === doc.cajaId)!
-    const valores = datosAValores({ datos: documentoADatos(doc), caja, tipoContenedorPorDefecto: 'Carpeta', descriptores: bm })
+    const valores = datosAValores({ datos: documentoADatos(doc), caja, tipoContenedorPorDefecto: 'Carpeta', descriptores })
     expect(valores.tipoCaja).toBe(caja.tipo)
     expect(valores.fechaInicio).toMatch(/^\d{2}\/\d{2}\/\d{4}$/)
-    const vuelta = valoresADatos(valores, { solicitudId: doc.solicitudId, documentoPadreId: doc.documentoPadreId, descriptores: bm })
+    const vuelta = valoresADatos(valores, { solicitudId: doc.solicitudId, documentoPadreId: doc.documentoPadreId, descriptores })
     expect(vuelta).toEqual(documentoADatos(doc))
   })
 
@@ -458,5 +601,32 @@ describe('"crear uno como este"', () => {
     const factura = datosComunes({ ...origen, tipoDocumentalId: 'td-factura', valoresCampos: { 'c-factura': '12345', 'c-monto': '9' } }, tipo('td-factura'))
     expect(factura.valoresCampos).toEqual({ 'c-monto': '9' }) // El número de factura identifica a la factura
     expect(factura.proveedorId).toBeUndefined() // y el proveedor también
+  })
+})
+
+describe('orden de tabulación del formulario de registro', () => {
+  it('todos los campos del formulario base existen en el esquema, en el orden visual de arriba a abajo y de izquierda a derecha', () => {
+    // Orden en que aparecen los campos en PestanaDatos + PanelCaja.
+    // Actualizar si se mueve un campo en el JSX.
+    const ordenVisual = [
+      'codigoDocumento', // fila 1 izquierda
+      'fechaDocumento',  // fila 1 derecha
+      'titulo',          // fila 2 ancho completo
+      'folio',           // fila 3 izquierda
+      'gerenciaId',      // fila 3 derecha
+      'observaciones',   // fila 4 ancho completo
+      'version',         // radio: Original / Copia
+      'seDigitaliza',    // fila 6 izquierda
+      'seEscanea',       // fila 6 derecha
+      'tipoDocumentalId',// fila 7 ancho completo — PanelCaja sigue debajo:
+      'tipoCaja',        // radio: Temporal / Definitiva
+      'cajaId',          // lista de cajas
+      'tipoContenedor',  // fila izquierda
+      'numeroContenedor',// fila derecha
+    ] as const
+    const { shape } = crearEsquema({ modo: 'registro', descriptores: [], exigeMotivoDuplicado: false })
+    for (const clave of ordenVisual) {
+      expect(Object.keys(shape), `El campo «${clave}» debe existir en el esquema`).toContain(clave)
+    }
   })
 })

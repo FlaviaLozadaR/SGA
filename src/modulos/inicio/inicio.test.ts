@@ -398,7 +398,7 @@ describe('filtros en la URL', () => {
     )
     expect(descrito).toEqual([
       { nombre: 'Estado', valor: 'Por digitalizar, Observado: imagen' },
-      { nombre: 'Responsable', valor: 'Marco Choque Salazar' },
+      { nombre: 'Responsable', valor: 'Samuel' },
       { nombre: 'raro', valor: 'x' },
     ])
   })

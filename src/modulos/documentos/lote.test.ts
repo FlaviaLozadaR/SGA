@@ -50,7 +50,7 @@ function boletin(solicitudId: string, cajaId: string, extra: Partial<DatosDocume
     solicitudId,
     documentoPadreId: null,
     codigoDocumento: null,
-    titulo: 'Boletín de medición – lote test',
+    titulo: 'Contrato SAP – lote test',
     fechaDocumento: null,
     folio: null,
     observaciones: null,
@@ -58,16 +58,16 @@ function boletin(solicitudId: string, cajaId: string, extra: Partial<DatosDocume
     seDigitaliza: true,
     seEscanea: true,
     gerenciaId: 'g-mant',
-    tipoDocumentalId: 'td-bm',
+    tipoDocumentalId: 'td-contrato-sap',
     numeroPedido: `450999${Math.random().toString().slice(2, 8)}`,
-    numeroBoletin: `BM-${Math.random().toString().slice(2, 6)}`,
-    detalleBoletin: 'Inspección de ductos',
-    ges: 'GES-2026-900',
+    numeroBoletin: null,
+    detalleBoletin: null,
+    ges: null,
     contratoMarco: 'CM-2026-900',
     proveedorId: 'pr-1',
-    fechaInicio: '2026-10-01',
-    fechaFinal: '2026-10-31',
-    valoresCampos: { 'c-periodo': '2026-10', 'c-fiscalizador': 'Rodrigo', 'c-monto': '1000', 'c-moneda': 'BOB' },
+    fechaInicio: null,
+    fechaFinal: null,
+    valoresCampos: { 'c-codigo-de-proveedor': '100234' },
     tema: null,
     formato: 'fisico',
     nivelSeguridad: 'corporativa',
@@ -192,7 +192,7 @@ describe('persistencia del lote', () => {
       version: VERSION_LOTE,
       solicitudId: 's-409',
       fase: 'cola',
-      ajustes: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-bm', cajaId: null, contenedor: null },
+      ajustes: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-contrato-sap', cajaId: null, contenedor: null },
       items: [item('a', 'en_cola'), item('b', 'registrado')],
     }
     const texto = JSON.stringify(estado)
@@ -288,7 +288,7 @@ describe('ítem del lote: archivo y OCR hacia el editor', () => {
   it('un ítem con resultadoOcr lo expone completo (campos, confianza, simulado)', () => {
     const ocr: ResultadoOcr = {
       nombreArchivo: 'boletin.pdf',
-      tipoDocumentalId: 'td-bm',
+      tipoDocumentalId: 'td-contrato-sap',
       tipoDetectado: false,
       campos: [
         { campo: 'valoresCampos.c-periodo', etiqueta: 'Período', valor: '2026-10', confianza: 0.98, requiereRevision: false, posicion: null },
@@ -348,7 +348,7 @@ describe('ítem del lote: archivo y OCR hacia el editor', () => {
     // El editor recibe resultadoOcrLote en location.state y lo usa como resultadoOcrInicial.
     const ocr: ResultadoOcr = {
       nombreArchivo: 'factura.pdf',
-      tipoDocumentalId: 'td-bm',
+      tipoDocumentalId: 'td-contrato-sap',
       tipoDetectado: true,
       campos: [],
       codigoBarras: null,

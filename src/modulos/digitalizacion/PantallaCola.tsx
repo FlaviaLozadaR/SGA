@@ -32,7 +32,9 @@ import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
+import { eliminarArchivoDelRegistro, idsConArchivoDelRegistro, obtenerArchivoDelRegistro } from '../documentos/archivoDelRegistro'
 import { colaGlobal, useProgresoCola } from './colaGlobal'
+import { archivosYaUsados, documentosPorTomar, pideSubirEscaneo } from './tomarDelRegistro'
 import { emparejarArchivos, type ArchivoRechazado } from './emparejar'
 import { construirFilas, contarPorEstado, filtrarFilas, filtrarSinEstado, textoBusquedaFila, type FiltrosCola, type FilaCola } from './filas'
 import { InsigniaLimpieza } from './InsigniaLimpieza'
@@ -68,13 +70,14 @@ export function PantallaCola() {
   // Se vuelve a consultar después de cada acción propia y cuando un documento termina de limpiarse.
   // No se incluye el avance en la clave para evitar re-queries en cada tick de progreso.
   const consulta = useConsulta(async () => {
-    const [documentos, paginas, solicitudes, cajas] = await Promise.all([
+    const [documentos, paginas, solicitudes, cajas, observaciones] = await Promise.all([
       listarTodo(servicios.documentos),
       listarTodo(servicios.paginas),
       listarTodo(servicios.solicitudes),
       listarTodo(servicios.cajas),
+      listarTodo(servicios.observaciones, { filtros: { estado: 'abierta' } }),
     ])
-    return { documentos, paginas, solicitudes, cajas }
+    return { documentos, paginas, solicitudes, cajas, observaciones }
   }, `cola:${version}`)
 
   // Detecta cuando un documento sale de la cola (terminó de limpiarse) y recarga los datos.
@@ -86,6 +89,39 @@ export function PantallaCola() {
     prevProgresoRef.current = progreso
   }, [progreso])
   const servicio = useConsulta(() => servicios.limpieza.disponible(), `limpieza-disponible:${version}`)
+
+  // Si el documento ya trae un archivo adjunto del registro, Digitalización lo toma y lo limpia sola: no hace falta
+  // subirlo otra vez. «Subir escaneo» queda solo para los documentos sin imagen.
+  const [conArchivoDelRegistro, setConArchivoDelRegistro] = useState<ReadonlySet<Id>>(new Set())
+  const yaTomados = useRef(new Set<Id>())
+  const documentosRef = useRef<readonly import('@/modelo').Documento[]>([])
+  documentosRef.current = consulta.datos?.documentos ?? []
+  useEffect(() => {
+    if (!consulta.datos || !puedeOperar) return
+    let vigente = true
+    void (async () => {
+      const ids = await idsConArchivoDelRegistro()
+      if (!vigente) return
+      setConArchivoDelRegistro(ids)
+      for (const id of archivosYaUsados(documentosRef.current, ids)) void eliminarArchivoDelRegistro(id)
+      for (const documento of documentosPorTomar(documentosRef.current, ids, yaTomados.current)) {
+        if (motivoNoPuedeSubirEscaneo(documento, actor) !== null) continue
+        const archivo = await obtenerArchivoDelRegistro(documento.id)
+        if (!archivo || !vigente) continue
+        yaTomados.current.add(documento.id)
+        colaGlobal.encolarEscaneo(documento.id, [archivo], actor)
+        setEntradasActivas((prev) =>
+          prev.find((e) => e.documentoId === documento.id)
+            ? prev
+            : [...prev, { documentoId: documento.id, codigoBarras: documento.codigoBarras, nombreArchivo: archivo.name }],
+        )
+        toast.info(`${documento.codigoBarras}: se tomó el archivo del registro. Se limpia solo.`)
+      }
+    })()
+    return () => {
+      vigente = false
+    }
+  }, [consulta.datos, puedeOperar, actor])
 
   const nombreGerencia = useMemo(() => {
     const nombres = new Map(gerencias.map((g) => [g.id, g.nombre]))
@@ -249,6 +285,15 @@ export function PantallaCola() {
                   {f.motivo}
                 </p>
               )}
+              {f.devolucion && (
+                <p className="flex items-start gap-1 rounded bg-amber-50 px-1.5 py-1 text-xs text-amber-950">
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  <span>
+                    <span className="font-medium">Calidad devolvió:</span> «{f.devolucion.motivo}»
+                    {f.devolucion.paginaNumero !== null && <span className="font-medium"> · Página {f.devolucion.paginaNumero}</span>}
+                  </span>
+                </p>
+              )}
               {f.documento.notaReescaneo && (
                 <p className="flex items-start gap-1 text-xs text-blue-800">
                   <ScanLine className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -304,11 +349,12 @@ export function PantallaCola() {
             alCancelar={(f) => colaGlobal.cancelar(f.id)}
             alReintentar={reintentar}
             alEnviar={enviarACalidad}
+            usaArchivoDelRegistro={conArchivoDelRegistro.has(row.original.id)}
           />
         ),
       },
     ],
-    [puedeOperar, actor, encolar, reintentar, enviarACalidad],
+    [puedeOperar, actor, encolar, reintentar, enviarACalidad, conArchivoDelRegistro],
   )
 
   const textoDe = useCallback((fila: FilaCola) => textoBusquedaFila(fila, nombreGerencia), [nombreGerencia])
@@ -755,15 +801,17 @@ interface PropsAcciones {
   alCancelar: (fila: FilaCola) => void
   alReintentar: (fila: FilaCola) => void
   alEnviar: (fila: FilaCola) => void
+  /** El documento trae el archivo del registro: Digitalización lo toma sola, no hay que subirlo. */
+  usaArchivoDelRegistro: boolean
 }
 
-function Acciones({ fila, puedeOperar, actor, alElegirArchivos, alCancelar, alReintentar, alEnviar }: PropsAcciones) {
+function Acciones({ fila, puedeOperar, actor, alElegirArchivos, alCancelar, alReintentar, alEnviar, usaArchivoDelRegistro }: PropsAcciones) {
   const entrada = useRef<HTMLInputElement>(null)
   if (!puedeOperar) {
     return fila.paginasActivas > 0 ? null : <span className="text-xs text-muted-foreground">—</span>
   }
   const enTrabajo = fila.fase !== null
-  const puedeSubir = !enTrabajo && motivoNoPuedeSubirEscaneo(fila.documento, actor) === null
+  const puedeSubir = !enTrabajo && motivoNoPuedeSubirEscaneo(fila.documento, actor) === null && pideSubirEscaneo(fila, usaArchivoDelRegistro)
   // Un documento interrumpido ya no tiene trabajo, pero su estado guardado sigue siendo «limpiando».
   const puedeCancelar = fila.fase !== null && fila.fase !== 'cancelando' && motivoNoPuedeCancelarLimpieza({ limpieza: 'limpiando' }, actor) === null
   const puedeReintentar =
@@ -772,6 +820,9 @@ function Acciones({ fila, puedeOperar, actor, alElegirArchivos, alCancelar, alRe
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
+      {!enTrabajo && usaArchivoDelRegistro && !pideSubirEscaneo(fila, usaArchivoDelRegistro) && (
+        <p className="text-xs text-muted-foreground">Se toma el archivo del registro y se limpia solo.</p>
+      )}
       {puedeSubir && (
         <>
           <Button variant={fila.estado === 'por_digitalizar' ? 'default' : 'outline'} size="sm" onClick={() => entrada.current?.click()}>
