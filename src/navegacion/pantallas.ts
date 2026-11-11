@@ -11,6 +11,7 @@ import {
   FolderSymlink,
   Handshake,
   Home,
+  ListTree,
   ListTodo,
   type LucideIcon,
   PackageSearch,
@@ -25,10 +26,11 @@ import {
 } from 'lucide-react'
 import { ROLES, type Rol } from '@/modelo'
 
-export type SeccionMenu = 'General' | 'Solicitudes' | 'Registro' | 'Digitalización' | 'Calidad' | 'Consulta' | 'Archivo' | 'Sistema'
+export type SeccionMenu = 'General' | 'Configuración' | 'Solicitudes' | 'Registro' | 'Digitalización' | 'Calidad' | 'Consulta' | 'Archivo' | 'Sistema'
 
 export const ORDEN_SECCIONES: SeccionMenu[] = [
   'General',
+  'Configuración',
   'Solicitudes',
   'Registro',
   'Digitalización',
@@ -368,11 +370,22 @@ export const PANTALLAS: readonly Pantalla[] = [
     numero: 16,
     ruta: '/administracion',
     titulo: 'Administración',
-    descripcion: 'Catálogos y campos (listo); tipos documentales, gerencias, usuarios y permisos (pendiente).',
+    descripcion: 'Resumen de usuarios, gerencias y permisos. Los catálogos y campos están en Configuración › Catálogo de campos.',
     roles: ['administrador'],
     seccion: 'Sistema',
     icono: Settings,
     parte: 10,
+  },
+  {
+    id: 'catalogo-campos',
+    numero: 19,
+    ruta: '/configuracion/catalogo-campos',
+    titulo: 'Catálogo de campos',
+    descripcion: 'Catálogos y sus campos: tipo de dato, listas de opciones y cuánto se usa cada campo.',
+    roles: ['administrador'],
+    seccion: 'Configuración',
+    icono: ListTree,
+    parte: 9,
   },
 ]
 

@@ -7,6 +7,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { ETIQUETAS_ROL } from '@/modelo'
 import { PantallaAdministracion } from '@/modulos/administracion/PantallaAdministracion'
+import { PantallaCatalogoCampos } from '@/modulos/administracion/PantallaCatalogoCampos'
 import { PantallaCajas } from '@/modulos/cajas/PantallaCajas'
 import { PantallaDetalleCaja } from '@/modulos/cajas/PantallaDetalleCaja'
 import { PantallaEtiqueta } from '@/modulos/cajas/PantallaEtiqueta'
@@ -48,6 +49,7 @@ export const router = createBrowserRouter([
 /** Pantallas ya construidas, por id. Las demás muestran el marcador. */
 const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   administracion: PantallaAdministracion,
+  'catalogo-campos': PantallaCatalogoCampos,
   busqueda: PantallaBusqueda,
   auditoria: PantallaAuditoria,
   inicio: PantallaInicio,
