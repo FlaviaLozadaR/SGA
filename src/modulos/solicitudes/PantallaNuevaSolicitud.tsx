@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
@@ -39,12 +38,11 @@ export function PantallaNuevaSolicitud() {
   const { usuarios, gerencias, tiposDocumentales } = useDatosComunes()
   const navegar = useNavigate()
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
-  const [masDatos, setMasDatos] = useState(false)
 
   const esArchivo = rol === 'archivo_central'
   // La fecha de recepción por defecto, y el límite de «no puede ser futura», son las de hoy de verdad.
   const hoy = useMemo(() => fechaLocalHoy(), [])
-  const esquema = useMemo(() => crearEsquemaSolicitud({ hoy, exigeUbicacion: esArchivo }), [hoy, esArchivo])
+  const esquema = useMemo(() => crearEsquemaSolicitud({ hoy }), [hoy])
 
   const {
     register,
@@ -224,102 +222,83 @@ export function PantallaNuevaSolicitud() {
                 </Campo>
               </div>
 
-              <div className="md:col-span-2">
-                <button
-                  type="button"
-                  aria-expanded={masDatos}
-                  onClick={() => setMasDatos((v) => !v)}
-                  className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <ChevronDown
-                    className={`size-4 transition-transform ${masDatos ? 'rotate-180' : ''}`}
-                    aria-hidden
+              <Campo
+                etiqueta="Cantidad aproximada de documentos"
+                error={errors.cantidadDocumentos?.message}
+              >
+                {(controlCampo) => <Input {...controlCampo} inputMode="numeric" {...register('cantidadDocumentos')} />}
+              </Campo>
+
+              <Campo etiqueta="Nivel de seguridad predominante" error={errors.nivelSeguridad?.message}>
+                {(controlCampo) => (
+                  <Controller
+                    control={control}
+                    name="nivelSeguridad"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className="w-full" {...controlCampo}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {NIVELES_SEGURIDAD.map((nivel) => (
+                            <SelectItem key={nivel} value={nivel}>
+                              {ETIQUETAS_SEGURIDAD[nivel]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                   />
-                  Más datos (opcional)
-                </button>
-              </div>
+                )}
+              </Campo>
 
-              {masDatos && (
-                <>
-                  <Campo
-                    etiqueta="Cantidad aproximada de documentos"
-                    error={errors.cantidadDocumentos?.message}
-                  >
-                    {(controlCampo) => <Input {...controlCampo} inputMode="numeric" {...register('cantidadDocumentos')} />}
-                  </Campo>
-
-                  <Campo etiqueta="Nivel de seguridad predominante" error={errors.nivelSeguridad?.message}>
-                    {(controlCampo) => (
-                      <Controller
-                        control={control}
-                        name="nivelSeguridad"
-                        render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger className="w-full" {...controlCampo}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {NIVELES_SEGURIDAD.map((nivel) => (
-                                <SelectItem key={nivel} value={nivel}>
-                                  {ETIQUETAS_SEGURIDAD[nivel]}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        )}
+              <Campo etiqueta="Formato" comoGrupo error={errors.formato?.message}>
+                {({ id, ...controlCampo }) => (
+                  <Controller
+                    control={control}
+                    name="formato"
+                    render={({ field }) => (
+                      <GrupoOpciones
+                        aria-labelledby={id}
+                        {...controlCampo}
+                        opciones={OPCIONES_FORMATO_SOLICITUD}
+                        valor={field.value}
+                        alCambiar={field.onChange}
+                        className="flex flex-wrap gap-5"
                       />
                     )}
-                  </Campo>
+                  />
+                )}
+              </Campo>
 
-                  <Campo etiqueta="Formato" comoGrupo error={errors.formato?.message}>
-                    {({ id, ...controlCampo }) => (
-                      <Controller
-                        control={control}
-                        name="formato"
-                        render={({ field }) => (
-                          <GrupoOpciones
-                            aria-labelledby={id}
-                            {...controlCampo}
-                            opciones={OPCIONES_FORMATO_SOLICITUD}
-                            valor={field.value}
-                            alCambiar={field.onChange}
-                            className="flex flex-wrap gap-5"
-                          />
-                        )}
-                      />
-                    )}
-                  </Campo>
-
-                  {esArchivo && requiereUbicacion(formato) && (
-                    <Campo etiqueta="Ubicación temporal (vagón)" error={errors.ubicacionTemporal?.message}>
-                      {(controlCampo) => (
-                        <Controller
-                          control={control}
-                          name="ubicacionTemporal"
-                          render={({ field }) => (
-                            <SelectorVagon valor={field.value} alCambiar={field.onChange} control={controlCampo} />
-                          )}
-                        />
+              {esArchivo && requiereUbicacion(formato) && (
+                <Campo etiqueta="Ubicación temporal (vagón)" error={errors.ubicacionTemporal?.message}>
+                  {(controlCampo) => (
+                    <Controller
+                      control={control}
+                      name="ubicacionTemporal"
+                      render={({ field }) => (
+                        <SelectorVagon valor={field.value} alCambiar={field.onChange} control={controlCampo} />
                       )}
-                    </Campo>
+                    />
                   )}
-                  {!esArchivo && (
-                    <Campo etiqueta="Ubicación temporal (vagón)" ayuda="La indicará Archivo Central al recibir los documentos.">
-                      {(controlCampo) => <Input {...controlCampo} value="La define Archivo Central" disabled readOnly />}
-                    </Campo>
-                  )}
-
-                  <div className="md:col-span-2">
-                    <Campo
-                      etiqueta="Observaciones"
-                      ayuda={`Hasta ${MAXIMO_OBSERVACIONES} caracteres.`}
-                      error={errors.observaciones?.message}
-                    >
-                      {(controlCampo) => <Textarea {...controlCampo} rows={3} {...register('observaciones')} />}
-                    </Campo>
-                  </div>
-                </>
+                </Campo>
               )}
+              {!esArchivo && (
+                <Campo etiqueta="Ubicación temporal (vagón)" ayuda="La indicará Archivo Central al recibir los documentos.">
+                  {(controlCampo) => <Input {...controlCampo} value="La define Archivo Central" disabled readOnly />}
+                </Campo>
+              )}
+
+              <div className="md:col-span-2">
+                <Campo
+                  etiqueta="Observaciones"
+                  ayuda={`Opcional. Hasta ${MAXIMO_OBSERVACIONES} caracteres.`}
+                  error={errors.observaciones?.message}
+                >
+                  {(controlCampo) => <Textarea {...controlCampo} rows={3} {...register('observaciones')} />}
+                </Campo>
+              </div>
             </div>
 
             {errorEnvio !== null && <MensajeError error={errorEnvio} />}

@@ -26,7 +26,7 @@ describe('fecha de recepción por defecto de una solicitud nueva', () => {
 
     const hoy = fechaLocalHoy()
     expect(hoy).toBe('2026-11-06')
-    const esquema = crearEsquemaSolicitud({ hoy, exigeUbicacion: true })
+    const esquema = crearEsquemaSolicitud({ hoy })
     expect(esquema.safeParse(conFecha(formatearFecha(hoy))).success).toBe(true)
   })
 
@@ -34,7 +34,7 @@ describe('fecha de recepción por defecto de una solicitud nueva', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-11-06T12:31:00Z'))
     const hoy = fechaLocalHoy()
-    const resultado = crearEsquemaSolicitud({ hoy, exigeUbicacion: true }).safeParse(conFecha(formatearFecha(sumarDias(hoy, 1))))
+    const resultado = crearEsquemaSolicitud({ hoy }).safeParse(conFecha(formatearFecha(sumarDias(hoy, 1))))
     expect(resultado.success).toBe(false)
     expect(resultado.error?.issues[0]?.message).toBe('La fecha de recepción no puede ser futura.')
   })

@@ -582,7 +582,7 @@ describe('filtros de la lista', () => {
 })
 
 describe('formulario', () => {
-  const esquema = crearEsquemaSolicitud({ hoy: '2026-11-05', exigeUbicacion: true })
+  const esquema = crearEsquemaSolicitud({ hoy: '2026-11-05' })
   const validos: ValoresSolicitud = {
     fechaRecepcion: '05/11/2026',
     gerenciaId: 'g-cas',
@@ -631,16 +631,9 @@ describe('formulario', () => {
     [{ cantidadDocumentos: '1.5' }, /números enteros/],
     [{ cantidadDocumentos: '0' }, /al menos 1/],
     [{ cantidadDocumentos: '5001' }, /hasta 5000/],
-    [{ ubicacionTemporal: '' }, /vagón/],
     [{ observaciones: 'x'.repeat(501) }, /hasta 500/],
   ] as [Partial<ValoresSolicitud>, RegExp][])('rechaza %j con un mensaje claro', (valores, esperado) => {
     expect(mensajes(valores).join(' ')).toMatch(esperado)
-  })
-
-  it('lo digital no pide vagón, y el usuario final tampoco', () => {
-    expect(mensajes({ formato: 'digital', ubicacionTemporal: '' })).toEqual([])
-    const usuarioFinal = crearEsquemaSolicitud({ hoy: '2026-11-05', exigeUbicacion: false })
-    expect(usuarioFinal.safeParse({ ...validos, ubicacionTemporal: '' }).success).toBe(true)
   })
 
   it('al guardar, lo digital no conserva un vagón elegido antes', () => {
