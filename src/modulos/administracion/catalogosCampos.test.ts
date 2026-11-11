@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { datos as originales, type DatosEjemplo } from '@/datos'
+import { vistaDeCampos } from './usoDeCampos'
 import { CATALOGOS_DE_CAMPOS, type CampoAdministrado } from '@/modelo'
 import { listarTodo } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
@@ -20,13 +21,12 @@ const ADMIN = { usuarioId: 'u-admin', rol: 'administrador' as const }
 const PRODUCCION = { usuarioId: 'u-daniela', rol: 'produccion' as const }
 
 const clonar = (): DatosEjemplo => JSON.parse(JSON.stringify(originales)) as DatosEjemplo
-const campos = originales.camposAdministracion
+const campos = vistaDeCampos(originales.campos, originales.catalogos, originales.tiposDocumentales, originales.documentos)
 const campo = (catalogo: string, nombre: string) => campos.find((c) => c.catalogo === catalogo && c.nombre === nombre) as CampoAdministrado
 
 describe('datos de ejemplo de campos', () => {
-  it('son entre 40 y 60, con catálogos válidos y ids únicos', () => {
-    expect(campos.length).toBeGreaterThanOrEqual(40)
-    expect(campos.length).toBeLessThanOrEqual(60)
+  it('hay más de cien, con catálogos válidos y ids únicos', () => {
+    expect(campos.length).toBeGreaterThan(100)
     expect(campos.every((c) => (CATALOGOS_DE_CAMPOS as readonly string[]).includes(c.catalogo))).toBe(true)
     expect(new Set(campos.map((c) => c.id)).size).toBe(campos.length)
   })
@@ -104,8 +104,8 @@ describe('tabla: filtro, búsqueda, orden y páginas', () => {
     expect(textoDeRango(r)).toBe('Mostrando 0 registros')
   })
   it('ordena por columna en los dos sentidos', () => {
-    const asc = consultarCampos(campos, { orden: { columna: 'documentos', direccion: 'asc' }, porPagina: 100 }).filas.map((c) => c.documentos)
-    const desc = consultarCampos(campos, { orden: { columna: 'documentos', direccion: 'desc' }, porPagina: 100 }).filas.map((c) => c.documentos)
+    const asc = consultarCampos(campos, { orden: { columna: 'documentos', direccion: 'asc' }, porPagina: 500 }).filas.map((c) => c.documentos)
+    const desc = consultarCampos(campos, { orden: { columna: 'documentos', direccion: 'desc' }, porPagina: 500 }).filas.map((c) => c.documentos)
     expect(asc).toEqual([...asc].sort((a, b) => a - b))
     expect(desc).toEqual([...asc].reverse())
   })
@@ -119,10 +119,8 @@ describe('tabla: filtro, búsqueda, orden y páginas', () => {
     expect(textoDeRango(ultima)).toBe(`Mostrando ${ultima.desde} al ${campos.length} de ${campos.length} registros`)
   })
   it('las páginas no repiten ni pierden campos', () => {
-    const r1 = consultarCampos(campos, { porPagina: 25, pagina: 1 })
-    const r2 = consultarCampos(campos, { porPagina: 25, pagina: 2 })
-    const r3 = consultarCampos(campos, { porPagina: 25, pagina: 3 })
-    const ids = [...r1.filas, ...r2.filas, ...r3.filas].map((c) => c.id)
+    const paginas = [1, 2, 3, 4, 5].map((pagina) => consultarCampos(campos, { porPagina: 25, pagina }))
+    const ids = paginas.flatMap((r) => r.filas).map((c) => c.id)
     expect(new Set(ids).size).toBe(campos.length)
   })
   it('singular cuando hay un solo registro', () => {
@@ -153,9 +151,11 @@ describe('servicio de campos administrados', () => {
     const libre = campo('Actas', 'Participantes')
     await sv.camposAdministrados.eliminar(libre.id, ADMIN)
     expect((await listarTodo(sv.camposAdministrados)).some((c) => c.id === libre.id)).toBe(false)
-    await expect(sv.camposAdministrados.eliminar(campo('Actas', 'Area').id, ADMIN)).rejects.toThrow(/en uso/)
-    // En uso solo por tipos documentales (sin documentos) tampoco se elimina.
-    await expect(sv.camposAdministrados.eliminar(campo('Contrato', 'Firma').id, ADMIN)).rejects.toThrow(/en uso/)
+    await expect(sv.camposAdministrados.eliminar(campo('Registro de Proveedores', 'Código de Proveedor').id, ADMIN)).rejects.toThrow(/en uso/)
+    // Si solo lo usa un tipo documental (sin documentos) tampoco se elimina.
+    const soloEnTipos = campos.find((c) => c.tiposQueLoUsan > 0 && c.documentos === 0)
+    expect(soloEnTipos).toBeDefined()
+    await expect(sv.camposAdministrados.eliminar((soloEnTipos as CampoAdministrado).id, ADMIN)).rejects.toThrow(/en uso/)
   })
   it('edita la lista y valida las opciones', async () => {
     const sv = serviciosDePrueba(clonar())
@@ -171,10 +171,10 @@ describe('servicio de campos administrados', () => {
     const libre = campo('Actas', 'Participantes')
     const cambiado = await sv.camposAdministrados.actualizar(libre.id, { nombre: 'Asistentes', tipoDato: 'N' }, ADMIN)
     expect(cambiado).toMatchObject({ nombre: 'Asistentes', tipoDato: 'N' })
-    const enUso = campo('Actas', 'Comunidad')
-    await expect(sv.camposAdministrados.actualizar(enUso.id, { nombre: 'Comunidad', tipoDato: 'N' }, ADMIN)).rejects.toThrow(/No se puede cambiar el tipo/)
+    const enUso = campo('Genérico', 'RefGestión')
+    await expect(sv.camposAdministrados.actualizar(enUso.id, { nombre: enUso.nombre, tipoDato: 'N' }, ADMIN)).rejects.toThrow(/No se puede cambiar el tipo/)
     // El nombre sí se puede cambiar aunque esté en uso.
-    expect((await sv.camposAdministrados.actualizar(enUso.id, { nombre: 'Comunidad rural', tipoDato: 'T' }, ADMIN)).nombre).toBe('Comunidad rural')
+    expect((await sv.camposAdministrados.actualizar(enUso.id, { nombre: 'RefGestión 2', tipoDato: 'T' }, ADMIN)).nombre).toBe('RefGestión 2')
   })
   it('al pasar a lista pide opciones; al salir de lista las quita', async () => {
     const sv = serviciosDePrueba(clonar())

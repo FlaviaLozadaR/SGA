@@ -1,5 +1,5 @@
 import type { Campo, CampoBase, CampoBaseDeTipo, CampoDeTipo, ClaseDocumento, Id, TipoCampo, TipoDocumental } from '@/modelo'
-import { CAMPOS_BASE } from '@/modelo'
+import { CAMPOS_BASE, TIPO_DE_DATO_DE_CONTROL } from '@/modelo'
 
 /**
  * El catálogo real del SGA vive en UN solo archivo, `catalogo-sga.json`, que se amplía copiando el formato de un
@@ -59,6 +59,20 @@ export function slug(texto: string): string {
 /** El id de un campo propio sale de su etiqueta: el mismo nombre en dos tipos es el mismo campo. */
 export const idDeCampo = (etiqueta: string): Id => `c-${slug(etiqueta)}`
 
+/** El id de un catálogo de campos sale de su nombre. */
+export const idDeCatalogo = (nombre: string): Id => `cat-${slug(nombre)}`
+
+/** Catálogo (grupo de campos) al que va un campo cuando no se dice otro. */
+export const CATALOGO_POR_OMISION = 'Genérico'
+
+/** A qué catálogo pertenece cada campo y cuáles datos fijos del documento son también campos (`campos-catalogos.json`). */
+export interface ConfiguracionDeCampos {
+  /** Etiqueta del campo → nombre del catálogo. */
+  catalogosDeCampos: Record<string, string>
+  /** Dato fijo del documento → etiqueta del campo que lo representa en el catálogo. */
+  datosFijos: Partial<Record<CampoBase, string>>
+}
+
 export interface CatalogoConvertido {
   tiposDocumentales: TipoDocumental[]
   campos: Campo[]
@@ -66,7 +80,8 @@ export interface CatalogoConvertido {
 
 const mismasOpciones = (a?: string[], b?: string[]) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
-export function construirCatalogo(catalogo: CatalogoSga): CatalogoConvertido {
+export function construirCatalogo(catalogo: CatalogoSga, configuracion: ConfiguracionDeCampos = { catalogosDeCampos: {}, datosFijos: {} }): CatalogoConvertido {
+  const catalogoDe = (etiqueta: string) => idDeCatalogo(configuracion.catalogosDeCampos[etiqueta] ?? CATALOGO_POR_OMISION)
   const campos = new Map<Id, Campo>()
   const idsDeTipos = new Set<Id>()
 
@@ -109,8 +124,8 @@ export function construirCatalogo(catalogo: CatalogoSga): CatalogoConvertido {
       const nuevo: Campo = {
         id,
         nombre: entrada.etiqueta,
-        tipo: entrada.control as TipoCampo,
-        catalogo: 'SGA',
+        tipoDato: TIPO_DE_DATO_DE_CONTROL[entrada.control as TipoCampo],
+        catalogoId: catalogoDe(entrada.etiqueta),
         ...(opciones ? { opciones: [...opciones] } : {}),
         ...(porDefecto !== undefined ? { porDefecto } : {}),
         ...(entrada.clavesOcr ? { clavesOcr: [...entrada.clavesOcr] } : {}),
@@ -118,7 +133,7 @@ export function construirCatalogo(catalogo: CatalogoSga): CatalogoConvertido {
       const existente = campos.get(id)
       if (existente) {
         const igual =
-          existente.tipo === nuevo.tipo &&
+          existente.tipoDato === nuevo.tipoDato &&
           mismasOpciones(existente.opciones, nuevo.opciones) &&
           existente.porDefecto === nuevo.porDefecto &&
           mismasOpciones(existente.clavesOcr, nuevo.clavesOcr)
@@ -141,6 +156,14 @@ export function construirCatalogo(catalogo: CatalogoSga): CatalogoConvertido {
       ...(tipo.comentario ? { comentario: tipo.comentario } : {}),
     }
   })
+
+  // Los datos fijos del documento (pedido, contrato marco, proveedor, fechas) también son campos del catálogo.
+  for (const [base, etiqueta] of Object.entries(configuracion.datosFijos) as [CampoBase, string][]) {
+    const id = idDeCampo(etiqueta)
+    const existente = campos.get(id)
+    if (existente) campos.set(id, { ...existente, base })
+    else campos.set(id, { id, nombre: etiqueta, tipoDato: 'T', catalogoId: catalogoDe(etiqueta), base })
+  }
 
   return { tiposDocumentales, campos: [...campos.values()] }
 }

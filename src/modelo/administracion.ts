@@ -86,11 +86,12 @@ export const CATALOGOS_DE_CAMPOS = [
 ] as const
 
 /**
- * Un campo tal como lo ve el administrador: pertenece a un catálogo y puede usarse en varios tipos documentales. El mismo
- * nombre puede repetirse en catálogos distintos. Las cantidades son de ejemplo (todavía no salen del uso real).
+ * Un campo tal como lo ve el administrador. El mismo nombre puede repetirse en catálogos distintos. Las cantidades
+ * no se guardan: se calculan a partir de los tipos documentales y de los documentos.
  */
 export interface CampoAdministrado {
   id: Id
+  catalogoId: Id
   catalogo: string
   nombre: string
   tipoDato: TipoDeDato
@@ -100,12 +101,24 @@ export interface CampoAdministrado {
   documentos: number
 }
 
-/** Pieza reutilizable de formulario. */
+/** Cómo se dibuja en el formulario cada tipo de dato. */
+export const CONTROL_DE_TIPO_DE_DATO: Record<TipoDeDato, TipoCampo> = { T: 'texto', N: 'numero', C: 'casilla', L: 'lista', F: 'fecha' }
+export const TIPO_DE_DATO_DE_CONTROL: Record<TipoCampo, TipoDeDato> = { texto: 'T', numero: 'N', casilla: 'C', lista: 'L', fecha: 'F' }
+
+/** Un catálogo es un grupo de campos (no es lo mismo que un tipo documental). */
+export interface Catalogo {
+  id: Id
+  nombre: string
+}
+
+/** Pieza reutilizable de formulario: pertenece a un catálogo y puede usarse en varios tipos documentales. */
 export interface Campo {
   id: Id
   nombre: string
-  tipo: TipoCampo
-  catalogo: string
+  tipoDato: TipoDeDato
+  catalogoId: Id
+  /** Si el dato también es uno de los datos fijos del documento (pedido, contrato marco, proveedor, fechas). */
+  base?: CampoBase
   /** Solo para campos de tipo `lista`. */
   opciones?: string[]
   /** Valor con el que aparece el campo en un documento nuevo (por ejemplo, «Documento» en Nivel PTD). */

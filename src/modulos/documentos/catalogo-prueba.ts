@@ -179,26 +179,26 @@ export const CAMPOS_DE_PRUEBA = [
   {
     "id": "c-periodo",
     "nombre": "Periodo medido",
-    "tipo": "texto",
-    "catalogo": "Fiscalización"
+    "tipoDato": "T",
+    "catalogoId": "cat-fiscalizaci-n"
   },
   {
     "id": "c-fiscalizador",
     "nombre": "Fiscalizador",
-    "tipo": "texto",
-    "catalogo": "Fiscalización"
+    "tipoDato": "T",
+    "catalogoId": "cat-fiscalizaci-n"
   },
   {
     "id": "c-monto",
     "nombre": "Monto",
-    "tipo": "numero",
-    "catalogo": "Financiero"
+    "tipoDato": "N",
+    "catalogoId": "cat-financiero"
   },
   {
     "id": "c-moneda",
     "nombre": "Moneda",
-    "tipo": "lista",
-    "catalogo": "Financiero",
+    "tipoDato": "L",
+    "catalogoId": "cat-financiero",
     "opciones": [
       "BOB",
       "USD"
@@ -207,44 +207,44 @@ export const CAMPOS_DE_PRUEBA = [
   {
     "id": "c-factura",
     "nombre": "Número de factura",
-    "tipo": "texto",
-    "catalogo": "Financiero"
+    "tipoDato": "T",
+    "catalogoId": "cat-financiero"
   },
   {
     "id": "c-lugar",
     "nombre": "Lugar de trabajo",
-    "tipo": "texto",
-    "catalogo": "Operaciones"
+    "tipoDato": "T",
+    "catalogoId": "cat-operaciones"
   },
   {
     "id": "c-objeto",
     "nombre": "Objeto del contrato",
-    "tipo": "texto",
-    "catalogo": "Contratos"
+    "tipoDato": "T",
+    "catalogoId": "cat-contratos"
   },
   {
     "id": "c-vigente",
     "nombre": "Vigente",
-    "tipo": "casilla",
-    "catalogo": "Contratos"
+    "tipoDato": "C",
+    "catalogoId": "cat-contratos"
   },
   {
     "id": "c-numero-adenda",
     "nombre": "Número de adenda",
-    "tipo": "numero",
-    "catalogo": "Contratos"
+    "tipoDato": "N",
+    "catalogoId": "cat-contratos"
   },
   {
     "id": "c-volumen",
     "nombre": "Volumen / tomo",
-    "tipo": "texto",
-    "catalogo": "Contabilidad"
+    "tipoDato": "T",
+    "catalogoId": "cat-contabilidad"
   },
   {
     "id": "c-sociedad",
     "nombre": "Sociedad",
-    "tipo": "lista",
-    "catalogo": "Contabilidad",
+    "tipoDato": "L",
+    "catalogoId": "cat-contabilidad",
     "opciones": [
       "Sociedad A",
       "Sociedad B"
@@ -253,25 +253,25 @@ export const CAMPOS_DE_PRUEBA = [
   {
     "id": "c-ejercicio",
     "nombre": "Ejercicio",
-    "tipo": "numero",
-    "catalogo": "Contabilidad"
+    "tipoDato": "N",
+    "catalogoId": "cat-contabilidad"
   },
   {
     "id": "c-hes",
     "nombre": "Número de HES",
-    "tipo": "texto",
-    "catalogo": "Fiscalización"
+    "tipoDato": "T",
+    "catalogoId": "cat-fiscalizaci-n"
   },
   {
     "id": "c-ficha",
     "nombre": "Número de ficha",
-    "tipo": "texto",
-    "catalogo": "Personal"
+    "tipoDato": "T",
+    "catalogoId": "cat-personal"
   },
   {
     "id": "c-fecha-ingreso",
     "nombre": "Fecha de ingreso",
-    "tipo": "fecha",
-    "catalogo": "Personal"
+    "tipoDato": "F",
+    "catalogoId": "cat-personal"
   }
 ] as unknown as Campo[]

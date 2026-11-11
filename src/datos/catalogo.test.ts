@@ -236,7 +236,7 @@ describe('catálogo real del SGA', () => {
     it('las usan los campos que las piden, con sus opciones y su valor por defecto', () => {
       for (const id of ['c-nivel-ptd', 'c-tipo-de-proceso']) {
         const campo = datos.campos.find((c) => c.id === id)!
-        expect(campo.tipo).toBe('lista')
+        expect(campo.tipoDato).toBe('L')
         expect(campo.opciones).toEqual(catalogo.listas[campo.nombre]!.opciones)
         expect(campo.porDefecto).toBe(catalogo.listas[campo.nombre]!.porDefecto)
       }
@@ -308,7 +308,7 @@ describe('catálogo real del SGA', () => {
 
   it('«Código de Proveedor» es un campo de texto aparte', () => {
     const campo = datos.campos.find((c) => c.id === 'c-codigo-de-proveedor')!
-    expect(campo).toMatchObject({ nombre: 'Código de Proveedor', tipo: 'texto', clavesOcr: ['proveedor'] })
+    expect(campo).toMatchObject({ nombre: 'Código de Proveedor', tipoDato: 'T', clavesOcr: ['proveedor'] })
   })
 
   it('cuatro tipos se leen con una plantilla del servicio de OCR', () => {
@@ -338,7 +338,7 @@ describe('datos de ejemplo con el catálogo real', () => {
     for (const doc of datos.documentos) {
       for (const [id, valor] of Object.entries(doc.valoresCampos)) {
         const campo = datos.campos.find((c) => c.id === id)!
-        if (campo.tipo === 'lista') expect(campo.opciones, `${doc.id}: ${id}`).toContain(valor)
+        if (campo.tipoDato === 'L') expect(campo.opciones, `${doc.id}: ${id}`).toContain(valor)
       }
     }
   })

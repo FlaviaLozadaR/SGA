@@ -1,0 +1,362 @@
+{
+  "comentario": "Catálogos de campos: a qué catálogo pertenece cada campo del SGA, qué datos fijos del documento son también campos, y campos de ejemplo sin uso (para probar el borrado). Las cantidades de uso se calculan, no se guardan.",
+  "catalogosDeCampos": {
+    "Nivel PTD": "Genérico",
+    "RefGestión": "Genérico",
+    "Código de Proveedor": "Registro de Proveedores",
+    "HES": "Fiscalización",
+    "Addenda No.": "Contrataciones de Bienes y Servicios",
+    "No. AJUR": "Contrato",
+    "DIPs": "Contrataciones de Bienes y Servicios",
+    "RefGestor": "Correspondencia y Comunicaciones",
+    "Recepción: Código, CITE; COMEP; Guía de Remesas;": "Correspondencia y Comunicaciones",
+    "Objeto": "Contrato",
+    "Fecha": "Fecha",
+    "Tipo de Proceso": "Correspondencia y Comunicaciones",
+    "Emisor": "Correspondencia y Comunicaciones",
+    "Destino": "Correspondencia y Comunicaciones",
+    "Clasificador de Documentos del Proveedor": "Registro de Proveedores",
+    "Documentos para anexar": "Registro de Proveedores",
+    "Ubicación en Sección de Dossier": "Registro de Proveedores",
+    "NRO SOLICITUD": "Genérico",
+    "Lugar de Trabajo": "Calidad Seguridad Medio Ambientes Salud",
+    "Nombre y Apellido": "Calidad Seguridad Medio Ambientes Salud",
+    "Matrícula": "Recursos Humanos",
+    "Gerencia": "Genérico",
+    "Gestión": "Genérico",
+    "Volumen/Tomo": "Genérico",
+    "RefNotasAclaratorias": "Genérico",
+    "RefGerencia": "Genérico",
+    "RefEmpresa": "Genérico",
+    "No.AJUR": "Contrato",
+    "Codigo plano PEP": "Información Técnica",
+    "TAG de Equipo": "Información Técnica",
+    "Codigo Externo": "Información Técnica",
+    "No. de Obra": "Información Técnica",
+    "Obra": "Información Técnica",
+    "Tipo de Documento Técnico": "Información Técnica",
+    "Sociedad": "Contabilidad",
+    "Carnet de Identidad": "Recursos Humanos",
+    "Nombres y Apellidos 2": "Recursos Humanos",
+    "Responsable/Gestor (Nombres y Apellidos)": "Recursos Humanos",
+    "Llave": "Recursos Humanos",
+    "Orden de Servicio": "Fiscalización",
+    "Contrato Marco/Pedido": "Contrato",
+    "Boletin de Medición": "Fiscalización",
+    "Fecha Fin": "Fecha",
+    "Fecha de Inicio": "Fecha",
+    "Periodo de Medición": "Fiscalización",
+    "Orden de Servicio (OT)": "Fiscalización",
+    "Prefactura": "Fiscalización",
+    "Análisis Preliminar de Riesgo (APR'S)": "Fiscalización",
+    "Permisos de Trabajo (PT's)": "Fiscalización",
+    "Otros": "Fiscalización",
+    "Proforma - Cotización": "Fiscalización",
+    "Respaldos Adjuntos": "Fiscalización",
+    "Descripción": "Genérico",
+    "ENTIDAD": "Actas",
+    "Período - Mes": "Contabilidad",
+    "Ejercicio": "Contabilidad",
+    "Empresa": "Contabilidad",
+    "Tipo de Documento": "Genérico",
+    "Tipo de Servicio": "Genérico",
+    "Lugar-Ubicación": "Genérico",
+    "Desde": "Genérico",
+    "Hasta": "Genérico",
+    "Solicitud": "Genérico",
+    "No. de Caja": "Genérico",
+    "Precinto 1": "Genérico",
+    "Precinto 2": "Genérico",
+    "Referencia": "Genérico",
+    "NIT": "Factura",
+    "Solicitud de Pedido": "Contrataciones de Bienes y Servicios",
+    "Proveedor": "Registro de Proveedores"
+  },
+  "datosFijos": {
+    "numeroPedido": "Solicitud de Pedido",
+    "contratoMarco": "Contrato Marco/Pedido",
+    "proveedorId": "Proveedor",
+    "fechaInicio": "Fecha de Inicio",
+    "fechaFinal": "Fecha Fin"
+  },
+  "camposSinUso": [
+    {
+      "catalogo": "Actas",
+      "nombre": "Acta de Inicio del Servicio",
+      "tipoDato": "C"
+    },
+    {
+      "catalogo": "Actas",
+      "nombre": "Area",
+      "tipoDato": "L",
+      "opciones": [
+        "Operaciones",
+        "Mantenimiento",
+        "Suministros",
+        "Finanzas",
+        "Recursos Humanos"
+      ]
+    },
+    {
+      "catalogo": "Actas",
+      "nombre": "Comunidad",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Actas",
+      "nombre": "Municipio",
+      "tipoDato": "L",
+      "opciones": [
+        "Camiri",
+        "Villa Montes",
+        "Yacuiba",
+        "Monteagudo",
+        "Entre Ríos"
+      ]
+    },
+    {
+      "catalogo": "Actas",
+      "nombre": "No. de Acta",
+      "tipoDato": "N"
+    },
+    {
+      "catalogo": "Actas",
+      "nombre": "Orden del día",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Actas",
+      "nombre": "Participantes",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Actas",
+      "nombre": "Periodicidad",
+      "tipoDato": "L",
+      "opciones": [
+        "Diaria",
+        "Semanal",
+        "Mensual",
+        "Trimestral",
+        "Anual"
+      ]
+    },
+    {
+      "catalogo": "Actas",
+      "nombre": "Tipo de Reunión",
+      "tipoDato": "L",
+      "opciones": [
+        "Ordinaria",
+        "Extraordinaria",
+        "De seguimiento",
+        "De cierre"
+      ]
+    },
+    {
+      "catalogo": "Almacenes",
+      "nombre": "Almacén",
+      "tipoDato": "L",
+      "opciones": [
+        "Central",
+        "Planta Norte",
+        "Campo Sur",
+        "Taller"
+      ]
+    },
+    {
+      "catalogo": "Almacenes",
+      "nombre": "Tipo de Movimiento",
+      "tipoDato": "L",
+      "opciones": [
+        "Ingreso",
+        "Salida",
+        "Traspaso",
+        "Devolución"
+      ]
+    },
+    {
+      "catalogo": "Almacenes",
+      "nombre": "Ubicación",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Almacenes",
+      "nombre": "Unidad de Material",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Almacenes",
+      "nombre": "Viá de Transporte",
+      "tipoDato": "L",
+      "opciones": [
+        "Terrestre",
+        "Aérea",
+        "Fluvial"
+      ]
+    },
+    {
+      "catalogo": "Contrato",
+      "nombre": "Abogado",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Contrato",
+      "nombre": "Firma",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Contrato",
+      "nombre": "Parte PEB",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Contrato",
+      "nombre": "Vencimiento",
+      "tipoDato": "F"
+    },
+    {
+      "catalogo": "Contrataciones de Bienes y Servicios",
+      "nombre": "Area Solicitante",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Contrataciones de Bienes y Servicios",
+      "nombre": "Ubicación en Carpeta Individual",
+      "tipoDato": "C"
+    },
+    {
+      "catalogo": "Contrataciones de Bienes y Servicios",
+      "nombre": "Ubicación Sobre Cerrado",
+      "tipoDato": "C"
+    },
+    {
+      "catalogo": "Contrataciones de Bienes y Servicios",
+      "nombre": "Vencimiento",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Correspondencia y Comunicaciones",
+      "nombre": "Tipo de Información",
+      "tipoDato": "L",
+      "opciones": [
+        "Pública",
+        "Interna",
+        "Confidencial"
+      ]
+    },
+    {
+      "catalogo": "CSMS Salud",
+      "nombre": "Centro Médico",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "CSMS Salud",
+      "nombre": "Matrícula",
+      "tipoDato": "N"
+    },
+    {
+      "catalogo": "Documento Interno Petrobras",
+      "nombre": "Asunto",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Documento Interno Petrobras",
+      "nombre": "Gerencia",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Documento Interno Petrobras",
+      "nombre": "Gestión",
+      "tipoDato": "N"
+    },
+    {
+      "catalogo": "Documento Interno Petrobras",
+      "nombre": "Número",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Factura",
+      "nombre": "Número de factura",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Factura",
+      "nombre": "Monto",
+      "tipoDato": "N"
+    },
+    {
+      "catalogo": "Factura",
+      "nombre": "Moneda",
+      "tipoDato": "L",
+      "opciones": [
+        "BOB",
+        "USD"
+      ]
+    },
+    {
+      "catalogo": "Factura",
+      "nombre": "Fecha de emisión",
+      "tipoDato": "F"
+    },
+    {
+      "catalogo": "Fiscalización",
+      "nombre": "Periodo medido",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Fiscalización",
+      "nombre": "Fiscalizador",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Fiscalización",
+      "nombre": "Monto",
+      "tipoDato": "N"
+    },
+    {
+      "catalogo": "Recursos Humanos",
+      "nombre": "Fecha de ingreso",
+      "tipoDato": "F"
+    },
+    {
+      "catalogo": "Recursos Humanos",
+      "nombre": "Cargo",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Poderes",
+      "nombre": "Vigente",
+      "tipoDato": "C"
+    },
+    {
+      "catalogo": "Poderes",
+      "nombre": "Poderdante",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Registro de Proveedores",
+      "nombre": "Razón Social",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Genérico",
+      "nombre": "Observaciones",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Genérico",
+      "nombre": "Folio",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Viajes",
+      "nombre": "Destino",
+      "tipoDato": "T"
+    },
+    {
+      "catalogo": "Viajes",
+      "nombre": "Fecha de viaje",
+      "tipoDato": "F"
+    }
+  ]
+}

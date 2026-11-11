@@ -1,0 +1,3283 @@
+[
+  {
+    "id": "td-actas-de-apertura",
+    "nombre": "Actas de Apertura",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-anexos-procesos",
+    "nombre": "Anexos Procesos",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": "td-pedido",
+    "comentario": null,
+    "camposBase": [
+      {
+        "campo": "numeroPedido",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Solicitud de Pedido",
+        "orden": 1
+      },
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 2
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-codigo-de-proveedor",
+        false
+      ],
+      [
+        "c-hes",
+        false
+      ],
+      [
+        "c-addenda-no",
+        false
+      ],
+      [
+        "c-no-ajur",
+        false
+      ],
+      [
+        "c-dips",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "numeroPedido",
+        "etiqueta": "Solicitud de Pedido",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "ejemplo": "4500123456",
+        "clavesOcr": [
+          "numeroPedido"
+        ]
+      },
+      {
+        "clave": "contratoMarco",
+        "etiqueta": "Contrato Marco/Pedido",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "ejemplo": "CM-2024-017",
+        "clavesOcr": [
+          "contratoMarco"
+        ]
+      },
+      {
+        "clave": "proveedorId",
+        "etiqueta": "Proveedor",
+        "control": "proveedor",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor",
+          "proveedorEmpresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-codigo-de-proveedor",
+        "etiqueta": "Código de Proveedor",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-hes",
+        "etiqueta": "HES",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-hes"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-addenda-no",
+        "etiqueta": "Addenda No.",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-addenda-no"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-no-ajur",
+        "etiqueta": "No. AJUR",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-no-ajur"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-dips",
+        "etiqueta": "DIPs",
+        "control": "casilla",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-dips"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-cartas",
+    "nombre": "Cartas",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [
+      {
+        "campo": "numeroPedido",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Solicitud de Pedido",
+        "orden": 1
+      },
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 2
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-refgestor",
+        false
+      ],
+      [
+        "c-recepcion-codigo-cite-comep-guia-de-remesas",
+        false
+      ],
+      [
+        "c-objeto",
+        false
+      ],
+      [
+        "c-fecha",
+        false
+      ],
+      [
+        "c-tipo-de-proceso",
+        false
+      ],
+      [
+        "c-emisor",
+        false
+      ],
+      [
+        "c-destino",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "numeroPedido",
+        "etiqueta": "Solicitud de Pedido",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "ejemplo": "4500123456",
+        "clavesOcr": [
+          "numeroPedido"
+        ]
+      },
+      {
+        "clave": "contratoMarco",
+        "etiqueta": "Contrato Marco/Pedido",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "ejemplo": "CM-2024-017",
+        "clavesOcr": [
+          "contratoMarco"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestor",
+        "etiqueta": "RefGestor",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestor"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-recepcion-codigo-cite-comep-guia-de-remesas",
+        "etiqueta": "Recepción: Código, CITE; COMEP; Guía de Remesas;",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-recepcion-codigo-cite-comep-guia-de-remesas"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-objeto",
+        "etiqueta": "Objeto",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-objeto"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-fecha",
+        "etiqueta": "Fecha",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-fecha"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-tipo-de-proceso",
+        "etiqueta": "Tipo de Proceso",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Entrada",
+          "Salida",
+          "Entrada y Salida",
+          "Interno",
+          "InterEdificio"
+        ],
+        "clavesOcr": [
+          "c-tipo-de-proceso"
+        ],
+        "porDefecto": "Entrada"
+      },
+      {
+        "clave": "valoresCampos.c-emisor",
+        "etiqueta": "Emisor",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-emisor"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-destino",
+        "etiqueta": "Destino",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-destino"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-clasificador-de-documentos-del-proveedor",
+    "nombre": "Clasificador de Documentos del Proveedor",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 2
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-codigo-de-proveedor",
+        false
+      ],
+      [
+        "c-clasificador-de-documentos-del-proveedor",
+        false
+      ],
+      [
+        "c-documentos-para-anexar",
+        false
+      ],
+      [
+        "c-ubicacion-en-seccion-de-dossier",
+        false
+      ],
+      [
+        "c-nro-solicitud",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-codigo-de-proveedor",
+        "etiqueta": "Código de Proveedor",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor"
+        ]
+      },
+      {
+        "clave": "proveedorId",
+        "etiqueta": "Proveedor",
+        "control": "proveedor",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor",
+          "proveedorEmpresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-clasificador-de-documentos-del-proveedor",
+        "etiqueta": "Clasificador de Documentos del Proveedor",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Nit",
+          "Razón Social",
+          "Certificación de Calidad",
+          "Formulario Registro de Proveedor",
+          "CRCP",
+          "Informe de Evaluación Legal",
+          "Certificado de Evaluación Legal",
+          "Certificado de Actualización de Matrícula de Comercio",
+          "Comprobante de Pago de Patente",
+          "Licencia de Funcionamiento",
+          "Cedula de Identidad",
+          "Certificados de Tradición Comercial de los Poderes y sus Modificaciones",
+          "Modificaciones a la Constitución",
+          "Escritura de Constitución",
+          "Poderes de Representación Legal",
+          "Anexo 2-Declaración",
+          "Registro de Empleador",
+          "Evaluación Legal",
+          "Evaluación Financiera",
+          "Evaluación Técnica"
+        ],
+        "clavesOcr": [
+          "c-clasificador-de-documentos-del-proveedor"
+        ],
+        "porDefecto": "Nit"
+      },
+      {
+        "clave": "valoresCampos.c-documentos-para-anexar",
+        "etiqueta": "Documentos para anexar",
+        "control": "casilla",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-documentos-para-anexar"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-ubicacion-en-seccion-de-dossier",
+        "etiqueta": "Ubicación en Sección de Dossier",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "5.0",
+          "5.1",
+          "5.B",
+          "5.B.1",
+          "5.B.2",
+          "5.B.3",
+          "5.B.4",
+          "5.B.5",
+          "5.B.6",
+          "5.B.7",
+          "5.B.8",
+          "5.B.9",
+          "5.B.10",
+          "5.B.12",
+          "5.B.N",
+          "5.C",
+          "5.D",
+          "5.E",
+          "5.F",
+          "5.G"
+        ],
+        "clavesOcr": [
+          "c-ubicacion-en-seccion-de-dossier"
+        ],
+        "porDefecto": "5.0"
+      },
+      {
+        "clave": "valoresCampos.c-nro-solicitud",
+        "etiqueta": "NRO SOLICITUD",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-nro-solicitud"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-comprobante-rt-y-epp",
+    "nombre": "Comprobante RT y EPP",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [],
+    "cargaMasiva": [
+      [
+        "c-lugar-de-trabajo",
+        false
+      ],
+      [
+        "c-nro-solicitud",
+        false
+      ],
+      [
+        "c-nombre-y-apellido",
+        false
+      ],
+      [
+        "c-matricula",
+        false
+      ],
+      [
+        "c-gerencia",
+        false
+      ],
+      [
+        "c-gestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-lugar-de-trabajo",
+        "etiqueta": "Lugar de Trabajo",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-lugar-de-trabajo"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-nro-solicitud",
+        "etiqueta": "NRO SOLICITUD",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-nro-solicitud"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-nombre-y-apellido",
+        "etiqueta": "Nombre y Apellido",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-nombre-y-apellido"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-matricula",
+        "etiqueta": "Matrícula",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-matricula"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-gerencia",
+        "etiqueta": "Gerencia",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-gerencia"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-gestion",
+        "etiqueta": "Gestión",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-gestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-contrato-sap",
+    "nombre": "Contrato SAP",
+    "clase": "contrato",
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": "td-contrato",
+    "comentario": null,
+    "camposBase": [
+      {
+        "campo": "numeroPedido",
+        "obligatorio": true,
+        "identificador": true,
+        "etiqueta": "Solicitud de Pedido",
+        "orden": 1
+      },
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": true,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 2
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-codigo-de-proveedor",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "numeroPedido",
+        "etiqueta": "Solicitud de Pedido",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": true,
+        "opciones": [],
+        "ejemplo": "4500123456",
+        "clavesOcr": [
+          "numeroPedido"
+        ]
+      },
+      {
+        "clave": "contratoMarco",
+        "etiqueta": "Contrato Marco/Pedido",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": true,
+        "opciones": [],
+        "ejemplo": "CM-2024-017",
+        "clavesOcr": [
+          "contratoMarco"
+        ]
+      },
+      {
+        "clave": "proveedorId",
+        "etiqueta": "Proveedor",
+        "control": "proveedor",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor",
+          "proveedorEmpresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-codigo-de-proveedor",
+        "etiqueta": "Código de Proveedor",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-correspondencia",
+    "nombre": "CORRESPONDENCIA",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [],
+    "cargaMasiva": [
+      [
+        "c-refgestor",
+        false
+      ],
+      [
+        "c-objeto",
+        false
+      ],
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-tipo-de-proceso",
+        false
+      ],
+      [
+        "c-emisor",
+        false
+      ],
+      [
+        "c-destino",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ],
+      [
+        "c-recepcion-codigo-cite-comep-guia-de-remesas",
+        false
+      ],
+      [
+        "c-volumen-tomo",
+        false
+      ],
+      [
+        "c-nro-solicitud",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-refgestor",
+        "etiqueta": "RefGestor",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestor"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-objeto",
+        "etiqueta": "Objeto",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-objeto"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "valoresCampos.c-tipo-de-proceso",
+        "etiqueta": "Tipo de Proceso",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Entrada",
+          "Salida",
+          "Entrada y Salida",
+          "Interno",
+          "InterEdificio"
+        ],
+        "clavesOcr": [
+          "c-tipo-de-proceso"
+        ],
+        "porDefecto": "Entrada"
+      },
+      {
+        "clave": "valoresCampos.c-emisor",
+        "etiqueta": "Emisor",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-emisor"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-destino",
+        "etiqueta": "Destino",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-destino"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-recepcion-codigo-cite-comep-guia-de-remesas",
+        "etiqueta": "Recepción: Código, CITE; COMEP; Guía de Remesas;",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-recepcion-codigo-cite-comep-guia-de-remesas"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-volumen-tomo",
+        "etiqueta": "Volumen/Tomo",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-volumen-tomo"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-nro-solicitud",
+        "etiqueta": "NRO SOLICITUD",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-nro-solicitud"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-datos-del-personal-peb",
+    "nombre": "Datos del Personal PEB",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [],
+    "cargaMasiva": [
+      [
+        "c-matricula",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-matricula",
+        "etiqueta": "Matrícula",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-matricula"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-documentacion-oficina-la-paz",
+    "nombre": "Documentacion oficina La Paz",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [],
+    "cargaMasiva": [
+      [
+        "c-refgestor",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ],
+      [
+        "c-refnotasaclaratorias",
+        false
+      ],
+      [
+        "c-refgerencia",
+        false
+      ],
+      [
+        "c-refempresa",
+        false
+      ],
+      [
+        "c-fecha",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-refgestor",
+        "etiqueta": "RefGestor",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestor"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refnotasaclaratorias",
+        "etiqueta": "RefNotasAclaratorias",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refnotasaclaratorias"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgerencia",
+        "etiqueta": "RefGerencia",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgerencia"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refempresa",
+        "etiqueta": "RefEmpresa",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refempresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-fecha",
+        "etiqueta": "Fecha",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-fecha"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-documentacion-oficina-sucre",
+    "nombre": "Documentacion oficina Sucre",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [],
+    "cargaMasiva": [
+      [
+        "c-refempresa",
+        false
+      ],
+      [
+        "c-refgerencia",
+        false
+      ],
+      [
+        "c-refnotasaclaratorias",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ],
+      [
+        "c-refgestor",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-refempresa",
+        "etiqueta": "RefEmpresa",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refempresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgerencia",
+        "etiqueta": "RefGerencia",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgerencia"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refnotasaclaratorias",
+        "etiqueta": "RefNotasAclaratorias",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refnotasaclaratorias"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestor",
+        "etiqueta": "RefGestor",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestor"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-documentos-tecnicos",
+    "nombre": "Documentos técnicos",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 12
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-refnotasaclaratorias",
+        false
+      ],
+      [
+        "c-refgerencia",
+        false
+      ],
+      [
+        "c-refempresa",
+        false
+      ],
+      [
+        "c-objeto",
+        false
+      ],
+      [
+        "c-no-ajur",
+        false
+      ],
+      [
+        "c-codigo-plano-pep",
+        false
+      ],
+      [
+        "c-tag-de-equipo",
+        false
+      ],
+      [
+        "c-codigo-externo",
+        false
+      ],
+      [
+        "c-no-de-obra",
+        false
+      ],
+      [
+        "c-obra",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ],
+      [
+        "c-tipo-de-documento-tecnico",
+        false
+      ],
+      [
+        "c-nro-solicitud",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-refnotasaclaratorias",
+        "etiqueta": "RefNotasAclaratorias",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refnotasaclaratorias"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgerencia",
+        "etiqueta": "RefGerencia",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgerencia"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refempresa",
+        "etiqueta": "RefEmpresa",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refempresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-objeto",
+        "etiqueta": "Objeto",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-objeto"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-no-ajur",
+        "etiqueta": "No. AJUR",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-no-ajur"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-codigo-plano-pep",
+        "etiqueta": "Codigo plano PEP",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-codigo-plano-pep"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-tag-de-equipo",
+        "etiqueta": "TAG de Equipo",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-tag-de-equipo"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-codigo-externo",
+        "etiqueta": "Codigo Externo",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-codigo-externo"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-no-de-obra",
+        "etiqueta": "No. de Obra",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-no-de-obra"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-obra",
+        "etiqueta": "Obra",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-obra"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      },
+      {
+        "clave": "proveedorId",
+        "etiqueta": "Proveedor",
+        "control": "proveedor",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor",
+          "proveedorEmpresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-tipo-de-documento-tecnico",
+        "etiqueta": "Tipo de Documento Técnico",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Control de calidad",
+          "Cuadernillo soportes",
+          "Diagrama de conexionado",
+          "Diagrama de lazos",
+          "Especificacón Técnica",
+          "Estructuras metalicas",
+          "Garantia de calidad",
+          "Hoja de datos",
+          "Lista de cables",
+          "Lista de filtros",
+          "Lista de documentos",
+          "Lista equipos",
+          "Lista materiales",
+          "Lista valvulas",
+          "Manual de operaciones y mantenimiento",
+          "Memoria de calculo",
+          "Performance Test",
+          "Planilla de hierros",
+          "Plano de arquitectura",
+          "Plano de canalizaciones electricas",
+          "Plano clasificación área",
+          "Plano construcción",
+          "Plano diagrama conexionado",
+          "Plano diagrama funcional",
+          "Plano fundaciones",
+          "Plano isometricos",
+          "Plano Layout",
+          "Plano Skid",
+          "Plano típico montaje",
+          "Plano unifilar",
+          "Databook (hojas de datos, manuales de operaciones y mantenimiento,PID, listado de partes)",
+          "PID/PFD",
+          "Sin Definir",
+          "Catalogo",
+          "As Built"
+        ],
+        "clavesOcr": [
+          "c-tipo-de-documento-tecnico"
+        ],
+        "porDefecto": "Control de calidad"
+      },
+      {
+        "clave": "valoresCampos.c-nro-solicitud",
+        "etiqueta": "NRO SOLICITUD",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-nro-solicitud"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-estados-financieros",
+    "nombre": "Estados Financieros",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 4
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-sociedad",
+        false
+      ],
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgerencia",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ],
+      [
+        "c-objeto",
+        false
+      ],
+      [
+        "c-nro-solicitud",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-sociedad",
+        "etiqueta": "Sociedad",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "SAL"
+        ],
+        "clavesOcr": [
+          "c-sociedad"
+        ],
+        "porDefecto": "SAL"
+      },
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "valoresCampos.c-refgerencia",
+        "etiqueta": "RefGerencia",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgerencia"
+        ]
+      },
+      {
+        "clave": "proveedorId",
+        "etiqueta": "Proveedor",
+        "control": "proveedor",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor",
+          "proveedorEmpresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-objeto",
+        "etiqueta": "Objeto",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-objeto"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-nro-solicitud",
+        "etiqueta": "NRO SOLICITUD",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-nro-solicitud"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-file-del-personal",
+    "nombre": "FILE DEL PERSONAL",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [],
+    "cargaMasiva": [
+      [
+        "c-carnet-de-identidad",
+        false
+      ],
+      [
+        "c-matricula",
+        false
+      ],
+      [
+        "c-nombres-y-apellidos-2",
+        false
+      ],
+      [
+        "c-responsable-gestor-nombres-y-apellidos",
+        false
+      ],
+      [
+        "c-llave",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-carnet-de-identidad",
+        "etiqueta": "Carnet de Identidad",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-carnet-de-identidad"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-matricula",
+        "etiqueta": "Matrícula",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-matricula"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-nombres-y-apellidos-2",
+        "etiqueta": "Nombres y Apellidos 2",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-nombres-y-apellidos-2"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-responsable-gestor-nombres-y-apellidos",
+        "etiqueta": "Responsable/Gestor (Nombres y Apellidos)",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-responsable-gestor-nombres-y-apellidos"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-llave",
+        "etiqueta": "Llave",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-llave"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-fiscalizacion-de-contratos-administrativos",
+    "nombre": "Fiscalización de Contratos Administrativos",
+    "clase": "fiscalizacion",
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 1
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-codigo-de-proveedor",
+        false
+      ],
+      [
+        "c-orden-de-servicio",
+        false
+      ],
+      [
+        "c-contrato-marco-pedido",
+        false
+      ],
+      [
+        "c-hes",
+        false
+      ],
+      [
+        "c-no-ajur",
+        false
+      ],
+      [
+        "c-boletin-de-medicion",
+        false
+      ],
+      [
+        "c-objeto",
+        false
+      ],
+      [
+        "c-fecha-fin",
+        false
+      ],
+      [
+        "c-fecha-de-inicio",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ],
+      [
+        "c-periodo-de-medicion",
+        false
+      ],
+      [
+        "c-orden-de-servicio-ot",
+        false
+      ],
+      [
+        "c-prefactura",
+        false
+      ],
+      [
+        "c-analisis-preliminar-de-riesgo-apr-s",
+        false
+      ],
+      [
+        "c-permisos-de-trabajo-pt-s",
+        false
+      ],
+      [
+        "c-otros",
+        false
+      ],
+      [
+        "c-proforma-cotizacion",
+        false
+      ],
+      [
+        "c-respaldos-adjuntos",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "proveedorId",
+        "etiqueta": "Proveedor",
+        "control": "proveedor",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor",
+          "proveedorEmpresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-codigo-de-proveedor",
+        "etiqueta": "Código de Proveedor",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-orden-de-servicio",
+        "etiqueta": "Orden de Servicio",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-orden-de-servicio"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-contrato-marco-pedido",
+        "etiqueta": "Contrato Marco/Pedido",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-contrato-marco-pedido"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-hes",
+        "etiqueta": "HES",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-hes"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-no-ajur",
+        "etiqueta": "No. AJUR",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-no-ajur"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-boletin-de-medicion",
+        "etiqueta": "Boletin de Medición",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-boletin-de-medicion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-objeto",
+        "etiqueta": "Objeto",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-objeto"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-fecha-fin",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-fecha-fin"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-fecha-de-inicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-fecha-de-inicio"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-periodo-de-medicion",
+        "etiqueta": "Periodo de Medición",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-periodo-de-medicion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-orden-de-servicio-ot",
+        "etiqueta": "Orden de Servicio (OT)",
+        "control": "casilla",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-orden-de-servicio-ot"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-prefactura",
+        "etiqueta": "Prefactura",
+        "control": "casilla",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-prefactura"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-analisis-preliminar-de-riesgo-apr-s",
+        "etiqueta": "Análisis Preliminar de Riesgo (APR'S)",
+        "control": "casilla",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-analisis-preliminar-de-riesgo-apr-s"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-permisos-de-trabajo-pt-s",
+        "etiqueta": "Permisos de Trabajo (PT's)",
+        "control": "casilla",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-permisos-de-trabajo-pt-s"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-otros",
+        "etiqueta": "Otros",
+        "control": "casilla",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-otros"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-proforma-cotizacion",
+        "etiqueta": "Proforma - Cotización",
+        "control": "casilla",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-proforma-cotizacion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-respaldos-adjuntos",
+        "etiqueta": "Respaldos Adjuntos",
+        "control": "casilla",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-respaldos-adjuntos"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-gestion-de-pago-de-sueldo",
+    "nombre": "GESTION DE PAGO DE SUELDO",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [],
+    "cargaMasiva": [
+      [
+        "c-descripcion",
+        false
+      ],
+      [
+        "c-entidad",
+        false
+      ],
+      [
+        "c-fecha-de-inicio",
+        false
+      ],
+      [
+        "c-fecha-fin",
+        false
+      ],
+      [
+        "c-periodo-mes",
+        false
+      ],
+      [
+        "c-ejercicio",
+        false
+      ],
+      [
+        "c-empresa",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-descripcion",
+        "etiqueta": "Descripción",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-descripcion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-entidad",
+        "etiqueta": "ENTIDAD",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-entidad"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-fecha-de-inicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-fecha-de-inicio"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-fecha-fin",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-fecha-fin"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-periodo-mes",
+        "etiqueta": "Período - Mes",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "10",
+          "11",
+          "12"
+        ],
+        "clavesOcr": [
+          "c-periodo-mes"
+        ],
+        "porDefecto": "01"
+      },
+      {
+        "clave": "valoresCampos.c-ejercicio",
+        "etiqueta": "Ejercicio",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-ejercicio"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-empresa",
+        "etiqueta": "Empresa",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "SAL"
+        ],
+        "clavesOcr": [
+          "c-empresa"
+        ],
+        "porDefecto": "SAL"
+      }
+    ]
+  },
+  {
+    "id": "td-informacion-administrativa",
+    "nombre": "Información Administrativa",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 12
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-contrato-marco-pedido",
+        false
+      ],
+      [
+        "c-tipo-de-documento",
+        false
+      ],
+      [
+        "c-tipo-de-servicio",
+        false
+      ],
+      [
+        "c-lugar-ubicacion",
+        false
+      ],
+      [
+        "c-descripcion",
+        false
+      ],
+      [
+        "c-volumen-tomo",
+        false
+      ],
+      [
+        "c-desde",
+        false
+      ],
+      [
+        "c-hasta",
+        false
+      ],
+      [
+        "c-fecha-de-inicio",
+        false
+      ],
+      [
+        "c-fecha-fin",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ],
+      [
+        "c-nro-solicitud",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-contrato-marco-pedido",
+        "etiqueta": "Contrato Marco/Pedido",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-contrato-marco-pedido"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-tipo-de-documento",
+        "etiqueta": "Tipo de Documento",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Control de Caja Chica",
+          "Ubicación del Personal en Alojamiento",
+          "Orden de Vuelos",
+          "Formato de Solicitud de Apoyo Logístico",
+          "Informes Mensuales de Descarga de Sustancias Controladas",
+          "Documentos Personal de la Empresa",
+          "Evaluación operativa por Visitante Personal",
+          "Planilla de resumen para pago de alojamiento y alimentacion",
+          "Respaldos de Archivo",
+          "Respaldos de Contrato",
+          "Otros"
+        ],
+        "clavesOcr": [
+          "c-tipo-de-documento"
+        ],
+        "porDefecto": "Control de Caja Chica"
+      },
+      {
+        "clave": "valoresCampos.c-tipo-de-servicio",
+        "etiqueta": "Tipo de Servicio",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-tipo-de-servicio"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-lugar-ubicacion",
+        "etiqueta": "Lugar-Ubicación",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-lugar-ubicacion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-descripcion",
+        "etiqueta": "Descripción",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-descripcion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-volumen-tomo",
+        "etiqueta": "Volumen/Tomo",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-volumen-tomo"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-desde",
+        "etiqueta": "Desde",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-desde"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-hasta",
+        "etiqueta": "Hasta",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-hasta"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-fecha-de-inicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-fecha-de-inicio"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-fecha-fin",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-fecha-fin"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      },
+      {
+        "clave": "proveedorId",
+        "etiqueta": "Proveedor",
+        "control": "proveedor",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor",
+          "proveedorEmpresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-nro-solicitud",
+        "etiqueta": "NRO SOLICITUD",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-nro-solicitud"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-informacion-confidencial",
+    "nombre": "INFORMACION CONFIDENCIAL",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [],
+    "cargaMasiva": [
+      [
+        "c-solicitud",
+        false
+      ],
+      [
+        "c-no-de-caja",
+        false
+      ],
+      [
+        "c-precinto-1",
+        false
+      ],
+      [
+        "c-precinto-2",
+        false
+      ],
+      [
+        "c-referencia",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-solicitud",
+        "etiqueta": "Solicitud",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-solicitud"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-no-de-caja",
+        "etiqueta": "No. de Caja",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-no-de-caja"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-precinto-1",
+        "etiqueta": "Precinto 1",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-precinto-1"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-precinto-2",
+        "etiqueta": "Precinto 2",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-precinto-2"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-referencia",
+        "etiqueta": "Referencia",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-referencia"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-informacion-financiera",
+    "nombre": "Información Financiera",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": null,
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 2
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-codigo-de-proveedor",
+        false
+      ],
+      [
+        "c-nit",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ],
+      [
+        "c-descripcion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-codigo-de-proveedor",
+        "etiqueta": "Código de Proveedor",
+        "control": "texto",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor"
+        ]
+      },
+      {
+        "clave": "proveedorId",
+        "etiqueta": "Proveedor",
+        "control": "proveedor",
+        "obligatorio": true,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "proveedor",
+          "proveedorEmpresa"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-nit",
+        "etiqueta": "NIT",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-nit"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-descripcion",
+        "etiqueta": "Descripción",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-descripcion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-informacion-tecnica",
+    "nombre": "Información Técnica",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-migracion-adm",
+    "nombre": "Migración ADM",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-migracion-boletin-de-medicion",
+    "nombre": "Migración Boletín de Medición",
+    "clase": "fiscalizacion",
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": "td-bm",
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-migracion-cajas-custodia-externa",
+    "nombre": "MIGRACION CAJAS_CUSTODIA EXTERNA",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-pago-a-proveedores-contratacion-directa",
+    "nombre": "PAGO A PROVEEDORES - CONTRATACION DIRECTA",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": "td-factura",
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-pago-a-proveedores-contrato-marco",
+    "nombre": "PAGO A PROVEEDORES - CONTRATO MARCO",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-proceso-de-contratacion",
+    "nombre": "Proceso de Contratación",
+    "clase": "contrato",
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-respaldos-adenda",
+    "nombre": "Respaldos Adenda",
+    "clase": "contrato",
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "td-resumen-ejecutivo",
+    "nombre": "Resumen Ejecutivo",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: campos reales de este tipo",
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      }
+    ],
+    "cargaMasiva": [
+      [
+        "c-nivel-ptd",
+        false
+      ],
+      [
+        "c-refgestion",
+        false
+      ]
+    ],
+    "descriptores": [
+      {
+        "clave": "valoresCampos.c-nivel-ptd",
+        "etiqueta": "Nivel PTD",
+        "control": "lista",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [
+          "Documento",
+          "Serie"
+        ],
+        "clavesOcr": [
+          "c-nivel-ptd"
+        ],
+        "porDefecto": "Documento"
+      },
+      {
+        "clave": "fechaInicio",
+        "etiqueta": "Fecha de Inicio",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaInicio"
+        ]
+      },
+      {
+        "clave": "fechaFinal",
+        "etiqueta": "Fecha Fin",
+        "control": "fecha",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "fechaFinal"
+        ]
+      },
+      {
+        "clave": "valoresCampos.c-refgestion",
+        "etiqueta": "RefGestión",
+        "control": "texto",
+        "obligatorio": false,
+        "identificador": false,
+        "opciones": [],
+        "clavesOcr": [
+          "c-refgestion"
+        ]
+      }
+    ]
+  }
+]

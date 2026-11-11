@@ -110,23 +110,7 @@ export function SeccionCatalogosYCampos() {
         documentales. Todavía no está conectado al formulario de Crear documento.
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="relative min-w-56 flex-1">
-          <Label htmlFor="buscar-campo" className="sr-only">
-            Buscar campo
-          </Label>
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden />
-          <Input
-            id="buscar-campo"
-            className="pl-8"
-            placeholder="Buscar por campo, catálogo u opción"
-            value={texto}
-            onChange={(e) => {
-              setTexto(e.target.value)
-              setPagina(1)
-            }}
-          />
-        </div>
+      <div className="flex flex-wrap items-center gap-3">
         <div className="w-72 max-w-full">
           <Label htmlFor="filtro-catalogo" className="sr-only">
             Filtrar por catálogo
@@ -154,6 +138,48 @@ export function SeccionCatalogosYCampos() {
         <Button onClick={() => setAgregando(true)}>
           <Plus aria-hidden /> Agregar campo
         </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2 text-sm">
+            <Label htmlFor="por-pagina" className="font-normal text-muted-foreground">
+              Mostrar
+            </Label>
+            <Select
+              value={String(porPagina)}
+              onValueChange={(valor) => {
+                setPorPagina(Number(valor))
+                setPagina(1)
+              }}
+            >
+              <SelectTrigger id="por-pagina" className="w-20">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {OPCIONES_POR_PAGINA.map((n) => (
+                  <SelectItem key={n} value={String(n)}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="text-muted-foreground">registros por página</span>
+          </div>
+          <div className="relative w-64 max-w-full">
+            <Label htmlFor="buscar-campo" className="sr-only">
+              Buscar campo
+            </Label>
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden />
+            <Input
+              id="buscar-campo"
+              className="pl-8"
+              placeholder="Buscar"
+              value={texto}
+              onChange={(e) => {
+                setTexto(e.target.value)
+                setPagina(1)
+              }}
+            />
+          </div>
+        </div>
       </div>
 
       {errorFila != null && <MensajeError error={errorFila} />}
@@ -347,30 +373,6 @@ export function SeccionCatalogosYCampos() {
           {textoDeRango(resultado)}
         </p>
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="por-pagina" className="font-normal text-muted-foreground">
-              Mostrar
-            </Label>
-            <Select
-              value={String(porPagina)}
-              onValueChange={(valor) => {
-                setPorPagina(Number(valor))
-                setPagina(1)
-              }}
-            >
-              <SelectTrigger id="por-pagina" className="w-20">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {OPCIONES_POR_PAGINA.map((n) => (
-                  <SelectItem key={n} value={String(n)}>
-                    {n}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span className="text-muted-foreground">por página</span>
-          </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" disabled={resultado.pagina <= 1} onClick={() => setPagina(resultado.pagina - 1)}>
               Anterior

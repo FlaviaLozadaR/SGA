@@ -1,6 +1,8 @@
+import { CATALOGOS_DE_CAMPOS } from '@/modelo'
 import type {
   Caja,
-  CampoAdministrado,
+  Campo,
+  Catalogo,
   ConfiguracionEjemplo,
   Documento,
   Escaneo,
@@ -17,14 +19,15 @@ import type {
   RegistroError,
   Solicitud,
   TablaRetencion,
+  TipoDeDato,
   Usuario,
   Vinculo,
 } from '@/modelo'
 import type { EjemploOcr } from '@/servicios/ocr/ocr-simulado'
 import cajas from './cajas.json'
-import camposAdministracion from './campos-administracion.json'
+import camposCatalogos from './campos-catalogos.json'
 import catalogoSga from './catalogo-sga.json'
-import { construirCatalogo, type CatalogoSga } from './catalogo'
+import { construirCatalogo, idDeCatalogo, type CatalogoSga, type ConfiguracionDeCampos } from './catalogo'
 import configuracion from './configuracion.json'
 import documentos from './documentos.json'
 import ejemplosOcr from './ejemplos-ocr.json'
@@ -46,7 +49,25 @@ import solicitudes from './solicitudes.json'
 import usuarios from './usuarios.json'
 import vinculos from './vinculos.json'
 
-const catalogo = construirCatalogo(catalogoSga as unknown as CatalogoSga)
+const configuracionDeCampos = camposCatalogos as unknown as ConfiguracionDeCampos & { camposSinUso: SinUso[] }
+const catalogo = construirCatalogo(catalogoSga as unknown as CatalogoSga, configuracionDeCampos)
+
+const catalogos: Catalogo[] = CATALOGOS_DE_CAMPOS.map((nombre) => ({ id: idDeCatalogo(nombre), nombre }))
+
+/** Campos de ejemplo que ningún tipo usa (0 tipos y 0 documentos): sirven para probar el borrado. */
+interface SinUso {
+  catalogo: string
+  nombre: string
+  tipoDato: TipoDeDato
+  opciones?: string[]
+}
+const camposSinUso: Campo[] = configuracionDeCampos.camposSinUso.map((c, i) => ({
+  id: `ca-${String(i + 1).padStart(3, '0')}`,
+  nombre: c.nombre,
+  tipoDato: c.tipoDato,
+  catalogoId: idDeCatalogo(c.catalogo),
+  ...(c.opciones ? { opciones: c.opciones } : {}),
+}))
 
 /**
  * Datos de ejemplo, editables. El JSON no conoce los tipos de unión del modelo:
@@ -55,9 +76,8 @@ const catalogo = construirCatalogo(catalogoSga as unknown as CatalogoSga)
  */
 export const datos = {
   cajas: cajas as Caja[],
-  campos: catalogo.campos,
-  // Campos de la maqueta de Administración (catálogos y campos): se les da un id interno según su orden.
-  camposAdministracion: (camposAdministracion as Omit<CampoAdministrado, 'id'>[]).map((campo, i) => ({ id: `ca-${String(i + 1).padStart(3, '0')}`, ...campo })) as CampoAdministrado[],
+  catalogos,
+  campos: [...catalogo.campos, ...camposSinUso],
   configuracion: configuracion as ConfiguracionEjemplo,
   documentos: documentos as unknown as Documento[],
   ejemplosOcr: ejemplosOcr as EjemploOcr[],

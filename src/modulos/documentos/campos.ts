@@ -1,5 +1,6 @@
 import {
   claveCampoPropio,
+  CONTROL_DE_TIPO_DE_DATO,
   DEFINICION_CAMPOS_BASE,
   type Campo,
   type ClaveCampo,
@@ -51,7 +52,7 @@ export function descriptoresDelTipo(tipo: TipoDocumental | undefined, campos: re
           orden: c.orden,
           clave: claveCampoPropio(campo.id),
           etiqueta: campo.nombre,
-          control: campo.tipo,
+          control: CONTROL_DE_TIPO_DE_DATO[campo.tipoDato],
           obligatorio: c.obligatorio,
           identificador: c.identificador,
           opciones: campo.opciones ?? [],

@@ -12,7 +12,7 @@ import {
   NIVELES_SEGURIDAD,
   PROCESOS_ARCHIVO,
   ROLES,
-  TIPOS_CAMPO,
+  TIPOS_DE_DATO,
 } from '@/modelo'
 import { datos } from '.'
 
@@ -63,7 +63,7 @@ describe('valores permitidos', () => {
     for (const p of datos.prestamos) expect(ESTADOS_PRESTAMO).toContain(p.estado)
     for (const o of datos.ordenesTransporte) expect(ESTADOS_ORDEN_TRANSPORTE).toContain(o.estado)
     for (const u of datos.usuarios) for (const r of u.roles) expect(ROLES).toContain(r)
-    for (const c of datos.campos) expect(TIPOS_CAMPO).toContain(c.tipo)
+    for (const c of datos.campos) expect(TIPOS_DE_DATO).toContain(c.tipoDato)
   })
 
   it('cada rol tiene al menos un usuario de demostración', () => {
@@ -281,7 +281,7 @@ describe('datos de la parte 2', () => {
 describe('marca', () => {
   it('los datos no mencionan la marca', () => {
     // Única excepción: «Documento Interno Petrobras» es el nombre real de un catálogo del SGA (lista de catálogos de Administración).
-    const sinElCatalogo = JSON.stringify(datos).toLowerCase().replaceAll('documento interno petrobras', '')
+    const sinElCatalogo = JSON.stringify(datos).toLowerCase().replaceAll('documento interno petrobras', '').replaceAll('documento-interno-petrobras', '')
     expect(sinElCatalogo).not.toContain('petrobras')
   })
 })

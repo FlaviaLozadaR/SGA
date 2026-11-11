@@ -358,7 +358,8 @@ export function PantallaBusqueda() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={TODOS}>Ninguno</SelectItem>
-                    {campos.map((c) => (
+                    {/* Solo los campos que algún tipo documental pide como propio (no los de ejemplo sin uso ni los datos fijos). */}
+                    {campos.filter((c) => tiposDocumentales.some((t) => t.campos.some((x) => x.campoId === c.id))).map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.nombre}
                       </SelectItem>
