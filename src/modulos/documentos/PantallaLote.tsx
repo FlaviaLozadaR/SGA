@@ -686,7 +686,9 @@ function FaseResumen({
     `lote-resumen:${solicitud.id}:${registrados}`,
   )
   const registradosEnLaSolicitud = documentosSolicitud.datos ? registradosDeLaSolicitud(documentosSolicitud.datos) : null
-  const cantidadDifiere = (registradosEnLaSolicitud ?? registrados) !== solicitud.cantidadDocumentos
+  const cantidadDifiere =
+    solicitud.cantidadDocumentos > 0 &&
+    (registradosEnLaSolicitud ?? registrados) !== solicitud.cantidadDocumentos
 
   async function handleFinalizar() {
     if (!onFinalizarRegistro) return
@@ -739,7 +741,13 @@ function FaseResumen({
 
           <div className="space-y-0.5 text-sm text-muted-foreground">
             <p>{textoEnLote(registrados)}</p>
-            <p>{registradosEnLaSolicitud === null ? 'En la solicitud: …' : textoEnSolicitud(registradosEnLaSolicitud, solicitud.cantidadDocumentos)}</p>
+            <p>
+              {registradosEnLaSolicitud === null
+                ? 'En la solicitud: …'
+                : solicitud.cantidadDocumentos > 0
+                  ? textoEnSolicitud(registradosEnLaSolicitud, solicitud.cantidadDocumentos)
+                  : `En la solicitud: ${registradosEnLaSolicitud} registrados`}
+            </p>
           </div>
 
           {hayPendientes && onRevisarSiguiente && (
@@ -754,7 +762,7 @@ function FaseResumen({
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <p>
                   Hay <strong>{registradosEnLaSolicitud ?? registrados}</strong> documentos registrados en la solicitud, pero se
-                  esperaban <strong>{solicitud.cantidadDocumentos}</strong>.
+                  esperaban aproximadamente <strong>{solicitud.cantidadDocumentos}</strong>.
                   ¿Deseas finalizar el registro de todas formas?
                 </p>
               </div>

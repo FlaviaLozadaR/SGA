@@ -131,7 +131,7 @@ export function PantallaRegistro() {
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">{solicitud.codigoGenerico}</p>
                       <p className="text-sm text-muted-foreground">
-                        {rutaGerencia(solicitud.gerenciaId, gerencias)} · {solicitud.cantidadDocumentos} documentos · {ETIQUETAS_ESTADO_SOLICITUD[solicitud.estado]}
+                        {rutaGerencia(solicitud.gerenciaId, gerencias)}{solicitud.cantidadDocumentos > 0 ? ` · ${solicitud.cantidadDocumentos} documentos` : ''} · {ETIQUETAS_ESTADO_SOLICITUD[solicitud.estado]}
                       </p>
                     </div>
                     <Button asChild size="sm">

@@ -182,6 +182,7 @@ describe('coherencia con el flujo', () => {
 
   it('una solicitud nunca tiene más documentos registrados que recibidos', () => {
     for (const s of datos.solicitudes) {
+      if (s.cantidadDocumentos === 0) continue
       const registrados = datos.documentos.filter((d) => d.solicitudId === s.id).length
       expect(registrados, s.id).toBeLessThanOrEqual(s.cantidadDocumentos)
     }

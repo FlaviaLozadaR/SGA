@@ -73,7 +73,7 @@ export function BotonCrearRegistro() {
                 <Link to={rutaDe(destinoDeCrearRegistro(solicitud, documentos))} className="flex-col items-start gap-0.5">
                   <span className="font-medium">{solicitud.codigoGenerico}</span>
                   <span className="text-xs text-muted-foreground">
-                    {rutaGerencia(solicitud.gerenciaId, gerencias)} · {solicitud.cantidadDocumentos} documentos
+                    {rutaGerencia(solicitud.gerenciaId, gerencias)}{solicitud.cantidadDocumentos > 0 ? ` · ${solicitud.cantidadDocumentos} documentos` : ''}
                   </span>
                 </Link>
               </DropdownMenuItem>

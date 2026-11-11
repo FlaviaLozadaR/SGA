@@ -842,7 +842,8 @@ interface PropsContexto {
 /** Arriba de todo: de qué solicitud es, y cuántos documentos van. */
 function ContextoRegistro({ solicitud, documento, padre, posicion, registrados, rutaGerenciaTexto }: PropsContexto) {
   const total = solicitud.cantidadDocumentos
-  const porcentaje = Math.min(100, Math.round((registrados / Math.max(total, 1)) * 100))
+  const hayTotal = total > 0
+  const porcentaje = hayTotal ? Math.min(100, Math.round((registrados / total) * 100)) : 0
   return (
     <header className="space-y-3 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -862,7 +863,7 @@ function ContextoRegistro({ solicitud, documento, padre, posicion, registrados, 
             <EstadoBadge etiqueta={`Adjunto de ${padre.codigoBarras}`} tono="info" />
           ) : (
             <span className="font-medium" data-prueba="posicion">
-              Documento {posicion} de {total}
+              {hayTotal ? `Documento ${posicion} de ${total}` : `Documento ${posicion}`}
             </span>
           )}
           {documento ? (
@@ -872,6 +873,7 @@ function ContextoRegistro({ solicitud, documento, padre, posicion, registrados, 
           )}
         </div>
       </div>
+      {hayTotal && (
       <div className="flex items-center gap-3">
         <div
           role="progressbar"
@@ -887,7 +889,8 @@ function ContextoRegistro({ solicitud, documento, padre, posicion, registrados, 
           {registrados} de {total} registrados
         </p>
       </div>
-      {posicion !== null && posicion > total && (
+      )}
+      {hayTotal && posicion !== null && posicion > total && (
         <p className="text-xs text-muted-foreground">Ya pasaron los {total} documentos esperados: la cantidad de la solicitud era aproximada.</p>
       )}
     </header>

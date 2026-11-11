@@ -98,7 +98,7 @@ export function PantallaSolicitudes() {
         accessorKey: 'cantidadDocumentos',
         header: 'Docs.',
         sortFn: 'alphanumeric',
-        cell: ({ row }) => <span className="tabular-nums">{formatearEntero(row.original.cantidadDocumentos)}</span>,
+        cell: ({ row }) => <span className="tabular-nums">{row.original.cantidadDocumentos > 0 ? formatearEntero(row.original.cantidadDocumentos) : '—'}</span>,
       },
       COLUMNA_ESTADO,
       {

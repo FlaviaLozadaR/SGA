@@ -44,7 +44,7 @@ export function PantallaMisSolicitudes() {
       COLUMNA_CODIGO,
       columnaGerencia(gerencias),
       COLUMNA_FECHA,
-      { id: 'cantidad', accessorKey: 'cantidadDocumentos', header: 'Documentos', sortFn: 'alphanumeric' },
+      { id: 'cantidad', accessorKey: 'cantidadDocumentos', header: 'Documentos', sortFn: 'alphanumeric', cell: ({ row }) => row.original.cantidadDocumentos > 0 ? row.original.cantidadDocumentos : '—' },
       COLUMNA_ESTADO,
       {
         id: 'responsable',

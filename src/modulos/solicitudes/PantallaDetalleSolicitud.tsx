@@ -405,7 +405,7 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                   </Button>
                 </div>
               )}
-              {documentos.datos && documentos.datos.length > 0 && documentos.datos.length < solicitud.cantidadDocumentos && (
+              {documentos.datos && documentos.datos.length > 0 && solicitud.cantidadDocumentos > 0 && documentos.datos.length < solicitud.cantidadDocumentos && (
                 <p className="text-sm text-muted-foreground">
                   {documentos.datos.length} registrados, de {formatearEntero(solicitud.cantidadDocumentos)} esperados
                   aproximadamente.
@@ -446,7 +446,7 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                 <Dato nombre="Gerencia" valor={rutaGerencia(solicitud.gerenciaId, gerencias)} />
                 <Dato nombre="Solicitante" valor={solicitud.solicitante} />
                 <Dato nombre="Responsable" valor={nombreDe(solicitud.responsableId) ?? 'Sin asignar'} />
-                <Dato nombre="Cantidad aproximada" valor={formatearEntero(solicitud.cantidadDocumentos)} />
+                <Dato nombre="Cantidad aproximada" valor={solicitud.cantidadDocumentos > 0 ? formatearEntero(solicitud.cantidadDocumentos) : 'No indicada'} />
                 <Dato nombre="Formato" valor={ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]} />
                 <Dato nombre="Seguridad predominante" valor={ETIQUETAS_SEGURIDAD[solicitud.nivelSeguridad]} />
                 <Dato nombre="Ubicación temporal" valor={solicitud.ubicacionTemporal ?? 'Sin ubicación'} />

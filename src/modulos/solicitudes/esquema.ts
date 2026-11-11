@@ -28,12 +28,11 @@ export function crearEsquemaSolicitud({ hoy, exigeUbicacion }: OpcionesEsquema) 
       cantidadDocumentos: z
         .string()
         .trim()
-        .min(1, 'Escribe la cantidad aproximada de documentos.')
-        .regex(/^\d+$/, 'Escribe solo números enteros, sin puntos ni letras.')
-        .refine((texto) => Number(texto) >= 1, 'Debe haber al menos 1 documento.')
-        .refine((texto) => Number(texto) <= MAXIMO_DOCUMENTOS, `Una solicitud admite hasta ${MAXIMO_DOCUMENTOS} documentos.`),
-      formato: z.enum(FORMATOS_SOLICITUD, 'Elige el formato.'),
-      nivelSeguridad: z.enum(NIVELES_SEGURIDAD, 'Elige el nivel de seguridad predominante.'),
+        .refine((v) => v === '' || /^\d+$/.test(v), 'Escribe solo números enteros, sin puntos ni letras.')
+        .refine((v) => v === '' || Number(v) >= 1, 'Debe haber al menos 1 documento.')
+        .refine((v) => v === '' || Number(v) <= MAXIMO_DOCUMENTOS, `Una solicitud admite hasta ${MAXIMO_DOCUMENTOS} documentos.`),
+      formato: z.enum(FORMATOS_SOLICITUD),
+      nivelSeguridad: z.enum(NIVELES_SEGURIDAD),
       ubicacionTemporal: z.string(),
       observaciones: z
         .string()
@@ -61,7 +60,7 @@ export function aNuevaSolicitud(valores: ValoresSolicitud, solicitanteId: Id | n
     solicitante: valores.solicitante.trim(),
     solicitanteId,
     tipoDocumentalIds: valores.tipoDocumentalIds,
-    cantidadDocumentos: Number(valores.cantidadDocumentos),
+    cantidadDocumentos: valores.cantidadDocumentos ? Number(valores.cantidadDocumentos) : 0,
     formato: valores.formato,
     nivelSeguridad: valores.nivelSeguridad,
     ubicacionTemporal: requiereUbicacion(valores.formato) && valores.ubicacionTemporal ? valores.ubicacionTemporal : null,

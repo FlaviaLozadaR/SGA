@@ -615,6 +615,11 @@ describe('formulario', () => {
     })
   })
 
+  it('acepta cantidad vacía y la convierte a 0', () => {
+    const resultado = esquema.parse({ ...validos, cantidadDocumentos: '' })
+    expect(aNuevaSolicitud(resultado, null).cantidadDocumentos).toBe(0)
+  })
+
   it.each([
     [{ fechaRecepcion: '' }, /Escribe la fecha/],
     [{ fechaRecepcion: '31/02/2026' }, /fecha real/],
@@ -623,7 +628,6 @@ describe('formulario', () => {
     [{ gerenciaId: '' }, /Elige la gerencia/],
     [{ solicitante: 'Al' }, /al menos 3 letras/],
     [{ tipoDocumentalIds: [] }, /al menos un tipo/],
-    [{ cantidadDocumentos: '' }, /cantidad aproximada/],
     [{ cantidadDocumentos: '1.5' }, /números enteros/],
     [{ cantidadDocumentos: '0' }, /al menos 1/],
     [{ cantidadDocumentos: '5001' }, /hasta 5000/],
