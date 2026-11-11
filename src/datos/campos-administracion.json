@@ -1,0 +1,440 @@
+[
+  {
+    "catalogo": "Actas",
+    "nombre": "Acta de Inicio del Servicio",
+    "tipoDato": "C",
+    "tiposQueLoUsan": 3,
+    "documentos": 112
+  },
+  {
+    "catalogo": "Actas",
+    "nombre": "Area",
+    "tipoDato": "L",
+    "opciones": [
+      "Operaciones",
+      "Mantenimiento",
+      "Suministros",
+      "Finanzas",
+      "Recursos Humanos"
+    ],
+    "tiposQueLoUsan": 2,
+    "documentos": 64
+  },
+  {
+    "catalogo": "Actas",
+    "nombre": "Comunidad",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 1,
+    "documentos": 18
+  },
+  {
+    "catalogo": "Actas",
+    "nombre": "ENTIDAD",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 41
+  },
+  {
+    "catalogo": "Actas",
+    "nombre": "Municipio",
+    "tipoDato": "L",
+    "opciones": [
+      "Camiri",
+      "Villa Montes",
+      "Yacuiba",
+      "Monteagudo",
+      "Entre Ríos"
+    ],
+    "tiposQueLoUsan": 1,
+    "documentos": 27
+  },
+  {
+    "catalogo": "Actas",
+    "nombre": "No. de Acta",
+    "tipoDato": "N",
+    "tiposQueLoUsan": 3,
+    "documentos": 230
+  },
+  {
+    "catalogo": "Actas",
+    "nombre": "Orden del día",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 0,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Actas",
+    "nombre": "Participantes",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 0,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Actas",
+    "nombre": "Periodicidad",
+    "tipoDato": "L",
+    "opciones": [
+      "Diaria",
+      "Semanal",
+      "Mensual",
+      "Trimestral",
+      "Anual"
+    ],
+    "tiposQueLoUsan": 2,
+    "documentos": 35
+  },
+  {
+    "catalogo": "Actas",
+    "nombre": "Tipo de Reunión",
+    "tipoDato": "L",
+    "opciones": [
+      "Ordinaria",
+      "Extraordinaria",
+      "De seguimiento",
+      "De cierre"
+    ],
+    "tiposQueLoUsan": 1,
+    "documentos": 22
+  },
+  {
+    "catalogo": "Almacenes",
+    "nombre": "Almacén",
+    "tipoDato": "L",
+    "opciones": [
+      "Central",
+      "Planta Norte",
+      "Campo Sur",
+      "Taller"
+    ],
+    "tiposQueLoUsan": 2,
+    "documentos": 88
+  },
+  {
+    "catalogo": "Almacenes",
+    "nombre": "Tipo de Movimiento",
+    "tipoDato": "L",
+    "opciones": [
+      "Ingreso",
+      "Salida",
+      "Traspaso",
+      "Devolución"
+    ],
+    "tiposQueLoUsan": 2,
+    "documentos": 76
+  },
+  {
+    "catalogo": "Almacenes",
+    "nombre": "Ubicación",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 1,
+    "documentos": 31
+  },
+  {
+    "catalogo": "Almacenes",
+    "nombre": "Unidad de Material",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 1,
+    "documentos": 29
+  },
+  {
+    "catalogo": "Almacenes",
+    "nombre": "Viá de Transporte",
+    "tipoDato": "L",
+    "opciones": [
+      "Terrestre",
+      "Aérea",
+      "Fluvial"
+    ],
+    "tiposQueLoUsan": 0,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Contrato",
+    "nombre": "Abogado",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 57
+  },
+  {
+    "catalogo": "Contrato",
+    "nombre": "Firma",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 1,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Contrato",
+    "nombre": "No. AJUR",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 96
+  },
+  {
+    "catalogo": "Contrato",
+    "nombre": "Objeto",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 3,
+    "documentos": 143
+  },
+  {
+    "catalogo": "Contrato",
+    "nombre": "Parte PEB",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 0,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Contrato",
+    "nombre": "Vencimiento",
+    "tipoDato": "F",
+    "tiposQueLoUsan": 2,
+    "documentos": 74
+  },
+  {
+    "catalogo": "Contrataciones de Bienes y Servicios",
+    "nombre": "Addenda No.",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 52
+  },
+  {
+    "catalogo": "Contrataciones de Bienes y Servicios",
+    "nombre": "Area Solicitante",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 1,
+    "documentos": 39
+  },
+  {
+    "catalogo": "Contrataciones de Bienes y Servicios",
+    "nombre": "Ubicación en Carpeta Individual",
+    "tipoDato": "C",
+    "tiposQueLoUsan": 1,
+    "documentos": 24
+  },
+  {
+    "catalogo": "Contrataciones de Bienes y Servicios",
+    "nombre": "Ubicación Sobre Cerrado",
+    "tipoDato": "C",
+    "tiposQueLoUsan": 1,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Contrataciones de Bienes y Servicios",
+    "nombre": "Vencimiento",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 1,
+    "documentos": 15
+  },
+  {
+    "catalogo": "Correspondencia y Comunicaciones",
+    "nombre": "Tipo de Información",
+    "tipoDato": "L",
+    "opciones": [
+      "Pública",
+      "Interna",
+      "Confidencial"
+    ],
+    "tiposQueLoUsan": 2,
+    "documentos": 301
+  },
+  {
+    "catalogo": "Correspondencia y Comunicaciones",
+    "nombre": "Tipo de Proceso",
+    "tipoDato": "L",
+    "opciones": [
+      "Entrada",
+      "Salida",
+      "Entrada y Salida",
+      "Interno",
+      "InterEdificio"
+    ],
+    "tiposQueLoUsan": 2,
+    "documentos": 287
+  },
+  {
+    "catalogo": "CSMS Salud",
+    "nombre": "Centro Médico",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 0,
+    "documentos": 0
+  },
+  {
+    "catalogo": "CSMS Salud",
+    "nombre": "Matrícula",
+    "tipoDato": "N",
+    "tiposQueLoUsan": 1,
+    "documentos": 46
+  },
+  {
+    "catalogo": "Documento Interno Petrobras",
+    "nombre": "Asunto",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 133
+  },
+  {
+    "catalogo": "Documento Interno Petrobras",
+    "nombre": "Gerencia",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 3,
+    "documentos": 175
+  },
+  {
+    "catalogo": "Documento Interno Petrobras",
+    "nombre": "Gestión",
+    "tipoDato": "N",
+    "tiposQueLoUsan": 3,
+    "documentos": 168
+  },
+  {
+    "catalogo": "Documento Interno Petrobras",
+    "nombre": "Número",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 121
+  },
+  {
+    "catalogo": "Factura",
+    "nombre": "Número de factura",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 410
+  },
+  {
+    "catalogo": "Factura",
+    "nombre": "Monto",
+    "tipoDato": "N",
+    "tiposQueLoUsan": 3,
+    "documentos": 398
+  },
+  {
+    "catalogo": "Factura",
+    "nombre": "Moneda",
+    "tipoDato": "L",
+    "opciones": [
+      "BOB",
+      "USD"
+    ],
+    "tiposQueLoUsan": 3,
+    "documentos": 398
+  },
+  {
+    "catalogo": "Factura",
+    "nombre": "Fecha de emisión",
+    "tipoDato": "F",
+    "tiposQueLoUsan": 2,
+    "documentos": 405
+  },
+  {
+    "catalogo": "Factura",
+    "nombre": "NIT",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 1,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Fiscalización",
+    "nombre": "Periodo medido",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 150
+  },
+  {
+    "catalogo": "Fiscalización",
+    "nombre": "Fiscalizador",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 148
+  },
+  {
+    "catalogo": "Fiscalización",
+    "nombre": "HES",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 3,
+    "documentos": 212
+  },
+  {
+    "catalogo": "Fiscalización",
+    "nombre": "Monto",
+    "tipoDato": "N",
+    "tiposQueLoUsan": 1,
+    "documentos": 90
+  },
+  {
+    "catalogo": "Recursos Humanos",
+    "nombre": "Matrícula",
+    "tipoDato": "N",
+    "tiposQueLoUsan": 2,
+    "documentos": 310
+  },
+  {
+    "catalogo": "Recursos Humanos",
+    "nombre": "Fecha de ingreso",
+    "tipoDato": "F",
+    "tiposQueLoUsan": 1,
+    "documentos": 305
+  },
+  {
+    "catalogo": "Recursos Humanos",
+    "nombre": "Cargo",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 1,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Poderes",
+    "nombre": "Vigente",
+    "tipoDato": "C",
+    "tiposQueLoUsan": 1,
+    "documentos": 12
+  },
+  {
+    "catalogo": "Poderes",
+    "nombre": "Poderdante",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 0,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Registro de Proveedores",
+    "nombre": "Código de Proveedor",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 3,
+    "documentos": 260
+  },
+  {
+    "catalogo": "Registro de Proveedores",
+    "nombre": "Razón Social",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 244
+  },
+  {
+    "catalogo": "Genérico",
+    "nombre": "Observaciones",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 4,
+    "documentos": 520
+  },
+  {
+    "catalogo": "Genérico",
+    "nombre": "Folio",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 2,
+    "documentos": 133
+  },
+  {
+    "catalogo": "Viajes",
+    "nombre": "Destino",
+    "tipoDato": "T",
+    "tiposQueLoUsan": 0,
+    "documentos": 0
+  },
+  {
+    "catalogo": "Viajes",
+    "nombre": "Fecha de viaje",
+    "tipoDato": "F",
+    "tiposQueLoUsan": 0,
+    "documentos": 0
+  }
+]

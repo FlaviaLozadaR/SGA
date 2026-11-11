@@ -7,6 +7,7 @@ import type { Servicios } from '../contratos'
 import { Almacen, type Almacenamiento } from './almacen'
 import { crearRepositorioCajas } from './cajas'
 import { crearRepositorioCalidad } from './calidad'
+import { crearRepositorioCamposAdministrados } from './camposAdministrados'
 import { crearRepositorioDigitalizacion } from './digitalizacion'
 import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
@@ -41,6 +42,7 @@ export function crearServiciosMock(
     ),
     proveedores: crearRepositorio(de('proveedores'), 'el proveedor'),
     campos: crearRepositorio(de('campos'), 'el campo'),
+    camposAdministrados: crearRepositorioCamposAdministrados(almacen),
     tiposDocumentales: crearRepositorio(de('tiposDocumentales'), 'el tipo documental'),
     retencion: crearRepositorio(
       () => almacen.datos.retencion.map((fila) => ({ ...fila, id: fila.tipoDocumentalId })),

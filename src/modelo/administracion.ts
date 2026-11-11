@@ -40,6 +40,66 @@ export interface Proveedor {
 export const TIPOS_CAMPO = ['texto', 'numero', 'casilla', 'lista', 'fecha'] as const
 export type TipoCampo = (typeof TIPOS_CAMPO)[number]
 
+// ---------- Administración de catálogos y campos ----------
+
+/** T = Texto, N = Número, C = Casilla (sí/no), L = Lista de opciones, F = Fecha. */
+export const TIPOS_DE_DATO = ['T', 'N', 'C', 'L', 'F'] as const
+export type TipoDeDato = (typeof TIPOS_DE_DATO)[number]
+
+export const NOMBRES_TIPO_DE_DATO: Record<TipoDeDato, string> = {
+  T: 'Texto',
+  N: 'Número',
+  C: 'Casilla (sí/no)',
+  L: 'Lista de opciones',
+  F: 'Fecha',
+}
+
+/** Los catálogos del SGA real: grupos de campos. No son lo mismo que los tipos documentales. */
+export const CATALOGOS_DE_CAMPOS = [
+  'Actas',
+  'Almacenes',
+  'Calidad Seguridad Medio Ambientes Salud',
+  'Capacitaciones',
+  'Contabilidad',
+  'Contrataciones de Bienes y Servicios',
+  'Contrato',
+  'Correspondencia y Comunicaciones',
+  'CSMS Salud',
+  'Documento Interno Petrobras',
+  'Exploración',
+  'Factura',
+  'Fecha',
+  'Fiscalización',
+  'Genérico',
+  'Importaciones',
+  'Información Técnica',
+  'Informes Externos_Iguales',
+  'Periodicidad',
+  'Poderes',
+  'Procesos Legales',
+  'ProcesosE',
+  'Recursos Humanos',
+  'Registro de Proveedores',
+  'Temporal',
+  'Tributos',
+  'Viajes',
+] as const
+
+/**
+ * Un campo tal como lo ve el administrador: pertenece a un catálogo y puede usarse en varios tipos documentales. El mismo
+ * nombre puede repetirse en catálogos distintos. Las cantidades son de ejemplo (todavía no salen del uso real).
+ */
+export interface CampoAdministrado {
+  id: Id
+  catalogo: string
+  nombre: string
+  tipoDato: TipoDeDato
+  /** Solo si es una lista (L). */
+  opciones?: string[]
+  tiposQueLoUsan: number
+  documentos: number
+}
+
 /** Pieza reutilizable de formulario. */
 export interface Campo {
   id: Id

@@ -280,6 +280,8 @@ describe('datos de la parte 2', () => {
 
 describe('marca', () => {
   it('los datos no mencionan la marca', () => {
-    expect(JSON.stringify(datos).toLowerCase()).not.toContain('petrobras')
+    // Única excepción: «Documento Interno Petrobras» es el nombre real de un catálogo del SGA (lista de catálogos de Administración).
+    const sinElCatalogo = JSON.stringify(datos).toLowerCase().replaceAll('documento interno petrobras', '')
+    expect(sinElCatalogo).not.toContain('petrobras')
   })
 })

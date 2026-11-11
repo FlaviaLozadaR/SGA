@@ -1,5 +1,6 @@
 import type {
   Caja,
+  CampoAdministrado,
   ConfiguracionEjemplo,
   Documento,
   Escaneo,
@@ -21,6 +22,7 @@ import type {
 } from '@/modelo'
 import type { EjemploOcr } from '@/servicios/ocr/ocr-simulado'
 import cajas from './cajas.json'
+import camposAdministracion from './campos-administracion.json'
 import catalogoSga from './catalogo-sga.json'
 import { construirCatalogo, type CatalogoSga } from './catalogo'
 import configuracion from './configuracion.json'
@@ -54,6 +56,8 @@ const catalogo = construirCatalogo(catalogoSga as unknown as CatalogoSga)
 export const datos = {
   cajas: cajas as Caja[],
   campos: catalogo.campos,
+  // Campos de la maqueta de Administración (catálogos y campos): se les da un id interno según su orden.
+  camposAdministracion: (camposAdministracion as Omit<CampoAdministrado, 'id'>[]).map((campo, i) => ({ id: `ca-${String(i + 1).padStart(3, '0')}`, ...campo })) as CampoAdministrado[],
   configuracion: configuracion as ConfiguracionEjemplo,
   documentos: documentos as unknown as Documento[],
   ejemplosOcr: ejemplosOcr as EjemploOcr[],

@@ -2,6 +2,7 @@ import type {
   Actor,
   Caja,
   Campo,
+  CampoAdministrado,
   ConfiguracionEjemplo,
   DatosCaja,
   DatosDocumento,
@@ -21,6 +22,7 @@ import type {
   RegistroError,
   Solicitud,
   TablaRetencion,
+  TipoDeDato,
   TipoDocumental,
   Usuario,
   Vinculo,
@@ -48,6 +50,25 @@ export interface Paginado<T> {
   total: number
   pagina: number
   tamanoPagina: number
+}
+
+/** Lo que se escribe para agregar un campo a un catálogo. */
+export interface DatosDeCampoNuevo {
+  catalogo: string
+  nombre: string
+  tipoDato: TipoDeDato
+  /** Solo si es una lista: las opciones separadas por punto y coma. */
+  lista: string
+}
+
+/** Catálogos y campos de la administración. Solo el administrador cambia algo; los cambios se rechazan con un mensaje claro. */
+export interface RepositorioCamposAdministrados extends Repositorio<CampoAdministrado> {
+  crear(datos: DatosDeCampoNuevo, actor: Actor): Promise<CampoAdministrado>
+  /** Cambia el nombre y el tipo. Un campo con valores guardados en documentos no cambia de tipo. */
+  actualizar(id: Id, cambios: { nombre: string; tipoDato: TipoDeDato; lista?: string }, actor: Actor): Promise<CampoAdministrado>
+  actualizarLista(id: Id, lista: string, actor: Actor): Promise<CampoAdministrado>
+  /** Solo si no lo usa ningún tipo documental ni ningún documento. */
+  eliminar(id: Id, actor: Actor): Promise<void>
 }
 
 export interface Repositorio<T> {
@@ -257,6 +278,7 @@ export interface Servicios {
   permisos: Repositorio<Permiso & { id: Id }>
   proveedores: Repositorio<Proveedor>
   campos: Repositorio<Campo>
+  camposAdministrados: RepositorioCamposAdministrados
   tiposDocumentales: Repositorio<TipoDocumental>
   retencion: Repositorio<TablaRetencion & { id: Id }>
   solicitudes: RepositorioSolicitudes

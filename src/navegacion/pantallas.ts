@@ -368,7 +368,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     numero: 16,
     ruta: '/administracion',
     titulo: 'Administración',
-    descripcion: 'Campos, tipos documentales, gerencias, usuarios y permisos.',
+    descripcion: 'Catálogos y campos (listo); tipos documentales, gerencias, usuarios y permisos (pendiente).',
     roles: ['administrador'],
     seccion: 'Sistema',
     icono: Settings,
