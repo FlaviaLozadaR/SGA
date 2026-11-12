@@ -11,7 +11,7 @@
   {
     "usuarioId": "u-hernan",
     "gerenciaId": "g-peb",
-    "principal": false,
+    "principal": true,
     "entregar": true,
     "buscar": true,
     "verImagen": true,
@@ -63,6 +63,15 @@
     "prestar": false
   },
   {
+    "usuarioId": "u-julio",
+    "gerenciaId": "g-peb",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
     "usuarioId": "u-silvia",
     "gerenciaId": "g-peb",
     "principal": true,
@@ -96,6 +105,204 @@
     "entregar": false,
     "buscar": true,
     "verImagen": false,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-elena",
+    "gerenciaId": "g-rrhh",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-mateo",
+    "gerenciaId": "g-fin",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-camila",
+    "gerenciaId": "g-cont",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-tomas",
+    "gerenciaId": "g-ope",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-valeria",
+    "gerenciaId": "g-prod",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": false,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-diego",
+    "gerenciaId": "g-mant",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-lorena",
+    "gerenciaId": "g-rrhh",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-ivan",
+    "gerenciaId": "g-sup",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-sofia",
+    "gerenciaId": "g-cas",
+    "principal": true,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-bruno",
+    "gerenciaId": "g-arch",
+    "principal": true,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-gonzalo",
+    "gerenciaId": "g-corp",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-marina",
+    "gerenciaId": "g-peb",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-marina",
+    "gerenciaId": "g-corp",
+    "principal": false,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-felipe",
+    "gerenciaId": "g-ope",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-renata",
+    "gerenciaId": "g-fin",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-joaquin",
+    "gerenciaId": "g-sup",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": false,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-paula",
+    "gerenciaId": "g-cont",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-hugo",
+    "gerenciaId": "g-mant",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-alma",
+    "gerenciaId": "g-prod",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-alma",
+    "gerenciaId": "g-ope",
+    "principal": false,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-nicolas",
+    "gerenciaId": "g-cas",
+    "principal": true,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": true
+  },
+  {
+    "usuarioId": "u-teresa",
+    "gerenciaId": "g-corp",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
     "prestar": false
   }
 ]

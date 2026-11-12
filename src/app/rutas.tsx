@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ETIQUETAS_ROL } from '@/modelo'
 import { PantallaAdministracion } from '@/modulos/administracion/PantallaAdministracion'
 import { PantallaCatalogoCampos } from '@/modulos/administracion/PantallaCatalogoCampos'
+import { PantallaSeguridad } from '@/modulos/administracion/PantallaSeguridad'
 import { PantallaTiposDocumentales } from '@/modulos/administracion/PantallaTiposDocumentales'
 import { PantallaCajas } from '@/modulos/cajas/PantallaCajas'
 import { PantallaDetalleCaja } from '@/modulos/cajas/PantallaDetalleCaja'
@@ -52,6 +53,7 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   administracion: PantallaAdministracion,
   'catalogo-campos': PantallaCatalogoCampos,
   'tipos-documentales': PantallaTiposDocumentales,
+  seguridad: PantallaSeguridad,
   busqueda: PantallaBusqueda,
   auditoria: PantallaAuditoria,
   inicio: PantallaInicio,

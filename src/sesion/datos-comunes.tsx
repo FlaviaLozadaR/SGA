@@ -5,10 +5,11 @@ import { useConsulta } from '@/hooks/useConsulta'
 import { servicios, type Catalogos } from '@/servicios'
 
 const ContextoDatosComunes = createContext<Catalogos | null>(null)
+const ContextoRecarga = createContext<() => void>(() => {})
 
 /** Carga una vez los catálogos que usan casi todas las pantallas. */
 export function DatosComunesProvider({ children }: { children: ReactNode }) {
-  const { datos, error } = useConsulta(() => servicios.obtenerCatalogos(), 'catalogos')
+  const { datos, error, reintentar } = useConsulta(() => servicios.obtenerCatalogos(), 'catalogos')
 
   if (error) {
     return (
@@ -28,11 +29,20 @@ export function DatosComunesProvider({ children }: { children: ReactNode }) {
       </div>
     )
   }
-  return <ContextoDatosComunes.Provider value={datos}>{children}</ContextoDatosComunes.Provider>
+  return (
+    <ContextoRecarga.Provider value={reintentar}>
+      <ContextoDatosComunes.Provider value={datos}>{children}</ContextoDatosComunes.Provider>
+    </ContextoRecarga.Provider>
+  )
 }
 
 export function useDatosComunes(): Catalogos {
   const contexto = useContext(ContextoDatosComunes)
   if (!contexto) throw new Error('useDatosComunes debe usarse dentro de DatosComunesProvider')
   return contexto
+}
+
+/** Vuelve a cargar los catálogos comunes. Se usa tras cambiar usuarios, para que el selector de perfil los vea al instante. */
+export function useRecargarDatosComunes(): () => void {
+  return useContext(ContextoRecarga)
 }

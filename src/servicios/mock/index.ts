@@ -13,6 +13,7 @@ import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
 import { crearRepositorioSolicitudes } from './solicitudes'
 import { crearRepositorioTiposAdministrados } from './tiposAdministrados'
+import { crearRepositorioUsuariosAdministrados } from './usuariosAdministrados'
 
 interface OpcionesMock {
   /** Dónde sobreviven los cambios a una recarga. Sin él, duran lo que dure la página. */
@@ -36,6 +37,7 @@ export function crearServiciosMock(
 
   return {
     usuarios: crearRepositorio(de('usuarios'), 'el usuario'),
+    usuariosAdministrados: crearRepositorioUsuariosAdministrados(almacen, ahora),
     gerencias: crearRepositorio(de('gerencias'), 'la gerencia'),
     permisos: crearRepositorio(
       () => almacen.datos.permisos.map((permiso) => ({ ...permiso, id: `${permiso.usuarioId}:${permiso.gerenciaId}` })),

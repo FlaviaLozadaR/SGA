@@ -1,0 +1,176 @@
+import { slug } from '@/datos/catalogo'
+import { ETIQUETAS_ROL, ROLES, type Actor, type Id, type Permiso, type Usuario, type UsuarioAdministrado } from '@/modelo'
+import {
+  gerenciasDe,
+  motivoNoPuedeAgregarLaGerencia,
+  motivoNoSePuedeInhabilitar,
+  normalizarLlave,
+  permisoNuevo,
+  problemaDeLaLlave,
+  problemaDeLasGerenciasDelUsuario,
+  problemaDeLosNombres,
+  puedeAgregarLaGerencia,
+  resumenDeAccesos,
+  vistaDeUsuarios,
+} from '@/modulos/administracion/usuarios'
+import type { DatosDeUsuarioNuevo, PermisoDeGerencia, RepositorioUsuariosAdministrados } from '../contratos'
+import type { Almacen } from './almacen'
+import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'
+import { crearRepositorio, demora } from './repositorio'
+
+const SOLO_ADMINISTRADOR = 'Solo el administrador cambia los usuarios.'
+const TABLAS = ['usuarios', 'permisos', 'historial'] as const
+
+/**
+ * Usuarios de Configuración › Seguridad. Escribe en las mismas tablas que lee el resto del sistema (`usuarios` y `permisos`):
+ * por eso un usuario inhabilitado deja de aparecer en el selector de perfil de la demo. Nunca se borra a nadie.
+ */
+export function crearRepositorioUsuariosAdministrados(almacen: Almacen, ahora: () => string): RepositorioUsuariosAdministrados {
+  const auditor = crearAuditor(almacen, ahora)
+  const vista = () => vistaDeUsuarios(almacen.datos.usuarios, almacen.datos.permisos, almacen.datos.gerencias)
+  const base = crearRepositorio(vista, 'el usuario')
+
+  const exigirAdministrador = (actor: Actor) => {
+    if (actor.rol !== 'administrador') throw accionNoPermitida(SOLO_ADMINISTRADOR)
+  }
+  const usuarioDe = (id: Id): UsuarioAdministrado => {
+    const usuario = vista().find((u) => u.id === id)
+    if (!usuario) throw noEncontrado('El usuario no existe.')
+    return usuario
+  }
+  const crudoDe = (id: Id): Usuario => almacen.datos.usuarios.find((u) => u.id === id) as Usuario
+  const guardarUsuario = (usuario: Usuario) => {
+    almacen.datos.usuarios = almacen.datos.usuarios.map((u) => (u.id === usuario.id ? usuario : u))
+  }
+  const codigos = (ids: readonly Id[]) => ids.map((g) => almacen.datos.gerencias.find((x) => x.id === g)?.codigo ?? g).join(', ')
+  const gerenciaDe = (id: Id) => {
+    const gerencia = almacen.datos.gerencias.find((g) => g.id === id)
+    if (!gerencia) throw datosInvalidos('Elige una gerencia de la lista.')
+    return gerencia
+  }
+  const exigirRol = (rol: string) => {
+    if (!(ROLES as readonly string[]).includes(rol)) throw datosInvalidos('Elige un rol de la lista.')
+  }
+  /** Solo un administrador de la propia gerencia (por ejemplo RH) agrega esa gerencia a un usuario. */
+  const exigirPermisoParaAgregar = (gerenciaId: Id, actor: Actor) => {
+    if (!puedeAgregarLaGerencia(gerenciaId, gerenciasDe(actor.usuarioId, almacen.datos.permisos))) {
+      throw accionNoPermitida(motivoNoPuedeAgregarLaGerencia(gerenciaDe(gerenciaId)))
+    }
+  }
+
+  return {
+    ...base,
+
+    crear(datos: DatosDeUsuarioNuevo, actor) {
+      return demora(() =>
+        almacen.transaccion([...TABLAS], () => {
+          exigirAdministrador(actor)
+          const problemaLlave = problemaDeLaLlave(datos.llave, vista())
+          if (problemaLlave) throw datosInvalidos(problemaLlave)
+          const problemaNombres = problemaDeLosNombres(datos.nombre)
+          if (problemaNombres) throw datosInvalidos(problemaNombres)
+          exigirRol(datos.rol)
+          const gerencia = gerenciaDe(datos.gerenciaId)
+          exigirPermisoParaAgregar(gerencia.id, actor)
+
+          const llave = normalizarLlave(datos.llave)
+          const existentes = new Set(almacen.datos.usuarios.map((u) => u.id))
+          const raiz = `u-${slug(llave) || 'nuevo'}`
+          let id = raiz
+          for (let n = 2; existentes.has(id); n += 1) id = `${raiz}-${n}`
+
+          const usuario: Usuario = {
+            id,
+            llave,
+            nombre: datos.nombre.trim(),
+            area: gerencia.nombre,
+            roles: [datos.rol],
+            activo: true,
+            accesos: { ...datos.accesos },
+          }
+          almacen.datos.usuarios = [...almacen.datos.usuarios, usuario]
+          almacen.datos.permisos = [...almacen.datos.permisos, { usuarioId: id, ...permisoNuevo(gerencia.id, true) }]
+          auditor('usuario', id, actor, {
+            accion: 'Creó el usuario',
+            valorAnterior: null,
+            valorNuevo: `${llave} · ${ETIQUETAS_ROL[datos.rol]} · ${gerencia.codigo}`,
+          })
+          return usuarioDe(id)
+        }),
+      )
+    },
+
+    actualizar(id, cambios, actor) {
+      return demora(() =>
+        almacen.transaccion([...TABLAS], () => {
+          exigirAdministrador(actor)
+          const antes = usuarioDe(id)
+          exigirRol(cambios.rol)
+          if (id === actor.usuarioId && cambios.rol !== antes.rol && antes.rol === 'administrador') {
+            throw accionNoPermitida('No puedes quitarte tu propio rol de administrador.')
+          }
+          const crudo = crudoDe(id)
+          // El rol principal es el primero; los demás roles de la persona (si tiene) se conservan.
+          const roles = [cambios.rol, ...crudo.roles.slice(1).filter((r) => r !== cambios.rol)]
+          guardarUsuario({ ...crudo, roles, accesos: { ...cambios.accesos } })
+          if (antes.rol !== cambios.rol) {
+            auditor('usuario', id, actor, { accion: 'Cambió el rol del usuario', valorAnterior: ETIQUETAS_ROL[antes.rol], valorNuevo: ETIQUETAS_ROL[cambios.rol] })
+          }
+          if (resumenDeAccesos(antes.accesos) !== resumenDeAccesos(cambios.accesos)) {
+            auditor('usuario', id, actor, {
+              accion: 'Cambió los accesos del usuario',
+              valorAnterior: resumenDeAccesos(antes.accesos),
+              valorNuevo: resumenDeAccesos(cambios.accesos),
+            })
+          }
+          return usuarioDe(id)
+        }),
+      )
+    },
+
+    actualizarGerencias(id, filas: readonly PermisoDeGerencia[], actor) {
+      return demora(() =>
+        almacen.transaccion([...TABLAS], () => {
+          exigirAdministrador(actor)
+          const antes = usuarioDe(id)
+          const problema = problemaDeLasGerenciasDelUsuario(filas)
+          if (problema) throw datosInvalidos(problema)
+          for (const fila of filas) gerenciaDe(fila.gerenciaId)
+          // La regla solo aplica a las gerencias que el usuario no tenía: quitar o dejar una no necesita permiso especial.
+          for (const fila of filas) if (!antes.gerenciaIds.includes(fila.gerenciaId)) exigirPermisoParaAgregar(fila.gerenciaId, actor)
+
+          const suyas: Permiso[] = filas.map((f) => ({ ...f, usuarioId: id }))
+          almacen.datos.permisos = [...almacen.datos.permisos.filter((p) => p.usuarioId !== id), ...suyas]
+          const despues = usuarioDe(id)
+          auditor('usuario', id, actor, {
+            accion: 'Cambió las gerencias del usuario',
+            valorAnterior: `${codigos(antes.gerenciaIds)} (principal ${antes.gerenciaPrincipal || 'ninguna'})`,
+            valorNuevo: `${codigos(despues.gerenciaIds)} (principal ${despues.gerenciaPrincipal})`,
+          })
+          return despues
+        }),
+      )
+    },
+
+    cambiarEstado(id, activo, actor) {
+      return demora(() =>
+        almacen.transaccion([...TABLAS], () => {
+          exigirAdministrador(actor)
+          const antes = usuarioDe(id)
+          if (antes.activo === activo) throw datosInvalidos(activo ? 'El usuario ya está activo.' : 'El usuario ya está inactivo.')
+          if (!activo) {
+            const motivo = motivoNoSePuedeInhabilitar(antes, actor.usuarioId)
+            if (motivo) throw accionNoPermitida(motivo)
+          }
+          guardarUsuario({ ...crudoDe(id), activo })
+          auditor('usuario', id, actor, {
+            accion: activo ? 'Habilitó al usuario' : 'Inhabilitó al usuario',
+            valorAnterior: activo ? 'Inactivo' : 'Activo',
+            valorNuevo: activo ? 'Activo' : 'Inactivo',
+          })
+          return usuarioDe(id)
+        }),
+      )
+    },
+  }
+}

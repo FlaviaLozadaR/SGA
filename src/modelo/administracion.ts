@@ -2,13 +2,45 @@ import type { FechaHoraISO, FechaISO, Id, ProcesoArchivo, Rol } from './comunes'
 import type { CampoBase } from './documento'
 import type { ClaseDocumento } from './flujo'
 
+/** AC = Archivo Central, CE = Custodia Externa. El significado de DI, DII y «DOC. PRESTADO» está sin confirmar. */
+export interface AccesosDeUsuario {
+  archivoCentral: boolean
+  /** «ninguno» se ve como «-»; «doc_prestado» como «DOC. PRESTADO». */
+  archivoIntermedio: 'ninguno' | 'doc_prestado'
+  custodiaExterna: boolean
+  di: boolean
+  dii: boolean
+}
+
 export interface Usuario {
   id: Id
+  /** Con lo que la persona entra al sistema. La asigna el administrador al crear el usuario y no cambia. */
+  llave: string
   nombre: string
   area: string
-  /** Un usuario puede tener varios roles: el equipo es chico. */
+  /**
+   * Un usuario puede tener varios roles: el equipo es chico. El primero es su rol principal, el que se ve y se cambia
+   * en Configuración › Seguridad.
+   */
   roles: Rol[]
   activo: boolean
+  accesos: AccesosDeUsuario
+}
+
+/** Un usuario tal como lo ve el administrador en Seguridad: su rol principal y su gerencia principal ya resueltos. */
+export interface UsuarioAdministrado {
+  id: Id
+  llave: string
+  nombre: string
+  activo: boolean
+  rol: Rol
+  /** Roles adicionales (el equipo es chico y alguien puede tener dos). Solo se muestran; no se cambian desde la tabla. */
+  otrosRoles: Rol[]
+  gerenciaPrincipalId: Id | null
+  /** Código de la gerencia principal, por ejemplo «FIN». */
+  gerenciaPrincipal: string
+  gerenciaIds: Id[]
+  accesos: AccesosDeUsuario
 }
 
 /** Árbol de hasta cuatro niveles, por ejemplo PEB / CORP / CAS. */

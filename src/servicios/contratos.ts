@@ -1,4 +1,5 @@
 import type {
+  AccesosDeUsuario,
   Actor,
   Caja,
   Campo,
@@ -26,7 +27,9 @@ import type {
   TipoAdministrado,
   TipoDeDato,
   TipoDocumental,
+  Rol,
   Usuario,
+  UsuarioAdministrado,
   Vinculo,
 } from '@/modelo'
 import type { LimpiezaService } from './limpieza/contrato'
@@ -279,6 +282,33 @@ export interface RepositorioCalidad {
   devolver(documentoId: Id, datos: DatosDevolucion, actor: Actor): Promise<{ documento: Documento; observacion: Observacion }>
 }
 
+/** Lo que se escribe para agregar un usuario: lo demás (estado, permisos de su gerencia principal) lo pone el servicio. */
+export interface DatosDeUsuarioNuevo {
+  llave: string
+  nombre: string
+  /** Su gerencia principal. */
+  gerenciaId: Id
+  rol: Rol
+  accesos: AccesosDeUsuario
+}
+
+/** Los permisos de un usuario en una gerencia. */
+export type PermisoDeGerencia = Omit<Permiso, 'usuarioId'>
+
+/**
+ * Usuarios de Configuración › Seguridad. Solo el administrador cambia algo; los cambios se rechazan con un mensaje claro y
+ * dejan su evento de auditoría. Inhabilitar solo cambia el estado: el usuario y su historia siguen existiendo.
+ */
+export interface RepositorioUsuariosAdministrados extends Repositorio<UsuarioAdministrado> {
+  crear(datos: DatosDeUsuarioNuevo, actor: Actor): Promise<UsuarioAdministrado>
+  /** Cambia el rol principal y los accesos. La llave, los nombres y la gerencia no se cambian aquí. */
+  actualizar(id: Id, cambios: { rol: Rol; accesos: AccesosDeUsuario }, actor: Actor): Promise<UsuarioAdministrado>
+  /** Reemplaza las gerencias del usuario con sus permisos. Exactamente una es la principal. */
+  actualizarGerencias(id: Id, filas: readonly PermisoDeGerencia[], actor: Actor): Promise<UsuarioAdministrado>
+  /** Inhabilita (`false`) o habilita (`true`). Un usuario inhabilitado ya no se puede elegir para entrar a la demo. */
+  cambiarEstado(id: Id, activo: boolean, actor: Actor): Promise<UsuarioAdministrado>
+}
+
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
 export async function listarTodo<T>(
   repositorio: Repositorio<T>,
@@ -302,6 +332,7 @@ export async function listarTodo<T>(
  */
 export interface Servicios {
   usuarios: Repositorio<Usuario>
+  usuariosAdministrados: RepositorioUsuariosAdministrados
   gerencias: Repositorio<Gerencia>
   permisos: Repositorio<Permiso & { id: Id }>
   proveedores: Repositorio<Proveedor>
