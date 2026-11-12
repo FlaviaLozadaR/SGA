@@ -13,16 +13,14 @@ import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { CampoFecha } from '@/components/comunes/CampoFecha'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_CAJA } from '@/lib/etiquetas'
 import { fechaLocalHoy } from '@/lib/fechas'
 import { TONO_CAJA } from '@/lib/tonos'
-import { ESTADOS_CAJA, ETIQUETAS_ESTADO_CONTENEDOR, FORMATO_NUMERO_CAJA, type Caja } from '@/modelo'
+import { ESTADOS_CAJA, ETIQUETAS_ESTADO_CONTENEDOR, type Caja } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -33,24 +31,11 @@ import { filtrarCajas, hayCriteriosDeCajas, leerCriteriosCajas } from './filtros
 
 const TODOS = '__todos'
 
-const esquemaCajaNueva = z
-  .object({
-    tipo: z.enum(['temporal', 'definitiva']),
-    gerenciaId: z.string().min(1, 'Elige la gerencia.'),
-    ubicacion: z.string().trim().min(1, 'Indica la ubicación.'),
-    codigoAnterior: z
-      .string()
-      .trim()
-      .refine((v) => v === '' || FORMATO_NUMERO_CAJA.test(v), 'El código anterior debe tener 9 dígitos.'),
-    precinto1: z.string().trim(),
-    precinto2: z.string().trim(),
-    descripcion: z.string().trim().max(200, 'Hasta 200 caracteres.'),
-    fechaRecepcion: z.string().min(1, 'Indica la fecha de recepción.'),
-  })
-  .refine((v) => v.precinto1 === '' || v.precinto1 !== v.precinto2, {
-    path: ['precinto2'],
-    message: 'Los dos precintos no pueden ser iguales.',
-  })
+const esquemaCajaNueva = z.object({
+  tipo: z.enum(['temporal', 'definitiva']),
+  gerenciaId: z.string().min(1, 'Elige la gerencia.'),
+  ubicacion: z.string().trim().min(1, 'Indica la ubicación.'),
+})
 
 type ValoresCaja = z.infer<typeof esquemaCajaNueva>
 
@@ -403,6 +388,7 @@ export function PantallaCajas() {
         onCerrar={() => setCreando(false)}
         actor={actor}
         gerencias={gerencias}
+        gerenciaInicial={criterios.gerenciaId}
         alCrear={alCrear}
       />
     </div>
@@ -416,10 +402,12 @@ interface PropsDialogoCrear {
   onCerrar: () => void
   actor: ReturnType<typeof useActor>
   gerencias: ReturnType<typeof useDatosComunes>['gerencias']
+  /** La gerencia con la que nace la caja (la que se está filtrando), o vacío. */
+  gerenciaInicial: string
   alCrear: (caja: Caja) => void
 }
 
-function DialogoCrearCaja({ abierto, onCerrar, actor, gerencias, alCrear }: PropsDialogoCrear) {
+function DialogoCrearCaja({ abierto, onCerrar, actor, gerencias, gerenciaInicial, alCrear }: PropsDialogoCrear) {
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null)
   const {
     register,
@@ -429,16 +417,8 @@ function DialogoCrearCaja({ abierto, onCerrar, actor, gerencias, alCrear }: Prop
     formState: { errors, isSubmitting },
   } = useForm<ValoresCaja>({
     resolver: zodResolver(esquemaCajaNueva),
-    defaultValues: {
-      tipo: 'temporal',
-      gerenciaId: '',
-      ubicacion: '',
-      codigoAnterior: '',
-      precinto1: '',
-      precinto2: '',
-      descripcion: '',
-      fechaRecepcion: fechaLocalHoy(),
-    },
+    // Temporal por omisión. Si se está mirando una gerencia, la caja nace con ella; se puede cambiar.
+    values: { tipo: 'temporal', gerenciaId: gerenciaInicial, ubicacion: '' },
   })
 
   async function onSubmit(valores: ValoresCaja) {
@@ -449,11 +429,12 @@ function DialogoCrearCaja({ abierto, onCerrar, actor, gerencias, alCrear }: Prop
           tipo: valores.tipo,
           gerenciaId: valores.gerenciaId,
           ubicacion: valores.ubicacion,
-          codigoAnterior: valores.codigoAnterior || null,
-          precinto1: valores.precinto1 || null,
-          precinto2: valores.precinto2 || null,
-          descripcion: valores.descripcion,
-          fechaRecepcion: valores.fechaRecepcion,
+          codigoAnterior: null,
+          precinto1: null,
+          precinto2: null,
+          descripcion: '',
+          // La fecha de recepción es la de hoy: no se pide.
+          fechaRecepcion: fechaLocalHoy(),
         },
         actor,
       )
@@ -474,7 +455,7 @@ function DialogoCrearCaja({ abierto, onCerrar, actor, gerencias, alCrear }: Prop
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Crear caja</DialogTitle>
-          <DialogDescription>Los campos marcados con * son obligatorios.</DialogDescription>
+          <DialogDescription>El número de 9 dígitos lo asigna el sistema. La fecha de recepción es la de hoy.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-1">
@@ -519,33 +500,8 @@ function DialogoCrearCaja({ abierto, onCerrar, actor, gerencias, alCrear }: Prop
           </div>
           <div className="space-y-1">
             <Label htmlFor="ubicacion-caja">Ubicación *</Label>
-            <Input id="ubicacion-caja" {...register('ubicacion')} />
+            <Input id="ubicacion-caja" autoComplete="off" {...register('ubicacion')} />
             {errors.ubicacion && <p className="text-xs text-destructive">{errors.ubicacion.message}</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="precinto1">Precinto 1</Label>
-              <Input id="precinto1" {...register('precinto1')} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="precinto2">Precinto 2</Label>
-              <Input id="precinto2" {...register('precinto2')} />
-              {errors.precinto2 && <p className="text-xs text-destructive">{errors.precinto2.message}</p>}
-            </div>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="descripcion-caja">Descripción</Label>
-            <Textarea id="descripcion-caja" {...register('descripcion')} rows={2} />
-            {errors.descripcion && <p className="text-xs text-destructive">{errors.descripcion.message}</p>}
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="fecha-recepcion">Fecha de recepción *</Label>
-            <Controller
-              control={control}
-              name="fechaRecepcion"
-              render={({ field }) => <CampoFecha id="fecha-recepcion" valor={field.value} alCambiar={field.onChange} vaciarSiEsInvalida />}
-            />
-            {errors.fechaRecepcion && <p className="text-xs text-destructive">{errors.fechaRecepcion.message}</p>}
           </div>
           {errorGuardar && <p className="text-sm text-destructive">{errorGuardar}</p>}
           <DialogFooter>

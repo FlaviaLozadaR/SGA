@@ -28,8 +28,8 @@ export async function imagenesDelDocumento(documento: Pick<Documento, 'id'>): Pr
   return imagenesDeLasPaginas(paginas, (indice, hash) => servicios.limpieza.urlImagen(documento.id, indice, 'actual', hash))
 }
 
-/** Baja las páginas, las junta en un PDF y lo descarga. Falla con un mensaje claro si el servicio no responde. */
-export async function descargarPaginasEnPdf(imagenes: readonly ImagenDePagina[], nombreDeArchivo: string): Promise<void> {
+/** Baja las páginas y las junta en un PDF. Falla con un mensaje claro si el servicio de limpieza no responde. */
+export async function crearPdfDePaginas(imagenes: readonly ImagenDePagina[]): Promise<Uint8Array> {
   const paginas = []
   for (const imagen of imagenes) {
     let respuesta: Response
@@ -41,7 +41,12 @@ export async function descargarPaginasEnPdf(imagenes: readonly ImagenDePagina[],
     if (!respuesta.ok) throw new Error(`No se pudo bajar la página ${imagen.numero}.`)
     paginas.push(await imagenAJpeg(await respuesta.blob()))
   }
-  const pdf = crearPdfDeJpegs(paginas)
+  return crearPdfDeJpegs(paginas)
+}
+
+/** Baja las páginas, las junta en un PDF y lo descarga. */
+export async function descargarPaginasEnPdf(imagenes: readonly ImagenDePagina[], nombreDeArchivo: string): Promise<void> {
+  const pdf = await crearPdfDePaginas(imagenes)
   const url = URL.createObjectURL(new Blob([pdf.buffer as ArrayBuffer], { type: 'application/pdf' }))
   const enlace = document.createElement('a')
   enlace.href = url

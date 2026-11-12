@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import type { Documento } from '@/modelo'
-import { buscarPorClaves, contenidoTxt, detectarColumna, extraerValores, nombreEnZip, resumenDeTitulos } from './auditoria'
+import {
+  buscarPorClaves,
+  CABECERA_DEL_INFORME,
+  contenidoTxt,
+  detectarColumna,
+  extraerValores,
+  filasDelInforme,
+  limpiarNombreDeArchivo,
+  nombreDelArchivo,
+  planDeDescarga,
+  resumenDeTitulos,
+} from './auditoria'
 
 // ---------- Fixtures ----------
 
@@ -159,22 +170,99 @@ describe('buscarPorClaves', () => {
   })
 })
 
-// ---------- nombreEnZip ----------
+// ---------- Nombre de los archivos ----------
 
-describe('nombreEnZip', () => {
-  it('sin sufijo cuando hay un solo documento para esa clave', () => {
-    expect(nombreEnZip('4500134410', 0, 1)).toBe('4500134410.txt')
+describe('nombreDelArchivo', () => {
+  it('el valor buscado y .pdf cuando hay un solo documento', () => {
+    expect(nombreDelArchivo('4500134410', 0, 1)).toBe('4500134410.pdf')
   })
 
-  it('agrega -1, -2, -3 cuando hay varios documentos para la misma clave', () => {
-    expect(nombreEnZip('4500123789', 0, 3)).toBe('4500123789-1.txt')
-    expect(nombreEnZip('4500123789', 1, 3)).toBe('4500123789-2.txt')
-    expect(nombreEnZip('4500123789', 2, 3)).toBe('4500123789-3.txt')
+  it('agrega _1, _2, _3 cuando hay varios documentos para el mismo valor', () => {
+    expect(nombreDelArchivo('4500123789', 0, 3)).toBe('4500123789_1.pdf')
+    expect(nombreDelArchivo('4500123789', 1, 3)).toBe('4500123789_2.pdf')
+    expect(nombreDelArchivo('4500123789', 2, 3)).toBe('4500123789_3.pdf')
+    expect(nombreDelArchivo('4500123789', 1, 2)).toBe('4500123789_2.pdf')
   })
 
-  it('agrega -1 y -2 cuando hay dos documentos', () => {
-    expect(nombreEnZip('4500123789', 0, 2)).toBe('4500123789-1.txt')
-    expect(nombreEnZip('4500123789', 1, 2)).toBe('4500123789-2.txt')
+  it('la extensión se puede cambiar (ficha de texto)', () => {
+    expect(nombreDelArchivo('4500134410', 0, 1, 'txt')).toBe('4500134410.txt')
+  })
+
+  it('limpia lo que Windows no admite en un nombre de archivo', () => {
+    expect(limpiarNombreDeArchivo('45/001:23*?')).toBe('45-001-23--')
+    expect(limpiarNombreDeArchivo('  CM  2026.  ')).toBe('CM 2026')
+    expect(nombreDelArchivo('A/B', 0, 1)).toBe('A-B.pdf')
+    expect(nombreDelArchivo('???', 0, 1)).toBe('---.pdf')
+    expect(nombreDelArchivo('', 0, 1)).toBe('documento.pdf')
+  })
+})
+
+describe('planDeDescarga', () => {
+  const filas = [
+    { clave: '4500123789', documentos: [doc('d-0002', { documentoPadreId: 'd-0001' }), doc('d-0003'), doc('d-0001')] },
+    { clave: '4500999999', documentos: [doc('d-0004', { numeroPedido: '4500999999' })] },
+    { clave: '4500000000', documentos: [] },
+  ]
+
+  it('da un nombre a cada documento: el adjunto va justo después de su principal', () => {
+    const plan = planDeDescarga(filas)
+    expect(plan.map((p) => [p.documento.id, p.nombre])).toEqual([
+      ['d-0001', '4500123789_1'],
+      ['d-0002', '4500123789_2'],
+      ['d-0003', '4500123789_3'],
+      ['d-0004', '4500999999'],
+    ])
+  })
+
+  it('un valor sin documentos no genera archivos', () => {
+    expect(planDeDescarga(filas).some((p) => p.clave === '4500000000')).toBe(false)
+  })
+
+  it('ningún nombre se repite en el ZIP, aunque dos valores se limpien igual', () => {
+    const plan = planDeDescarga([
+      { clave: 'A/B', documentos: [doc('d-0011')] },
+      { clave: 'A-B', documentos: [doc('d-0012')] },
+      { clave: 'a-b', documentos: [doc('d-0013')] },
+    ])
+    const nombres = plan.map((p) => p.nombre.toLowerCase())
+    expect(new Set(nombres).size).toBe(3)
+    expect(plan.map((p) => p.nombre)).toEqual(['A-B', 'A-B_2', 'a-b_3'])
+  })
+})
+
+describe('el informe del ZIP', () => {
+  const filas = [
+    { clave: '4500123789', documentos: [doc('d-0001', { cajaId: 'cx-1', contenedor: 'Cocido 01' }), doc('d-0002', { documentoPadreId: 'd-0001', cajaId: 'cx-1', contenedor: 'Cocido 01' })] },
+    { clave: '4500000000', documentos: [] },
+  ]
+  const plan = planDeDescarga(filas)
+  const resultados = new Map([
+    ['d-0001', { formato: 'pdf' as const, observacion: '' }],
+    ['d-0002', { formato: 'ficha' as const, observacion: 'El documento no tiene imagen escaneada.' }],
+  ])
+  const informe = filasDelInforme(plan, filas, resultados, datos.tiposDocumentales, (id) => (id === 'cx-1' ? '013000642' : ''), (d) => (d.documentoPadreId === 'd-0001' ? '014230001' : ''))
+
+  it('tiene una cabecera, una fila por documento y una por cada valor sin resultados', () => {
+    expect(informe[0]).toEqual([...CABECERA_DEL_INFORME])
+    expect(informe).toHaveLength(1 + 2 + 1)
+    for (const fila of informe) expect(fila).toHaveLength(CABECERA_DEL_INFORME.length)
+  })
+
+  it('cada fila dice el nombre final del archivo (con su extensión), el documento y su caja', () => {
+    const [principal, adjunto] = [informe[1]!, informe[2]!]
+    expect(principal.slice(0, 4)).toEqual(['4500123789', '4500123789_1.pdf', '014230001', ''])
+    expect(principal[7]).toBe('013000642')
+    expect(principal[8]).toBe('Cocido 01')
+    expect(principal[10]).toBe('PDF escaneado')
+    expect(adjunto.slice(0, 4)).toEqual(['4500123789', '4500123789_2.txt', '014230002', '014230001'])
+    expect(adjunto[10]).toBe('Ficha de texto (sin imagen)')
+    expect(adjunto[11]).toBe('El documento no tiene imagen escaneada.')
+  })
+
+  it('el valor sin documentos queda anotado, para que el auditor sepa que se buscó y no hubo nada', () => {
+    const ultima = informe.at(-1)!
+    expect(ultima[0]).toBe('4500000000')
+    expect(ultima[11]).toMatch(/No hay documentos publicados/)
   })
 })
 

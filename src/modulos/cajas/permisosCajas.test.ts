@@ -120,6 +120,20 @@ describe('crear, modificar y cerrar cajas', () => {
     }
   })
 
+  it('basta con el tipo, la gerencia y la ubicación: lo demás queda vacío y la fecha es la de hoy', async () => {
+    const sv = nuevosServicios()
+    const hoy = '2026-11-12'
+    const caja = await sv.cajas.crear(
+      { tipo: 'temporal', gerenciaId: 'g-sup', ubicacion: 'Vagón 2', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: hoy },
+      DIGITALIZACION,
+    )
+    expect(caja).toMatchObject({ tipo: 'temporal', gerenciaId: 'g-sup', ubicacion: 'Vagón 2', estado: 'abierta', fechaRecepcion: hoy, codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '' })
+    expect(caja.numero).toMatch(/^\d{9}$/)
+    // Sin gerencia o sin ubicación no se crea.
+    await rechaza(sv.cajas.crear({ ...CAJA, gerenciaId: '', ubicacion: 'Vagón 2' }, PRODUCCION), 'datos_invalidos')
+    await rechaza(sv.cajas.crear({ ...CAJA, ubicacion: '  ' }, PRODUCCION), 'datos_invalidos')
+  })
+
   it('un Colaborador de cualquier proceso cierra una caja temporal pasando sus documentos a una definitiva', async () => {
     const sv = nuevosServicios()
     const origen = await sv.cajas.crear(CAJA, PRODUCCION)

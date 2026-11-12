@@ -1,4 +1,5 @@
 import { normalizarTexto } from '@/lib/texto'
+import { ordenarPorFamilia } from '../solicitudes/familiaDeDocumentos'
 import { hesDelDocumento, type Documento, type TipoDocumental } from '@/modelo'
 
 export type TipoColumna = 'numeroPedido' | 'caja'
@@ -79,9 +80,108 @@ export function resumenDeTitulos(titulos: readonly string[], maximo = 2): string
   return `${titulos.slice(0, maximo).join(' · ')} y ${titulos.length - maximo} más`
 }
 
-/** Nombre del archivo dentro del .zip: `{clave}.txt` si es único, `{clave}-N.txt` si hay varios. */
-export function nombreEnZip(clave: string, indice: number, total: number): string {
-  return total === 1 ? `${clave}.txt` : `${clave}-${indice + 1}.txt`
+// ---------- Los archivos de la descarga ----------
+
+/** Lo que Windows no admite en un nombre de archivo. */
+const CARACTERES_NO_VALIDOS = /[\\/:*?"<>|\u0000-\u001f]/g
+
+/** Un nombre que se puede usar como archivo: sin caracteres no válidos, sin espacios repetidos ni punto o espacio al final. */
+export const limpiarNombreDeArchivo = (texto: string): string =>
+  texto.replace(CARACTERES_NO_VALIDOS, '-').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '')
+
+/**
+ * El nombre automático de un archivo: el valor buscado si es el único documento (`4500123789.pdf`) o con su número si hay varios
+ * (`4500123789_1.pdf`, `4500123789_2.pdf`…).
+ */
+export function nombreDelArchivo(clave: string, indice: number, total: number, extension = 'pdf'): string {
+  const base = limpiarNombreDeArchivo(clave) || 'documento'
+  return `${total === 1 ? base : `${base}_${indice + 1}`}.${extension}`
+}
+
+/** Un archivo de la descarga: el documento y el nombre (sin extensión) que le toca. */
+export interface ArchivoDelPlan {
+  clave: string
+  documento: Documento
+  /** Sin extensión: la pone quien lo escribe (.pdf, o .txt si el documento no tiene imagen). */
+  nombre: string
+}
+
+/**
+ * Todos los archivos que se van a bajar, con su nombre. Los documentos de cada valor van en orden de familia: cada adjunto
+ * justo después de su principal. Ningún nombre se repite en el ZIP, aunque dos valores se limpien igual.
+ */
+export function planDeDescarga(filas: readonly FilaBusqueda[]): ArchivoDelPlan[] {
+  const usados = new Set<string>()
+  const plan: ArchivoDelPlan[] = []
+  for (const fila of filas) {
+    const documentos = ordenarPorFamilia(fila.documentos)
+    documentos.forEach((documento, i) => {
+      const base = nombreDelArchivo(fila.clave, i, documentos.length).replace(/\.pdf$/, '')
+      let nombre = base
+      for (let n = 2; usados.has(nombre.toLowerCase()); n += 1) nombre = `${base}_${n}`
+      usados.add(nombre.toLowerCase())
+      plan.push({ clave: fila.clave, documento, nombre })
+    })
+  }
+  return plan
+}
+
+/** Qué salió en el archivo de un documento: su PDF escaneado, o una ficha de texto si no hay imagen (o no se pudo bajar). */
+export interface ResultadoDelArchivo {
+  formato: 'pdf' | 'ficha'
+  observacion: string
+}
+
+export const EXTENSION_DE: Record<ResultadoDelArchivo['formato'], string> = { pdf: 'pdf', ficha: 'txt' }
+
+export const CABECERA_DEL_INFORME = [
+  'Valor buscado',
+  'Archivo',
+  'Código de barras',
+  'Adjunto de',
+  'Título',
+  'Tipo documental',
+  'Estado',
+  'Caja',
+  'Contenedor',
+  'Páginas',
+  'Contenido del archivo',
+  'Observación',
+] as const
+
+/**
+ * La hoja «informe» que va dentro del ZIP: una fila por documento, con el nombre que se le puso, y una fila por cada valor que
+ * no encontró nada. Con ella se vuelve de un archivo renombrado al documento original.
+ */
+export function filasDelInforme(
+  plan: readonly ArchivoDelPlan[],
+  filas: readonly FilaBusqueda[],
+  resultados: ReadonlyMap<string, ResultadoDelArchivo>,
+  tipos: readonly TipoDocumental[],
+  numeroDeCaja: (cajaId: string | null) => string,
+  codigoDelPrincipal: (documento: Documento) => string,
+): string[][] {
+  const delPlan = plan.map(({ clave, documento: d, nombre }) => {
+    const resultado = resultados.get(d.id) ?? { formato: 'pdf' as const, observacion: '' }
+    return [
+      clave,
+      `${nombre}.${EXTENSION_DE[resultado.formato]}`,
+      d.codigoBarras,
+      codigoDelPrincipal(d),
+      d.titulo,
+      tipos.find((t) => t.id === d.tipoDocumentalId)?.nombre ?? d.tipoDocumentalId,
+      d.estado,
+      numeroDeCaja(d.cajaId),
+      d.contenedor ?? '',
+      String(d.cantidadPaginas),
+      resultado.formato === 'pdf' ? 'PDF escaneado' : 'Ficha de texto (sin imagen)',
+      resultado.observacion,
+    ]
+  })
+  const sinResultados = filas
+    .filter((f) => f.documentos.length === 0)
+    .map((f) => [f.clave, '', '', '', '', '', '', '', '', '', '', 'No hay documentos publicados con este valor'])
+  return [[...CABECERA_DEL_INFORME], ...delPlan, ...sinResultados]
 }
 
 /** Contenido del .txt de metadatos de un documento (igual que en Búsqueda). */
@@ -96,6 +196,6 @@ export function contenidoTxt(doc: Documento, tipos: readonly TipoDocumental[]): 
     `Contrato marco: ${doc.contratoMarco ?? '—'}`,
     `HES: ${hesDelDocumento(doc) ?? '—'}`,
     '',
-    'Documento de ejemplo. En producción, aquí se descargaría el archivo PDF escaneado.',
+    'Este documento no tiene imagen escaneada (o no se pudo bajar): por eso este archivo es una ficha de texto y no el PDF.',
   ].join('\n')
 }

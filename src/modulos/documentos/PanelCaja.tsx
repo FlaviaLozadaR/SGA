@@ -12,10 +12,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { GrupoOpciones } from '@/components/comunes/GrupoOpciones'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { fechaLocalHoy } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
-import { FORMATO_NUMERO_CAJA, type Caja, type Usuario } from '@/modelo'
+import type { Caja, Usuario } from '@/modelo'
 import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
@@ -37,15 +37,9 @@ interface Props {
   alCrearCaja: (caja: Caja) => void
 }
 
-const esquemaCaja = z
-  .object({
-    ubicacion: z.string().trim().min(1, 'Indica la ubicación de la caja.'),
-    codigoAnterior: z.string().trim().refine((v) => v === '' || FORMATO_NUMERO_CAJA.test(v), 'El código anterior debe tener 9 dígitos.'),
-    precinto1: z.string().trim(),
-    precinto2: z.string().trim(),
-    descripcion: z.string().trim().max(200, 'La descripción admite hasta 200 caracteres.'),
-  })
-  .refine((v) => v.precinto1 === '' || v.precinto1 !== v.precinto2, { path: ['precinto2'], message: 'Los dos precintos no pueden ser iguales.' })
+const esquemaCaja = z.object({
+  ubicacion: z.string().trim().min(1, 'Indica la ubicación de la caja.'),
+})
 
 type ValoresCaja = z.infer<typeof esquemaCaja>
 
@@ -180,6 +174,9 @@ export function PanelCaja({ gerenciaId, cajas, usuarios, conteoPorCaja, descripc
           alCerrar={() => setCreando(false)}
           alCrear={(caja) => {
             alCrearCaja(caja)
+            // Si en el diálogo se cambió el tipo o la gerencia, el documento queda con los de la caja: deben coincidir.
+            if (caja.tipo !== tipoCaja) setValue('tipoCaja', caja.tipo, { shouldDirty: true })
+            if (caja.gerenciaId !== gerenciaId) setValue('gerenciaId', caja.gerenciaId, { shouldDirty: true, shouldValidate: true })
             setValue('cajaId', caja.id, { shouldValidate: true, shouldDirty: true })
             setCreando(false)
           }}
@@ -199,35 +196,39 @@ interface PropsDialogo {
 
 function DialogoNuevaCaja({ gerenciaId, tipo, descripcionSugerida, alCerrar, alCrear }: PropsDialogo) {
   const actor = useActor()
-  const { configuracion } = useDatosComunes()
+  const { configuracion, gerencias } = useDatosComunes()
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
+  // Tipo y gerencia vienen del documento que se está registrando, pero se pueden cambiar aquí.
+  const [tipoElegido, setTipoElegido] = useState<Caja['tipo']>(tipo)
+  const [gerenciaElegida, setGerenciaElegida] = useState(gerenciaId)
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ValoresCaja>({
     resolver: zodResolver(esquemaCaja),
-    defaultValues: {
-      ubicacion: tipo === 'temporal' ? (configuracion.ubicacionesTemporales[0] ?? '') : '',
-      codigoAnterior: '',
-      precinto1: '',
-      precinto2: '',
-      descripcion: descripcionSugerida,
-    },
+    defaultValues: { ubicacion: tipo === 'temporal' ? (configuracion.ubicacionesTemporales[0] ?? '') : '' },
   })
 
   async function crear(valores: ValoresCaja) {
     setErrorEnvio(null)
+    if (!gerenciaElegida) {
+      setErrorEnvio(new Error('Elige la gerencia de la caja.'))
+      return
+    }
     try {
       const caja = await servicios.cajas.crear(
         {
-          tipo,
-          gerenciaId,
+          tipo: tipoElegido,
+          gerenciaId: gerenciaElegida,
           ubicacion: valores.ubicacion,
-          codigoAnterior: valores.codigoAnterior || null,
-          precinto1: valores.precinto1 || null,
-          precinto2: valores.precinto2 || null,
-          descripcion: valores.descripcion,
+          codigoAnterior: null,
+          precinto1: null,
+          precinto2: null,
+          // La descripción se arma sola con la gerencia y la solicitud; si la gerencia cambió, se deja vacía.
+          descripcion: gerenciaElegida === gerenciaId ? descripcionSugerida : '',
+          // La fecha de recepción es la de hoy: no se pide.
           fechaRecepcion: fechaLocalHoy(),
         },
         actor,
@@ -252,14 +253,50 @@ function DialogoNuevaCaja({ gerenciaId, tipo, descripcionSugerida, alCerrar, alC
           }}
         >
           <DialogHeader>
-            <DialogTitle>Crear caja {tipo}</DialogTitle>
-            <DialogDescription>El número de 9 dígitos lo asigna el sistema al guardar.</DialogDescription>
+            <DialogTitle>Crear caja</DialogTitle>
+            <DialogDescription>El número de 9 dígitos lo asigna el sistema al guardar. La fecha de recepción es la de hoy.</DialogDescription>
           </DialogHeader>
-          <Campo etiqueta="Ubicación" obligatorio error={errors.ubicacion?.message} ayuda={tipo === 'temporal' ? 'Por ejemplo, un vagón.' : 'Por ejemplo, pasillo y estante en Archivo Central.'}>
+          <Campo etiqueta="Tipo" obligatorio>
+            {(controlCampo) => (
+              <Select
+                value={tipoElegido}
+                onValueChange={(valor) => {
+                  setTipoElegido(valor as Caja['tipo'])
+                  // La ubicación sugerida cambia con el tipo: un vagón para la temporal, nada para la definitiva.
+                  setValue('ubicacion', valor === 'temporal' ? (configuracion.ubicacionesTemporales[0] ?? '') : '')
+                }}
+              >
+                <SelectTrigger className="w-full" {...controlCampo}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="temporal">Temporal</SelectItem>
+                  <SelectItem value="definitiva">Definitiva</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </Campo>
+          <Campo etiqueta="Gerencia" obligatorio ayuda="La del documento; se puede cambiar. La caja y sus documentos son de la misma gerencia.">
+            {(controlCampo) => (
+              <Select value={gerenciaElegida} onValueChange={setGerenciaElegida}>
+                <SelectTrigger className="w-full" {...controlCampo}>
+                  <SelectValue placeholder="Elegir gerencia…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {gerencias.map((g) => (
+                    <SelectItem key={g.id} value={g.id}>
+                      {g.codigo} · {g.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </Campo>
+          <Campo etiqueta="Ubicación" obligatorio error={errors.ubicacion?.message} ayuda={tipoElegido === 'temporal' ? 'Por ejemplo, un vagón.' : 'Por ejemplo, pasillo y estante en Archivo Central.'}>
             {(controlCampo) => (
               <>
                 <Input {...controlCampo} list="ubicaciones-caja" autoComplete="off" {...register('ubicacion')} />
-                {tipo === 'temporal' && (
+                {tipoElegido === 'temporal' && (
                   <datalist id="ubicaciones-caja">
                     {configuracion.ubicacionesTemporales.map((u) => (
                       <option key={u} value={u} />
@@ -268,20 +305,6 @@ function DialogoNuevaCaja({ gerenciaId, tipo, descripcionSugerida, alCerrar, alC
                 )}
               </>
             )}
-          </Campo>
-          <Campo etiqueta="Código anterior" ayuda="Opcional. Si la caja ya tenía otro código." error={errors.codigoAnterior?.message}>
-            {(controlCampo) => <Input {...controlCampo} inputMode="numeric" {...register('codigoAnterior')} />}
-          </Campo>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo etiqueta="Precinto 1" error={errors.precinto1?.message}>
-              {(controlCampo) => <Input {...controlCampo} autoComplete="off" {...register('precinto1')} />}
-            </Campo>
-            <Campo etiqueta="Precinto 2" error={errors.precinto2?.message}>
-              {(controlCampo) => <Input {...controlCampo} autoComplete="off" {...register('precinto2')} />}
-            </Campo>
-          </div>
-          <Campo etiqueta="Descripción" error={errors.descripcion?.message}>
-            {(controlCampo) => <Textarea {...controlCampo} rows={2} {...register('descripcion')} />}
           </Campo>
           {errorEnvio !== null && <MensajeError error={errorEnvio} />}
           <DialogFooter>

@@ -9,13 +9,16 @@ import { Card, CardContent } from '@/components/ui/card'
 import type { Caja, Documento } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useConsulta } from '@/hooks/useConsulta'
+import { crearPdfDePaginas, imagenesDelDocumento } from '../busqueda/imagenesDelDocumento'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import {
   buscarPorClaves,
   contenidoTxt,
   detectarColumna,
   extraerValores,
-  nombreEnZip,
+  filasDelInforme,
+  planDeDescarga,
+  type ResultadoDelArchivo,
   type ColumnaDetectada,
   type FilaBusqueda,
   type TipoColumna,
@@ -43,6 +46,7 @@ export function PantallaAuditoria() {
   const [archivo, setArchivo] = useState<EstadoArchivo | null>(null)
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null)
   const [descargando, setDescargando] = useState(false)
+  const [progreso, setProgreso] = useState<{ hecho: number; total: number } | null>(null)
   const entradaArchivo = useRef<HTMLInputElement>(null)
 
   const mapaIdCaja = useMemo(
@@ -56,6 +60,16 @@ export function PantallaAuditoria() {
   }, [archivo, documentos, mapaIdCaja])
 
   const totalDocs = filas.reduce((s, f) => s + f.documentos.length, 0)
+  // Los archivos que se van a bajar, con el nombre que les toca (se ve antes de descargar).
+  const plan = useMemo(() => planDeDescarga(filas), [filas])
+  const nombresPorClave = useMemo(() => {
+    const mapa = new Map<string, string[]>()
+    for (const { clave, nombre, documento } of plan) mapa.set(clave, [...(mapa.get(clave) ?? []), `${nombre}${documento.documentoPadreId ? ' (adjunto)' : ''}`])
+    return mapa
+  }, [plan])
+  const numeroDeCaja = (cajaId: string | null) => (cajaId ? ((cajas as Caja[]).find((c) => c.id === cajaId)?.numero ?? '') : '')
+  const codigoDelPrincipal = (documento: Documento) =>
+    documento.documentoPadreId ? ((documentos as Documento[]).find((d) => d.id === documento.documentoPadreId)?.codigoBarras ?? '') : ''
   const sinResultados = filas.filter((f) => f.documentos.length === 0).length
 
   async function cargarArchivo(file: File) {
@@ -95,14 +109,38 @@ export function PantallaAuditoria() {
     if (filas.length === 0 || totalDocs === 0) return
     setDescargando(true)
     try {
-      const { default: JSZip } = await import('jszip')
+      const [{ default: JSZip }, XLSX] = await Promise.all([import('jszip'), import('xlsx')])
       const zip = new JSZip()
-      for (const fila of filas) {
-        const total = fila.documentos.length
-        fila.documentos.forEach((doc, i) => {
-          zip.file(nombreEnZip(fila.clave, i, total), contenidoTxt(doc, tiposDocumentales))
-        })
+      const resultados = new Map<string, ResultadoDelArchivo>()
+      let sinServicio = false
+      for (const [i, { documento, nombre }] of plan.entries()) {
+        setProgreso({ hecho: i, total: plan.length })
+        // El PDF sale de las páginas limpias que dejó Digitalización. Sin imagen, o sin servicio de limpieza, sale una ficha de texto.
+        let pdf: Uint8Array | null = null
+        let observacion = ''
+        try {
+          const imagenes = await imagenesDelDocumento(documento)
+          if (imagenes.length === 0) observacion = 'El documento no tiene imagen escaneada.'
+          else pdf = await crearPdfDePaginas(imagenes)
+        } catch (error) {
+          sinServicio = true
+          observacion = error instanceof Error ? error.message : 'No se pudo bajar la imagen.'
+        }
+        if (pdf) {
+          zip.file(`${nombre}.pdf`, pdf)
+          resultados.set(documento.id, { formato: 'pdf', observacion })
+        } else {
+          zip.file(`${nombre}.txt`, contenidoTxt(documento, tiposDocumentales))
+          resultados.set(documento.id, { formato: 'ficha', observacion })
+        }
       }
+      setProgreso({ hecho: plan.length, total: plan.length })
+      const informe = filasDelInforme(plan, filas, resultados, tiposDocumentales, numeroDeCaja, codigoDelPrincipal)
+      const hoja = XLSX.utils.aoa_to_sheet(informe)
+      const libro = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(libro, hoja, 'Informe')
+      zip.file('informe.xlsx', XLSX.write(libro, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
+      if (sinServicio) toast.warning('No se pudieron bajar algunas imágenes: esos documentos salieron como ficha de texto. Revisa el informe.')
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -112,11 +150,12 @@ export function PantallaAuditoria() {
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
-      toast.success(`Descargando ${totalDocs} archivo${totalDocs === 1 ? '' : 's'} en auditoria.zip`)
+      toast.success(`Descargando ${totalDocs} archivo${totalDocs === 1 ? '' : 's'} y el informe en auditoria.zip`)
     } catch {
       toast.error('No se pudo generar el archivo .zip.')
     } finally {
       setDescargando(false)
+      setProgreso(null)
     }
   }
 
@@ -154,7 +193,7 @@ export function PantallaAuditoria() {
     <div className="space-y-6">
       <EncabezadoPagina
         titulo="Recuperación para auditoría"
-        descripcion="Sube un Excel o CSV con números de pedido o de caja para ver y descargar todos los documentos de un golpe."
+        descripcion="Sube un Excel o CSV con números de pedido o de caja. Se descargan los documentos publicados como PDF, ya renombrados con ese número, junto con un informe."
       />
 
       {/* Zona de carga */}
@@ -239,7 +278,7 @@ export function PantallaAuditoria() {
                   onClick={() => void descargarZip()}
                 >
                   <Download className="size-4" aria-hidden />
-                  {descargando ? 'Generando…' : 'Descargar todo (.zip)'}
+                  {descargando ? (progreso ? `Generando ${progreso.hecho} de ${progreso.total}…` : 'Generando…') : 'Descargar todo (.zip con PDFs e informe)'}
                 </Button>
               </div>
 
@@ -251,6 +290,7 @@ export function PantallaAuditoria() {
                       <th className="px-4 py-2 text-left font-medium">{ETIQUETA_TIPO[archivo.columna.tipo]}</th>
                       <th className="px-4 py-2 text-right font-medium">Documentos</th>
                       <th className="px-4 py-2 text-left font-medium">Títulos</th>
+                      <th className="px-4 py-2 text-left font-medium">Nombre de los archivos</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -266,6 +306,13 @@ export function PantallaAuditoria() {
                         </td>
                         <td className="px-4 py-2 text-muted-foreground" title={fila.documentos.map((d) => d.titulo).join('\n')}>
                           {resumenDeTitulos(fila.documentos.map((d) => d.titulo))}
+                        </td>
+                        <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                          {(nombresPorClave.get(fila.clave) ?? []).map((n) => (
+                            <span key={n} className="block">
+                              {n}
+                            </span>
+                          ))}
                         </td>
                       </tr>
                     ))}
