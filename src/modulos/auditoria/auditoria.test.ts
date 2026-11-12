@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import type { Documento } from '@/modelo'
 import {
-  buscarPorClaves,
+  buscarPorCodigos,
+  clasificarValor,
   CABECERA_DEL_INFORME,
   contenidoTxt,
   detectarColumna,
@@ -138,35 +139,111 @@ describe('extraerValores', () => {
   })
 })
 
-// ---------- buscarPorClaves ----------
+// ---------- Búsqueda por varios tipos de código ----------
 
-describe('buscarPorClaves', () => {
+const cajaDe = (id: string, numero: string) => ({ ...datos.cajas[0]!, id, numero })
+const cocidoDe = (id: string, codigo: string, cajaId: string, texto: string) => ({
+  id,
+  codigo,
+  cajaId,
+  texto,
+  estado: 'temporal' as const,
+  codigoProvisional: codigo,
+  unificadoEnId: null,
+  fechaCreacion: '2026-11-05',
+})
+const contexto = (documentos: Documento[]) => ({
+  documentos,
+  cajas: [cajaDe('cx-380', '013000380'), cajaDe('cx-381', '023000381')],
+  contenedores: [cocidoDe('ct-1', '043000001', 'cx-380', 'Sobre 01')],
+})
+
+describe('clasificarValor', () => {
+  const ctx = contexto(docs)
+
+  it('reconoce pedidos, códigos de documento, cajas y cocidos mezclados', () => {
+    expect(clasificarValor('4500123789', ctx)).toBe('pedido')
+    expect(clasificarValor(docs[0]!.codigoBarras, ctx)).toBe('documento')
+    expect(clasificarValor('013000380', ctx)).toBe('caja')
+    expect(clasificarValor('023000381', ctx)).toBe('caja')
+    expect(clasificarValor('043000001', ctx)).toBe('cocido')
+  })
+
+  it('por su forma, aunque no exista: 014… documento, 013…/023… caja, 043… cocido, 45… pedido', () => {
+    expect(clasificarValor('014239999', ctx)).toBe('documento')
+    expect(clasificarValor('013999999', ctx)).toBe('caja')
+    expect(clasificarValor('043999999', ctx)).toBe('cocido')
+    expect(clasificarValor('4599999999', ctx)).toBe('pedido')
+    expect(clasificarValor('hola', ctx)).toBe('desconocido')
+    expect(clasificarValor('123', ctx)).toBe('desconocido')
+  })
+})
+
+describe('buscarPorCodigos', () => {
+  const ctx = contexto(docs)
+
   it('devuelve los documentos publicados por número de pedido', () => {
-    const resultado = buscarPorClaves(['4500123789'], docs, 'numeroPedido')
+    const resultado = buscarPorCodigos(['4500123789'], ctx)
     expect(resultado).toHaveLength(1)
+    expect(resultado[0]!.tipo).toBe('pedido')
     expect(resultado[0]!.documentos.map((d) => d.id)).toEqual(['d-0001', 'd-0002'])
   })
 
-  it('no incluye documentos que no son publicados', () => {
-    const resultado = buscarPorClaves(['4500134410'], docs, 'numeroPedido')
+  it('no incluye documentos que no son publicados, y dice por qué no hay nada', () => {
+    const resultado = buscarPorCodigos(['4500134410'], ctx)
     // d-0003 es publicado, d-0004 es borrador
     expect(resultado[0]!.documentos.map((d) => d.id)).toEqual(['d-0003'])
+    const soloBorrador = buscarPorCodigos(['4500777777'], contexto([doc('d-0099', { numeroPedido: '4500777777', estado: 'borrador' })]))
+    expect(soloBorrador[0]!.documentos).toEqual([])
+    expect(soloBorrador[0]!.motivoSinResultados).toMatch(/ninguno está publicado/)
   })
 
-  it('devuelve lista vacía para claves sin coincidencia', () => {
-    const resultado = buscarPorClaves(['4500000000'], docs, 'numeroPedido')
+  it('un valor sin coincidencia queda vacío, con su motivo', () => {
+    const resultado = buscarPorCodigos(['4500000000'], ctx)
     expect(resultado[0]!.documentos).toHaveLength(0)
+    expect(resultado[0]!.motivoSinResultados).toMatch(/No hay documentos con este número de pedido/)
   })
 
-  it('busca por cajaId usando el mapa de traducción número → id', () => {
-    const mapa = new Map([['013000380', 'cx-380']])
-    const resultado = buscarPorClaves(['013000380'], docs, 'caja', mapa)
+  it('un código de documento trae ese documento (y avisa si no está publicado)', () => {
+    const borrador = doc('d-0050', { estado: 'borrador' })
+    const resultado = buscarPorCodigos([docs[0]!.codigoBarras, borrador.codigoBarras, '014239999'], contexto([...docs, borrador]))
+    expect(resultado[0]!.documentos.map((d) => d.id)).toEqual(['d-0001'])
+    expect(resultado[1]!.documentos).toEqual([])
+    expect(resultado[1]!.motivoSinResultados).toMatch(/está borrador/)
+    expect(resultado[2]!.motivoSinResultados).toMatch(/No existe un documento/)
+  })
+
+  it('el número de una caja trae todos sus documentos publicados', () => {
+    const resultado = buscarPorCodigos(['013000380', '023000381'], ctx)
+    expect(resultado[0]!.tipo).toBe('caja')
     expect(resultado[0]!.documentos.map((d) => d.id)).toEqual(['d-0001', 'd-0002'])
+    expect(resultado[1]!.motivoSinResultados).toMatch(/no tiene documentos/)
   })
 
-  it('devuelve todas las claves en el orden de entrada', () => {
-    const resultado = buscarPorClaves(['4500134410', '4500123789', '4500000000'], docs, 'numeroPedido')
-    expect(resultado.map((r) => r.clave)).toEqual(['4500134410', '4500123789', '4500000000'])
+  it('el código de un cocido trae los documentos publicados de ese cocido', () => {
+    const resultado = buscarPorCodigos(['043000001'], contexto([...docs, doc('d-0060', { cajaId: 'cx-380', contenedor: 'Sobre 02' })]))
+    expect(resultado[0]!.tipo).toBe('cocido')
+    // Los de la caja cx-380 están en «Sobre 01»; d-0060 es de otro cocido de la misma caja, y d-0003 es de otra caja.
+    expect(resultado[0]!.documentos.map((d) => d.id)).toEqual(['d-0001', 'd-0002'])
+    expect(buscarPorCodigos(['043999999'], ctx)[0]!.motivoSinResultados).toMatch(/No existe un cocido/)
+  })
+
+  it('un valor que no es ninguna cosa conocida lo dice', () => {
+    const resultado = buscarPorCodigos(['hola'], ctx)
+    expect(resultado[0]!.tipo).toBe('desconocido')
+    expect(resultado[0]!.motivoSinResultados).toMatch(/No se reconoce/)
+  })
+
+  it('devuelve todos los valores en el orden de la planilla, mezclados', () => {
+    const resultado = buscarPorCodigos(['043000001', '4500134410', '013000380', 'xyz'], ctx)
+    expect(resultado.map((r) => r.clave)).toEqual(['043000001', '4500134410', '013000380', 'xyz'])
+    expect(resultado.map((r) => r.tipo)).toEqual(['cocido', 'pedido', 'caja', 'desconocido'])
+  })
+
+  it('una columna de códigos mezclados se detecta por su cabecera o por los valores', () => {
+    expect(detectarColumna([['Código AC'], ['013000380'], ['4500123789']])).toEqual({ indice: 0, tipo: 'codigo' })
+    expect(detectarColumna([['AC'], ['013000380']])).toEqual({ indice: 0, tipo: 'codigo' })
+    expect(detectarColumna([['4500123789'], ['013000380'], ['043000001']])).toEqual({ indice: 0, tipo: 'codigo' })
   })
 })
 
@@ -218,6 +295,22 @@ describe('planDeDescarga', () => {
     expect(planDeDescarga(filas).some((p) => p.clave === '4500000000')).toBe(false)
   })
 
+  it('un documento que le toca a dos valores (su pedido y su caja) sale una sola vez, y el informe lo dice', () => {
+    const compartido = doc('d-0021', { numeroPedido: '4500555555' })
+    const dos = [
+      { clave: '4500555555', tipo: 'pedido' as const, documentos: [compartido] },
+      { clave: '013000380', tipo: 'caja' as const, documentos: [compartido, doc('d-0022')] },
+    ]
+    const plan = planDeDescarga(dos)
+    expect(plan.map((p) => [p.clave, p.documento.id, p.nombre])).toEqual([
+      ['4500555555', 'd-0021', '4500555555'],
+      ['013000380', 'd-0022', '013000380'],
+    ])
+    const informe = filasDelInforme(plan, dos, new Map(), datos.tiposDocumentales, () => '', () => '')
+    const repetida = informe.find((f) => f[0] === '013000380' && f[CABECERA_DEL_INFORME.indexOf('Código de barras')] === compartido.codigoBarras)!
+    expect(repetida[CABECERA_DEL_INFORME.indexOf('Observación')]).toBe('Ya incluido con el valor 4500555555')
+  })
+
   it('ningún nombre se repite en el ZIP, aunque dos valores se limpien igual', () => {
     const plan = planDeDescarga([
       { clave: 'A/B', documentos: [doc('d-0011')] },
@@ -232,8 +325,8 @@ describe('planDeDescarga', () => {
 
 describe('el informe del ZIP', () => {
   const filas = [
-    { clave: '4500123789', documentos: [doc('d-0001', { cajaId: 'cx-1', contenedor: 'Cocido 01' }), doc('d-0002', { documentoPadreId: 'd-0001', cajaId: 'cx-1', contenedor: 'Cocido 01' })] },
-    { clave: '4500000000', documentos: [] },
+    { clave: '4500123789', tipo: 'pedido' as const, documentos: [doc('d-0001', { cajaId: 'cx-1', contenedor: 'Cocido 01' }), doc('d-0002', { documentoPadreId: 'd-0001', cajaId: 'cx-1', contenedor: 'Cocido 01' })] },
+    { clave: '4500000000', tipo: 'pedido' as const, documentos: [], motivoSinResultados: 'No hay documentos publicados con este valor' },
   ]
   const plan = planDeDescarga(filas)
   const resultados = new Map([
@@ -250,19 +343,20 @@ describe('el informe del ZIP', () => {
 
   it('cada fila dice el nombre final del archivo (con su extensión), el documento y su caja', () => {
     const [principal, adjunto] = [informe[1]!, informe[2]!]
-    expect(principal.slice(0, 4)).toEqual(['4500123789', '4500123789_1.pdf', '014230001', ''])
-    expect(principal[7]).toBe('013000642')
-    expect(principal[8]).toBe('Cocido 01')
-    expect(principal[10]).toBe('PDF escaneado')
-    expect(adjunto.slice(0, 4)).toEqual(['4500123789', '4500123789_2.txt', '014230002', '014230001'])
-    expect(adjunto[10]).toBe('Ficha de texto (sin imagen)')
-    expect(adjunto[11]).toBe('El documento no tiene imagen escaneada.')
+    const col = (nombre: (typeof CABECERA_DEL_INFORME)[number]) => CABECERA_DEL_INFORME.indexOf(nombre)
+    expect(principal.slice(0, 5)).toEqual(['4500123789', 'Pedido', '4500123789_1.pdf', '014230001', ''])
+    expect(principal[col('Caja')]).toBe('013000642')
+    expect(principal[col('Contenedor')]).toBe('Cocido 01')
+    expect(principal[col('Contenido del archivo')]).toBe('PDF escaneado')
+    expect(adjunto.slice(0, 5)).toEqual(['4500123789', 'Pedido', '4500123789_2.txt', '014230002', '014230001'])
+    expect(adjunto[col('Contenido del archivo')]).toBe('Ficha de texto (sin imagen)')
+    expect(adjunto[col('Observación')]).toBe('El documento no tiene imagen escaneada.')
   })
 
   it('el valor sin documentos queda anotado, para que el auditor sepa que se buscó y no hubo nada', () => {
     const ultima = informe.at(-1)!
     expect(ultima[0]).toBe('4500000000')
-    expect(ultima[11]).toMatch(/No hay documentos publicados/)
+    expect(ultima[CABECERA_DEL_INFORME.indexOf('Observación')]).toMatch(/No hay documentos publicados/)
   })
 })
 

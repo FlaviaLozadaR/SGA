@@ -12,6 +12,7 @@ import { crearRepositorioCamposAdministrados } from './camposAdministrados'
 import { crearRepositorioDigitalizacion } from './digitalizacion'
 import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
+import { crearRepositorioRecuperaciones } from './recuperaciones'
 import { crearRepositorioSolicitudes } from './solicitudes'
 import { crearRepositorioTiposAdministrados } from './tiposAdministrados'
 import { crearRepositorioTiposContenedor } from './tiposContenedor'
@@ -59,6 +60,7 @@ export function crearServiciosMock(
     documentos: crearRepositorioDocumentos(almacen, ahora),
     cajas: crearRepositorioCajas(almacen, ahora),
     contenedores: crearRepositorioContenedores(almacen, ahora),
+    recuperaciones: crearRepositorioRecuperaciones(almacen, ahora),
     paginas: crearRepositorio(de('paginas'), 'la página'),
     escaneos: crearRepositorio(de('escaneos'), 'el escaneo'),
     digitalizacion: crearRepositorioDigitalizacion(almacen, ahora),

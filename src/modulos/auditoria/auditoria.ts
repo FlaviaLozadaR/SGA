@@ -1,21 +1,47 @@
+import { ETIQUETAS_ESTADO_DOCUMENTO } from '@/lib/etiquetas'
 import { normalizarTexto } from '@/lib/texto'
+import { claveDeCocido, hesDelDocumento, PREFIJO_CODIGO_CONTENEDOR, type Caja, type Contenedor, type Documento, type TipoDocumental } from '@/modelo'
 import { ordenarPorFamilia } from '../solicitudes/familiaDeDocumentos'
-import { hesDelDocumento, type Documento, type TipoDocumental } from '@/modelo'
 
-export type TipoColumna = 'numeroPedido' | 'caja'
+/** La columna puede traer solo pedidos, solo cajas o códigos mezclados: cada valor se reconoce por separado. */
+export type TipoColumna = 'numeroPedido' | 'caja' | 'codigo'
 
 export interface ColumnaDetectada {
   indice: number
   tipo: TipoColumna
 }
 
+/**
+ * Qué es cada valor de la planilla. Los códigos de Archivo Central (AC) son de 9 dígitos y se distinguen por su inicio: el
+ * cocido empieza con 043, el documento con 0142 y la caja con 013 o 023.
+ */
+export type TipoDeCodigo = 'pedido' | 'documento' | 'caja' | 'cocido' | 'desconocido'
+
+export const ETIQUETAS_TIPO_DE_CODIGO: Record<TipoDeCodigo, string> = {
+  pedido: 'Pedido',
+  documento: 'Documento',
+  caja: 'Caja',
+  cocido: 'Cocido',
+  desconocido: 'No reconocido',
+}
+
 export interface FilaBusqueda {
   clave: string
+  /** Los documentos publicados que se encontraron. */
   documentos: Documento[]
+  /** Qué es el valor (pedido, caja, cocido, código de documento). */
+  tipo?: TipoDeCodigo
+  /** Por qué no se encontró nada, si no se encontró nada. */
+  motivoSinResultados?: string
 }
 
 const CABECERAS_PEDIDO = ['pedido', 'nro pedido', 'num pedido', 'numero de pedido', 'purchase order', 'po number', 'orden de servicio', 'ges']
 const CABECERAS_CAJA = ['caja', 'nro caja', 'num caja', 'numero de caja', 'codigo de caja']
+/** Una columna de códigos de Archivo Central: puede traer cajas, cocidos y documentos mezclados. */
+const CABECERAS_CODIGO = ['codigo', 'cocido', 'contenedor', 'barras', 'documento']
+
+const esPedido = (v: string) => /^45\d{8}$/.test(v)
+const esNueveDigitos = (v: string) => /^\d{9}$/.test(v)
 
 /** Detecta qué columna usar y de qué tipo, revisando cabeceras y luego el patrón de los valores. */
 export function detectarColumna(filas: string[][]): ColumnaDetectada | null {
@@ -27,11 +53,19 @@ export function detectarColumna(filas: string[][]): ColumnaDetectada | null {
     if (CABECERAS_PEDIDO.some((c) => texto.includes(normalizarTexto(c)))) return { indice: i, tipo: 'numeroPedido' }
     if (CABECERAS_CAJA.some((c) => texto.includes(normalizarTexto(c)))) return { indice: i, tipo: 'caja' }
   }
+  // Si no hay una columna de pedidos ni de cajas, se busca una de códigos de Archivo Central (pueden venir mezclados).
+  for (let i = 0; i < cabecera.length; i++) {
+    const texto = cabecera[i] ?? ''
+    if (texto === 'ac' || CABECERAS_CODIGO.some((c) => texto.includes(c))) return { indice: i, tipo: 'codigo' }
+  }
 
   // Sin cabecera reconocida: heurística por los primeros valores de la columna 0.
   const muestra = filas.slice(0, 6).map((f) => (f[0] ?? '').trim())
-  if (muestra.some((v) => /^45\d{8}$/.test(v))) return { indice: 0, tipo: 'numeroPedido' }
-  if (muestra.some((v) => /^\d{9}$/.test(v))) return { indice: 0, tipo: 'caja' }
+  const hayPedido = muestra.some(esPedido)
+  const hayNueve = muestra.some(esNueveDigitos)
+  if (hayPedido && hayNueve) return { indice: 0, tipo: 'codigo' }
+  if (hayPedido) return { indice: 0, tipo: 'numeroPedido' }
+  if (hayNueve) return { indice: 0, tipo: 'caja' }
 
   return null
 }
@@ -52,25 +86,68 @@ export function extraerValores(filas: string[][], columna: ColumnaDetectada): st
   return resultado
 }
 
+/** Lo que hace falta para buscar: los documentos, las cajas y los cocidos con código. */
+export interface ContextoDeBusqueda {
+  documentos: readonly Documento[]
+  cajas: readonly Caja[]
+  contenedores: readonly Contenedor[]
+}
+
+/** Qué es un valor de la planilla: se mira primero si existe como pedido y después su forma (9 dígitos y su inicio). */
+export function clasificarValor(valor: string, contexto: ContextoDeBusqueda): TipoDeCodigo {
+  if (esPedido(valor) || contexto.documentos.some((d) => d.numeroPedido === valor)) return 'pedido'
+  if (esNueveDigitos(valor)) {
+    if (valor.startsWith(PREFIJO_CODIGO_CONTENEDOR)) return 'cocido'
+    if (contexto.documentos.some((d) => d.codigoBarras === valor)) return 'documento'
+    if (contexto.cajas.some((c) => c.numero === valor)) return 'caja'
+    if (valor.startsWith('014')) return 'documento'
+    if (valor.startsWith('013') || valor.startsWith('023')) return 'caja'
+  }
+  return 'desconocido'
+}
+
+const publicado = (d: Documento) => d.estado === 'publicado'
+const plural = (n: number, singular: string, pluralTexto: string) => `${n} ${n === 1 ? singular : pluralTexto}`
+
 /**
- * Para cada clave (número de pedido o de caja), devuelve los documentos publicados que coinciden.
- * `mapaIdCaja` traduce número de caja → cajaId interno (vacío si solo se busca por pedido).
+ * Para cada valor de la planilla, los documentos publicados que le corresponden: los de un pedido, el documento de un código de
+ * barras, todos los de una caja o todos los de un cocido. Si no hay ninguno, dice por qué. Se conserva el orden de la planilla.
  */
-export function buscarPorClaves(
-  claves: string[],
-  documentos: readonly Documento[],
-  tipo: TipoColumna,
-  mapaIdCaja: Map<string, string> = new Map(),
-): FilaBusqueda[] {
-  const publicados = documentos.filter((d) => d.estado === 'publicado')
-  return claves.map((clave) => ({
-    clave,
-    documentos: publicados.filter((d) => {
-      if (tipo === 'numeroPedido') return d.numeroPedido === clave
-      const cajaId = mapaIdCaja.get(clave) ?? clave
-      return d.cajaId === cajaId
-    }),
-  }))
+export function buscarPorCodigos(valores: readonly string[], contexto: ContextoDeBusqueda): FilaBusqueda[] {
+  return valores.map((clave) => {
+    const tipo = clasificarValor(clave, contexto)
+    const resultado = (todos: readonly Documento[], noExiste: string, sinPublicados: string): FilaBusqueda => {
+      const documentos = todos.filter(publicado)
+      return { clave, tipo, documentos, ...(documentos.length === 0 ? { motivoSinResultados: todos.length === 0 ? noExiste : sinPublicados } : {}) }
+    }
+
+    if (tipo === 'pedido') {
+      const delPedido = contexto.documentos.filter((d) => d.numeroPedido === clave)
+      return resultado(delPedido, 'No hay documentos con este número de pedido.', `Hay ${plural(delPedido.length, 'documento', 'documentos')} con este pedido, pero ninguno está publicado.`)
+    }
+    if (tipo === 'documento') {
+      const documento = contexto.documentos.find((d) => d.codigoBarras === clave)
+      return resultado(
+        documento ? [documento] : [],
+        'No existe un documento con este código de barras.',
+        `El documento existe, pero está ${documento ? ETIQUETAS_ESTADO_DOCUMENTO[documento.estado].toLowerCase() : ''}: solo se descargan los publicados.`,
+      )
+    }
+    if (tipo === 'caja') {
+      const caja = contexto.cajas.find((c) => c.numero === clave)
+      if (!caja) return { clave, tipo, documentos: [], motivoSinResultados: 'No existe una caja con este número.' }
+      const deLaCaja = contexto.documentos.filter((d) => d.cajaId === caja.id && d.estado !== 'anulado')
+      return resultado(deLaCaja, 'La caja no tiene documentos.', 'La caja existe, pero no tiene documentos publicados.')
+    }
+    if (tipo === 'cocido') {
+      const cocido = contexto.contenedores.find((c) => c.codigo === clave)
+      if (!cocido) return { clave, tipo, documentos: [], motivoSinResultados: 'No existe un cocido con este código (los cocidos reciben su código al guardar un documento o al imprimir su etiqueta).' }
+      const claveDelCocido = claveDeCocido(cocido.cajaId, cocido.texto)
+      const deLCocido = contexto.documentos.filter((d) => d.cajaId === cocido.cajaId && d.contenedor !== null && d.estado !== 'anulado' && claveDeCocido(d.cajaId!, d.contenedor) === claveDelCocido)
+      return resultado(deLCocido, 'El cocido no tiene documentos.', 'El cocido existe, pero no tiene documentos publicados.')
+    }
+    return { clave, tipo, documentos: [], motivoSinResultados: 'No se reconoce como número de pedido, caja, cocido ni código de documento.' }
+  })
 }
 
 /** Los títulos de una fila: los primeros y «y N más», para que no ocupen media pantalla cuando son muchos. */
@@ -112,9 +189,12 @@ export interface ArchivoDelPlan {
  */
 export function planDeDescarga(filas: readonly FilaBusqueda[]): ArchivoDelPlan[] {
   const usados = new Set<string>()
+  const yaIncluidos = new Set<string>()
   const plan: ArchivoDelPlan[] = []
   for (const fila of filas) {
-    const documentos = ordenarPorFamilia(fila.documentos)
+    // Un documento que ya salió con otro valor (por ejemplo, su pedido y su caja en la misma planilla) no se baja dos veces.
+    const documentos = ordenarPorFamilia(fila.documentos).filter((d) => !yaIncluidos.has(d.id))
+    for (const d of documentos) yaIncluidos.add(d.id)
     documentos.forEach((documento, i) => {
       const base = nombreDelArchivo(fila.clave, i, documentos.length).replace(/\.pdf$/, '')
       let nombre = base
@@ -136,6 +216,7 @@ export const EXTENSION_DE: Record<ResultadoDelArchivo['formato'], string> = { pd
 
 export const CABECERA_DEL_INFORME = [
   'Valor buscado',
+  'Tipo de valor',
   'Archivo',
   'Código de barras',
   'Adjunto de',
@@ -161,10 +242,12 @@ export function filasDelInforme(
   numeroDeCaja: (cajaId: string | null) => string,
   codigoDelPrincipal: (documento: Documento) => string,
 ): string[][] {
+  const tipoDe = new Map(filas.map((f) => [f.clave, f.tipo ? ETIQUETAS_TIPO_DE_CODIGO[f.tipo] : '']))
   const delPlan = plan.map(({ clave, documento: d, nombre }) => {
     const resultado = resultados.get(d.id) ?? { formato: 'pdf' as const, observacion: '' }
     return [
       clave,
+      tipoDe.get(clave) ?? '',
       `${nombre}.${EXTENSION_DE[resultado.formato]}`,
       d.codigoBarras,
       codigoDelPrincipal(d),
@@ -178,10 +261,20 @@ export function filasDelInforme(
       resultado.observacion,
     ]
   })
-  const sinResultados = filas
-    .filter((f) => f.documentos.length === 0)
-    .map((f) => [f.clave, '', '', '', '', '', '', '', '', '', '', 'No hay documentos publicados con este valor'])
-  return [[...CABECERA_DEL_INFORME], ...delPlan, ...sinResultados]
+  // Un documento que le tocaba a dos valores sale una sola vez; el segundo valor lo dice aquí.
+  const planDe = new Map(plan.map((p) => [p.documento.id, p]))
+  const repetidos = filas.flatMap((f) =>
+    f.documentos
+      .filter((d) => planDe.get(d.id)?.clave !== undefined && planDe.get(d.id)!.clave !== f.clave)
+      .map((d) => {
+        const incluido = planDe.get(d.id)!
+        const resultado = resultados.get(d.id) ?? { formato: 'pdf' as const, observacion: '' }
+        return [f.clave, tipoDe.get(f.clave) ?? '', `${incluido.nombre}.${EXTENSION_DE[resultado.formato]}`, d.codigoBarras, '', d.titulo, '', '', '', '', '', '', `Ya incluido con el valor ${incluido.clave}`]
+      }),
+  )
+  const vacias = Array.from({ length: CABECERA_DEL_INFORME.length - 3 }, () => '')
+  const sinResultados = filas.filter((f) => f.documentos.length === 0).map((f) => [f.clave, tipoDe.get(f.clave) ?? '', '', ...vacias.slice(0, -1), f.motivoSinResultados ?? 'No hay documentos publicados con este valor'])
+  return [[...CABECERA_DEL_INFORME], ...delPlan, ...repetidos, ...sinResultados]
 }
 
 /** Contenido del .txt de metadatos de un documento (igual que en Búsqueda). */

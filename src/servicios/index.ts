@@ -43,7 +43,7 @@ export type {
   Servicios,
 } from './contratos'
 export { ErrorServicio } from './errores'
-export type { CocidoPedido, RepositorioContenedores } from './contratos'
+export type { CocidoPedido, DatosDeRecuperacion, RepositorioContenedores, RepositorioRecuperaciones } from './contratos'
 export type { DatosEscaneo, CorreccionPagina, RepositorioDigitalizacion, ResultadoPagina } from './contratos'
 export type { DatosDeCampoNuevo, RepositorioCamposAdministrados, DatosDevolucion, RepositorioCalidad, ResultadoAprobacion, ResultadoAprobacionLote } from './contratos'
 export { ErrorLimpieza } from './limpieza/contrato'

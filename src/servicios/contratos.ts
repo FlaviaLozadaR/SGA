@@ -345,6 +345,24 @@ export interface RepositorioContenedores extends Repositorio<Contenedor> {
   imprimirEtiquetas(cocidos: readonly CocidoPedido[], actor: Actor): Promise<Contenedor[]>
 }
 
+/** Lo que se anota al descargar documentos para una auditoría. */
+export interface DatosDeRecuperacion {
+  /** La planilla que se subió. */
+  archivo: string
+  valores: number
+  /** Documentos que salieron en el ZIP. */
+  documentos: number
+  /** Valores que no encontraron nada. */
+  sinResultados: number
+  /** Documentos que salieron como ficha de texto, sin PDF. */
+  fichas: number
+}
+
+/** La recuperación de documentos para auditoría deja constancia de quién descargó qué. */
+export interface RepositorioRecuperaciones {
+  registrar(datos: DatosDeRecuperacion, actor: Actor): Promise<void>
+}
+
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
 export async function listarTodo<T>(
   repositorio: Repositorio<T>,
@@ -382,6 +400,7 @@ export interface Servicios {
   documentos: RepositorioDocumentos
   cajas: RepositorioCajas
   contenedores: RepositorioContenedores
+  recuperaciones: RepositorioRecuperaciones
   paginas: Repositorio<Pagina>
   escaneos: Repositorio<Escaneo>
   digitalizacion: RepositorioDigitalizacion

@@ -6,19 +6,22 @@ import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import type { Caja, Documento } from '@/modelo'
+import type { Caja, Contenedor, Documento } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useConsulta } from '@/hooks/useConsulta'
 import { crearPdfDePaginas, imagenesDelDocumento } from '../busqueda/imagenesDelDocumento'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { useActor } from '@/sesion/sesion'
 import {
-  buscarPorClaves,
+  buscarPorCodigos,
   contenidoTxt,
   detectarColumna,
   extraerValores,
+  ETIQUETAS_TIPO_DE_CODIGO,
   filasDelInforme,
   planDeDescarga,
   type ResultadoDelArchivo,
+  type TipoDeCodigo,
   type ColumnaDetectada,
   type FilaBusqueda,
   type TipoColumna,
@@ -28,6 +31,7 @@ import {
 const ETIQUETA_TIPO: Record<TipoColumna, string> = {
   numeroPedido: 'Número de pedido',
   caja: 'Número de caja',
+  codigo: 'Códigos (pedidos, cajas, cocidos o documentos)',
 }
 
 interface EstadoArchivo {
@@ -40,24 +44,30 @@ export function PantallaAuditoria() {
   const { tiposDocumentales } = useDatosComunes()
   const consultaDocs = useConsulta(() => listarTodo(servicios.documentos), 'auditoria:docs')
   const consultaCajas = useConsulta(() => listarTodo(servicios.cajas), 'auditoria:cajas')
+  const consultaCocidos = useConsulta(() => listarTodo(servicios.contenedores), 'auditoria:cocidos')
+  const actor = useActor()
   const documentos = consultaDocs.datos ?? []
   const cajas = consultaCajas.datos ?? []
+  const cocidos = (consultaCocidos.datos ?? []) as Contenedor[]
 
   const [archivo, setArchivo] = useState<EstadoArchivo | null>(null)
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null)
   const [descargando, setDescargando] = useState(false)
   const [progreso, setProgreso] = useState<{ hecho: number; total: number } | null>(null)
+  // «Cancelar» detiene la descarga entre un documento y el siguiente; no se arma el ZIP.
+  const cancelada = useRef(false)
   const entradaArchivo = useRef<HTMLInputElement>(null)
 
-  const mapaIdCaja = useMemo(
-    () => new Map((cajas as Caja[]).map((c) => [c.numero, c.id])),
-    [cajas],
-  )
-
+  // Cada valor se reconoce por separado: pedido, caja, cocido o documento, aunque vengan mezclados en la misma columna.
   const filas: FilaBusqueda[] = useMemo(() => {
     if (!archivo) return []
-    return buscarPorClaves(archivo.claves, documentos, archivo.columna.tipo, mapaIdCaja)
-  }, [archivo, documentos, mapaIdCaja])
+    return buscarPorCodigos(archivo.claves, { documentos, cajas, contenedores: cocidos })
+  }, [archivo, documentos, cajas, cocidos])
+  const cuentaPorTipo = useMemo(() => {
+    const cuenta = new Map<TipoDeCodigo, number>()
+    for (const f of filas) if (f.tipo) cuenta.set(f.tipo, (cuenta.get(f.tipo) ?? 0) + 1)
+    return [...cuenta.entries()].map(([tipo, n]) => `${n} ${ETIQUETAS_TIPO_DE_CODIGO[tipo].toLowerCase()}`).join(' · ')
+  }, [filas])
 
   const totalDocs = filas.reduce((s, f) => s + f.documentos.length, 0)
   // Los archivos que se van a bajar, con el nombre que les toca (se ve antes de descargar).
@@ -87,10 +97,10 @@ export function PantallaAuditoria() {
       const columna = detectarColumna(filasCadena)
       if (!columna) {
         setErrorArchivo(
-          `No se reconoció ninguna columna de pedidos ni de cajas. ` +
-          `Asegúrate de que el archivo tenga una columna llamada "Número de pedido" o "Caja", ` +
+          `No se reconoció ninguna columna de pedidos ni de códigos. ` +
+          `Asegúrate de que el archivo tenga una columna llamada "Número de pedido", "Caja" o "Código", ` +
           `o que los valores sean números de 10 dígitos que empiecen por 45 (pedidos) ` +
-          `o de 9 dígitos (cajas).`,
+          `o códigos de 9 dígitos (cajas, cocidos o documentos).`,
         )
         return
       }
@@ -107,6 +117,7 @@ export function PantallaAuditoria() {
 
   async function descargarZip() {
     if (filas.length === 0 || totalDocs === 0) return
+    cancelada.current = false
     setDescargando(true)
     try {
       const [{ default: JSZip }, XLSX] = await Promise.all([import('jszip'), import('xlsx')])
@@ -114,6 +125,10 @@ export function PantallaAuditoria() {
       const resultados = new Map<string, ResultadoDelArchivo>()
       let sinServicio = false
       for (const [i, { documento, nombre }] of plan.entries()) {
+        if (cancelada.current) {
+          toast.info('Descarga cancelada. No se generó ningún archivo.')
+          return
+        }
         setProgreso({ hecho: i, total: plan.length })
         // El PDF sale de las páginas limpias que dejó Digitalización. Sin imagen, o sin servicio de limpieza, sale una ficha de texto.
         let pdf: Uint8Array | null = null
@@ -140,6 +155,10 @@ export function PantallaAuditoria() {
       const libro = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(libro, hoja, 'Informe')
       zip.file('informe.xlsx', XLSX.write(libro, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
+      if (cancelada.current) {
+        toast.info('Descarga cancelada. No se generó ningún archivo.')
+        return
+      }
       if (sinServicio) toast.warning('No se pudieron bajar algunas imágenes: esos documentos salieron como ficha de texto. Revisa el informe.')
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
@@ -150,7 +169,20 @@ export function PantallaAuditoria() {
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
-      toast.success(`Descargando ${totalDocs} archivo${totalDocs === 1 ? '' : 's'} y el informe en auditoria.zip`)
+      toast.success(`Descargando ${plan.length} archivo${plan.length === 1 ? '' : 's'} y el informe en auditoria.zip`)
+      // Queda en la bitácora quién descargó y cuántos documentos. Si no se pudo anotar, la descarga ya salió: solo se avisa.
+      void servicios.recuperaciones
+        .registrar(
+          {
+            archivo: archivo?.nombre ?? 'planilla',
+            valores: filas.length,
+            documentos: plan.length,
+            sinResultados: filas.filter((f) => f.documentos.length === 0).length,
+            fichas: [...resultados.values()].filter((r) => r.formato === 'ficha').length,
+          },
+          actor,
+        )
+        .catch(() => toast.warning('La descarga salió, pero no se pudo anotar en la bitácora.'))
     } catch {
       toast.error('No se pudo generar el archivo .zip.')
     } finally {
@@ -193,7 +225,7 @@ export function PantallaAuditoria() {
     <div className="space-y-6">
       <EncabezadoPagina
         titulo="Recuperación para auditoría"
-        descripcion="Sube un Excel o CSV con números de pedido o de caja. Se descargan los documentos publicados como PDF, ya renombrados con ese número, junto con un informe."
+        descripcion="Sube un Excel o CSV con números de pedido o códigos de Archivo Central (cajas, cocidos o documentos), también mezclados. Se descargan los documentos publicados como PDF, ya renombrados, junto con un informe."
       />
 
       {/* Zona de carga */}
@@ -267,7 +299,7 @@ export function PantallaAuditoria() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
                   <strong className="text-foreground">{archivo.claves.length}</strong>{' '}
-                  {archivo.claves.length === 1 ? 'pedido' : 'pedidos'}{' · '}
+                  {archivo.claves.length === 1 ? 'valor' : 'valores'} ({cuentaPorTipo}){' · '}
                   <strong className="text-foreground">{totalDocs}</strong>{' '}
                   {totalDocs === 1 ? 'documento encontrado' : 'documentos encontrados'}{' · '}
                   <strong className="text-foreground">{sinResultados}</strong> sin resultados
@@ -280,6 +312,11 @@ export function PantallaAuditoria() {
                   <Download className="size-4" aria-hidden />
                   {descargando ? (progreso ? `Generando ${progreso.hecho} de ${progreso.total}…` : 'Generando…') : 'Descargar todo (.zip con PDFs e informe)'}
                 </Button>
+                {descargando && (
+                  <Button type="button" variant="outline" onClick={() => { cancelada.current = true }}>
+                    Cancelar
+                  </Button>
+                )}
               </div>
 
               {/* Tabla por pedido */}
@@ -287,7 +324,8 @@ export function PantallaAuditoria() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b bg-muted/50">
-                      <th className="px-4 py-2 text-left font-medium">{ETIQUETA_TIPO[archivo.columna.tipo]}</th>
+                      <th className="px-4 py-2 text-left font-medium">Valor buscado</th>
+                      <th className="px-4 py-2 text-left font-medium">Es un…</th>
                       <th className="px-4 py-2 text-right font-medium">Documentos</th>
                       <th className="px-4 py-2 text-left font-medium">Títulos</th>
                       <th className="px-4 py-2 text-left font-medium">Nombre de los archivos</th>
@@ -297,6 +335,7 @@ export function PantallaAuditoria() {
                     {filas.map((fila) => (
                       <tr key={fila.clave} className="border-b last:border-0 hover:bg-muted/30">
                         <td className="px-4 py-2 font-mono tabular-nums">{fila.clave}</td>
+                        <td className="px-4 py-2 text-muted-foreground">{fila.tipo ? ETIQUETAS_TIPO_DE_CODIGO[fila.tipo] : ''}</td>
                         <td className="px-4 py-2 text-right">
                           {fila.documentos.length === 0 ? (
                             <span className="text-muted-foreground">Sin resultados</span>
@@ -305,7 +344,7 @@ export function PantallaAuditoria() {
                           )}
                         </td>
                         <td className="px-4 py-2 text-muted-foreground" title={fila.documentos.map((d) => d.titulo).join('\n')}>
-                          {resumenDeTitulos(fila.documentos.map((d) => d.titulo))}
+                          {fila.documentos.length === 0 ? (fila.motivoSinResultados ?? '—') : resumenDeTitulos(fila.documentos.map((d) => d.titulo))}
                         </td>
                         <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
                           {(nombresPorClave.get(fila.clave) ?? []).map((n) => (

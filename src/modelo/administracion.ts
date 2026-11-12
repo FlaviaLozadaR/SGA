@@ -244,6 +244,7 @@ export const ENTIDADES_AUDITADAS = [
   'tipo_documental',
   'usuario',
   'contenedor',
+  'recuperacion',
 ] as const
 export type EntidadAuditada = (typeof ENTIDADES_AUDITADAS)[number]
 
