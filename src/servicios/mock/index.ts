@@ -12,6 +12,7 @@ import { crearRepositorioDigitalizacion } from './digitalizacion'
 import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
 import { crearRepositorioSolicitudes } from './solicitudes'
+import { crearRepositorioTiposAdministrados } from './tiposAdministrados'
 
 interface OpcionesMock {
   /** Dónde sobreviven los cambios a una recarga. Sin él, duran lo que dure la página. */
@@ -44,6 +45,7 @@ export function crearServiciosMock(
     campos: crearRepositorio(de('campos'), 'el campo'),
     camposAdministrados: crearRepositorioCamposAdministrados(almacen),
     tiposDocumentales: crearRepositorio(de('tiposDocumentales'), 'el tipo documental'),
+    tiposAdministrados: crearRepositorioTiposAdministrados(almacen, ahora),
     retencion: crearRepositorio(
       () => almacen.datos.retencion.map((fila) => ({ ...fila, id: fila.tipoDocumentalId })),
       'la fila de retención',

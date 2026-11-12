@@ -101,6 +101,28 @@ export interface CampoAdministrado {
   documentos: number
 }
 
+/**
+ * Un tipo documental como lo ve el administrador: sus campos, sus tiempos de retención (AI / AC / CE) y cuánto se usa.
+ * Las cantidades no se guardan: se calculan a partir de los documentos y de las solicitudes.
+ */
+export interface TipoAdministrado {
+  id: Id
+  nombre: string
+  gerenciaIds: Id[]
+  /** Campos propios del tipo, con su orden, obligatoriedad y marca «G». */
+  campos: CampoDeTipo[]
+  /** Datos fijos del documento (pedido, proveedor, fechas…) que el tipo pide. */
+  camposBase: CampoBaseDeTipo[]
+  tiempoAI: number
+  tiempoAC: number
+  tiempoCE: number
+  unidad: string
+  /** Campos propios más datos fijos: todo lo que pide el formulario. */
+  cantidadCampos: number
+  documentos: number
+  solicitudes: number
+}
+
 /** Cómo se dibuja en el formulario cada tipo de dato. */
 export const CONTROL_DE_TIPO_DE_DATO: Record<TipoDeDato, TipoCampo> = { T: 'texto', N: 'numero', C: 'casilla', L: 'lista', F: 'fecha' }
 export const TIPO_DE_DATO_DE_CONTROL: Record<TipoCampo, TipoDeDato> = { texto: 'T', numero: 'N', casilla: 'C', lista: 'L', fecha: 'F' }

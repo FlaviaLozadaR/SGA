@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ETIQUETAS_ROL } from '@/modelo'
 import { PantallaAdministracion } from '@/modulos/administracion/PantallaAdministracion'
 import { PantallaCatalogoCampos } from '@/modulos/administracion/PantallaCatalogoCampos'
+import { PantallaTiposDocumentales } from '@/modulos/administracion/PantallaTiposDocumentales'
 import { PantallaCajas } from '@/modulos/cajas/PantallaCajas'
 import { PantallaDetalleCaja } from '@/modulos/cajas/PantallaDetalleCaja'
 import { PantallaEtiqueta } from '@/modulos/cajas/PantallaEtiqueta'
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
 const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   administracion: PantallaAdministracion,
   'catalogo-campos': PantallaCatalogoCampos,
+  'tipos-documentales': PantallaTiposDocumentales,
   busqueda: PantallaBusqueda,
   auditoria: PantallaAuditoria,
   inicio: PantallaInicio,

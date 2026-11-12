@@ -237,7 +237,7 @@ async function contadoresAdministrador(ctx: ContextoInicio): Promise<Contador[]>
       etiqueta: 'Tipos documentales',
       valor: tipos.length,
       ayuda: 'Configurados en el sistema',
-      destino: { pantallaId: 'administracion', filtros: { seccion: 'tipos' } },
+      destino: { pantallaId: 'tipos-documentales' },
     },
     {
       id: 'actividad-reciente',

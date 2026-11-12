@@ -3,9 +3,9 @@ import { ROLES } from '@/modelo'
 import { idDelMenuActivo, menuParaRol, PANTALLAS } from './pantallas'
 
 describe('catálogo de pantallas', () => {
-  it('cubre las 18 pantallas del contexto y el catálogo de campos', () => {
+  it('cubre las 18 pantallas del contexto, el catálogo de campos y los tipos documentales', () => {
     const numeros = new Set(PANTALLAS.map((p) => p.numero))
-    expect([...numeros].sort((a, b) => a - b)).toEqual(Array.from({ length: 19 }, (_, i) => i + 1))
+    expect([...numeros].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
   })
 
   it('no repite ids ni rutas', () => {
@@ -27,14 +27,23 @@ describe('catálogo de pantallas', () => {
     expect(delRol('usuario_final')).not.toContain('registro')
     expect(delRol('calidad')).toContain('calidad')
     expect(delRol('digitalizacion')).not.toContain('calidad')
-    expect(delRol('administrador')).toEqual(['inicio', 'catalogo-campos', 'busqueda-operativa', 'vinculos', 'administracion'])
+    expect(delRol('administrador')).toEqual(['inicio', 'catalogo-campos', 'tipos-documentales', 'busqueda-operativa', 'vinculos', 'administracion'])
   })
 
   it('«Configuración» va justo debajo de General y solo la ve el administrador', () => {
     expect(menuParaRol('administrador').map((g) => g.seccion).slice(0, 2)).toEqual(['General', 'Configuración'])
-    expect(menuParaRol('administrador').find((g) => g.seccion === 'Configuración')?.pantallas.map((p) => p.id)).toEqual(['catalogo-campos'])
+    expect(menuParaRol('administrador').find((g) => g.seccion === 'Configuración')?.pantallas.map((p) => p.id)).toEqual(['catalogo-campos', 'tipos-documentales'])
     for (const rol of ROLES.filter((r) => r !== 'administrador')) {
       expect(menuParaRol(rol).some((g) => g.seccion === 'Configuración')).toBe(false)
+    }
+  })
+
+  it('«Tipos documentales» va debajo de «Catálogo de campos», con su ruta y solo para administrador', () => {
+    const p = PANTALLAS.find((x) => x.id === 'tipos-documentales')!
+    expect(p).toMatchObject({ ruta: '/configuracion/tipos-documentales', titulo: 'Tipos documentales', roles: ['administrador'], seccion: 'Configuración' })
+    expect(idDelMenuActivo(p, 'administrador')).toBe('tipos-documentales')
+    for (const rol of ROLES.filter((x) => x !== 'administrador')) {
+      expect(menuParaRol(rol).flatMap((g) => g.pantallas.map((x) => x.id))).not.toContain('tipos-documentales')
     }
   })
 

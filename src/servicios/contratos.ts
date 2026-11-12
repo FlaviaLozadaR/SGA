@@ -3,6 +3,7 @@ import type {
   Caja,
   Campo,
   CampoAdministrado,
+  CampoBase,
   ConfiguracionEjemplo,
   DatosCaja,
   DatosDocumento,
@@ -22,6 +23,7 @@ import type {
   RegistroError,
   Solicitud,
   TablaRetencion,
+  TipoAdministrado,
   TipoDeDato,
   TipoDocumental,
   Usuario,
@@ -68,6 +70,32 @@ export interface RepositorioCamposAdministrados extends Repositorio<CampoAdminis
   actualizar(id: Id, cambios: { nombre: string; tipoDato: TipoDeDato; lista?: string }, actor: Actor): Promise<CampoAdministrado>
   actualizarLista(id: Id, lista: string, actor: Actor): Promise<CampoAdministrado>
   /** Solo si no lo usa ningún tipo documental ni ningún documento. */
+  eliminar(id: Id, actor: Actor): Promise<void>
+}
+
+/** Lo que se escribe para agregar un tipo documental. Empieza sin campos propios. */
+export interface DatosDeTipoNuevo {
+  nombre: string
+  gerenciaIds: Id[]
+  tiempoAI: number
+  tiempoAC: number
+  tiempoCE: number
+}
+
+/** Una fila de la lista de campos de un tipo, en el orden del formulario: un dato fijo del documento o un campo del catálogo. */
+export type FilaDeCamposDeTipo = { campo: CampoBase } | { campoId: Id; obligatorio: boolean; cargaMasiva: boolean }
+
+/**
+ * Tipos documentales de la administración (tiempos de retención, gerencias y campos). Solo el administrador cambia algo;
+ * los cambios se rechazan con un mensaje claro y dejan su evento de auditoría.
+ */
+export interface RepositorioTiposAdministrados extends Repositorio<TipoAdministrado> {
+  crear(datos: DatosDeTipoNuevo, actor: Actor): Promise<TipoAdministrado>
+  actualizarTipo(id: Id, cambios: { nombre: string; tiempoAI: number; tiempoAC: number; tiempoCE: number }, actor: Actor): Promise<TipoAdministrado>
+  actualizarGerencias(id: Id, gerenciaIds: readonly Id[], actor: Actor): Promise<TipoAdministrado>
+  /** Reemplaza la lista de campos. Los datos fijos del documento deben seguir en ella, solo cambian de lugar. */
+  actualizarCampos(id: Id, filas: readonly FilaDeCamposDeTipo[], actor: Actor): Promise<TipoAdministrado>
+  /** Solo si el tipo no tiene documentos ni solicitudes. */
   eliminar(id: Id, actor: Actor): Promise<void>
 }
 
@@ -280,6 +308,7 @@ export interface Servicios {
   campos: Repositorio<Campo>
   camposAdministrados: RepositorioCamposAdministrados
   tiposDocumentales: Repositorio<TipoDocumental>
+  tiposAdministrados: RepositorioTiposAdministrados
   retencion: Repositorio<TablaRetencion & { id: Id }>
   solicitudes: RepositorioSolicitudes
   documentos: RepositorioDocumentos

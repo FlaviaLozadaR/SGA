@@ -195,8 +195,15 @@ describe.each(ROLES)('destinos de %s', (rol) => {
   it('cada contador lleva a una pantalla del rol, con su filtro en la URL', async () => {
     for (const contador of await cargarContadores(contexto(rol))) {
       permitida(contador.destino.pantallaId)
-      expect(rutaDe(contador.destino), contador.id).toContain('?')
+      // «Tipos documentales» abre su pantalla completa: no hay nada que filtrar.
+      if (contador.id !== 'tipos-documentales') expect(rutaDe(contador.destino), contador.id).toContain('?')
     }
+  })
+
+  it('«Tipos documentales» lleva a la pantalla de Configuración', async () => {
+    const contador = (await cargarContadores(contexto(rol))).find((c) => c.id === 'tipos-documentales')
+    if (rol === 'administrador') expect(rutaDe(contador!.destino)).toBe('/configuracion/tipos-documentales')
+    else expect(contador).toBeUndefined()
   })
 
   it('cada fila de la bandeja lleva a una pantalla del rol y no repite id', async () => {
