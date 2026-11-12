@@ -71,9 +71,9 @@ describe('los usuarios de ejemplo', () => {
 
 describe('la vista de usuarios', () => {
   it('muestra el rol principal y la gerencia principal de cada uno', () => {
-    const marco = vista.find((u) => u.id === 'u-marco')!
-    expect(marco).toMatchObject({ llave: 'USR004', rol: 'produccion', otrosRoles: ['digitalizacion'], gerenciaPrincipal: 'OPE', activo: true })
-    expect(marco.gerenciaIds).toEqual(['g-ope', 'g-sup'])
+    const daniela = vista.find((u) => u.id === 'u-daniela')!
+    expect(daniela).toMatchObject({ llave: 'USR003', rol: 'produccion', otrosRoles: ['digitalizacion'], gerenciaPrincipal: 'CORP', activo: false })
+    expect(daniela.gerenciaIds).toEqual(['g-corp', 'g-ope'])
     expect(vista.find((u) => u.id === 'u-julio')!.activo).toBe(false)
   })
 })
@@ -211,7 +211,7 @@ describe('el servicio de usuarios', () => {
     const sv = serviciosDePrueba(clonar())
     const accesos = { archivoCentral: true, archivoIntermedio: 'doc_prestado' as const, custodiaExterna: true, di: false, dii: true }
     const cambiado = await sv.usuariosAdministrados.actualizar('u-andrea', { rol: 'calidad', accesos }, PAOLA)
-    expect(cambiado).toMatchObject({ llave: 'USR007', nombre: 'Andrea', gerenciaPrincipal: 'FIN', rol: 'calidad', accesos })
+    expect(cambiado).toMatchObject({ llave: 'USR007', nombre: 'Juan Carlos', gerenciaPrincipal: 'FIN', rol: 'calidad', accesos })
     expect((await eventosDe(sv, 'u-andrea')).map((e) => e.accion)).toEqual(['Cambió el rol del usuario', 'Cambió los accesos del usuario'])
     // Sin cambios no hay eventos de más.
     await sv.usuariosAdministrados.actualizar('u-andrea', { rol: 'calidad', accesos }, PAOLA)
@@ -220,10 +220,10 @@ describe('el servicio de usuarios', () => {
 
   it('al cambiar el rol principal se conservan los otros roles de la persona', async () => {
     const sv = serviciosDePrueba(clonar())
-    const marco = vista.find((u) => u.id === 'u-marco')!
-    const a = await sv.usuariosAdministrados.actualizar('u-marco', { rol: 'calidad', accesos: marco.accesos }, PAOLA)
+    const daniela = vista.find((u) => u.id === 'u-daniela')!
+    const a = await sv.usuariosAdministrados.actualizar('u-daniela', { rol: 'calidad', accesos: daniela.accesos }, PAOLA)
     expect([a.rol, a.otrosRoles]).toEqual(['calidad', ['digitalizacion']])
-    const b = await sv.usuariosAdministrados.actualizar('u-marco', { rol: 'digitalizacion', accesos: marco.accesos }, PAOLA)
+    const b = await sv.usuariosAdministrados.actualizar('u-daniela', { rol: 'digitalizacion', accesos: daniela.accesos }, PAOLA)
     expect([b.rol, b.otrosRoles]).toEqual(['digitalizacion', []])
   })
 

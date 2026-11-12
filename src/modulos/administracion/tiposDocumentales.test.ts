@@ -45,7 +45,7 @@ describe('la vista de tipos documentales', () => {
       expect(tipo.documentos, tipo.nombre).toBe(originales.documentos.filter((d) => d.tipoDocumentalId === tipo.id).length)
     }
     expect(tipos.reduce((n, t) => n + t.documentos, 0)).toBe(originales.documentos.length)
-    expect(tipos.reduce((n, t) => n + t.cantidadCampos, 0)).toBe(171)
+    expect(tipos.reduce((n, t) => n + t.cantidadCampos, 0)).toBe(182)
   })
 
   it('hay tipos con y sin documentos para probar el borrado', () => {

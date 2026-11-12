@@ -12,6 +12,9 @@ import { idDeCatalogo } from './catalogo'
  * los catálogos): metadatos del tipo, datos fijos, marca «G» y los campos tal como los arma el formulario. El modelo
  * nuevo debe producir exactamente lo mismo.
  */
+/** El tipo al que se le agregaron los campos del dibujo del cliente (Monto, HES, Boletín…). */
+const ID_AMPLIADO = 'td-pago-a-proveedores-contratacion-directa'
+
 describe('migración al modelo unificado: los 27 tipos no cambian', () => {
   it('se compararon 27 tipos y 171 campos del formulario', () => {
     expect(previos).toHaveLength(27)
@@ -22,14 +25,17 @@ describe('migración al modelo unificado: los 27 tipos no cambian', () => {
   it.each(previos.map((t) => [t.nombre, t] as const))('%s: mismos campos, etiquetas, obligatoriedad, valores por defecto y listas', (_nombre, previo) => {
     const tipo = datos.tiposDocumentales.find((t) => t.id === previo.id)!
     expect(tipo).toBeDefined()
-    expect(descriptoresDelTipo(tipo, datos.campos)).toEqual(previo.descriptores)
+    // Este tipo ya tiene los campos del dibujo del cliente además de los 4 de antes: los de antes siguen primero y sin cambios.
+    const descriptores = descriptoresDelTipo(tipo, datos.campos)
+    const ampliado = tipo.id === ID_AMPLIADO
+    expect(ampliado ? descriptores.slice(0, previo.descriptores.length) : descriptores).toEqual(previo.descriptores)
     expect({
       nombre: tipo.nombre,
       clase: tipo.clase,
       gerenciaIds: tipo.gerenciaIds,
       plantillaOcr: tipo.plantillaOcr ?? null,
       comentario: tipo.comentario ?? null,
-      camposBase: tipo.camposBase,
+      camposBase: ampliado ? tipo.camposBase.slice(0, previo.camposBase.length) : tipo.camposBase,
     }).toEqual({
       nombre: previo.nombre,
       clase: previo.clase,
@@ -39,14 +45,15 @@ describe('migración al modelo unificado: los 27 tipos no cambian', () => {
       camposBase: previo.camposBase,
     })
     // La marca «G» se conserva sin interpretarla.
-    expect(tipo.campos.map((c) => [c.campoId, c.cargaMasiva])).toEqual(previo.cargaMasiva)
+    expect(tipo.campos.map((c) => [c.campoId, c.cargaMasiva]).slice(0, previo.cargaMasiva.length)).toEqual(previo.cargaMasiva)
   })
 
   it('los 10 tipos provisionales conservan sus 4 campos', () => {
     const provisionales = datos.tiposDocumentales.filter((t) => t.comentario?.includes('PENDIENTE'))
     expect(provisionales).toHaveLength(10)
     for (const tipo of provisionales) {
-      expect(descriptoresDelTipo(tipo, datos.campos).map((d) => d.etiqueta)).toEqual(['Nivel PTD', 'Fecha de Inicio', 'Fecha Fin', 'RefGestión'])
+      const etiquetas = descriptoresDelTipo(tipo, datos.campos).map((d) => d.etiqueta)
+      expect(tipo.id === ID_AMPLIADO ? etiquetas.slice(0, 4) : etiquetas).toEqual(['Nivel PTD', 'Fecha de Inicio', 'Fecha Fin', 'RefGestión'])
     }
   })
 })

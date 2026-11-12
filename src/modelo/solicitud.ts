@@ -43,6 +43,7 @@ export const ACCIONES_SOLICITUD = [
   'cancelar',
   'comenzar_registro',
   'completar',
+  'reabrir',
 ] as const
 export type AccionSolicitud = (typeof ACCIONES_SOLICITUD)[number]
 
@@ -56,6 +57,8 @@ export const TRANSICIONES_SOLICITUD: Record<AccionSolicitud, Partial<Record<Esta
   cancelar: { enviada: 'cancelada', recibida: 'cancelada', asignada: 'cancelada' },
   comenzar_registro: { asignada: 'en_proceso', en_proceso: 'en_proceso' },
   completar: { en_proceso: 'en_digitalizacion' },
+  // Faltó subir algo: el registro vuelve a abrirse mientras la solicitud no esté terminada (completada).
+  reabrir: { en_digitalizacion: 'en_proceso' },
 }
 
 export function puedeAplicar(accion: AccionSolicitud, estado: EstadoSolicitud): boolean {
@@ -93,7 +96,8 @@ function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): 
     case 'comenzar_registro':
       return actor.rol === 'produccion' && solicitud.responsableId === actor.usuarioId
     case 'completar':
-      // La persona de Producción responsable cierra el registro al terminar.
+    case 'reabrir':
+      // La persona de Producción responsable cierra el registro al terminar, y es quien puede reabrirlo.
       return actor.rol === 'produccion' && solicitud.responsableId === actor.usuarioId
   }
 }
@@ -117,6 +121,7 @@ const MOTIVOS_POR_ACCION: Record<AccionSolicitud, string> = {
   cancelar: 'Solo se puede cancelar antes de que empiece el registro.',
   comenzar_registro: 'Solo se puede registrar una solicitud asignada o en proceso.',
   completar: 'Solo se puede finalizar el registro de una solicitud en proceso.',
+  reabrir: 'Solo se puede reabrir el registro de una solicitud que está en digitalización: si ya está completada, no se reabre.',
 }
 
 /** Quién puede abrir el detalle de una solicitud. */

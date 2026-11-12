@@ -16,6 +16,7 @@ import {
   type TipoDocumental,
 } from '@/modelo'
 import type { DescriptorCampo } from './campos'
+import { problemaDelTipoContenedor } from './tiposContenedor'
 
 /** Lo que muestra y escribe el formulario: todo en texto. Las fechas van como dd/mm/aaaa. */
 export interface ValoresFormulario {
@@ -127,6 +128,12 @@ export function crearEsquema({ modo, descriptores, exigeMotivoDuplicado }: Opcio
       if (paginas !== '' && !/^\d+$/.test(paginas)) falla(['cantidadPaginas'], 'Escribe un número entero de páginas.')
       if (registro && (paginas === '' || Number(paginas) < 1)) {
         falla(['cantidadPaginas'], 'Indica cuántas páginas tiene el documento.')
+      }
+
+      // Un tipo de contenedor nuevo se agrega a la lista al guardar: debe ser un nombre que sirva.
+      if (valores.tipoContenedor.trim() !== '') {
+        const problema = problemaDelTipoContenedor(valores.tipoContenedor)
+        if (problema) falla(['tipoContenedor'], problema)
       }
 
       if (registro) {

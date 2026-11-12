@@ -188,5 +188,13 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
       })
       return solicitud as Solicitud
     },
+
+    async reabrirRegistro(id, actor) {
+      const [solicitud] = await enGrupo([id], 'reabrir', actor, (actual, estado) => {
+        reemplazar({ ...actual, estado })
+        auditar(actual.id, actor, { accion: 'Reabrió el registro', valorAnterior: actual.estado, valorNuevo: estado })
+      })
+      return solicitud as Solicitud
+    },
   }
 }

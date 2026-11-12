@@ -20,7 +20,7 @@ const ids = <T extends { id: string }>(lista: T[]) => new Set(lista.map((x) => x
 const HOY = '2026-11-05'
 
 describe('claves', () => {
-  it.each(Object.entries(datos).filter(([, v]) => Array.isArray(v) && (v as object[])[0] && 'id' in (v as object[])[0]!))(
+  it.each(Object.entries(datos).filter(([, v]) => Array.isArray(v) && typeof v[0] === 'object' && v[0] !== null && 'id' in v[0]))(
     '%s no repite ids',
     (_, lista) => {
       const elementos = lista as { id: string }[]

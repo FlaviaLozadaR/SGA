@@ -24,7 +24,7 @@
     "roles": [
       "archivo_central"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": true,
       "archivoIntermedio": "doc_prestado",
@@ -39,9 +39,10 @@
     "nombre": "Edmundo",
     "area": "Producción",
     "roles": [
-      "produccion"
+      "produccion",
+      "digitalizacion"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -56,8 +57,7 @@
     "nombre": "Samuel",
     "area": "Producción",
     "roles": [
-      "produccion",
-      "digitalizacion"
+      "produccion"
     ],
     "activo": true,
     "accesos": {
@@ -105,7 +105,7 @@
   {
     "id": "u-andrea",
     "llave": "USR007",
-    "nombre": "Andrea",
+    "nombre": "Juan Carlos",
     "area": "Finanzas",
     "roles": [
       "usuario_final"
@@ -127,7 +127,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -139,7 +139,7 @@
   {
     "id": "u-paola",
     "llave": "USR009",
-    "nombre": "Paola",
+    "nombre": "Mariela",
     "area": "Sistemas",
     "roles": [
       "administrador"
@@ -178,7 +178,7 @@
     "roles": [
       "administrador"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": true,
       "archivoIntermedio": "ninguno",
@@ -195,7 +195,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -212,7 +212,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "doc_prestado",
@@ -229,7 +229,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -263,7 +263,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -280,7 +280,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -297,7 +297,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -314,7 +314,7 @@
     "roles": [
       "produccion"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -331,7 +331,7 @@
     "roles": [
       "archivo_central"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": true,
       "archivoIntermedio": "ninguno",
@@ -365,7 +365,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "doc_prestado",
@@ -399,7 +399,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -416,7 +416,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -450,7 +450,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -467,7 +467,7 @@
     "roles": [
       "usuario_final"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -501,7 +501,7 @@
     "roles": [
       "administrador"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": true,
       "archivoIntermedio": "ninguno",

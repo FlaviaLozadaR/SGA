@@ -66,6 +66,8 @@ const rechazo = (promesa: Promise<unknown>) => promesa.then(() => null, (error: 
 
 beforeEach(() => {
   datos = structuredClone(originales)
+  // En la demo solo hay una persona activa de Producción; estas pruebas necesitan una segunda a quien reasignar.
+  datos.usuarios.find((u) => u.id === 'u-daniela')!.activo = true
 })
 
 describe('reglas de estado', () => {

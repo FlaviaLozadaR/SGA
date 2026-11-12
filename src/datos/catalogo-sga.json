@@ -844,6 +844,77 @@
         {
           "etiqueta": "RefGestión",
           "control": "texto"
+        },
+        {
+          "etiqueta": "Código de Proveedor",
+          "control": "texto",
+          "clavesOcr": [
+            "proveedor"
+          ]
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "texto",
+          "base": "contratoMarco"
+        },
+        {
+          "etiqueta": "Orden de Servicio",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "HES",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Detalle de material y/o servicio",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Boletin de Medición",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Monto",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "RefGestor",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "NRO SOLICITUD",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Clasificador de Documentos del Proveedor",
+          "control": "lista",
+          "opciones": [
+            "Nit",
+            "Razón Social",
+            "Certificación de Calidad",
+            "Formulario Registro de Proveedor",
+            "CRCP",
+            "Informe de Evaluación Legal",
+            "Certificado de Evaluación Legal",
+            "Certificado de Actualización de Matrícula de Comercio",
+            "Comprobante de Pago de Patente",
+            "Licencia de Funcionamiento",
+            "Cedula de Identidad",
+            "Certificados de Tradición Comercial de los Poderes y sus Modificaciones",
+            "Modificaciones a la Constitución",
+            "Escritura de Constitución",
+            "Poderes de Representación Legal",
+            "Anexo 2-Declaración",
+            "Registro de Empleador",
+            "Evaluación Legal",
+            "Evaluación Financiera",
+            "Evaluación Técnica"
+          ],
+          "porDefecto": "Nit"
+        },
+        {
+          "etiqueta": "Firma de fiscal de YPFB",
+          "control": "casilla"
         }
       ]
     },

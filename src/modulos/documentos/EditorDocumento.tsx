@@ -22,7 +22,7 @@ import { clavesIdentificadoras, type Caja, type ClaveCampo, type DatosDocumento,
 import { rutaDe } from '@/navegacion/destinos'
 import { servicios, listarTodo, type ResultadoOcr } from '@/servicios'
 import { useConsulta } from '@/hooks/useConsulta'
-import { useDatosComunes } from '@/sesion/datos-comunes'
+import { useDatosComunes, useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor, useSesion } from '@/sesion/sesion'
 import { documentosDeLaEntrega } from '../solicitudes/avance'
 import { guardarArchivoDelRegistro } from './archivoDelRegistro'
@@ -41,6 +41,7 @@ import {
   type ModoValidacion,
   type ValoresFormulario,
 } from './formulario'
+import { estaEnLaLista, nombreEnLaLista } from './tiposContenedor'
 import { PanelCaja } from './PanelCaja'
 import { PanelOcr } from './PanelOcr'
 import { PestanaAdicionales } from './PestanaAdicionales'
@@ -107,6 +108,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   const actor = useActor()
   const { usuario } = useSesion()
   const { gerencias, usuarios, proveedores, campos, tiposDocumentales, configuracion } = useDatosComunes()
+  const recargarDatosComunes = useRecargarDatosComunes()
 
   // El documento puede crearse al guardar: desde entonces se actualiza ese mismo, sin recargar la pantalla.
   const [documento, setDocumento] = useState<Documento | null>(documentoInicial)
@@ -503,13 +505,19 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
         setGuardando(true)
         setErrorEnvio(null)
         try {
-          const datos = valoresADatos(enviados, contextoDatos)
+          // Si el tipo de contenedor ya está en la lista (aunque cambien mayúsculas o tildes), se usa el nombre de la lista.
+          const tipoContenedor = nombreEnLaLista(configuracion.tiposContenedor, enviados.tipoContenedor)
+          const datos = valoresADatos({ ...enviados, tipoContenedor }, contextoDatos)
           const guardado =
             accion === 'borrador'
               ? await servicios.documentos.guardar(datos, actor, documento?.id)
               : await servicios.documentos.registrar(datos, actor, documento?.id)
           setDocumento(guardado)
           terminado = true
+          // Un tipo de contenedor nuevo («Otro…») pasa a la lista para los próximos documentos. Si falla, el documento ya quedó guardado.
+          if (tipoContenedor !== '' && !estaEnLaLista(configuracion.tiposContenedor, tipoContenedor)) {
+            void servicios.tiposContenedor.agregar(tipoContenedor, actor).then(recargarDatosComunes, () => undefined)
+          }
           // El archivo adjunto queda guardado con el documento: Digitalización lo toma de aquí, sin pedir que se suba otra vez.
           if (archivo) void guardarArchivoDelRegistro(guardado.id, archivo)
           if (accion === 'borrador') {
@@ -542,7 +550,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
       }, alFallarValidacion)()
       return terminado
     },
-    [actor, alFallarValidacion, archivo, contextoDatos, documento?.id, documentosSolicitud, form, getValues, navegar, recargar, solicitud.codigoGenerico, solicitud.id],
+    [actor, alFallarValidacion, archivo, configuracion.tiposContenedor, contextoDatos, documento?.id, documentosSolicitud, form, getValues, navegar, recargar, recargarDatosComunes, solicitud.codigoGenerico, solicitud.id],
   )
 
   const agregarAdjunto = async () => {

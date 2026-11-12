@@ -141,6 +141,8 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
    * La solicitud pasa a `en_digitalizacion`.
    */
   completarRegistro(id: Id, actor: Actor): Promise<Solicitud>
+  /** Vuelve a «En proceso» una solicitud ya finalizada que todavía no está completada, para registrar más documentos. */
+  reabrirRegistro(id: Id, actor: Actor): Promise<Solicitud>
 }
 
 /**
@@ -309,6 +311,18 @@ export interface RepositorioUsuariosAdministrados extends Repositorio<UsuarioAdm
   cambiarEstado(id: Id, activo: boolean, actor: Actor): Promise<UsuarioAdministrado>
 }
 
+/**
+ * La lista de tipos de contenedor que se ofrece al registrar un documento («Cocido» siempre está). Solo es la lista de
+ * opciones: cada documento guarda su contenedor como texto, así que cambiar la lista no cambia lo ya guardado.
+ */
+export interface RepositorioTiposContenedor {
+  listar(): Promise<string[]>
+  /** Agrega el nombre si no está (sin distinguir mayúsculas ni tildes). Devuelve la lista y el nombre tal como quedó en ella. */
+  agregar(nombre: string, actor: Actor): Promise<{ lista: string[]; nombre: string }>
+  /** Reemplaza la lista con los valores separados por «;». «Cocido» no se puede quitar. */
+  reemplazar(valores: string, actor: Actor): Promise<string[]>
+}
+
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
 export async function listarTodo<T>(
   repositorio: Repositorio<T>,
@@ -340,6 +354,7 @@ export interface Servicios {
   camposAdministrados: RepositorioCamposAdministrados
   tiposDocumentales: Repositorio<TipoDocumental>
   tiposAdministrados: RepositorioTiposAdministrados
+  tiposContenedor: RepositorioTiposContenedor
   retencion: Repositorio<TablaRetencion & { id: Id }>
   solicitudes: RepositorioSolicitudes
   documentos: RepositorioDocumentos

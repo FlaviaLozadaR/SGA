@@ -58,13 +58,17 @@ describe('catálogo real del SGA', () => {
     }
   })
 
+  const ID_CON_CAMPOS_DEL_CLIENTE = 'td-pago-a-proveedores-contratacion-directa'
+
   it('los tipos que siguen pendientes llevan los 4 provisionales y el comentario PENDIENTE', () => {
     const conocidos = ['Anexos Procesos', 'Cartas', 'Clasificador de Documentos del Proveedor', 'Comprobante RT y EPP', 'Contrato SAP', 'CORRESPONDENCIA', 'Datos del Personal PEB', 'Documentacion oficina La Paz', 'Documentacion oficina Sucre', 'Documentos técnicos', 'Estados Financieros', 'FILE DEL PERSONAL', 'Fiscalización de Contratos Administrativos', 'GESTION DE PAGO DE SUELDO', 'Información Administrativa', 'INFORMACION CONFIDENCIAL', 'Información Financiera']
     const pendientes = catalogo.tipos.filter((t) => !conocidos.includes(t.nombre))
     expect(pendientes).toHaveLength(10)
     for (const tipo of pendientes) {
       expect(tipo.comentario, tipo.nombre).toBe('PENDIENTE: campos reales de este tipo')
-      expect(tipo.campos.map((c) => [c.etiqueta, c.control]), tipo.nombre).toEqual([
+      const campos = tipo.campos.map((c) => [c.etiqueta, c.control])
+      // «Pago a proveedores - contratación directa» ya tiene más campos (los del dibujo del cliente): los 4 provisionales siguen primero.
+      expect(tipo.id === ID_CON_CAMPOS_DEL_CLIENTE ? campos.slice(0, 4) : campos, tipo.nombre).toEqual([
         ['Nivel PTD', 'lista'],
         ['Fecha de Inicio', 'fecha'],
         ['Fecha Fin', 'fecha'],

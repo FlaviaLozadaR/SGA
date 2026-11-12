@@ -1,4 +1,4 @@
-import { Plus, X } from 'lucide-react'
+import { Plus, Search, X } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -7,6 +7,8 @@ import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_SOLICITUD } from '@/lib/etiquetas'
 import type { Solicitud } from '@/modelo'
@@ -35,9 +37,21 @@ export function PantallaMisSolicitudes() {
 
   const criterios = useMemo(() => leerCriterios(parametros), [parametros])
   const visibles = useMemo(
-    () => filtrarSolicitudes(consulta.datos ?? [], criterios, gerencias),
-    [consulta.datos, criterios, gerencias],
+    () => filtrarSolicitudes(consulta.datos ?? [], criterios, gerencias, (id) => usuarios.find((u) => u.id === id)?.nombre ?? ''),
+    [consulta.datos, criterios, gerencias, usuarios],
   )
+
+  function buscar(texto: string) {
+    setParametros(
+      (actuales) => {
+        const nuevos = new URLSearchParams(actuales)
+        if (texto) nuevos.set('q', texto)
+        else nuevos.delete('q')
+        return nuevos
+      },
+      { replace: true },
+    )
+  }
 
   const columnas = useMemo<ColumnaTabla<Solicitud>[]>(
     () => [
@@ -79,6 +93,20 @@ export function PantallaMisSolicitudes() {
 
       <Card>
         <CardContent className="space-y-4">
+          <div className="relative w-full max-w-sm" role="search">
+            <Label htmlFor="buscar-mis-solicitudes" className="sr-only">
+              Buscar en mis solicitudes
+            </Label>
+            <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
+            <Input
+              id="buscar-mis-solicitudes"
+              type="search"
+              className="pl-8"
+              placeholder={esProduccion ? 'Buscar por código, solicitante o gerencia' : 'Buscar por código, responsable o gerencia'}
+              value={criterios.texto}
+              onChange={(evento) => buscar(evento.target.value)}
+            />
+          </div>
           {criterios.estados.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">
@@ -99,7 +127,9 @@ export function PantallaMisSolicitudes() {
                 tamanoPagina={10}
                 filtro={{ columnaId: 'estado', etiqueta: 'Estado' }}
                 mensajeVacio={
-                  criterios.estados.length > 0
+                  criterios.texto
+                    ? 'Ninguna solicitud coincide con la búsqueda.'
+                    : criterios.estados.length > 0
                     ? 'No tienes solicitudes en este estado.'
                     : esProduccion
                       ? 'Todavía no tienes solicitudes asignadas.'

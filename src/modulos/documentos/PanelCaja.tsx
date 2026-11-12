@@ -12,7 +12,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { GrupoOpciones } from '@/components/comunes/GrupoOpciones'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { fechaLocalHoy } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
@@ -21,6 +20,7 @@ import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import type { ValoresFormulario } from './formulario'
+import { SelectorTipoContenedor } from './SelectorTipoContenedor'
 
 const OPCIONES_TIPO_CAJA = [
   { valor: 'temporal', etiqueta: 'Temporal' },
@@ -152,18 +152,7 @@ export function PanelCaja({ gerenciaId, cajas, usuarios, conteoPorCaja, descripc
                 control={control}
                 name="tipoContenedor"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full" {...controlCampo} data-clave="tipoContenedor">
-                      <SelectValue placeholder="Elige un tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {configuracion.tiposContenedor.map((tipo) => (
-                        <SelectItem key={tipo} value={tipo}>
-                          {tipo}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SelectorTipoContenedor opciones={configuracion.tiposContenedor} valor={field.value} alCambiar={field.onChange} controlCampo={controlCampo} />
                 )}
               />
             )}
@@ -179,7 +168,7 @@ export function PanelCaja({ gerenciaId, cajas, usuarios, conteoPorCaja, descripc
           />
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">
-          El contenedor es una referencia dentro de la caja (carpeta, anillado, sobre, CD…); no es un estante.
+          El contenedor es una referencia dentro de la caja (cocido, carpeta, anillado, sobre, CD…); no es un estante.
         </p>
       </CardContent>
 

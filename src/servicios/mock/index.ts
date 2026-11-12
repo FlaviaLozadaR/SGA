@@ -13,6 +13,7 @@ import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
 import { crearRepositorioSolicitudes } from './solicitudes'
 import { crearRepositorioTiposAdministrados } from './tiposAdministrados'
+import { crearRepositorioTiposContenedor } from './tiposContenedor'
 import { crearRepositorioUsuariosAdministrados } from './usuariosAdministrados'
 
 interface OpcionesMock {
@@ -48,6 +49,7 @@ export function crearServiciosMock(
     camposAdministrados: crearRepositorioCamposAdministrados(almacen),
     tiposDocumentales: crearRepositorio(de('tiposDocumentales'), 'el tipo documental'),
     tiposAdministrados: crearRepositorioTiposAdministrados(almacen, ahora),
+    tiposContenedor: crearRepositorioTiposContenedor(almacen),
     retencion: crearRepositorio(
       () => almacen.datos.retencion.map((fila) => ({ ...fila, id: fila.tipoDocumentalId })),
       'la fila de retención',
@@ -75,7 +77,8 @@ export function crearServiciosMock(
           proveedores: almacen.datos.proveedores,
           campos: almacen.datos.campos,
           tiposDocumentales: almacen.datos.tiposDocumentales,
-          configuracion: almacen.datos.configuracion,
+          // La lista de tipos de contenedor se puede editar: manda la guardada, no la de los datos de ejemplo.
+          configuracion: { ...almacen.datos.configuracion, tiposContenedor: almacen.datos.tiposContenedor },
         }),
       ),
     restablecerDatos: () => demora(() => almacen.restablecer()),

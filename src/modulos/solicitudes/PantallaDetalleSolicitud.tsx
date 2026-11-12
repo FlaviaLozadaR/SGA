@@ -1,4 +1,4 @@
-import { Check, CircleSlash, History, Layers, Plus, Printer } from 'lucide-react'
+import { Check, CircleSlash, History, Layers, Plus, Printer, RotateCcw } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -274,6 +274,17 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
     }
   }
 
+  async function reabrirRegistro() {
+    setErrorAccion(null)
+    try {
+      await servicios.solicitudes.reabrirRegistro(solicitud.id, actor)
+      toast.success(`${solicitud.codigoGenerico}: registro reabierto.`)
+      refrescar()
+    } catch (error) {
+      setErrorAccion(error)
+    }
+  }
+
   /** Si hay borradores, antes de finalizar se avisa; si no, se finaliza como siempre. */
   function pedirFinalizarRegistro() {
     const borradores = contarBorradores(documentos.datos ?? [])
@@ -283,6 +294,9 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
 
   const loteDisponible = botonRegistrarEnLote(solicitud, actor)
   const motivoFinalizar = motivoNoPermitido('completar', solicitud, actor)
+  const motivoReabrir = motivoNoPermitido('reabrir', solicitud, actor)
+  // «Reabrir registro» solo se ofrece cuando el registro ya se finalizó (la solicitud está en digitalización o completada).
+  const mostrarReabrir = actor.rol === 'produccion' && (solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada')
 
   // El registro terminó cuando la solicitud ya no admite documentos (en_digitalizacion o posterior).
   const registroTerminado = motivoNoPuedeRegistrarEn(solicitud, actor) !== null && solicitud.estado !== 'asignada' && solicitud.estado !== 'en_proceso'
@@ -356,6 +370,12 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                   >
                     <Check aria-hidden />
                     Finalizar registro
+                  </Button>
+                )}
+                {mostrarReabrir && (
+                  <Button variant="outline" disabled={motivoReabrir !== null} title={motivoReabrir ?? undefined} onClick={() => void reabrirRegistro()}>
+                    <RotateCcw aria-hidden />
+                    Reabrir registro
                   </Button>
                 )}
                 {accionesDelRol.map(({ accion, etiqueta, peligro }) => (

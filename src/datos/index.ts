@@ -95,6 +95,8 @@ export const datos = {
   proveedores: proveedores as Proveedor[],
   retencion: retencion as TablaRetencion[],
   solicitudes: solicitudes as Solicitud[],
+  /** Tipos de contenedor que se ofrecen al registrar; se editan desde el formulario y se guardan aparte. */
+  tiposContenedor: [...(configuracion as ConfiguracionEjemplo).tiposContenedor],
   tiposDocumentales: catalogo.tiposDocumentales,
   usuarios: usuarios as Usuario[],
   vinculos: vinculos as Vinculo[],
