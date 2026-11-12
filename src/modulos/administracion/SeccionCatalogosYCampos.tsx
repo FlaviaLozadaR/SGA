@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ListPlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
+import { Fragment, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { MensajeError } from '@/components/comunes/MensajeError'
 import { Button } from '@/components/ui/button'
@@ -33,18 +33,11 @@ const COLUMNAS: { id: ColumnaCampos; titulo: string; derecha?: boolean }[] = [
   { id: 'catalogo', titulo: 'Catálogo' },
   { id: 'nombre', titulo: 'Campo' },
   { id: 'tipoDato', titulo: 'Tipo de dato' },
-  { id: 'tiposQueLoUsan', titulo: 'Tipos que lo usan', derecha: true },
+  { id: 'tiposQueLoUsan', titulo: 'TipoDocs', derecha: true },
   { id: 'documentos', titulo: 'Documentos', derecha: true },
-  { id: 'opciones', titulo: 'Opciones' },
 ]
 
 const nombreDelTipo = (tipo: TipoDeDato) => `${tipo} · ${NOMBRES_TIPO_DE_DATO[tipo]}`
-
-function resumenDeOpciones(campo: CampoAdministrado) {
-  if (campo.tipoDato !== 'L') return '—'
-  const opciones = campo.opciones ?? []
-  return opciones.length === 0 ? 'Sin opciones' : textoDeOpciones(opciones)
-}
 
 export function SeccionCatalogosYCampos() {
   const actor = useActor()
@@ -195,8 +188,8 @@ export function SeccionCatalogosYCampos() {
                   const activa = orden.columna === col.id
                   const Icono = !activa ? ArrowUpDown : orden.direccion === 'asc' ? ArrowUp : ArrowDown
                   return (
+                    <Fragment key={col.id}>
                     <TableHead
-                      key={col.id}
                       aria-sort={activa ? (orden.direccion === 'asc' ? 'ascending' : 'descending') : 'none'}
                       className={col.derecha ? 'text-right' : undefined}
                     >
@@ -205,15 +198,21 @@ export function SeccionCatalogosYCampos() {
                         <Icono className={`size-3.5 ${activa ? '' : 'text-muted-foreground'}`} aria-hidden />
                       </button>
                     </TableHead>
+                    {col.id === 'tipoDato' && (
+                      <TableHead className="w-10 px-0">
+                        <span className="sr-only">Editar lista</span>
+                      </TableHead>
+                    )}
+                    </Fragment>
                   )
                 })}
-                <TableHead className="text-right">Acciones</TableHead>
+                <TableHead className="text-right">Opciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {resultado.filas.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={COLUMNAS.length + 1} className="py-10 text-center text-muted-foreground">
+                  <TableCell colSpan={COLUMNAS.length + 2} className="py-10 text-center text-muted-foreground">
                     {campos.length === 0
                       ? 'Todavía no hay campos. Usa «Agregar campo» para crear el primero.'
                       : hayFiltros
@@ -305,11 +304,22 @@ export function SeccionCatalogosYCampos() {
                           nombreDelTipo(campo.tipoDato)
                         )}
                       </TableCell>
+                      <TableCell className="w-10 px-0 text-center">
+                        {campo.tipoDato === 'L' && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Editar lista de ${campo.nombre}`}
+                            title="Editar lista"
+                            disabled={!!editando}
+                            onClick={() => setEditandoLista(campo)}
+                          >
+                            <ListPlus aria-hidden />
+                          </Button>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">{campo.tiposQueLoUsan}</TableCell>
                       <TableCell className="text-right tabular-nums">{campo.documentos}</TableCell>
-                      <TableCell className="max-w-64 truncate text-muted-foreground" title={resumenDeOpciones(campo)}>
-                        {resumenDeOpciones(campo)}
-                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           {editando ? (
@@ -333,17 +343,6 @@ export function SeccionCatalogosYCampos() {
                               <Button size="icon" variant="ghost" aria-label={`Editar ${campo.nombre}`} title="Editar campo" onClick={() => empezarEdicion(campo)}>
                                 <Pencil aria-hidden />
                               </Button>
-                              {campo.tipoDato === 'L' && (
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  aria-label={`Editar lista de ${campo.nombre}`}
-                                  title="Editar lista"
-                                  onClick={() => setEditandoLista(campo)}
-                                >
-                                  <ListPlus aria-hidden />
-                                </Button>
-                              )}
                               <Button
                                 size="icon"
                                 variant="ghost"
@@ -365,6 +364,20 @@ export function SeccionCatalogosYCampos() {
               )}
             </TableBody>
           </Table>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground">
+            <span>Leyenda:</span>
+            <span className="inline-flex items-center gap-1">
+              <ListPlus className="size-3.5" aria-hidden /> Editar lista
+            </span>
+            <span aria-hidden>|</span>
+            <span className="inline-flex items-center gap-1">
+              <Pencil className="size-3.5" aria-hidden /> Editar campo
+            </span>
+            <span aria-hidden>|</span>
+            <span className="inline-flex items-center gap-1">
+              <Trash2 className="size-3.5" aria-hidden /> Eliminar campo
+            </span>
+          </p>
         </div>
       )}
 
