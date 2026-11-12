@@ -315,7 +315,7 @@ export function SeccionTiposDocumentales() {
       {agregando && <DialogoTipo tipos={tipos} gerencias={gerencias} alCerrar={() => setAgregando(false)} alTerminar={() => { setAgregando(false); consulta.reintentar() }} />}
       {editandoTipo && <DialogoTipo tipo={editandoTipo} tipos={tipos} gerencias={gerencias} alCerrar={cerrar(setEditandoTipo)} alTerminar={terminar(setEditandoTipo)} />}
       {editandoGerencias && <DialogoGerencias tipo={editandoGerencias} gerencias={gerencias} alCerrar={cerrar(setEditandoGerencias)} alTerminar={terminar(setEditandoGerencias)} />}
-      {editandoCampos && <DialogoCampos tipo={editandoCampos} campos={campos} alCerrar={cerrar(setEditandoCampos)} alTerminar={terminar(setEditandoCampos)} />}
+      {editandoCampos && <DialogoCampos tipo={editandoCampos} campos={campos} alCerrar={cerrar(setEditandoCampos)} alTerminar={terminar(setEditandoCampos)} alGuardar={consulta.reintentar} />}
       {eliminando && <DialogoEliminar tipo={eliminando} alCerrar={cerrar(setEliminando)} alTerminar={terminar(setEliminando)} />}
     </section>
   )
@@ -479,23 +479,29 @@ function DialogoGerencias({ tipo, gerencias, alCerrar, alTerminar }: PropsDialog
   )
 }
 
-function DialogoCampos({ tipo, campos, alCerrar, alTerminar }: PropsDialogo & { tipo: TipoAdministrado; campos: readonly CampoAdministrado[] }) {
+function DialogoCampos({ tipo, campos, alCerrar, alTerminar, alGuardar }: PropsDialogo & { tipo: TipoAdministrado; campos: readonly CampoAdministrado[]; alGuardar: () => void }) {
   const actor = useActor()
   const [filas, setFilas] = useState<FilaDeCampos[]>(() => filasDelTipo(tipo, campos))
-  const [nuevas, setNuevas] = useState(0)
+  const [catalogo, setCatalogo] = useState('')
+  const [campoElegido, setCampoElegido] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const problema = problemaDeLosCampos(filas)
 
   const catalogos = CATALOGOS_DE_CAMPOS.filter((c) => campos.some((x) => x.catalogo === c))
-  const camposDe = (catalogo: string, actualId: Id | '') =>
-    campos
-      .filter((c) => c.catalogo === catalogo && (c.id === actualId || !filas.some((f) => f.clase === 'propio' && f.campoId === c.id)))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  const cambiar = (indice: number, cambios: Partial<Extract<FilaDeCampos, { clase: 'propio' }>>) =>
+  const camposDelCatalogo = campos.filter((c) => c.catalogo === catalogo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const yaEsta = campoElegido !== '' && filas.some((f) => f.clase === 'propio' && f.campoId === campoElegido)
+  const campoDe = (id: Id | '') => campos.find((c) => c.id === id)
+
+  function agregar() {
+    if (campoElegido === '' || yaEsta) return
+    setFilas([...filas, { clase: 'propio', clave: `propio-${campoElegido}`, catalogo, campoId: campoElegido, obligatorio: false, cargaMasiva: false }])
+    setCampoElegido('')
+  }
+  const cambiar = (indice: number, cambios: { obligatorio?: boolean; cargaMasiva?: boolean }) =>
     setFilas(filas.map((f, i) => (i === indice && f.clase === 'propio' ? { ...f, ...cambios } : f)))
 
-  async function guardar() {
+  async function guardar(salir: boolean) {
     if (problema) return
     setEnviando(true)
     setError(null)
@@ -505,8 +511,10 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar }: PropsDialogo & { 
         filas.map((f) => (f.clase === 'fijo' ? { campo: f.campo } : { campoId: f.campoId as Id, obligatorio: f.obligatorio, cargaMasiva: f.cargaMasiva })),
         actor,
       )
-      toast.success(`Campos de «${tipo.nombre}» actualizados.`)
-      alTerminar()
+      toast.success(`Campos de «${tipo.nombre}» guardados.`)
+      setEnviando(false)
+      if (salir) alTerminar()
+      else alGuardar()
     } catch (e) {
       setError(e)
       setEnviando(false)
@@ -523,13 +531,65 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar }: PropsDialogo & { 
             quitar. Quitar un campo del tipo no borra lo que los documentos ya guardaron.
           </DialogDescription>
         </DialogHeader>
-        <div className="max-h-[55vh] overflow-auto rounded-md border">
-          <Table>
-            <TableHeader>
+
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="agregar-catalogo">Catálogo</Label>
+            <Select
+              value={catalogo}
+              onValueChange={(valor) => {
+                setCatalogo(valor)
+                setCampoElegido('')
+              }}
+            >
+              <SelectTrigger id="agregar-catalogo" className="w-60">
+                <SelectValue placeholder="Elige un catálogo" />
+              </SelectTrigger>
+              <SelectContent>
+                {catalogos.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="agregar-campo">Campo</Label>
+            <Select value={campoElegido} disabled={catalogo === ''} onValueChange={setCampoElegido}>
+              <SelectTrigger id="agregar-campo" className="w-60">
+                <SelectValue placeholder="Elige un campo" />
+              </SelectTrigger>
+              <SelectContent>
+                {camposDelCatalogo.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.nombre} ({c.tipoDato})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            size="icon"
+            variant="outline"
+            aria-label="Agregar el campo a la lista"
+            title={yaEsta ? 'Este tipo ya tiene ese campo.' : 'Agregar al final de la lista'}
+            disabled={campoElegido === '' || yaEsta}
+            onClick={agregar}
+          >
+            <Plus aria-hidden />
+          </Button>
+          {yaEsta && <p className="pb-2 text-sm text-muted-foreground">Este tipo ya tiene ese campo.</p>}
+        </div>
+
+        <div className="max-h-[50vh] overflow-auto rounded-md border">
+          {/* Tabla simple (sin el contenedor con desplazamiento propio) para que el encabezado quede fijo. */}
+          <table className="w-full caption-bottom text-sm">
+            <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
               <TableRow>
-                <TableHead className="w-14">Orden</TableHead>
                 <TableHead>Catálogo</TableHead>
                 <TableHead>Campo</TableHead>
+                <TableHead className="w-16 text-right">Orden</TableHead>
                 <TableHead className="w-10 text-center">G</TableHead>
                 <TableHead className="w-10 text-center">O</TableHead>
                 <TableHead className="text-right">Mover / quitar</TableHead>
@@ -539,96 +599,68 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar }: PropsDialogo & { 
               {filas.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
-                    Este tipo todavía no tiene campos. Usa «Agregar campo».
+                    Este tipo todavía no tiene campos. Elige un catálogo y un campo, y usa el icono +.
                   </TableCell>
                 </TableRow>
               )}
-              {filas.map((fila, indice) => (
-                <TableRow key={fila.clave}>
-                  <TableCell className="tabular-nums">{indice + 1}</TableCell>
-                  {fila.clase === 'fijo' ? (
-                    <>
-                      <TableCell className="text-muted-foreground">Dato fijo del documento</TableCell>
-                      <TableCell className="font-medium">{fila.etiqueta}</TableCell>
-                      <TableCell />
-                      <TableCell className="text-center">{fila.obligatorio ? 'Sí' : ''}</TableCell>
-                    </>
-                  ) : (
-                    <>
-                      <TableCell>
-                        <Select value={fila.catalogo} onValueChange={(valor) => cambiar(indice, { catalogo: valor, campoId: '' })}>
-                          <SelectTrigger aria-label={`Catálogo de la fila ${indice + 1}`} className="w-52">
-                            <SelectValue placeholder="Elige un catálogo" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {catalogos.map((c) => (
-                              <SelectItem key={c} value={c}>
-                                {c}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell>
-                        <Select value={fila.campoId} disabled={fila.catalogo === ''} onValueChange={(valor) => cambiar(indice, { campoId: valor })}>
-                          <SelectTrigger aria-label={`Campo de la fila ${indice + 1}`} className="w-52">
-                            <SelectValue placeholder="Elige un campo" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {camposDe(fila.catalogo, fila.campoId).map((c) => (
-                              <SelectItem key={c.id} value={c.id}>
-                                {c.nombre}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Checkbox aria-label={`Carga masiva (G) de la fila ${indice + 1}`} checked={fila.cargaMasiva} onCheckedChange={(v) => cambiar(indice, { cargaMasiva: v === true })} />
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Checkbox aria-label={`Obligatorio (O) de la fila ${indice + 1}`} checked={fila.obligatorio} onCheckedChange={(v) => cambiar(indice, { obligatorio: v === true })} />
-                      </TableCell>
-                    </>
-                  )}
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button size="icon" variant="ghost" aria-label={`Subir la fila ${indice + 1}`} title="Subir" disabled={indice === 0} onClick={() => setFilas(moverFila(filas, indice, -1))}>
-                        <ArrowUp aria-hidden />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label={`Bajar la fila ${indice + 1}`}
-                        title="Bajar"
-                        disabled={indice === filas.length - 1}
-                        onClick={() => setFilas(moverFila(filas, indice, 1))}
-                      >
-                        <ArrowDown aria-hidden />
-                      </Button>
-                      {fila.clase === 'propio' && (
-                        <Button size="icon" variant="ghost" aria-label={`Quitar la fila ${indice + 1}`} title="Quitar" onClick={() => setFilas(filas.filter((_, i) => i !== indice))}>
-                          <X aria-hidden />
+              {filas.map((fila, indice) => {
+                const campo = fila.clase === 'propio' ? campoDe(fila.campoId) : undefined
+                return (
+                  <TableRow key={fila.clave}>
+                    {fila.clase === 'fijo' ? (
+                      <>
+                        <TableCell className="text-muted-foreground">Dato fijo del documento</TableCell>
+                        <TableCell className="font-medium">{fila.etiqueta}</TableCell>
+                      </>
+                    ) : (
+                      <>
+                        <TableCell>{campo?.catalogo ?? fila.catalogo}</TableCell>
+                        <TableCell className="font-medium">{campo ? `${campo.nombre} (${campo.tipoDato})` : fila.campoId}</TableCell>
+                      </>
+                    )}
+                    <TableCell className="text-right tabular-nums">{indice + 1}</TableCell>
+                    {fila.clase === 'fijo' ? (
+                      <>
+                        <TableCell />
+                        <TableCell className="text-center">{fila.obligatorio ? 'Sí' : ''}</TableCell>
+                      </>
+                    ) : (
+                      <>
+                        <TableCell className="text-center">
+                          <Checkbox aria-label={`Carga masiva (G) de la fila ${indice + 1}`} checked={fila.cargaMasiva} onCheckedChange={(v) => cambiar(indice, { cargaMasiva: v === true })} />
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Checkbox aria-label={`Obligatorio (O) de la fila ${indice + 1}`} checked={fila.obligatorio} onCheckedChange={(v) => cambiar(indice, { obligatorio: v === true })} />
+                        </TableCell>
+                      </>
+                    )}
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button size="icon" variant="ghost" aria-label={`Subir la fila ${indice + 1}`} title="Subir" disabled={indice === 0} onClick={() => setFilas(moverFila(filas, indice, -1))}>
+                          <ArrowUp aria-hidden />
                         </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Bajar la fila ${indice + 1}`}
+                          title="Bajar"
+                          disabled={indice === filas.length - 1}
+                          onClick={() => setFilas(moverFila(filas, indice, 1))}
+                        >
+                          <ArrowDown aria-hidden />
+                        </Button>
+                        {fila.clase === 'propio' && (
+                          <Button size="icon" variant="ghost" aria-label={`Quitar la fila ${indice + 1}`} title="Quitar" onClick={() => setFilas(filas.filter((_, i) => i !== indice))}>
+                            <X aria-hidden />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
             </TableBody>
-          </Table>
-        </div>
-        <div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setFilas([...filas, { clase: 'propio', clave: `nueva-${nuevas}`, catalogo: '', campoId: '', obligatorio: false, cargaMasiva: false }])
-              setNuevas(nuevas + 1)
-            }}
-          >
-            <Plus aria-hidden /> Agregar campo
-          </Button>
+          </table>
         </div>
         {problema && <p className="text-sm text-destructive">{problema}</p>}
         {error != null && <MensajeError error={error} />}
@@ -636,8 +668,11 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar }: PropsDialogo & { 
           <Button variant="outline" onClick={alCerrar}>
             Cancelar
           </Button>
-          <Button disabled={enviando || !!problema} onClick={() => void guardar()}>
+          <Button variant="secondary" disabled={enviando || !!problema} onClick={() => void guardar(false)}>
             Guardar
+          </Button>
+          <Button disabled={enviando || !!problema} onClick={() => void guardar(true)}>
+            Guardar y Salir
           </Button>
         </DialogFooter>
       </DialogContent>
