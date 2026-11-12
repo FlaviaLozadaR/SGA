@@ -39,6 +39,8 @@ export interface ItemBandeja {
   fecha: string
   /** La fecha es la de la devolución del documento, no la de su registro. */
   devuelto?: boolean
+  /** Solo en las filas de solicitud de Producción: cuántos documentos suyos hay que corregir en ella. */
+  porCorregir?: { borradores: number; devueltos: number }
   destino: Destino
 }
 

@@ -14,6 +14,7 @@ import {
   siguienteNumeroCaja,
   transicionDeRegistroValida,
   ESTADOS_DOCUMENTO,
+  ESTADOS_EDITABLES,
   FORMATO_CODIGO_BARRAS,
   type Actor,
   type DatosCaja,
@@ -131,13 +132,16 @@ describe('permisos', () => {
     expect(motivoNoPermitidoDocumento(null, solicitud({ estado }), DANIELA)).toMatch(/ya no admite/)
   })
 
-  it('solo se editan los borradores y los devueltos por datos', () => {
+  it('se edita hasta que llega a Calidad: borradores, registrados sin llegar a Calidad y devueltos por datos', () => {
     const s = solicitud({ id: borrador.solicitudId, responsableId: borrador.gestorId, estado: 'en_proceso' })
     const actor: Actor = { usuarioId: borrador.gestorId, rol: 'produccion' }
     expect(motivoNoPermitidoDocumento(borrador, s, actor)).toBeNull()
     expect(motivoNoPermitidoDocumento({ ...borrador, estado: 'observado_datos' }, s, actor)).toBeNull()
+    for (const estado of ['por_digitalizar', 'en_digitalizacion'] as const) {
+      expect(motivoNoPermitidoDocumento({ ...borrador, estado }, s, actor), estado).toBeNull()
+    }
     for (const estado of ESTADOS_DOCUMENTO) {
-      if (estado === 'borrador' || estado === 'observado_datos') continue
+      if (ESTADOS_EDITABLES.includes(estado)) continue
       expect(motivoNoPermitidoDocumento({ ...borrador, estado }, s, actor), estado).toMatch(/ya no se puede editar/)
     }
   })
@@ -348,12 +352,22 @@ describe('permisos en el repositorio', () => {
     expect((await rechazo(servicios.documentos.guardar(contrato(caja.id), DANIELA, 'd-9999')))?.codigo).toBe('no_encontrado')
   })
 
-  it('no deja editar un documento que ya se registró', async () => {
+  it('un documento registrado se corrige sin cambiar de estado, y la corrección debe dejarlo completo', async () => {
     const { servicios, caja } = await conCaja()
     const registrado = await servicios.documentos.registrar(contrato(caja.id), DANIELA)
-    const error = await rechazo(servicios.documentos.guardar(contrato(caja.id, { folio: '1' }), DANIELA, registrado.id))
-    expect(error?.codigo).toBe('accion_no_permitida')
-    expect(error?.message).toMatch(/ya no se puede editar/)
+    expect(registrado.estado).toBe('por_digitalizar')
+
+    const corregido = await servicios.documentos.guardar(contrato(caja.id, { folio: '1', titulo: 'Contrato corregido' }), DANIELA, registrado.id)
+    expect(corregido).toMatchObject({ id: registrado.id, estado: 'por_digitalizar', folio: '1', titulo: 'Contrato corregido', codigoBarras: registrado.codigoBarras })
+    const eventos = (await listarTodo(servicios.historial)).filter((e) => e.entidad === 'documento' && e.entidadId === registrado.id).map((e) => e.accion)
+    expect(eventos).toContain('Corrigió el documento')
+
+    // Ya está registrado: no puede quedar incompleto.
+    const incompleto = await rechazo(servicios.documentos.guardar(contrato(caja.id, { titulo: '' }), DANIELA, registrado.id))
+    expect(incompleto?.codigo).toBe('datos_invalidos')
+    expect((await servicios.documentos.obtener(registrado.id)).titulo).toBe('Contrato corregido')
+
+    // Y «registrar» ya no aplica: no vuelve a registrarse.
     expect((await rechazo(servicios.documentos.registrar(contrato(caja.id), DANIELA, registrado.id)))?.codigo).toBe('accion_no_permitida')
   })
 
@@ -714,7 +728,7 @@ describe('persistencia', () => {
     const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
     await servicios.documentos.guardar(contrato(caja.id), DANIELA)
     const { tablas } = JSON.parse(compartido.contenido[CLAVE_ALMACEN_DATOS]!) as { tablas: object }
-    expect(Object.keys(tablas).sort()).toEqual(['cajas', 'documentos', 'historial', 'observaciones', 'solicitudes'])
+    expect(Object.keys(tablas).sort()).toEqual(['cajas', 'contenedores', 'documentos', 'historial', 'observaciones', 'solicitudes'])
   })
 
   it('si no se puede guardar, no se aplica el cambio', async () => {

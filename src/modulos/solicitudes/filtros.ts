@@ -92,3 +92,9 @@ export function contarPorEstado(
   }
   return conteo
 }
+
+/** La lista corta del acceso «Crear registro» del Inicio: busca por código, solicitante, gerencia y demás datos de la solicitud. */
+export function filtrarSolicitudesPorRegistrar(solicitudes: readonly Solicitud[], texto: string, gerencias: readonly Gerencia[]): Solicitud[] {
+  const criterios: CriteriosSolicitud = { texto, gerenciaId: null, estados: [], responsable: null, desde: '', hasta: '' }
+  return filtrarSolicitudes(solicitudes, criterios, gerencias)
+}

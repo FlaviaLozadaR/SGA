@@ -22,9 +22,9 @@ export const VISTAS: Record<Rol, VistaInicio> = {
   },
   produccion: {
     titulo: 'Mi trabajo de registro',
-    descripcion: 'Tus solicitudes, los documentos que debes corregir y las cajas que trabajas.',
+    descripcion: 'Tus solicitudes asignadas y, en cada una, los documentos que debes corregir.',
     tituloBandeja: 'Mis pendientes',
-    bandejaVacia: 'No tienes solicitudes asignadas, documentos por corregir ni cajas en trabajo.',
+    bandejaVacia: 'No tienes solicitudes asignadas ni documentos por corregir.',
     tituloActividad: 'Actividad de Producción',
   },
   digitalizacion: {

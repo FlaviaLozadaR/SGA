@@ -7,6 +7,7 @@ import type { Servicios } from '../contratos'
 import { Almacen, type Almacenamiento } from './almacen'
 import { crearRepositorioCajas } from './cajas'
 import { crearRepositorioCalidad } from './calidad'
+import { crearRepositorioContenedores } from './contenedores'
 import { crearRepositorioCamposAdministrados } from './camposAdministrados'
 import { crearRepositorioDigitalizacion } from './digitalizacion'
 import { crearRepositorioDocumentos } from './documentos'
@@ -57,6 +58,7 @@ export function crearServiciosMock(
     solicitudes: crearRepositorioSolicitudes(almacen, ahora),
     documentos: crearRepositorioDocumentos(almacen, ahora),
     cajas: crearRepositorioCajas(almacen, ahora),
+    contenedores: crearRepositorioContenedores(almacen, ahora),
     paginas: crearRepositorio(de('paginas'), 'la página'),
     escaneos: crearRepositorio(de('escaneos'), 'el escaneo'),
     digitalizacion: crearRepositorioDigitalizacion(almacen, ahora),

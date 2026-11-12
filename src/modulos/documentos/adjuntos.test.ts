@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Documento } from '@/modelo'
-import { adjuntosDelDocumento, codigoPadre, datosHeredadosDePadre, puedeAgregarAdjunto } from './adjuntos'
+import { adjuntosDelDocumento, codigoPadre, datosDelAdjunto, datosHeredadosDePadre, puedeAgregarAdjunto, tituloSugeridoDelAdjunto } from './adjuntos'
 
 const doc = (id: string, overrides: Partial<Documento> = {}): Documento => ({
   id,
@@ -114,5 +114,45 @@ describe('datosHeredadosDePadre', () => {
     const heredados = datosHeredadosDePadre(padreSinCaja)
     expect(heredados.cajaId).toBeNull()
     expect(heredados.contenedor).toBeNull()
+  })
+})
+
+describe('adjunto nuevo desde un archivo', () => {
+  it('el título se propone con la primera línea con texto de la primera página', () => {
+    expect(tituloSugeridoDelAdjunto([{ texto: '\n  \n BM-19  \nOtra línea' }, { texto: 'Segunda página' }], 'scan.pdf')).toBe('BM-19')
+    expect(tituloSugeridoDelAdjunto([{ texto: 'x\n' + 'a'.repeat(120) }], 'scan.pdf')).toBe('a'.repeat(80))
+  })
+
+  it('prefiere la línea que nombra el documento a la de la empresa, y le suma el código de la hoja', () => {
+    const hoja = 'ARCHIVO DE EJEMPLO S.A.\nBoletín de medición\nBoletín N° BM-6117\nDatos generales\nNúmero de pedido: 4560'
+    expect(tituloSugeridoDelAdjunto([{ texto: hoja }], 'scan.jpg')).toBe('Boletín de medición BM-6117')
+    expect(tituloSugeridoDelAdjunto([{ texto: 'ACME S.A.\nContrato de servicios CT-2026\nOtra línea' }], 'scan.jpg')).toBe('Contrato de servicios CT-2026')
+  })
+
+  it('sin texto leído, se propone el nombre del archivo sin extensión', () => {
+    expect(tituloSugeridoDelAdjunto([], 'boletin_BM-20.jpg')).toBe('boletin BM 20')
+    expect(tituloSugeridoDelAdjunto([{ texto: '   ' }], 'Contrato firmado.pdf')).toBe('Contrato firmado')
+  })
+
+  it('los datos del adjunto salen del principal, sin lo que identifica al documento', () => {
+    const padre = doc('d-0001', { cajaId: 'c-1', contenedor: 'Cocido 03', codigoDocumento: 'OF-77', folio: '12', observaciones: 'nota', titulo: 'Principal' })
+    const datos = datosDelAdjunto(padre, undefined, { titulo: '  BM-19 ', cantidadPaginas: 2 })
+    expect(datos).toMatchObject({
+      documentoPadreId: 'd-0001',
+      solicitudId: padre.solicitudId,
+      tipoDocumentalId: padre.tipoDocumentalId,
+      gerenciaId: padre.gerenciaId,
+      cajaId: 'c-1',
+      contenedor: 'Cocido 03',
+      titulo: 'BM-19',
+      cantidadPaginas: 2,
+      codigoDocumento: null,
+      folio: null,
+      observaciones: null,
+      motivoDuplicado: null,
+    })
+    // El adjunto es un documento nuevo: no lleva el id ni el código de barras del principal.
+    expect(datos).not.toHaveProperty('id')
+    expect(datos).not.toHaveProperty('codigoBarras')
   })
 })

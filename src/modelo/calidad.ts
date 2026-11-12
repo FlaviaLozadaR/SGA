@@ -1,4 +1,5 @@
 import type { Caja, Documento, EstadoCaja, EstadoDocumento, Lote, Observacion, Pagina } from './flujo'
+import { ESTADOS_DE_CAJA_APROBABLES } from './caja'
 import { compararConteo, paginasActivas, resumirPaginas, type ConteoDePaginas } from './limpieza'
 import type { Actor, EstadoSolicitud, Solicitud } from './solicitud'
 
@@ -126,7 +127,7 @@ const todosPublicados = (documentos: readonly Pick<Documento, 'estado'>[]) => {
   return lista.length > 0 && lista.every((d) => d.estado === 'publicado')
 }
 
-const CAJAS_QUE_PUEDEN_APROBARSE: readonly EstadoCaja[] = ['abierta', 'en_digitalizacion', 'en_calidad']
+const CAJAS_QUE_PUEDEN_APROBARSE: readonly EstadoCaja[] = ESTADOS_DE_CAJA_APROBABLES
 
 /**
  * Tras publicar un documento, su caja pasa a «aprobada» si todos los documentos que están en ella ya están

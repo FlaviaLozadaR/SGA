@@ -4,6 +4,7 @@ import type {
   Campo,
   Catalogo,
   ConfiguracionEjemplo,
+  Contenedor,
   Documento,
   Escaneo,
   EventoHistorial,
@@ -79,6 +80,8 @@ export const datos = {
   catalogos,
   campos: [...catalogo.campos, ...camposSinUso],
   configuracion: configuracion as ConfiguracionEjemplo,
+  /** Los cocidos con código. Empieza vacío: se crean al guardar un documento o al imprimir la etiqueta de uno que ya existía. */
+  contenedores: [] as Contenedor[],
   documentos: documentos as unknown as Documento[],
   ejemplosOcr: ejemplosOcr as EjemploOcr[],
   errores: errores as RegistroError[],

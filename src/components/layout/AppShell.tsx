@@ -26,7 +26,7 @@ export function AppShell() {
   }, [])
 
   return (
-    <div className="flex h-svh print:block print:h-auto">
+    <div className="flex h-svh overflow-hidden print:block print:h-auto print:overflow-visible">
       <aside className="hidden w-64 shrink-0 border-r lg:block print:hidden">
         <BarraLateral />
       </aside>
@@ -67,7 +67,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto print:overflow-visible">
+        <main className="relative flex-1 overflow-y-auto print:overflow-visible">
           <div className={cn('mx-auto w-full p-4 lg:p-8 print:max-w-none print:p-0', pantalla?.anchoCompleto ? 'max-w-[1800px]' : 'max-w-6xl')}>
             <Outlet />
           </div>

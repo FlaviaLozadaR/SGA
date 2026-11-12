@@ -23,7 +23,9 @@ describe('catálogo de pantallas', () => {
 
   it('el menú muestra a cada rol solo lo suyo', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).flatMap((g) => g.pantallas.map((p) => p.id))
-    expect(delRol('produccion')).toContain('registro')
+    // «Crear documento» ya no está en el menú: se llega desde Inicio y desde cada solicitud.
+    expect(delRol('produccion')).not.toContain('registro')
+    expect(delRol('produccion')).toContain('mis-solicitudes')
     expect(delRol('usuario_final')).not.toContain('registro')
     expect(delRol('calidad')).toContain('calidad')
     expect(delRol('digitalizacion')).not.toContain('calidad')
@@ -88,7 +90,8 @@ describe('catálogo de pantallas', () => {
     })
 
     it('las demás pantallas anidadas marcan la opción de la que cuelgan', () => {
-      expect(idDelMenuActivo(pantalla('registro-lote'), 'produccion')).toBe('registro')
+      expect(idDelMenuActivo(pantalla('registro'), 'produccion')).toBe('mis-solicitudes')
+      expect(idDelMenuActivo(pantalla('registro-lote'), 'produccion')).toBe('mis-solicitudes')
       expect(idDelMenuActivo(pantalla('detalle-caja'), 'produccion')).toBe('cajas')
       expect(idDelMenuActivo(pantalla('detalle-caja'), 'archivo_central')).toBe('cajas')
       expect(idDelMenuActivo(pantalla('lote-calidad'), 'calidad')).toBe('calidad')

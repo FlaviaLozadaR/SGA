@@ -2,6 +2,7 @@ import { formatearFecha } from '@/lib/fechas'
 import {
   CAMPOS_BASE,
   DEFINICION_CAMPOS_BASE,
+  ESTADOS_DE_CORRECCION,
   encontrarDuplicados,
   estadoTras,
   estadoTrasRegistrar,
@@ -21,6 +22,7 @@ import {
 import type { RepositorioDocumentos } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'
+import { asegurarContenedor } from './contenedores'
 import { crearRepositorio, demora } from './repositorio'
 
 const MAXIMO_RESUMEN = 400
@@ -158,7 +160,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
 
   function escribir(datosCrudos: DatosDocumento, actor: Actor, id: Id | undefined, registrar: boolean): Promise<Documento> {
     return demora(() =>
-      almacen.transaccion(['documentos', 'solicitudes', 'historial', 'observaciones'], () => {
+      almacen.transaccion(['documentos', 'solicitudes', 'historial', 'observaciones', 'contenedores'], () => {
         const solicitud = almacen.datos.solicitudes.find((s) => s.id === datosCrudos.solicitudId)
         if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
         const existente = id ? almacen.datos.documentos.find((d) => d.id === id) : undefined
@@ -168,15 +170,21 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
         if (motivo) throw accionNoPermitida(motivo)
 
         const tipo = buscarTipo(datosCrudos.tipoDocumentalId)
-        const datos = limpiar(datosCrudos, tipo)
+        const datosLimpios = limpiar(datosCrudos, tipo)
+        // El documento principal y sus adjuntos van juntos, en el mismo cocido y la misma caja: el adjunto toma los del principal.
+        const principal = datosLimpios.documentoPadreId ? almacen.datos.documentos.find((d) => d.id === datosLimpios.documentoPadreId) : undefined
+        const datos = principal ? { ...datosLimpios, cajaId: principal.cajaId, contenedor: principal.contenedor } : datosLimpios
         const nombreCampo = (campoId: Id) => almacen.datos.campos.find((c) => c.id === campoId)?.nombre ?? campoId
-        const problemas = registrar ? problemasParaRegistrar(datos, tipo, nombreCampo) : problemasParaGuardar(datos, tipo)
+        // Un documento ya registrado (por digitalizar o en digitalización) se corrige sin cambiar de estado, pero debe seguir completo.
+        const esCorreccion = existente !== undefined && ESTADOS_DE_CORRECCION.includes(existente.estado)
+        const exigeCompleto = registrar || esCorreccion
+        const problemas = exigeCompleto ? problemasParaRegistrar(datos, tipo, nombreCampo) : problemasParaGuardar(datos, tipo)
         if (problemas.length > 0) throw datosInvalidos(problemas.join(' '))
-        comprobarRelaciones(datos, existente, registrar)
+        comprobarRelaciones(datos, existente, exigeCompleto)
 
         const documentos = almacen.datos.documentos
         const duplicados = tipo ? encontrarDuplicados(datos, documentos, tipo, existente?.id) : []
-        if (registrar && duplicados.length > 0 && !datos.motivoDuplicado) {
+        if (exigeCompleto && duplicados.length > 0 && !datos.motivoDuplicado) {
           const codigos = duplicados.slice(0, 3).map((d) => d.codigoBarras).join(', ')
           throw datosInvalidos(`Ya existe un documento con los mismos datos identificadores (${codigos}). Indica el motivo para registrarlo igual.`)
         }
@@ -212,6 +220,26 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
         almacen.datos.documentos = existente
           ? documentos.map((d) => (d.id === nuevo.id ? nuevo : d))
           : [...documentos, nuevo]
+
+        // El cocido donde queda el documento recibe su registro y su código, si todavía no los tenía.
+        if (nuevo.cajaId && nuevo.contenedor) asegurarContenedor(almacen, ahora, nuevo.cajaId, nuevo.contenedor)
+
+        // Si cambia la caja o el contenedor de un documento principal, sus adjuntos lo siguen: siguen juntos.
+        if (existente && !nuevo.documentoPadreId && (existente.cajaId !== nuevo.cajaId || existente.contenedor !== nuevo.contenedor)) {
+          const hijos = almacen.datos.documentos.filter((d) => d.documentoPadreId === nuevo.id && (d.cajaId !== nuevo.cajaId || d.contenedor !== nuevo.contenedor))
+          if (hijos.length > 0) {
+            const ids = new Set(hijos.map((h) => h.id))
+            almacen.datos.documentos = almacen.datos.documentos.map((d) => (ids.has(d.id) ? { ...d, cajaId: nuevo.cajaId, contenedor: nuevo.contenedor } : d))
+            for (const hijo of hijos) {
+              auditor('documento', hijo.id, actor, {
+                accion: 'Siguió a su documento principal',
+                valorAnterior: hijo.contenedor,
+                valorNuevo: nuevo.contenedor,
+                detalle: `Caja y contenedor igual que ${nuevo.codigoBarras}${detalleDeCaja(nuevo)}`,
+              })
+            }
+          }
+        }
 
         // El primer documento de una solicitud asignada la pone en marcha, con su propio registro.
         iniciarRegistroDeLaSolicitud(solicitud, actor)

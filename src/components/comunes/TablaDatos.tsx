@@ -73,6 +73,8 @@ interface Props<T extends RowData> {
   busqueda?: { etiqueta: string; placeholder: string; textoDe: (fila: T) => string }
   /** Cómo se llaman las filas en «X de N documentos» y en el mensaje sin resultados. */
   unidad?: UnidadTabla
+  /** Clases extra para una fila, por ejemplo para marcar las que cuelgan de otra. */
+  claseFila?: (fila: T) => string | undefined
   mensajeVacio: string
 }
 
@@ -87,6 +89,7 @@ export function TablaDatos<T extends RowData>({
   filtro,
   busqueda,
   unidad = UNIDAD_ELEMENTOS,
+  claseFila,
   mensajeVacio,
 }: Props<T>) {
   const idFiltro = useId()
@@ -261,7 +264,7 @@ export function TablaDatos<T extends RowData>({
             </TableRow>
           ) : (
             filasVisibles.map((fila) => (
-              <TableRow key={fila.id} data-state={fila.getIsSelected() ? 'selected' : undefined}>
+              <TableRow key={fila.id} data-state={fila.getIsSelected() ? 'selected' : undefined} className={claseFila?.(fila.original)}>
                 {seleccion && (
                   <TableCell>
                     <Checkbox

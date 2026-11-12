@@ -225,11 +225,33 @@ describe('coherencia de contadores y bandeja', () => {
     expect(await cuantos('archivo_central', 'Caja')).toBe(c['cajas-por-aprobar'])
   })
 
-  it('Producción', async () => {
+  it('Producción: lo pendiente es por solicitud, con los documentos por corregir dentro de cada una', async () => {
     const c = valores(await cargarContadores(contexto('produccion')))
-    expect(await cuantos('produccion', 'Solicitud')).toBe(c['mis-solicitudes'])
-    expect(await cuantos('produccion', 'Documento')).toBe(c['documentos-por-corregir'])
-    expect(await cuantos('produccion', 'Caja')).toBe(c['mis-cajas'])
+    const items = await cargarBandeja(contexto('produccion'))
+    // Solo solicitudes: ni documentos sueltos ni cajas (las cajas se ven en «Cajas y contenedores»).
+    expect(new Set(items.map((i) => i.tipo))).toEqual(new Set(['Solicitud']))
+    // Están todas las asignadas, y quizá alguna más que ya cerró su registro pero tiene documentos devueltos.
+    expect(items.length).toBeGreaterThanOrEqual(c['mis-solicitudes']!)
+    // Los borradores y devueltos de las filas suman lo que dice el contador «Documentos por corregir».
+    const suma = items.reduce((n, i) => n + (i.porCorregir?.borradores ?? 0) + (i.porCorregir?.devueltos ?? 0), 0)
+    expect(suma).toBe(c['documentos-por-corregir'])
+  })
+
+  it('Producción: las solicitudes con documentos devueltos van primero, luego las que tienen borradores', async () => {
+    const items = await cargarBandeja(contexto('produccion'))
+    const peso = (i: (typeof items)[number]) => ((i.porCorregir?.devueltos ?? 0) > 0 ? 0 : (i.porCorregir?.borradores ?? 0) > 0 ? 1 : 2)
+    const pesos = items.map(peso)
+    expect(pesos).toEqual([...pesos].sort((x, y) => x - y))
+  })
+
+  it('Producción: el texto de cada fila dice el avance y lo que hay que corregir', async () => {
+    const items = await cargarBandeja(contexto('produccion'))
+    for (const item of items) {
+      expect(item.detalle).toMatch(/^\d+ de \d+ documentos registrados/)
+      const { borradores = 0, devueltos = 0 } = item.porCorregir ?? {}
+      expect(/borrador/.test(item.detalle)).toBe(borradores > 0)
+      expect(/devuelto/.test(item.detalle)).toBe(devueltos > 0)
+    }
   })
 
   it('Digitalización y Calidad', async () => {

@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus, Search } from 'lucide-react'
+import { Plus, Printer, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
@@ -21,11 +22,16 @@ import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_CAJA } from '@/lib/etiquetas'
 import { fechaLocalHoy } from '@/lib/fechas'
 import { TONO_CAJA } from '@/lib/tonos'
-import { FORMATO_NUMERO_CAJA, type Caja } from '@/modelo'
+import { ESTADOS_CAJA, ETIQUETAS_ESTADO_CONTENEDOR, FORMATO_NUMERO_CAJA, type Caja } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
+import { destinoEtiquetaDeCocido } from '@/modulos/documentos/etiquetas'
+import { conCodigo, listarCocidos, textoDeBusquedaDelCocido, textoDelCodigo, type CocidoVista } from './cocidos'
+import { filtrarCajas, hayCriteriosDeCajas, leerCriteriosCajas } from './filtros'
+
+const TODOS = '__todos'
 
 const esquemaCajaNueva = z
   .object({
@@ -49,9 +55,10 @@ const esquemaCajaNueva = z
 type ValoresCaja = z.infer<typeof esquemaCajaNueva>
 
 export function PantallaCajas() {
-  const { gerencias } = useDatosComunes()
+  const { gerencias, usuarios } = useDatosComunes()
   const actor = useActor()
-  const [q, setQ] = useState('')
+  const [parametros, setParametros] = useSearchParams()
+  const criterios = useMemo(() => leerCriteriosCajas(parametros), [parametros])
   const [creando, setCreando] = useState(false)
 
   const consulta = useConsulta(
@@ -59,6 +66,8 @@ export function PantallaCajas() {
     'cajas',
   )
   const docsConsulta = useConsulta(() => listarTodo(servicios.documentos), 'documentos-cajas')
+  const cocidosConsulta = useConsulta(() => listarTodo(servicios.contenedores), 'contenedores-cajas')
+  const [vista, setVista] = useState<'cajas' | 'cocidos'>('cajas')
 
   const conteoPorCaja = useMemo(() => {
     const mapa = new Map<string, number>()
@@ -84,18 +93,77 @@ export function PantallaCajas() {
     return (id: string) => m.get(id) ?? id
   }, [gerencias])
 
-  const visibles = useMemo(() => {
-    const cajas = consulta.datos ?? []
-    if (!q.trim()) return cajas
-    const buscar = q.toLowerCase()
-    return cajas.filter(
-      (c) =>
-        c.numero.includes(buscar) ||
-        c.ubicacion.toLowerCase().includes(buscar) ||
-        nombreGerencia(c.gerenciaId).toLowerCase().includes(buscar) ||
-        c.descripcion.toLowerCase().includes(buscar),
+  const visibles = useMemo(() => filtrarCajas(consulta.datos ?? [], criterios, gerencias), [consulta.datos, criterios, gerencias])
+  // Los responsables que se pueden elegir: quienes tienen cajas a su cargo.
+  const responsables = useMemo(() => {
+    const ids = new Set((consulta.datos ?? []).map((c) => c.responsableId).filter((id): id is string => id !== null))
+    return usuarios.filter((u) => ids.has(u.id)).sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'))
+  }, [consulta.datos, usuarios])
+
+  function fijar(nombre: string, valor: string | null) {
+    setParametros(
+      (actuales) => {
+        const nuevos = new URLSearchParams(actuales)
+        if (valor) nuevos.set(nombre, valor)
+        else nuevos.delete(nombre)
+        return nuevos
+      },
+      { replace: true },
     )
-  }, [consulta.datos, q, nombreGerencia])
+  }
+
+  // Los cocidos de las cajas que quedan con los filtros de arriba, con su código y su estado.
+  const cocidos = useMemo(() => {
+    const idsVisibles = new Set(visibles.map((c) => c.id))
+    return listarCocidos(consulta.datos ?? [], docsConsulta.datos ?? [], cocidosConsulta.datos ?? []).filter((c) => idsVisibles.has(c.cajaId))
+  }, [visibles, consulta.datos, docsConsulta.datos, cocidosConsulta.datos])
+  const columnasCocidos: ColumnaTabla<CocidoVista>[] = [
+    {
+      id: 'codigo',
+      header: 'Código',
+      accessorFn: (c) => c.codigo ?? '',
+      cell: ({ row }) =>
+        row.original.codigo ? (
+          <span className="font-mono font-medium">{row.original.codigo}</span>
+        ) : (
+          <span className="text-xs text-muted-foreground">{textoDelCodigo(row.original)}</span>
+        ),
+    },
+    { id: 'cocido', header: 'Cocido', accessorKey: 'texto' },
+    {
+      id: 'caja',
+      header: 'Caja',
+      accessorKey: 'numeroCaja',
+      cell: ({ row }) => (
+        <Link to={rutaDe({ pantallaId: 'detalle-caja', parametros: { id: row.original.cajaId } })} className="font-mono text-primary hover:underline">
+          {row.original.numeroCaja}
+        </Link>
+      ),
+    },
+    {
+      id: 'estado',
+      header: 'Estado',
+      accessorFn: (c) => ETIQUETAS_ESTADO_CONTENEDOR[c.estado],
+      cell: ({ row }) => (
+        <EstadoBadge etiqueta={ETIQUETAS_ESTADO_CONTENEDOR[row.original.estado]} tono={row.original.estado === 'definitivo' ? 'exito' : row.original.estado === 'libre' ? 'neutro' : 'info'} />
+      ),
+    },
+    { id: 'documentos', header: 'Docs.', accessorKey: 'documentos' },
+    {
+      id: 'opciones',
+      header: 'Etiqueta',
+      enableSorting: false,
+      cell: ({ row }) => (
+        <Button asChild size="sm" variant="outline">
+          <Link to={rutaDe(destinoEtiquetaDeCocido(row.original.numeroCaja, row.original.texto))}>
+            <Printer aria-hidden />
+            Imprimir
+            <span className="sr-only"> etiqueta del cocido {row.original.texto} de la caja {row.original.numeroCaja}</span>
+          </Link>
+        </Button>
+      ),
+    },
+  ]
 
   const columnas: ColumnaTabla<Caja>[] = [
     {
@@ -174,35 +242,161 @@ export function PantallaCajas() {
         }
       />
 
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input
-          placeholder="Buscar por código, ubicación, gerencia…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="pl-9"
-          aria-label="Buscar cajas"
-        />
+      <div className="space-y-3" role="search" aria-label="Filtros de cajas">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative sm:col-span-2 lg:col-span-4">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              placeholder="Buscar por código, ubicación, gerencia…"
+              value={criterios.texto}
+              onChange={(e) => fijar('q', e.target.value || null)}
+              className="pl-9"
+              aria-label="Buscar cajas"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="filtro-estado-caja">Estado</Label>
+            <Select
+              value={criterios.estados.length === 1 ? (criterios.estados[0] as string) : TODOS}
+              onValueChange={(valor) => fijar('estado', valor === TODOS ? null : valor)}
+            >
+              <SelectTrigger id="filtro-estado-caja" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={TODOS}>Todos</SelectItem>
+                {ESTADOS_CAJA.map((estado) => (
+                  <SelectItem key={estado} value={estado}>
+                    {ETIQUETAS_ESTADO_CAJA[estado]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="filtro-tipo-caja">Tipo</Label>
+            <Select value={criterios.tipo || TODOS} onValueChange={(valor) => fijar('tipo', valor === TODOS ? null : valor)}>
+              <SelectTrigger id="filtro-tipo-caja" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={TODOS}>Todos</SelectItem>
+                <SelectItem value="temporal">Temporal</SelectItem>
+                <SelectItem value="definitiva">Definitiva</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="filtro-gerencia-caja">Gerencia</Label>
+            <SelectorGerencia
+              id="filtro-gerencia-caja"
+              className="w-full"
+              gerencias={gerencias}
+              valor={criterios.gerenciaId || null}
+              alCambiar={(id) => fijar('gerencia', id)}
+              textoVacio="Todas las gerencias"
+              permiteVaciar
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="filtro-responsable-caja">Responsable</Label>
+            <Select value={criterios.responsable || TODOS} onValueChange={(valor) => fijar('responsable', valor === TODOS ? null : valor)}>
+              <SelectTrigger id="filtro-responsable-caja" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={TODOS}>Todos</SelectItem>
+                <SelectItem value={actor.usuarioId}>Mis cajas</SelectItem>
+                {responsables
+                  .filter((u) => u.id !== actor.usuarioId)
+                  .map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.nombre}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        {criterios.estados.length > 1 && (
+          <p className="text-sm text-muted-foreground">
+            Filtrado por estado: {criterios.estados.map((e) => ETIQUETAS_ESTADO_CAJA[e]).join(', ')}. Elige un estado arriba para cambiarlo.
+          </p>
+        )}
+        {hayCriteriosDeCajas(criterios) && (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-muted-foreground">
+              {visibles.length} {visibles.length === 1 ? 'caja' : 'cajas'} con estos filtros
+            </span>
+            <Button variant="ghost" size="sm" onClick={() => setParametros({}, { replace: true })}>
+              <X aria-hidden />
+              Quitar filtros
+            </Button>
+          </div>
+        )}
+      </div>
+      <div role="tablist" aria-label="Qué ver" className="inline-flex rounded-lg bg-muted p-1 text-sm">
+        {(['cajas', 'cocidos'] as const).map((opcion) => (
+          <button
+            key={opcion}
+            type="button"
+            role="tab"
+            aria-selected={vista === opcion}
+            onClick={() => setVista(opcion)}
+            className={`rounded-md px-3 py-1.5 font-medium ${vista === opcion ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            {opcion === 'cajas' ? 'Cajas' : `Cocidos (${cocidos.length})`}
+          </button>
+        ))}
       </div>
 
-      <EstadoBloque
-        consulta={consulta}
-        esqueleto={<EsqueletoFilas filas={8} />}
-        esVacio={(d) => d.length === 0}
-        mensajeVacio="No hay cajas registradas."
-      >
-        {() => (
-          <TablaDatos
-            titulo="Cajas y contenedores"
-            datos={visibles}
-            columnas={columnas}
-            idFila={(c) => c.id}
-            mensajeVacio="Ninguna caja coincide con la búsqueda."
-            ordenInicial={{ id: 'fechaRecepcion', desc: true }}
-            tamanoPagina={20}
-          />
-        )}
-      </EstadoBloque>
+      {vista === 'cajas' ? (
+        <EstadoBloque
+          consulta={consulta}
+          esqueleto={<EsqueletoFilas filas={8} />}
+          esVacio={(d) => d.length === 0}
+          mensajeVacio="No hay cajas registradas."
+        >
+          {() => (
+            <TablaDatos
+              titulo="Cajas y contenedores"
+              datos={visibles}
+              columnas={columnas}
+              idFila={(c) => c.id}
+              mensajeVacio="Ninguna caja coincide con la búsqueda o los filtros."
+              ordenInicial={{ id: 'fechaRecepcion', desc: true }}
+              tamanoPagina={20}
+            />
+          )}
+        </EstadoBloque>
+      ) : (
+        <EstadoBloque
+          consulta={docsConsulta}
+          esqueleto={<EsqueletoFilas filas={8} />}
+          esVacio={() => false}
+          mensajeVacio=""
+        >
+          {() => (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                {cocidos.length} {cocidos.length === 1 ? 'cocido' : 'cocidos'} en las cajas de la lista; {conCodigo(cocidos)} con código. El código lo asigna el sistema la primera vez que se
+                imprime la etiqueta del cocido (o al guardar un documento nuevo en él).
+              </p>
+              <TablaDatos
+                titulo="Cocidos"
+                datos={cocidos}
+                columnas={columnasCocidos}
+                idFila={(c) => c.clave}
+                busqueda={{ etiqueta: 'Buscar cocido', placeholder: 'Código, cocido o número de caja', textoDe: textoDeBusquedaDelCocido }}
+                filtro={{ columnaId: 'estado', etiqueta: 'Estado' }}
+                unidad={{ singular: 'cocido', plural: 'cocidos', ninguno: 'Ningún cocido' }}
+                mensajeVacio="Ningún cocido coincide con la búsqueda o los filtros."
+                tamanoPagina={20}
+              />
+            </div>
+          )}
+        </EstadoBloque>
+      )}
 
       <DialogoCrearCaja
         abierto={creando}

@@ -1,4 +1,4 @@
-import { FileUp, Info, Paperclip } from 'lucide-react'
+import { ChevronDown, FileUp, Info, Paperclip, Printer } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { FormProvider, useForm, type FieldErrors, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,6 +11,7 @@ import { VisorDocumento, type Resaltado } from '@/components/comunes/VisorDocume
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ETIQUETAS_ESTADO_DOCUMENTO } from '@/lib/etiquetas'
 import { fechaLocalHoy, formatearFecha } from '@/lib/fechas'
@@ -18,7 +19,7 @@ import { rutaGerencia, tipoAplicaAGerencia } from '@/lib/gerencias'
 import { tipoDeArchivo } from '@/lib/pdf'
 import { TONO_DOCUMENTO } from '@/lib/tonos'
 import { cn } from '@/lib/utils'
-import { clavesIdentificadoras, type Caja, type ClaveCampo, type DatosDocumento, type Documento, type Solicitud } from '@/modelo'
+import { clavesIdentificadoras, ESTADOS_DE_CORRECCION, type Caja, type ClaveCampo, type DatosDocumento, type Documento, type Solicitud } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { servicios, listarTodo, type ResultadoOcr } from '@/servicios'
 import { useConsulta } from '@/hooks/useConsulta'
@@ -41,11 +42,11 @@ import {
   type ModoValidacion,
   type ValoresFormulario,
 } from './formulario'
+import { destinoEtiquetaDeDocumento } from './etiquetas'
 import { estaEnLaLista, nombreEnLaLista } from './tiposContenedor'
 import { PanelCaja } from './PanelCaja'
 import { PanelOcr } from './PanelOcr'
-import { PestanaAdicionales } from './PestanaAdicionales'
-import { PestanaAdjuntos } from './PestanaAdjuntos'
+import { PestanaAdjuntos, type VistaAdjunto } from './PestanaAdjuntos'
 import { PestanaDatos } from './PestanaDatos'
 import { altasSinAceptar, fechaDelDocumentoDeOcr, pendientesDeRevision, sugerenciasDelOcr, type ResultadoSugerencias, type Sugerencia } from './sugerencias'
 import { useLecturaOcr, type EstadoLectura } from './useLecturaOcr'
@@ -81,7 +82,6 @@ interface Props {
   alRegistrarEnLote?: (documento: Documento) => void
 }
 
-const CLAVES_ADICIONALES = ['tema', 'formato', 'nivelSeguridad', 'cantidadPaginas']
 
 /** La primera clave con error, en el orden en que aparecen en pantalla. */
 function primeraClaveConError(errores: FieldErrors<ValoresFormulario>): string | null {
@@ -114,6 +114,8 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   const [documento, setDocumento] = useState<Documento | null>(documentoInicial)
   const padreId = padre?.id ?? documentoInicial?.documentoPadreId ?? null
   const esAdjunto = padreId !== null
+  // Ya registrado, pero todavía sin llegar a Calidad: se corrige con «Guardar cambios», sin cambiar su estado ni su archivo.
+  const esCorreccion = documento !== null && ESTADOS_DE_CORRECCION.includes(documento.estado)
 
   // ---------- Valores iniciales ----------
   const valoresIniciales = useMemo<ValoresFormulario>(() => {
@@ -215,6 +217,10 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
   const [campoActivo, setCampoActivo] = useState<ClaveCampo | null>(null)
   const [paginaPedida, setPaginaPedida] = useState<{ pagina: number; vez: number } | null>(null)
   const [pestana, setPestana] = useState('datos')
+  // En la pestaña Adjuntos el visor muestra el archivo del adjunto elegido (o del nuevo); en las demás, el del documento principal.
+  const [vistaAdjunto, setVistaAdjunto] = useState<VistaAdjunto | null>(null)
+  const mostrandoAdjunto = pestana === 'adjuntos' && vistaAdjunto !== null
+  const archivoVisible = mostrandoAdjunto ? vistaAdjunto.archivo : archivo
   const [arrastrando, setArrastrando] = useState(false)
   const lectura = useLecturaOcr()
   const entradaArchivo = useRef<HTMLInputElement>(null)
@@ -329,10 +335,20 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
     [leerArchivo],
   )
 
+  // Si el documento ya tiene archivo, reemplazarlo se confirma: es fácil confundirlo con agregar un adjunto.
+  const [reemplazoPendiente, setReemplazoPendiente] = useState<File | null>(null)
+  const pedirArchivo = (nuevo: File | null) => {
+    if (!nuevo || esCorreccion) return
+    if (archivo) setReemplazoPendiente(nuevo)
+    else elegirArchivo(nuevo)
+  }
+
   const alSoltar = (evento: DragEvent) => {
     evento.preventDefault()
     setArrastrando(false)
-    elegirArchivo(evento.dataTransfer.files[0] ?? null)
+    // En la pestaña Adjuntos, soltar un archivo aquí no debe reemplazar el del documento principal.
+    if (pestana === 'adjuntos') return
+    pedirArchivo(evento.dataTransfer.files[0] ?? null)
   }
 
   // Las sugerencias que ya no corresponden al tipo elegido no se muestran ni cuentan.
@@ -490,8 +506,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
     (errores: FieldErrors<ValoresFormulario>) => {
       const clave = primeraClaveConError(errores)
       if (!clave) return
-      const base = clave.split('.')[0] ?? clave
-      setPestana(CLAVES_ADICIONALES.includes(base) ? 'adicionales' : 'datos')
+      setPestana('datos')
       enfocarCampo(clave)
     },
     [enfocarCampo],
@@ -499,7 +514,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
 
   const ejecutar = useCallback(
     async (accion: 'borrador' | 'registrar', despues: 'quedarse' | 'siguiente' | 'adjunto' = 'quedarse'): Promise<boolean> => {
-      modoRef.current = accion === 'borrador' ? 'borrador' : 'registro'
+      modoRef.current = accion === 'borrador' && !esCorreccion ? 'borrador' : 'registro'
       let terminado = false
       await form.handleSubmit(async (enviados) => {
         setGuardando(true)
@@ -524,7 +539,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
             recargar()
             // Lo guardado pasa a ser el punto de partida: ya no hay cambios sin guardar.
             form.reset(getValues())
-            toast.success(`Borrador guardado · código de barras ${guardado.codigoBarras}`)
+            toast.success(esCorreccion ? `Cambios guardados · ${guardado.codigoBarras} sigue ${ETIQUETAS_ESTADO_DOCUMENTO[guardado.estado].toLowerCase()}` : `Borrador guardado · código de barras ${guardado.codigoBarras}`)
             return
           }
           toast.success(`Documento registrado · ${guardado.codigoBarras} pasó a ${ETIQUETAS_ESTADO_DOCUMENTO[guardado.estado].toLowerCase()}`)
@@ -589,6 +604,8 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
     [alRegistrarEnLote, resultadoOcrInicial, lectura.estado],
   )
 
+  const padreDelDocumento = padre ?? (documento?.documentoPadreId ? (documentosSolicitud.find((d) => d.id === documento.documentoPadreId) ?? null) : null)
+
   return (
     <FormProvider {...form}>
       <form noValidate onSubmit={(e) => e.preventDefault()} className="space-y-4" aria-label="Registro de documento">
@@ -599,6 +616,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
           posicion={posicion}
           registrados={registrados}
           rutaGerenciaTexto={rutaGerencia(solicitud.gerenciaId, gerencias)}
+          codigoBarras={documento?.codigoBarras ?? null}
         />
 
         <div className="grid items-start gap-6 xl:grid-cols-2">
@@ -616,9 +634,14 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
             <Card className={cn('transition-colors', arrastrando && 'border-primary bg-accent/30')}>
               <CardContent className="flex h-[32rem] flex-col gap-3 xl:h-[calc(100svh-11rem)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-sm font-medium" title={archivo?.name}>
-                    {archivo ? archivo.name : 'Sin archivo adjunto'}
-                  </p>
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">
+                      {mostrandoAdjunto ? vistaAdjunto.etiqueta : esAdjunto ? 'Archivo de este adjunto' : 'Archivo del documento principal'}
+                    </p>
+                    <p className="truncate text-sm font-medium" title={archivoVisible?.name}>
+                      {archivoVisible ? archivoVisible.name : 'Sin archivo adjunto'}
+                    </p>
+                  </div>
                   <input
                     ref={entradaArchivo}
                     type="file"
@@ -626,35 +649,46 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                     className="sr-only"
                     aria-label="Adjuntar archivo escaneado"
                     onChange={(e) => {
-                      elegirArchivo(e.target.files?.[0] ?? null)
+                      pedirArchivo(e.target.files?.[0] ?? null)
                       e.target.value = ''
                     }}
                   />
-                  <Button type="button" variant="outline" size="sm" onClick={() => entradaArchivo.current?.click()}>
-                    <Paperclip aria-hidden />
-                    {archivo ? 'Cambiar archivo' : 'Adjuntar archivo'}
-                  </Button>
+                  {!mostrandoAdjunto && !esCorreccion && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => entradaArchivo.current?.click()}>
+                      <Paperclip aria-hidden />
+                      {archivo ? 'Reemplazar archivo' : 'Adjuntar archivo'}
+                    </Button>
+                  )}
                 </div>
                 <VisorDocumento
-                  archivo={archivo}
-                  vistasPrevias={resultadoOcr?.paginas.map((p) => p.imagen)}
-                  resaltados={resaltados}
-                  codigoBarras={resultadoOcr?.codigoBarras?.posicion ?? null}
-                  claveActiva={campoActivo}
+                  archivo={archivoVisible}
+                  vistasPrevias={mostrandoAdjunto ? undefined : resultadoOcr?.paginas.map((p) => p.imagen)}
+                  resaltados={mostrandoAdjunto ? [] : resaltados}
+                  codigoBarras={mostrandoAdjunto ? null : (resultadoOcr?.codigoBarras?.posicion ?? null)}
+                  claveActiva={mostrandoAdjunto ? null : campoActivo}
                   alElegir={alElegirEnVisor}
-                  paginaPedida={paginaPedida}
+                  paginaPedida={mostrandoAdjunto ? null : paginaPedida}
                   alCargar={(paginas) => {
-                    if (!Number(getValues('cantidadPaginas'))) setValue('cantidadPaginas', String(paginas), { shouldDirty: true })
+                    // Las páginas del archivo de un adjunto no son las del principal.
+                    if (mostrandoAdjunto) vistaAdjunto.alCargar?.(paginas)
+                    else if (!Number(getValues('cantidadPaginas'))) setValue('cantidadPaginas', String(paginas), { shouldDirty: true })
                   }}
                   className="min-h-0 flex-1"
                   vacio={
-                    <div className="space-y-3 text-sm text-muted-foreground">
-                      <FileUp className="mx-auto size-8 text-primary" aria-hidden />
-                      <p>
-                        Arrastra aquí el archivo escaneado o usa <span className="font-medium text-foreground">Adjuntar archivo</span>.
-                      </p>
-                      <p>PDF o imagen PNG, JPG o TIFF, hasta 50 MB.</p>
-                    </div>
+                    mostrandoAdjunto ? (
+                      <div className="space-y-3 text-sm text-muted-foreground">
+                        <FileUp className="mx-auto size-8 text-primary" aria-hidden />
+                        <p>{vistaAdjunto.vacio ?? 'Este documento no tiene archivo guardado.'}</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 text-sm text-muted-foreground">
+                        <FileUp className="mx-auto size-8 text-primary" aria-hidden />
+                        <p>
+                          Arrastra aquí el archivo escaneado o usa <span className="font-medium text-foreground">Adjuntar archivo</span>.
+                        </p>
+                        <p>PDF o imagen PNG, JPG o TIFF, hasta 50 MB.</p>
+                      </div>
+                    )
                   }
                 />
               </CardContent>
@@ -703,10 +737,15 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
 
             <Card>
               <CardContent>
-                <Tabs value={pestana} onValueChange={setPestana}>
+                <Tabs
+                  value={pestana}
+                  onValueChange={(valor) => {
+                    setPestana(valor)
+                    setVistaAdjunto(null)
+                  }}
+                >
                   <TabsList className="h-auto max-w-full flex-wrap justify-start">
                     <TabsTrigger value="datos">Datos del documento</TabsTrigger>
-                    <TabsTrigger value="adicionales">Datos adicionales</TabsTrigger>
                     <TabsTrigger value="adjuntos">Adjuntos{adjuntos.length > 0 ? ` (${adjuntos.length})` : ''}</TabsTrigger>
                   </TabsList>
                   <TabsContent value="datos" className="pt-4">
@@ -723,14 +762,33 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                       alEnfocar={alEnfocarCampo}
                       alCambiarGerencia={() => setValue('cajaId', '')}
                       alCambiarTipo={cambiarTipo}
-                    />
-                  </TabsContent>
-                  <TabsContent value="adicionales" className="pt-4">
-                    <PestanaAdicionales
-                      codigoBarras={documento?.codigoBarras ?? null}
                       fechaRegistro={formatearFecha(documento?.fechaRegistro ?? fechaLocalHoy())}
                       gestor={gestor}
                     />
+                    <div className="mt-6">
+                      {esAdjunto ? (
+                        <section aria-labelledby="almacenamiento-adjunto" className="space-y-2 rounded-lg border bg-muted/40 p-4">
+                          <h2 id="almacenamiento-adjunto" className="text-base font-semibold">
+                            Caja y contenedor
+                          </h2>
+                          <p className="text-sm">
+                            Igual que el documento principal: caja {cajas.find((c) => c.id === padreDelDocumento?.cajaId)?.numero ?? '—'} · {padreDelDocumento?.contenedor ?? '—'}.
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            El documento principal y sus adjuntos van juntos, en el mismo cocido y la misma caja. Se cambian desde el documento principal.
+                          </p>
+                        </section>
+                      ) : (
+                        <PanelCaja
+                          gerenciaId={valores.gerenciaId}
+                          cajas={cajas}
+                          usuarios={usuarios}
+                          conteoPorCaja={conteoPorCaja}
+                          descripcionSugerida={`${rutaGerencia(valores.gerenciaId || solicitud.gerenciaId, gerencias)}, ${solicitud.codigoGenerico}`}
+                          alCrearCaja={() => recargar()}
+                        />
+                      )}
+                    </div>
                   </TabsContent>
                   <TabsContent value="adjuntos" className="pt-4">
                     <PestanaAdjuntos
@@ -738,22 +796,16 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                       esAdjunto={esAdjunto}
                       adjuntos={adjuntos}
                       codigoSolicitud={solicitud.codigoGenerico}
+                      tipo={tiposDocumentales.find((t) => t.id === documento?.tipoDocumentalId)}
                       alAgregar={() => void agregarAdjunto()}
+                      alGuardarAdjunto={recargar}
+                      alMostrar={setVistaAdjunto}
                       hayCambiosSinGuardar={huboCambios}
                     />
                   </TabsContent>
                 </Tabs>
               </CardContent>
             </Card>
-
-            <PanelCaja
-              gerenciaId={valores.gerenciaId}
-              cajas={cajas}
-              usuarios={usuarios}
-              conteoPorCaja={conteoPorCaja}
-              descripcionSugerida={`${rutaGerencia(valores.gerenciaId || solicitud.gerenciaId, gerencias)}, ${solicitud.codigoGenerico}`}
-              alCrearCaja={() => recargar()}
-            />
 
             <AvisoDuplicado
               duplicados={duplicados}
@@ -770,32 +822,80 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                   Modo lote · <kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-xs">Ctrl+Enter</kbd> para registrar y volver al lote
                 </p>
               )}
+              {esCorreccion && documento && (
+                <p className="text-sm text-muted-foreground">
+                  Este documento ya está registrado ({ETIQUETAS_ESTADO_DOCUMENTO[documento.estado].toLowerCase()}). Puedes corregir sus datos hasta que llegue a Calidad; su estado y su archivo no cambian.
+                </p>
+              )}
               {bloqueadoPorOcr && (
                 <p id="motivo-bloqueo" className="text-sm text-amber-900">
                   Para registrar, confirma o corrige {pendientes.length === 1 ? 'el campo marcado' : `los ${pendientes.length} campos marcados`} «Revisar». Puedes guardar un borrador mientras tanto.
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" variant="outline" disabled={guardando} onClick={() => void ejecutar('borrador')}>
-                  Guardar borrador
-                </Button>
-                <Button
-                  type="button"
-                  disabled={guardando || bloqueadoPorOcr}
-                  aria-describedby={bloqueadoPorOcr ? 'motivo-bloqueo' : undefined}
-                  onClick={() => void ejecutar('registrar')}
-                >
-                  Registrar
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={guardando || bloqueadoPorOcr}
-                  aria-describedby={bloqueadoPorOcr ? 'motivo-bloqueo' : undefined}
-                  onClick={() => void ejecutar('registrar', 'siguiente')}
-                >
-                  Registrar y siguiente
-                </Button>
+                {esCorreccion ? (
+                  <Button type="button" disabled={guardando} onClick={() => void ejecutar('borrador')}>
+                    Guardar cambios
+                  </Button>
+                ) : (
+                  <>
+                    <Button type="button" variant="outline" disabled={guardando} onClick={() => void ejecutar('borrador')}>
+                      Guardar borrador
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={guardando || bloqueadoPorOcr}
+                      aria-describedby={bloqueadoPorOcr ? 'motivo-bloqueo' : undefined}
+                      onClick={() => void ejecutar('registrar')}
+                    >
+                      Registrar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={guardando || bloqueadoPorOcr}
+                      aria-describedby={bloqueadoPorOcr ? 'motivo-bloqueo' : undefined}
+                      onClick={() => void ejecutar('registrar', 'siguiente')}
+                    >
+                      Registrar y siguiente
+                    </Button>
+                  </>
+                )}
+                {!documento ? (
+                  <Button type="button" variant="outline" disabled title="Guarda el documento para que el sistema le asigne su código de barras.">
+                    <Printer aria-hidden />
+                    Imprimir código de barras
+                  </Button>
+                ) : !esAdjunto && adjuntos.length === 0 ? (
+                  // Sin adjuntos: imprime directo la etiqueta de este documento. La caja y el cocido se imprimen desde la solicitud.
+                  <Button asChild variant="outline">
+                    <Link to={rutaDe(destinoEtiquetaDeDocumento(documento.codigoBarras))}>
+                      <Printer aria-hidden />
+                      Imprimir código de barras
+                    </Link>
+                  </Button>
+                ) : (
+                  // Con adjuntos (o siendo uno): se elige si imprimir solo este o toda la familia.
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" variant="outline">
+                        <Printer aria-hidden />
+                        Imprimir código de barras
+                        <ChevronDown aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem asChild>
+                        <Link to={rutaDe(destinoEtiquetaDeDocumento(documento.codigoBarras))}>{esAdjunto ? 'Solo este adjunto' : 'Solo este documento'}</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={rutaDe(destinoEtiquetaDeDocumento(esAdjunto ? (padreDelDocumento?.codigoBarras ?? documento.codigoBarras) : documento.codigoBarras, { conAdjuntos: true }))}>
+                          {esAdjunto ? 'El principal y todos sus adjuntos' : 'Este y sus adjuntos'}
+                        </Link>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
                 {documento && !huboCambios && (
                   <Button type="button" variant="ghost" onClick={() => nuevoComoEste(documento)}>
                     Crear uno como este
@@ -809,6 +909,32 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
           </div>
         </div>
       </form>
+
+      <Dialog open={reemplazoPendiente !== null} onOpenChange={(abierto) => !abierto && setReemplazoPendiente(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>¿Reemplazar el archivo de este documento?</DialogTitle>
+            <DialogDescription>
+              «{archivo?.name}» es el archivo {esAdjunto ? 'de este adjunto' : 'de este documento'}. Si sigues, lo cambias por «{reemplazoPendiente?.name}» y se vuelve a leer.
+              {esAdjunto ? '' : ' Los adjuntos no cambian: para agregar otro documento usa la pestaña Adjuntos, «Nuevo documento».'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setReemplazoPendiente(null)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                if (reemplazoPendiente) elegirArchivo(reemplazoPendiente)
+                setReemplazoPendiente(null)
+              }}
+            >
+              Reemplazar archivo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={cambioDeTipo !== null} onOpenChange={(abierto) => !abierto && setCambioDeTipo(null)}>
         <DialogContent>
@@ -845,10 +971,12 @@ interface PropsContexto {
   posicion: number | null
   registrados: number
   rutaGerenciaTexto: string
+  /** `null` mientras no se haya guardado: el sistema lo asigna al guardar. */
+  codigoBarras: string | null
 }
 
 /** Arriba de todo: de qué solicitud es, y cuántos documentos van. */
-function ContextoRegistro({ solicitud, documento, padre, posicion, registrados, rutaGerenciaTexto }: PropsContexto) {
+function ContextoRegistro({ solicitud, documento, padre, posicion, registrados, rutaGerenciaTexto, codigoBarras }: PropsContexto) {
   const total = solicitud.cantidadDocumentos
   const hayTotal = total > 0
   const porcentaje = hayTotal ? Math.min(100, Math.round((registrados / total) * 100)) : 0
@@ -880,6 +1008,12 @@ function ContextoRegistro({ solicitud, documento, padre, posicion, registrados, 
             <EstadoBadge etiqueta="Nuevo" tono="neutro" />
           )}
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted px-3 py-2 text-sm">
+        <span className="text-muted-foreground">Código de barras</span>
+        <span className="font-medium tabular-nums" data-prueba="codigo-barras">
+          {codigoBarras ?? 'Se genera al guardar'}
+        </span>
       </div>
       {hayTotal && (
       <div className="flex items-center gap-3">

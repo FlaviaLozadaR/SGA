@@ -192,25 +192,48 @@ async function bandejaArchivoCentral(ctx: ContextoInicio): Promise<ItemBandeja[]
   ]
 }
 
+/**
+ * Lo pendiente de Producción es por solicitud, no por documento ni por caja: cada fila es una solicitud con su avance y,
+ * en la misma fila, cuántos borradores y cuántos devueltos por Calidad hay en ella. Las que tienen devueltos van primero,
+ * luego las que tienen borradores y al final las demás. Las cajas se ven en «Cajas y contenedores».
+ */
 async function bandejaProduccion(ctx: ContextoInicio): Promise<ItemBandeja[]> {
-  const [solicitudes, documentos, cajas] = await Promise.all([
-    p.misSolicitudesAsignadas(ctx),
-    p.misDocumentosPorCorregir(ctx),
-    p.misCajasEnTrabajo(ctx),
-  ])
+  const [asignadas, documentos] = await Promise.all([p.misSolicitudesAsignadas(ctx), p.misDocumentosPorCorregir(ctx)])
   const devoluciones = await fechasDeDevolucion(ctx, documentos)
+
+  // También cuentan las solicitudes que ya cerraron su registro pero tienen documentos devueltos por Calidad.
+  const conDocumentos = [...new Set(documentos.map((d) => d.solicitudId))].filter((id) => !asignadas.some((s) => s.id === id))
+  const otras = conDocumentos.length > 0 ? await listarTodo(ctx.servicios.solicitudes, { filtros: { id: conDocumentos } }) : []
+  const solicitudes = [...asignadas, ...otras]
+
   const registrados = await Promise.all(
-    solicitudes.map((solicitud) =>
-      ctx.servicios.documentos.listar({ filtros: { solicitudId: solicitud.id }, tamanoPagina: 1 }),
-    ),
+    solicitudes.map((solicitud) => ctx.servicios.documentos.listar({ filtros: { solicitudId: solicitud.id }, tamanoPagina: 500 })),
   )
-  return [
-    ...solicitudes.map((solicitud, indice) =>
-      filaSolicitud(solicitud, `${registrados[indice]?.total ?? 0} de ${solicitud.cantidadDocumentos} documentos registrados`),
-    ),
-    ...documentos.map((documento) => filaDocumento(documento, 'registro', undefined, devoluciones.get(documento.id))),
-    ...cajas.map((caja) => filaCaja(caja, 'cajas')),
-  ]
+
+  const filas = solicitudes.map((solicitud, indice) => {
+    const suyos = documentos.filter((d) => d.solicitudId === solicitud.id)
+    const borradores = suyos.filter((d) => d.estado === 'borrador').length
+    const devueltos = suyos.filter((d) => d.estado === 'observado_datos').length
+    const entrega = (registrados[indice]?.elementos ?? []).filter((d) => d.documentoPadreId === null && d.estado !== 'borrador' && d.estado !== 'anulado')
+    const partes = [`${entrega.length} de ${solicitud.cantidadDocumentos} documentos registrados`]
+    if (devueltos > 0) partes.push(devueltos === 1 ? '1 devuelto por Calidad' : `${devueltos} devueltos por Calidad`)
+    if (borradores > 0) partes.push(borradores === 1 ? '1 borrador' : `${borradores} borradores`)
+    const fechaDevolucion = suyos
+      .filter((d) => d.estado === 'observado_datos')
+      .map((d) => devoluciones.get(d.id))
+      .filter((f): f is string => f !== undefined)
+      .sort()
+      .at(-1)
+    const fila: ItemBandeja = {
+      ...filaSolicitud(solicitud, partes.join(' · ')),
+      porCorregir: { borradores, devueltos },
+      ...(fechaDevolucion ? { fecha: fechaDevolucion, devuelto: true } : {}),
+    }
+    return fila
+  })
+
+  const peso = (f: ItemBandeja) => ((f.porCorregir?.devueltos ?? 0) > 0 ? 0 : (f.porCorregir?.borradores ?? 0) > 0 ? 1 : 2)
+  return filas.sort((a, b) => peso(a) - peso(b) || a.fecha.localeCompare(b.fecha))
 }
 
 async function bandejaDigitalizacion(ctx: ContextoInicio): Promise<ItemBandeja[]> {

@@ -6,6 +6,7 @@ import type {
   CampoAdministrado,
   CampoBase,
   ConfiguracionEjemplo,
+  Contenedor,
   DatosCaja,
   DatosDocumento,
   Documento,
@@ -30,6 +31,7 @@ import type {
   Rol,
   Usuario,
   UsuarioAdministrado,
+  VistaPreviaDeContenedor,
   Vinculo,
 } from '@/modelo'
 import type { LimpiezaService } from './limpieza/contrato'
@@ -323,6 +325,26 @@ export interface RepositorioTiposContenedor {
   reemplazar(valores: string, actor: Actor): Promise<string[]>
 }
 
+/**
+ * Los cocidos (contenedores) de las cajas, con su código de barras. El código lo asigna el sistema. Un cocido recibe su
+ * registro al guardar un documento con caja y cocido, o la primera vez que se imprime su etiqueta.
+ */
+/** Un cocido que se pide por su caja y su texto («Cocido 03»). */
+export interface CocidoPedido {
+  cajaId: Id
+  texto: string
+}
+
+export interface RepositorioContenedores extends Repositorio<Contenedor> {
+  /**
+   * Cada cocido tal como está o, si aún no tiene registro, con el código que recibiría al imprimirlo. Con varios cocidos
+   * nuevos, los códigos son consecutivos y salen en el mismo orden en que se asignarán al imprimir.
+   */
+  previsualizar(cocidos: readonly CocidoPedido[]): Promise<VistaPreviaDeContenedor[]>
+  /** Asigna el código a los que todavía no lo tienen, en el mismo orden, y deja los eventos en la bitácora. */
+  imprimirEtiquetas(cocidos: readonly CocidoPedido[], actor: Actor): Promise<Contenedor[]>
+}
+
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
 export async function listarTodo<T>(
   repositorio: Repositorio<T>,
@@ -359,6 +381,7 @@ export interface Servicios {
   solicitudes: RepositorioSolicitudes
   documentos: RepositorioDocumentos
   cajas: RepositorioCajas
+  contenedores: RepositorioContenedores
   paginas: Repositorio<Pagina>
   escaneos: Repositorio<Escaneo>
   digitalizacion: RepositorioDigitalizacion

@@ -1,4 +1,4 @@
-import { Check, CircleSlash, History, Layers, Plus, Printer, RotateCcw } from 'lucide-react'
+import { Check, CircleSlash, CornerDownRight, History, Layers, Paperclip, Plus, Printer, RotateCcw } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -43,6 +43,8 @@ import { describirFiltros, rutaDe } from '@/navegacion/destinos'
 import { ErrorServicio, listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
+import { BloqueEtiquetas } from './BloqueEtiquetas'
+import { adjuntosDe, contarFamilias, ordenarPorFamilia, rotuloDeLaPestana, textoDeCuenta } from './familiaDeDocumentos'
 import { calcularAvance, type Avance } from './avance'
 import { textoBusquedaDocumento } from './busquedaDocumentos'
 import { DialogoAccion } from './DialogoAccion'
@@ -107,6 +109,7 @@ function columnasDocumentos(
   puedeEditar: boolean,
   verHistorial: (documento: Documento) => void,
   numeroDeCaja: (cajaId: string | null) => string,
+  familia: (documento: Documento) => { codigoDelPrincipal: string | null; adjuntos: number },
 ): ColumnaTabla<Documento>[] {
   return [
     {
@@ -115,7 +118,8 @@ function columnasDocumentos(
       header: 'Código de barras',
       sortFn: 'alphanumeric',
       cell: ({ row }) => (
-        <span className="flex items-center gap-1">
+        <span className={cn('flex items-center gap-1', row.original.documentoPadreId && 'pl-5')}>
+          {row.original.documentoPadreId && <CornerDownRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
           {puedeEditar && ESTADOS_EDITABLES.includes(row.original.estado) ? (
             <EnlaceTabla
               ruta={rutaDe({ pantallaId: 'registro', filtros: { solicitud: codigoSolicitud, documento: row.original.id } })}
@@ -146,7 +150,32 @@ function columnasDocumentos(
         </span>
       ),
     },
-    { id: 'titulo', accessorKey: 'titulo', header: 'Documento', sortFn: 'text' },
+    {
+      id: 'titulo',
+      accessorKey: 'titulo',
+      header: 'Documento',
+      sortFn: 'text',
+      cell: ({ row }) => {
+        const { codigoDelPrincipal, adjuntos } = familia(row.original)
+        return (
+          <div>
+            <span className={row.original.documentoPadreId ? 'text-sm' : 'font-medium'}>{row.original.titulo}</span>
+            {row.original.documentoPadreId && (
+              <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                <Paperclip className="size-3" aria-hidden />
+                Adjunto{codigoDelPrincipal ? ` de ${codigoDelPrincipal}` : ''}
+              </span>
+            )}
+            {adjuntos > 0 && (
+              <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                <Paperclip className="size-3" aria-hidden />
+                {adjuntos === 1 ? '1 adjunto' : `${adjuntos} adjuntos`} debajo
+              </span>
+            )}
+          </div>
+        )
+      },
+    },
     {
       id: 'pedido',
       accessorFn: (d) => d.numeroPedido ?? '',
@@ -233,6 +262,8 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
   const avance = useMemo(() => calcularAvance(solicitud, documentos.datos ?? []), [solicitud, documentos.datos])
   // Solo la persona de Producción responsable registra, y mientras la solicitud admita documentos.
   const puedeRegistrar = motivoNoPuedeRegistrarEn(solicitud, actor) === null
+  // Imprime las etiquetas de todos los documentos de la solicitud (con sus adjuntos): lo hacen quienes usan la pantalla Etiqueta.
+  const puedeImprimir = (actor.rol === 'produccion' || actor.rol === 'archivo_central') && (documentos.datos?.length ?? 0) > 0
   const [documentoHistorial, setDocumentoHistorial] = useState<Documento | null>(null)
   // Los números de caja, para mostrarlos y para poder buscar por ellos.
   const cajas = useConsulta(() => listarTodo(servicios.cajas), `cajas-de-la-solicitud:${solicitud.id}:${version}`)
@@ -240,9 +271,19 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
     (cajaId: string | null) => (cajaId ? (cajas.datos?.find((c) => c.id === cajaId)?.numero ?? '') : ''),
     [cajas.datos],
   )
+  const familia = useCallback(
+    (documento: Documento) => {
+      const todos = documentos.datos ?? []
+      return {
+        codigoDelPrincipal: documento.documentoPadreId ? (todos.find((d) => d.id === documento.documentoPadreId)?.codigoBarras ?? null) : null,
+        adjuntos: adjuntosDe(documento.id, todos),
+      }
+    },
+    [documentos.datos],
+  )
   const columnas = useMemo(
-    () => columnasDocumentos(solicitud.codigoGenerico, puedeRegistrar, setDocumentoHistorial, numeroDeCaja),
-    [solicitud.codigoGenerico, puedeRegistrar, numeroDeCaja],
+    () => columnasDocumentos(solicitud.codigoGenerico, puedeRegistrar, setDocumentoHistorial, numeroDeCaja, familia),
+    [solicitud.codigoGenerico, puedeRegistrar, numeroDeCaja, familia],
   )
   const textoDeDocumento = useCallback(
     (documento: Documento) => textoBusquedaDocumento(documento, numeroDeCaja(documento.cajaId)),
@@ -407,7 +448,8 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
 
       <Tabs defaultValue="documentos">
         <TabsList>
-          <TabsTrigger value="documentos">Documentos{documentos.datos ? ` (${documentos.datos.length})` : ''}</TabsTrigger>
+          <TabsTrigger value="documentos">{documentos.datos ? rotuloDeLaPestana(contarFamilias(documentos.datos)) : 'Documentos'}</TabsTrigger>
+          {puedeImprimir && <TabsTrigger value="etiquetas">Etiquetas</TabsTrigger>}
           <TabsTrigger value="datos">Datos de la solicitud</TabsTrigger>
           <TabsTrigger value="historial">Historial</TabsTrigger>
         </TabsList>
@@ -416,7 +458,7 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
           <Card>
             <CardContent className="space-y-3">
               {puedeRegistrar && (
-                <div className="flex justify-end">
+                <div className="flex flex-wrap justify-end gap-2">
                   <Button asChild size="sm">
                     <Link to={rutaDe({ pantallaId: 'registro', filtros: { solicitud: solicitud.codigoGenerico, nuevo: '1' } })}>
                       <Plus aria-hidden />
@@ -425,12 +467,15 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                   </Button>
                 </div>
               )}
-              {documentos.datos && documentos.datos.length > 0 && solicitud.cantidadDocumentos > 0 && documentos.datos.length < solicitud.cantidadDocumentos && (
-                <p className="text-sm text-muted-foreground">
-                  {documentos.datos.length} registrados, de {formatearEntero(solicitud.cantidadDocumentos)} esperados
-                  aproximadamente.
-                </p>
-              )}
+              {documentos.datos &&
+                documentos.datos.length > 0 &&
+                solicitud.cantidadDocumentos > 0 &&
+                contarFamilias(documentos.datos).principales < solicitud.cantidadDocumentos && (
+                  <p className="text-sm text-muted-foreground">
+                    {textoDeCuenta(contarFamilias(documentos.datos))} registrados, de {formatearEntero(solicitud.cantidadDocumentos)} esperados
+                    aproximadamente. Los adjuntos no cuentan como documentos de la entrega.
+                  </p>
+                )}
               <EstadoBloque
                 consulta={documentos}
                 esqueleto={<Skeleton className="h-40 w-full" />}
@@ -440,7 +485,12 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                 {(lista) => (
                   <TablaDatos
                     titulo="Documentos de la solicitud"
-                    datos={lista}
+                    datos={ordenarPorFamilia(lista)}
+                    claseFila={(documento) => {
+                      // El adjunto cuelga de su principal: fondo suave y sin línea entre ambos.
+                      if (documento.documentoPadreId) return 'bg-muted/40'
+                      return adjuntosDe(documento.id, lista) > 0 ? 'border-b-0' : undefined
+                    }}
                     columnas={columnas}
                     tamanoPagina={8}
                     filtro={{ columnaId: 'estado', etiqueta: 'Estado' }}
@@ -457,6 +507,16 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {puedeImprimir && documentos.datos && (
+          <TabsContent value="etiquetas">
+            <Card>
+              <CardContent>
+                <BloqueEtiquetas solicitud={solicitud} documentos={documentos.datos} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         <TabsContent value="datos">
           <Card>

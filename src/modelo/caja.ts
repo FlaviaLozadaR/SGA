@@ -1,5 +1,9 @@
 import type { FechaISO, Id } from './comunes'
-import type { Caja } from './flujo'
+import type { Caja, EstadoCaja } from './flujo'
+
+/** Estados desde los que una caja pasa sola a «Aprobada» cuando todos sus documentos quedan publicados. */
+export const ESTADOS_DE_CAJA_APROBABLES: readonly EstadoCaja[] = ['abierta', 'en_digitalizacion', 'en_calidad']
+
 
 /** Lo que escribe quien crea una caja. El número de 9 dígitos lo genera el sistema. */
 export interface DatosCaja {

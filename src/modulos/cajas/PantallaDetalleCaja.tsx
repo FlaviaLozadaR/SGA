@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, Box, CheckCircle2, ChevronRight, History, Package } from 'lucide-react'
+import { ArrowRight, Box, CheckCircle2, ChevronRight, History, Package, Printer } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
@@ -23,12 +23,14 @@ import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_CAJA } from '@/lib/etiquetas'
 import { fechaLocalHoy, formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import { TONO_CAJA } from '@/lib/tonos'
-import { FORMATO_NUMERO_CAJA, type Caja, type Documento } from '@/modelo'
+import { claveDeCocido, ETIQUETAS_ESTADO_CONTENEDOR, FORMATO_NUMERO_CAJA, type Caja, type Documento } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { SelectorCaja } from '@/components/comunes/SelectorCaja'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { PanelHistorialDocumento } from '@/modulos/documentos/PanelHistorialDocumento'
+import { destinoEtiquetaDeCocido } from '@/modulos/documentos/etiquetas'
+import { listarCocidos, textoDelCodigo } from './cocidos'
 import { filasResumenCierre } from './resumenCierre'
 import { useActor } from '@/sesion/sesion'
 
@@ -49,6 +51,8 @@ export function PantallaDetalleCaja() {
     () => listarTodo(servicios.documentos, { filtros: { cajaId: id } }),
     `docs-caja:${id}`,
   )
+
+  const consultaCocidos = useConsulta(() => listarTodo(servicios.contenedores, { filtros: { cajaId: id } }), `cocidos-caja:${id}`)
 
   const consultaHistorial = useConsulta(
     () => listarTodo(servicios.historial, { filtros: { entidadId: id } }),
@@ -74,6 +78,12 @@ export function PantallaDetalleCaja() {
     }
     return [...mapa.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   }, [consultaDocs.datos])
+
+  const cocidos = useMemo(
+    () => (consultaCaja.datos ? listarCocidos([consultaCaja.datos], consultaDocs.datos ?? [], consultaCocidos.datos ?? []) : []),
+    [consultaCaja.datos, consultaDocs.datos, consultaCocidos.datos],
+  )
+  const cocidoDe = (nombre: string) => cocidos.find((c) => c.clave === claveDeCocido(id!, nombre))
 
   if (consultaCaja.error) {
     return (
@@ -186,7 +196,25 @@ export function PantallaDetalleCaja() {
               <div className="space-y-4">
                 {contenedores.map(([nombre, docs]) => (
                   <div key={nombre}>
-                    <h3 className="mb-2 font-medium text-sm">{nombre} ({docs.length})</h3>
+                    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <h3 className="text-sm font-medium">
+                        {nombre} ({docs.length})
+                      </h3>
+                      {cocidoDe(nombre) && (
+                        <>
+                          <span className="font-mono text-xs text-muted-foreground" title="Código de barras del cocido">
+                            {textoDelCodigo(cocidoDe(nombre)!)}
+                          </span>
+                          <EstadoBadge etiqueta={ETIQUETAS_ESTADO_CONTENEDOR[cocidoDe(nombre)!.estado]} tono={cocidoDe(nombre)!.estado === 'definitivo' ? 'exito' : cocidoDe(nombre)!.estado === 'libre' ? 'neutro' : 'info'} />
+                          <Button asChild size="sm" variant="outline" className="ml-auto">
+                            <Link to={rutaDe(destinoEtiquetaDeCocido(caja.numero, nombre))}>
+                              <Printer aria-hidden />
+                              Imprimir etiqueta del cocido
+                            </Link>
+                          </Button>
+                        </>
+                      )}
+                    </div>
                     <ul className="divide-y rounded-md border text-sm">
                       {docs.map((d) => (
                         <li key={d.id}>

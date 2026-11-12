@@ -26,7 +26,7 @@ import {
   Truck,
   Upload,
 } from 'lucide-react'
-import { ROLES, type Rol } from '@/modelo'
+import { PERMISOS_DE_CAJAS, ROLES, type Rol } from '@/modelo'
 
 export type SeccionMenu = 'General' | 'Configuración' | 'Solicitudes' | 'Registro' | 'Digitalización' | 'Calidad' | 'Consulta' | 'Archivo' | 'Sistema'
 
@@ -136,6 +136,9 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'registro',
     numero: 5,
     ruta: '/registro',
+    // Ya no está en el menú: se llega desde «Crear registro» en Inicio y desde «Agregar documento» en cada solicitud.
+    activaEn: 'mis-solicitudes',
+    fueraDelMenu: true,
     titulo: 'Crear documento',
     descripcion: 'Formulario con campos sugeridos por OCR para validar; caja temporal o definitiva en la misma pantalla.',
     roles: ['produccion'],
@@ -148,7 +151,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'registro-lote',
     numero: 5,
     ruta: '/registro-lote',
-    activaEn: 'registro',
+    activaEn: 'mis-solicitudes',
     fueraDelMenu: true,
     anchoCompleto: true,
     titulo: 'Registro en lote',
@@ -164,7 +167,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     ruta: '/cajas',
     titulo: 'Cajas y contenedores',
     descripcion: 'Crear o elegir caja, ver quién la trabaja y mover varios documentos a la vez.',
-    roles: ['produccion', 'archivo_central'],
+    roles: [...PERMISOS_DE_CAJAS.ver],
     seccion: 'Registro',
     icono: Boxes,
     parte: 5,
@@ -177,7 +180,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     fueraDelMenu: true,
     titulo: 'Detalle de caja',
     descripcion: 'Datos de la caja, contenedores agrupados y cierre de caja temporal.',
-    roles: ['produccion', 'archivo_central'],
+    roles: [...PERMISOS_DE_CAJAS.ver],
     seccion: 'Registro',
     icono: Boxes,
     parte: 5,
@@ -188,7 +191,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     ruta: '/etiquetas',
     titulo: 'Etiqueta',
     descripcion: 'Vista previa e impresión de la etiqueta con código de barras.',
-    roles: ['produccion', 'archivo_central'],
+    roles: [...PERMISOS_DE_CAJAS.imprimir_etiqueta],
     seccion: 'Registro',
     icono: Tag,
     parte: 5,

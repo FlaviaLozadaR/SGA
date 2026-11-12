@@ -98,8 +98,17 @@ export function hesDelDocumento(doc: Pick<Documento, 'valoresCampos' | 'ges'>): 
   return doc.valoresCampos['c-hes'] || doc.ges || null
 }
 
-/** Un documento se corrige mientras es borrador o lo devolvió Calidad por un error de datos. */
-export const ESTADOS_EDITABLES: readonly EstadoDocumento[] = ['borrador', 'observado_datos']
+/**
+ * Registrado, pero todavía sin llegar a Calidad: sus datos se pueden corregir sin cambiar su estado. Como ya está registrado,
+ * cada corrección debe dejarlo completo, igual que al registrarlo.
+ */
+export const ESTADOS_DE_CORRECCION: readonly EstadoDocumento[] = ['por_digitalizar', 'en_digitalizacion']
+
+/**
+ * Un documento se edita mientras es borrador, mientras está registrado pero sin llegar a Calidad, o cuando Calidad lo
+ * devolvió por un error de datos. En Calidad (y después) ya no: allí decide Calidad.
+ */
+export const ESTADOS_EDITABLES: readonly EstadoDocumento[] = ['borrador', 'observado_datos', ...ESTADOS_DE_CORRECCION]
 
 /** Una solicitud admite documentos desde que se asigna hasta que empieza a cerrarse. */
 const ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS = ['asignada', 'en_proceso'] as const
@@ -134,7 +143,7 @@ export function motivoNoPermitidoDocumento(documento: Documento | null, solicitu
   if (motivo) return motivo
   if (documento && documento.solicitudId !== solicitud.id) return 'El documento no pertenece a esta solicitud.'
   if (documento && !ESTADOS_EDITABLES.includes(documento.estado)) {
-    return 'Este documento ya no se puede editar: solo se editan los borradores y los devueltos por un error de datos.'
+    return 'Este documento ya no se puede editar: solo se edita hasta que llega a Calidad (borrador, por digitalizar o en digitalización) o si Calidad lo devolvió por un error de datos.'
   }
   return null
 }

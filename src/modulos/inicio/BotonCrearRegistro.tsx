@@ -1,6 +1,8 @@
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown, Plus, Search } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useConsulta } from '@/hooks/useConsulta'
 import { rutaGerencia } from '@/lib/gerencias'
@@ -8,6 +10,7 @@ import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
+import { filtrarSolicitudesPorRegistrar } from '../solicitudes/filtros'
 import { destinoDeCrearRegistro, ESTADOS_SOLICITUD_POR_REGISTRAR } from './accesoRegistro'
 
 /**
@@ -17,6 +20,7 @@ import { destinoDeCrearRegistro, ESTADOS_SOLICITUD_POR_REGISTRAR } from './acces
 export function BotonCrearRegistro() {
   const actor = useActor()
   const { gerencias } = useDatosComunes()
+  const [texto, setTexto] = useState('')
   const consulta = useConsulta(async () => {
     const solicitudes = await listarTodo(servicios.solicitudes, {
       filtros: { responsableId: actor.usuarioId, estado: [...ESTADOS_SOLICITUD_POR_REGISTRAR] },
@@ -41,6 +45,7 @@ export function BotonCrearRegistro() {
     )
   }
   const { solicitudes, documentos } = consulta.datos
+  const visibles = filtrarSolicitudesPorRegistrar(solicitudes, texto, gerencias)
 
   if (solicitudes.length === 1) {
     const [solicitud] = solicitudes as [(typeof solicitudes)[number]]
@@ -52,7 +57,7 @@ export function BotonCrearRegistro() {
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(abierto) => !abierto && setTexto('')}>
       <DropdownMenuTrigger asChild>
         <Button>
           {contenido}
@@ -68,7 +73,29 @@ export function BotonCrearRegistro() {
         ) : (
           <>
             <DropdownMenuLabel>Elige la solicitud</DropdownMenuLabel>
-            {solicitudes.map((solicitud) => (
+            <div className="relative px-2 pb-2">
+              <Search className="pointer-events-none absolute top-2.5 left-4 size-4 text-muted-foreground" aria-hidden />
+              <Input
+                type="search"
+                autoComplete="off"
+                aria-label="Buscar solicitud"
+                placeholder="Buscar por código, gerencia o solicitante"
+                className="h-8 pl-7"
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                // El menú salta a la opción que empieza con la letra tecleada: aquí las teclas son para escribir.
+                onKeyDown={(e) => {
+                  if (e.key !== 'Escape') e.stopPropagation()
+                }}
+              />
+            </div>
+            {visibles.length === 0 && (
+              <p role="status" className="px-2 py-3 text-sm text-muted-foreground">
+                Ninguna solicitud coincide con «{texto}».
+              </p>
+            )}
+            <div className="max-h-72 overflow-y-auto">
+            {visibles.map((solicitud) => (
               <DropdownMenuItem key={solicitud.id} asChild>
                 <Link to={rutaDe(destinoDeCrearRegistro(solicitud, documentos))} className="flex-col items-start gap-0.5">
                   <span className="font-medium">{solicitud.codigoGenerico}</span>
@@ -78,6 +105,7 @@ export function BotonCrearRegistro() {
                 </Link>
               </DropdownMenuItem>
             ))}
+            </div>
           </>
         )}
       </DropdownMenuContent>
