@@ -188,8 +188,16 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
           estado = estadoTrasRegistrar(estado) as Documento['estado']
         }
 
+        // Un campo que el tipo ya no tiene deja de verse, pero lo que el documento guardó se conserva (y reaparece si el campo vuelve).
+        // Solo mientras el documento siga siendo del mismo tipo: si una persona lo cambia de tipo, lo que no corresponde se descarta.
+        const ocultos: Record<Id, string> =
+          existente && tipo && existente.tipoDocumentalId === datos.tipoDocumentalId
+            ? Object.fromEntries(Object.entries(existente.valoresCampos).filter(([campoId]) => !tipo.campos.some((c) => c.campoId === campoId)))
+            : {}
+
         const nuevo: Documento = {
           ...datos,
+          valoresCampos: { ...ocultos, ...datos.valoresCampos },
           id: existente?.id ?? siguienteId(documentos),
           codigoBarras: existente?.codigoBarras ?? siguienteCodigoBarras(documentos.map((d) => d.codigoBarras)),
           clase: tipo?.clase ?? null,

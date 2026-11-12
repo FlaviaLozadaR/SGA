@@ -97,7 +97,7 @@ export function SeccionTiposDocumentales() {
     <section className="space-y-4" aria-label="Tipos documentales">
       <div className="rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
         <strong className="font-medium text-foreground">Datos de ejemplo.</strong> Los tiempos AI, AC y CE son de retención (en meses, sin confirmar). «Campos»
-        cuenta los campos del tipo y los datos fijos del documento. Todavía no está conectado al formulario de Crear documento.
+        cuenta los campos del tipo y los datos fijos del documento. Los campos propios ya se usan en Crear documento. Los datos fijos (pedido, proveedor, fechas…) todavía no se configuran aquí.
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

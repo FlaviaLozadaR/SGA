@@ -100,7 +100,7 @@ export function SeccionCatalogosYCampos() {
     <section className="space-y-4" aria-label="Catálogos y campos">
       <div className="rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
         <strong className="font-medium text-foreground">Datos de ejemplo.</strong> Un catálogo es un grupo de campos; un campo puede usarse en varios tipos
-        documentales. Todavía no está conectado al formulario de Crear documento.
+        documentales. Los campos propios ya se usan en Crear documento. Los datos fijos (pedido, proveedor, fechas…) todavía no se configuran aquí.
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
