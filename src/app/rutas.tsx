@@ -8,6 +8,11 @@ import { Button } from '@/components/ui/button'
 import { ETIQUETAS_ROL } from '@/modelo'
 import { PantallaAdministracion } from '@/modulos/administracion/PantallaAdministracion'
 import { PantallaCatalogoCampos } from '@/modulos/administracion/PantallaCatalogoCampos'
+import { PantallaReportes } from '@/modulos/administracion/PantallaReportes'
+import { PantallaConfiguracionSistema } from '@/modulos/administracion/PantallaConfiguracionSistema'
+import { PantallaEntregaDocumental } from '@/modulos/administracion/PantallaEntregaDocumental'
+import { PantallaEntregaDocumentos } from '@/modulos/documentos/PantallaEntregaDocumentos'
+import { PantallaMisPrestamos } from '@/modulos/prestamos/PantallaMisPrestamos'
 import { PantallaSeguridad } from '@/modulos/administracion/PantallaSeguridad'
 import { PantallaTiposDocumentales } from '@/modulos/administracion/PantallaTiposDocumentales'
 import { PantallaCajas } from '@/modulos/cajas/PantallaCajas'
@@ -25,7 +30,6 @@ import { PantallaBusqueda } from '@/modulos/busqueda/PantallaBusqueda'
 import { PantallaAuditoria } from '@/modulos/auditoria/PantallaAuditoria'
 import { PantallaInicio } from '@/modulos/inicio/PantallaInicio'
 import { PantallaDetalleSolicitud } from '@/modulos/solicitudes/PantallaDetalleSolicitud'
-import { PantallaMisSolicitudes } from '@/modulos/solicitudes/PantallaMisSolicitudes'
 import { PantallaNuevaSolicitud } from '@/modulos/solicitudes/PantallaNuevaSolicitud'
 import { PantallaSolicitudes } from '@/modulos/solicitudes/PantallaSolicitudes'
 import { PANTALLAS, type Pantalla } from '@/navegacion/pantallas'
@@ -54,12 +58,16 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'catalogo-campos': PantallaCatalogoCampos,
   'tipos-documentales': PantallaTiposDocumentales,
   seguridad: PantallaSeguridad,
+  reportes: PantallaReportes,
+  'entrega-documentos': PantallaEntregaDocumentos,
+  'entrega-documental': PantallaEntregaDocumental,
+  'configuracion-sistema': PantallaConfiguracionSistema,
+  'mis-prestamos': PantallaMisPrestamos,
   busqueda: PantallaBusqueda,
   auditoria: PantallaAuditoria,
   inicio: PantallaInicio,
   'nueva-solicitud': PantallaNuevaSolicitud,
   solicitudes: PantallaSolicitudes,
-  'mis-solicitudes': PantallaMisSolicitudes,
   'detalle-solicitud': PantallaDetalleSolicitud,
   registro: PantallaRegistro,
   'registro-lote': PantallaLote,

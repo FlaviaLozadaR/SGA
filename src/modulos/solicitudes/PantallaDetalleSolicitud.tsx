@@ -1,3 +1,4 @@
+import { esOperativo } from '@/modelo/permisos'
 import { Check, CircleSlash, CornerDownRight, History, Layers, Paperclip, Plus, Printer, RotateCcw } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -55,7 +56,7 @@ export function PantallaDetalleSolicitud() {
   const { id = '' } = useParams()
   const actor = useActor()
   const consulta = useConsulta(() => servicios.solicitudes.obtener(id), `solicitud:${id}`)
-  const rutaLista = rutaDe({ pantallaId: actor.rol === 'archivo_central' ? 'solicitudes' : 'mis-solicitudes' })
+  const rutaLista = rutaDe({ pantallaId: 'solicitudes' })
 
   const volver = <BotonVolver a={rutaLista}>Volver a la lista</BotonVolver>
 
@@ -263,7 +264,7 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
   // Solo la persona de Producción responsable registra, y mientras la solicitud admita documentos.
   const puedeRegistrar = motivoNoPuedeRegistrarEn(solicitud, actor) === null
   // Imprime las etiquetas de todos los documentos de la solicitud (con sus adjuntos): lo hacen quienes usan la pantalla Etiqueta.
-  const puedeImprimir = (actor.rol === 'produccion' || actor.rol === 'archivo_central') && (documentos.datos?.length ?? 0) > 0
+  const puedeImprimir = esOperativo(actor.rol) && (documentos.datos?.length ?? 0) > 0
   const [documentoHistorial, setDocumentoHistorial] = useState<Documento | null>(null)
   // Los números de caja, para mostrarlos y para poder buscar por ellos.
   const cajas = useConsulta(() => listarTodo(servicios.cajas), `cajas-de-la-solicitud:${solicitud.id}:${version}`)
@@ -293,16 +294,14 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
 
   /** Lo que el rol hace con esta solicitud; deshabilitado si el estado no lo permite. */
   const accionesDelRol: { accion: AccionConDialogo; etiqueta: string; peligro?: boolean }[] =
-    actor.rol === 'archivo_central'
+    esOperativo(actor.rol)
       ? [
           { accion: 'recibir', etiqueta: 'Recibir' },
           { accion: 'asignar', etiqueta: solicitud.responsableId ? 'Reasignar' : 'Asignar responsable' },
           { accion: 'cambiar_ubicacion', etiqueta: 'Cambiar vagón' },
           { accion: 'cancelar', etiqueta: 'Cancelar solicitud', peligro: true },
         ]
-      : actor.rol === 'usuario_final'
-        ? [{ accion: 'cancelar', etiqueta: 'Cancelar solicitud', peligro: true }]
-        : []
+      : []
 
   async function finalizarRegistro() {
     setErrorAccion(null)
@@ -337,17 +336,17 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
   const motivoFinalizar = motivoNoPermitido('completar', solicitud, actor)
   const motivoReabrir = motivoNoPermitido('reabrir', solicitud, actor)
   // «Reabrir registro» solo se ofrece cuando el registro ya se finalizó (la solicitud está en digitalización o completada).
-  const mostrarReabrir = actor.rol === 'produccion' && (solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada')
+  const mostrarReabrir = esOperativo(actor.rol) && (solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada')
 
   // El registro terminó cuando la solicitud ya no admite documentos (en_digitalizacion o posterior).
   const registroTerminado = motivoNoPuedeRegistrarEn(solicitud, actor) !== null && solicitud.estado !== 'asignada' && solicitud.estado !== 'en_proceso'
 
   const motivos = [
     ...accionesDelRol.map(({ accion, etiqueta }) => ({ etiqueta, motivo: motivoNoPermitido(accion, solicitud, actor) })),
-    ...(actor.rol === 'produccion' ? [{ etiqueta: 'Finalizar registro', motivo: motivoFinalizar }] : []),
+    ...(esOperativo(actor.rol) ? [{ etiqueta: 'Finalizar registro', motivo: motivoFinalizar }] : []),
   ].filter((m): m is { etiqueta: string; motivo: string } => m.motivo !== null && !registroTerminado)
   // «Registrar en lote» explica por qué no se puede también cuando el registro ya terminó.
-  if (actor.rol === 'produccion' && !loteDisponible.habilitado && loteDisponible.motivo) {
+  if (esOperativo(actor.rol) && !loteDisponible.habilitado && loteDisponible.motivo) {
     motivos.push({ etiqueta: 'Registrar en lote', motivo: loteDisponible.motivo })
   }
 
@@ -384,10 +383,10 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
             </p>
           )}
 
-          {(accionesDelRol.length > 0 || actor.rol === 'produccion') && (
+          {(accionesDelRol.length > 0 || esOperativo(actor.rol)) && (
             <div className="space-y-2">
               <div className="flex flex-wrap gap-2">
-                {actor.rol === 'produccion' &&
+                {esOperativo(actor.rol) &&
                   (loteDisponible.habilitado ? (
                     <Button asChild variant="outline">
                       <Link to={rutaDe({ pantallaId: 'registro-lote', filtros: { solicitud: solicitud.codigoGenerico } })}>
@@ -402,7 +401,7 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                       Registrar en lote
                     </Button>
                   ))}
-                {actor.rol === 'produccion' && (
+                {esOperativo(actor.rol) && (
                   <Button
                     variant="outline"
                     disabled={motivoFinalizar !== null}

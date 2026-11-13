@@ -23,6 +23,7 @@ import type {
   Prestamo,
   Proveedor,
   RegistroError,
+  Reporte,
   Solicitud,
   TablaRetencion,
   TipoAdministrado,
@@ -134,6 +135,8 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   crear(nueva: NuevaSolicitud, actor: Actor): Promise<Solicitud>
   recibir(ids: readonly Id[], datos: { ubicacionTemporal: string | null }, actor: Actor): Promise<Solicitud[]>
   asignar(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Solicitud[]>
+  /** El Colaborador designa (o, con `null`, quita) al Auxiliar que asigna solicitudes cuando él no está. Solo uno a la vez. */
+  designarReemplazo(usuarioId: Id | null, actor: Actor): Promise<Usuario | null>
   cambiarUbicacion(ids: readonly Id[], ubicacionTemporal: string, actor: Actor): Promise<Solicitud[]>
   cancelar(id: Id, motivo: string, actor: Actor): Promise<Solicitud>
   comenzarRegistro(id: Id, actor: Actor): Promise<Solicitud>
@@ -345,6 +348,17 @@ export interface RepositorioContenedores extends Repositorio<Contenedor> {
   imprimirEtiquetas(cocidos: readonly CocidoPedido[], actor: Actor): Promise<Contenedor[]>
 }
 
+/**
+ * Los préstamos de documentos. Quien los pidió quita de su lista los que no quiere y envía los demás a Archivo. Nadie cambia los
+ * de otra persona. Cada cambio queda en la bitácora.
+ */
+export interface RepositorioPrestamos extends Repositorio<Prestamo> {
+  /** «Remover del Listado»: solo un préstamo propio que todavía no se envió. Lo borra de la lista. */
+  quitar(id: Id, actor: Actor): Promise<void>
+  /** Envía a Archivo los documentos de la lista: pasan a «En proceso», con la fecha de hoy. */
+  enviar(ids: readonly Id[], actor: Actor): Promise<Prestamo[]>
+}
+
 /** Lo que se anota al descargar documentos para una auditoría. */
 export interface DatosDeRecuperacion {
   /** La planilla que se subió. */
@@ -361,6 +375,20 @@ export interface DatosDeRecuperacion {
 /** La recuperación de documentos para auditoría deja constancia de quién descargó qué. */
 export interface RepositorioRecuperaciones {
   registrar(datos: DatosDeRecuperacion, actor: Actor): Promise<void>
+}
+
+/** Lo que se escribe para crear o cambiar un reporte. */
+export interface DatosDeReporte {
+  nombre: string
+  url: string
+  roles: string[]
+}
+
+/** Los reportes de la administración. Solo el administrador cambia algo; cada cambio queda en la bitácora. */
+export interface RepositorioReportes extends Repositorio<Reporte> {
+  crear(datos: DatosDeReporte, actor: Actor): Promise<Reporte>
+  actualizar(id: Id, datos: DatosDeReporte, actor: Actor): Promise<Reporte>
+  eliminar(id: Id, actor: Actor): Promise<void>
 }
 
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
@@ -401,6 +429,7 @@ export interface Servicios {
   cajas: RepositorioCajas
   contenedores: RepositorioContenedores
   recuperaciones: RepositorioRecuperaciones
+  reportes: RepositorioReportes
   paginas: Repositorio<Pagina>
   escaneos: Repositorio<Escaneo>
   digitalizacion: RepositorioDigitalizacion
@@ -409,7 +438,7 @@ export interface Servicios {
   observaciones: Repositorio<Observacion>
   historial: Repositorio<EventoHistorial>
   errores: Repositorio<RegistroError>
-  prestamos: Repositorio<Prestamo>
+  prestamos: RepositorioPrestamos
   vinculos: Repositorio<Vinculo>
   ordenesRecogida: Repositorio<OrdenRecogida>
   ordenesTransporte: Repositorio<OrdenTransporte>

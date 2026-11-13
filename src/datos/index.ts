@@ -18,6 +18,7 @@ import type {
   Prestamo,
   Proveedor,
   RegistroError,
+  Reporte,
   Solicitud,
   TablaRetencion,
   TipoDeDato,
@@ -44,6 +45,7 @@ import paginas from './paginas.json'
 import permisos from './permisos.json'
 import prestamos from './prestamos.json'
 import proveedores from './proveedores.json'
+import reportes from './reportes.json'
 import retencion from './retencion.json'
 import solicitudes from './solicitudes.json'
 // NOTA: los nombres de pila y la asignación de roles son provisionales; el cliente los confirmará en la siguiente reunión.
@@ -96,6 +98,8 @@ export const datos = {
   permisos: permisos as Permiso[],
   prestamos: prestamos as Prestamo[],
   proveedores: proveedores as Proveedor[],
+  /** Reportes dados de alta en Configuración › Administración de reportes. Datos de ejemplo. */
+  reportes: reportes as Reporte[],
   retencion: retencion as TablaRetencion[],
   solicitudes: solicitudes as Solicitud[],
   /** Tipos de contenedor que se ofrecen al registrar; se editan desde el formulario y se guardan aparte. */

@@ -19,59 +19,24 @@ function esReciente(fecha: string, hoy: string, dias: number): boolean {
 }
 
 export async function cargarContadores(ctx: ContextoInicio): Promise<Contador[]> {
-  switch (ctx.rol) {
-    case 'archivo_central':
-      return contadoresArchivoCentral(ctx)
-    case 'produccion':
-      return contadoresProduccion(ctx)
-    case 'digitalizacion':
-      return contadoresDigitalizacion(ctx)
-    case 'calidad':
-      return contadoresCalidad(ctx)
-    case 'usuario_final':
-      return contadoresUsuarioFinal(ctx)
-    case 'administrador':
-      return contadoresAdministrador(ctx)
-  }
+  if (ctx.rol === 'administrador') return contadoresAdministrador(ctx)
+  return contadoresColaborador(ctx)
 }
 
-async function contadoresArchivoCentral(ctx: ContextoInicio): Promise<Contador[]> {
-  const [solicitudes, prestamos, pasos, cajas] = await Promise.all([
-    p.solicitudesPorAsignar(ctx),
-    p.prestamosCancelados(ctx),
-    p.pasosDeProceso(ctx),
-    p.cajasPorAprobar(ctx),
+/** Cinco números, uno por etapa del flujo: lo asignado a mí, lo que debo corregir, mis cajas, la cola de escaneo y los lotes por aprobar. */
+async function contadoresColaborador(ctx: ContextoInicio): Promise<Contador[]> {
+  const [produccion, digitalizacion, calidad] = await Promise.all([
+    contadoresProduccion(ctx),
+    contadoresDigitalizacion(ctx),
+    contadoresCalidad(ctx),
   ])
-  const dias = ctx.configuracion.ventanaRetencionDias
+  const elegir = (lista: Contador[], id: string) => lista.filter((c) => c.id === id)
   return [
-    {
-      id: 'solicitudes-por-asignar',
-      etiqueta: 'Solicitudes por asignar',
-      valor: solicitudes.length,
-      ayuda: 'Enviadas o recibidas, sin responsable',
-      destino: { pantallaId: 'solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_POR_ASIGNAR } },
-    },
-    {
-      id: 'prestamos-cancelados',
-      etiqueta: 'Préstamos cancelados',
-      valor: prestamos.length,
-      ayuda: 'Por procesar en Archivo',
-      destino: { pantallaId: 'prestamos', filtros: { estado: 'cancelado' } },
-    },
-    {
-      id: 'documentos-por-pasar',
-      etiqueta: 'Próximos a pasar de proceso',
-      valor: pasos.length,
-      ayuda: `De AI a AC o a custodia, en ${dias} días o vencidos`,
-      destino: { pantallaId: 'retencion', filtros: { proximosDias: String(dias) } },
-    },
-    {
-      id: 'cajas-por-aprobar',
-      etiqueta: 'Cajas por aprobar',
-      valor: cajas.length,
-      ayuda: 'Con su lote en calidad',
-      destino: { pantallaId: 'estado-cajas', filtros: { estado: 'en_calidad' } },
-    },
+    ...elegir(produccion, 'mis-solicitudes'),
+    ...elegir(produccion, 'documentos-por-corregir'),
+    ...elegir(produccion, 'mis-cajas'),
+    ...elegir(digitalizacion, 'cola'),
+    ...elegir(calidad, 'lotes-pendientes'),
   ]
 }
 
@@ -88,7 +53,7 @@ async function contadoresProduccion(ctx: ContextoInicio): Promise<Contador[]> {
       etiqueta: 'Mis solicitudes asignadas',
       valor: solicitudes.length,
       ayuda: 'Asignadas o en proceso',
-      destino: { pantallaId: 'mis-solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_ACTIVA_PRODUCCION } },
+      destino: { pantallaId: 'solicitudes', filtros: { responsable: ctx.usuario.id, estado: p.ESTADOS_SOLICITUD_ACTIVA_PRODUCCION } },
     },
     {
       id: 'documentos-por-corregir',
@@ -177,41 +142,6 @@ async function contadoresCalidad(ctx: ContextoInicio): Promise<Contador[]> {
       formato: 'dias',
       ayuda: `Promedio de ${aprobados.length} lotes aprobados`,
       destino: { pantallaId: 'panel', filtros: { estado: 'aprobado' } },
-    },
-  ]
-}
-
-async function contadoresUsuarioFinal(ctx: ContextoInicio): Promise<Contador[]> {
-  const [solicitudes, prestamos, vinculos] = await Promise.all([
-    p.misSolicitudesEnCurso(ctx),
-    p.misPrestamosActivos(ctx),
-    p.misVinculos(ctx),
-  ])
-  const solicitante = ctx.usuario.id
-  return [
-    {
-      id: 'mis-solicitudes',
-      etiqueta: 'Mis solicitudes',
-      valor: solicitudes.length,
-      ayuda: 'En curso',
-      destino: { pantallaId: 'mis-solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_EN_CURSO } },
-    },
-    {
-      id: 'mis-prestamos',
-      etiqueta: 'Mis préstamos',
-      valor: prestamos.length,
-      ayuda: 'Por enviar, en proceso o en mi poder',
-      destino: {
-        pantallaId: 'prestamos',
-        filtros: { vista: 'prestamos', solicitante, estado: p.ESTADOS_PRESTAMO_ACTIVO },
-      },
-    },
-    {
-      id: 'mis-vinculos',
-      etiqueta: 'Mis vínculos',
-      valor: vinculos.length,
-      ayuda: 'Carpetas virtuales',
-      destino: { pantallaId: 'vinculos', filtros: { propietario: solicitante } },
     },
   ]
 }

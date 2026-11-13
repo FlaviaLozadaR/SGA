@@ -56,7 +56,7 @@ describe('los filtros de cajas', () => {
     const { crearServiciosMock } = await import('@/servicios/mock')
     const { OcrSimulado } = await import('@/servicios/ocr/ocr-simulado')
     const servicios = crearServiciosMock(new OcrSimulado(datos.ejemplosOcr, 0), structuredClone(datos))
-    const contadores = await cargarContadores({ servicios, usuario, rol: 'produccion', usuarios: datos.usuarios, configuracion: datos.configuracion })
+    const contadores = await cargarContadores({ servicios, usuario, rol: 'colaborador', usuarios: datos.usuarios, configuracion: datos.configuracion })
     const contador = contadores.find((c) => c.id === 'mis-cajas')!
     const ruta = rutaDe(contador.destino)
     const consulta = ruta.slice(ruta.indexOf('?'))

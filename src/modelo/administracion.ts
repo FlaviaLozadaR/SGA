@@ -25,6 +25,8 @@ export interface Usuario {
   roles: Rol[]
   activo: boolean
   accesos: AccesosDeUsuario
+  /** Un Auxiliar que el Colaborador designó de reemplazo para asignar solicitudes. Solo uno a la vez. */
+  reemplazoDeAsignacion?: boolean
 }
 
 /** Un usuario tal como lo ve el administrador en Seguridad: su rol principal y su gerencia principal ya resueltos. */
@@ -245,6 +247,7 @@ export const ENTIDADES_AUDITADAS = [
   'usuario',
   'contenedor',
   'recuperacion',
+  'reporte',
 ] as const
 export type EntidadAuditada = (typeof ENTIDADES_AUDITADAS)[number]
 
@@ -277,6 +280,16 @@ export interface RegistroError {
   estado: EstadoError
 }
 
+/** Un reporte que el administrador da de alta: su nombre, su dirección y los roles que lo pueden ver. */
+export interface Reporte {
+  id: Id
+  nombre: string
+  /** Una dirección completa (http:// o https://) o una ruta propia del sistema (empieza con «/»). */
+  url: string
+  /** Los roles de la lista oficial (`configuracion.rolesDeReporte`), en el mismo orden que ella. */
+  roles: string[]
+}
+
 /** Valores que el contexto deja sin confirmar: se editan en `datos/configuracion.json`. */
 export interface ConfiguracionEjemplo {
   tiposContenedor: string[]
@@ -290,4 +303,6 @@ export interface ConfiguracionEjemplo {
   /** Cuántos días cuentan como "reciente" en los contadores. */
   ventanaActividadDias: number
   semanasGrafico: number
+  /** Los roles que se pueden marcar en un reporte. Nombres del SGA actual, sin confirmar su significado: se editan aquí. */
+  rolesDeReporte: string[]
 }

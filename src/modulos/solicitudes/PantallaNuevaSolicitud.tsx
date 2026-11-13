@@ -1,3 +1,4 @@
+import { esOperativo } from '@/modelo/permisos'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -39,7 +40,7 @@ export function PantallaNuevaSolicitud() {
   const navegar = useNavigate()
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
 
-  const esArchivo = rol === 'archivo_central'
+  const esArchivo = esOperativo(rol)
   // La fecha de recepción por defecto, y el límite de «no puede ser futura», son las de hoy de verdad.
   const hoy = useMemo(() => fechaLocalHoy(), [])
   const esquema = useMemo(() => crearEsquemaSolicitud({ hoy }), [hoy])

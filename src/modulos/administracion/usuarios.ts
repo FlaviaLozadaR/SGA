@@ -123,7 +123,7 @@ export function vistaDeUsuarios(usuarios: readonly Usuario[], permisos: readonly
       llave: u.llave,
       nombre: u.nombre,
       activo: u.activo,
-      rol: u.roles[0] ?? 'usuario_final',
+      rol: u.roles[0] ?? 'colaborador',
       otrosRoles: u.roles.slice(1),
       gerenciaPrincipalId: principal?.gerenciaId ?? null,
       gerenciaPrincipal: principal ? (gerencias.find((g) => g.id === principal.gerenciaId)?.codigo ?? principal.gerenciaId) : '',

@@ -5,7 +5,7 @@ import { listarTodo } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 
-const AUDITOR: Actor = { usuarioId: 'u-andrea', rol: 'usuario_final' }
+const AUDITOR: Actor = { usuarioId: 'u-andrea', rol: 'auxiliar' }
 const nuevos = () => serviciosDePrueba(structuredClone(originales))
 const eventosDeRecuperacion = async (sv: ReturnType<typeof nuevos>) => (await listarTodo(sv.historial)).filter((e) => e.entidad === 'recuperacion')
 
@@ -21,7 +21,7 @@ describe('la bitácora de la recuperación para auditoría', () => {
   it('cada descarga es un evento nuevo, con su propio número', async () => {
     const sv = nuevos()
     await sv.recuperaciones.registrar({ archivo: 'a.xlsx', valores: 1, documentos: 1, sinResultados: 0, fichas: 0 }, AUDITOR)
-    await sv.recuperaciones.registrar({ archivo: 'b.xlsx', valores: 1, documentos: 1, sinResultados: 0, fichas: 1 }, { usuarioId: 'u-ruben', rol: 'digitalizacion' })
+    await sv.recuperaciones.registrar({ archivo: 'b.xlsx', valores: 1, documentos: 1, sinResultados: 0, fichas: 1 }, { usuarioId: 'u-ruben', rol: 'auxiliar' })
     const eventos = await eventosDeRecuperacion(sv)
     expect(eventos.map((e) => [e.entidadId, e.usuarioId])).toEqual([
       ['rec-0001', 'u-andrea'],

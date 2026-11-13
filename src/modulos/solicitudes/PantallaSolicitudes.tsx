@@ -1,3 +1,4 @@
+import { esOperativo } from '@/modelo/permisos'
 import { MoreHorizontal, Plus, Search, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -28,7 +29,9 @@ import { ESTADOS_SOLICITUD, motivoNoPermitido, puedeEjecutar, type Solicitud } f
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { useActor } from '@/sesion/sesion'
+import { useActor, useSesion } from '@/sesion/sesion'
+import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
+import { toast } from 'sonner'
 import { COLUMNA_CODIGO, COLUMNA_ESTADO, COLUMNA_FECHA, columnaGerencia } from './columnas'
 import { DialogoAccion } from './DialogoAccion'
 import type { AccionConDialogo, PeticionAccion } from './tipos'
@@ -39,6 +42,20 @@ const VARIOS = '__varios__'
 
 export function PantallaSolicitudes() {
   const { gerencias, usuarios } = useDatosComunes()
+  const { usuario, rol } = useSesion()
+  const actor = useActor()
+  const recargar = useRecargarDatosComunes()
+  const reemplazo = usuarios.find((u) => u.reemplazoDeAsignacion === true)
+
+  async function designar(valor: string) {
+    try {
+      await servicios.solicitudes.designarReemplazo(valor === TODOS ? null : valor, actor)
+      recargar()
+      toast.success(valor === TODOS ? 'Quitaste a tu reemplazo.' : 'Designaste a tu reemplazo para asignar solicitudes.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo cambiar el reemplazo.')
+    }
+  }
   const [parametros, setParametros] = useSearchParams()
   const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set())
   const [peticion, setPeticion] = useState<PeticionAccion | null>(null)
@@ -59,6 +76,13 @@ export function PantallaSolicitudes() {
     () => (todas ? filtrarSolicitudes(todas, criterios, gerencias, nombreUsuario) : []),
     [todas, criterios, gerencias, nombreUsuario],
   )
+  // Cuántas hay en cada pestaña, con los demás filtros aplicados.
+  const porPestana = useMemo(() => {
+    const base = todas ? filtrarSolicitudes(todas, { ...criterios, responsable: null }, gerencias, nombreUsuario) : []
+    return { todas: base.length, mias: base.filter((s) => s.responsableId === usuario.id).length, porAsignar: base.filter((s) => s.responsableId === null).length }
+  }, [todas, criterios, gerencias, nombreUsuario, usuario.id])
+  // Con «Mías» o «Por asignar» ya se sabe quién es el responsable: el selector solo sirve para mirar a otra persona.
+  const mostrarResponsable = criterios.responsable !== usuario.id && criterios.responsable !== SIN_RESPONSABLE
   const conteo = useMemo(
     () => (todas ? contarPorEstado(todas, criterios, gerencias, nombreUsuario) : null),
     [todas, criterios, gerencias, nombreUsuario],
@@ -132,8 +156,8 @@ export function PantallaSolicitudes() {
   return (
     <div className="space-y-6">
       <EncabezadoPagina
-        titulo="Solicitudes y asignación"
-        descripcion="Recibe solicitudes, asígnalas a Producción y organiza sus vagones."
+        titulo="Solicitudes"
+        descripcion="Todas las solicitudes: recíbelas, asígnalas a un responsable y organiza sus vagones."
         acciones={
           <Button asChild>
             <Link to={rutaDe({ pantallaId: 'nueva-solicitud' })}>
@@ -144,9 +168,31 @@ export function PantallaSolicitudes() {
         }
       />
 
+      {rol === 'colaborador' && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3">
+          <Label htmlFor="reemplazo">Reemplazo para asignar solicitudes</Label>
+          <Select value={reemplazo?.id ?? TODOS} onValueChange={(valor) => void designar(valor)}>
+            <SelectTrigger id="reemplazo" className="w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={TODOS}>Nadie</SelectItem>
+              {usuarios
+                .filter((u) => u.activo && u.roles.includes('auxiliar'))
+                .map((u) => (
+                  <SelectItem key={u.id} value={u.id}>
+                    {u.nombre}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+          <span className="text-sm text-muted-foreground">Mientras no estés, esa persona puede asignar.</span>
+        </div>
+      )}
+
       <section aria-label="Solicitudes por estado">
         {conteo ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
             {ESTADOS_SOLICITUD.map((estado) => (
               <StatCard
                 key={estado}
@@ -165,6 +211,27 @@ export function PantallaSolicitudes() {
 
       <Card>
         <CardContent className="space-y-5">
+          <div role="tablist" aria-label="Ver solicitudes" className="flex w-fit flex-wrap gap-1 rounded-lg bg-muted p-1">
+            {(
+              [
+                ['Todas', null, porPestana.todas],
+                ['Mías', usuario.id, porPestana.mias],
+                ['Por asignar', SIN_RESPONSABLE, porPestana.porAsignar],
+              ] as const
+            ).map(([etiqueta, valor, cuantas]) => (
+              <button
+                key={etiqueta}
+                type="button"
+                role="tab"
+                aria-selected={criterios.responsable === valor}
+                onClick={() => fijar('responsable', valor)}
+                className={`rounded-md px-4 py-1.5 text-sm font-medium ${criterios.responsable === valor ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                {etiqueta}
+                {todas && <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 text-xs text-primary tabular-nums">{cuantas}</span>}
+              </button>
+            ))}
+          </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="search" aria-label="Filtros de solicitudes">
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
               <Label htmlFor="filtro-texto">Buscar</Label>
@@ -212,6 +279,7 @@ export function PantallaSolicitudes() {
                 </SelectContent>
               </Select>
             </div>
+            {mostrarResponsable && (
             <div className="space-y-1.5">
               <Label htmlFor="filtro-responsable">Responsable</Label>
               <Select
@@ -225,7 +293,7 @@ export function PantallaSolicitudes() {
                   <SelectItem value={TODOS}>Todos</SelectItem>
                   <SelectItem value={SIN_RESPONSABLE}>Sin asignar</SelectItem>
                   {usuarios
-                    .filter((u) => u.roles.includes('produccion'))
+                    .filter((u) => u.roles.some(esOperativo))
                     .map((u) => (
                       <SelectItem key={u.id} value={u.id}>
                         {u.nombre}
@@ -234,6 +302,7 @@ export function PantallaSolicitudes() {
                 </SelectContent>
               </Select>
             </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="filtro-desde">Recibida desde</Label>
               <CampoFecha id="filtro-desde" valor={criterios.desde} alCambiar={(iso) => fijar('desde', iso || null)} />

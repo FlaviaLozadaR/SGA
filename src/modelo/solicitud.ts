@@ -1,4 +1,5 @@
 import type { FechaISO, Id, NivelSeguridad, Rol } from './comunes'
+import { puede, puedeAsignarSolicitudes } from './permisos'
 
 /**
  * Único lugar que define los estados de la solicitud, qué transiciones se
@@ -74,31 +75,28 @@ export function estadoTras(accion: AccionSolicitud, estado: EstadoSolicitud): Es
 export interface Actor {
   usuarioId: Id
   rol: Rol
+  /** Un Auxiliar que el Colaborador designó de reemplazo: puede asignar solicitudes mientras dure. */
+  esReemplazo?: boolean
 }
 
 /** Estado con el que nace una solicitud, según quién la crea. `null`: ese rol no puede crearla. */
 export function estadoInicialPara(rol: Rol): EstadoSolicitud | null {
-  if (rol === 'usuario_final') return 'enviada'
-  if (rol === 'archivo_central') return 'recibida'
-  return null
+  return puede('recibir_solicitud', rol) ? 'recibida' : null
 }
 
-function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): boolean {
+function rolPuede(accion: AccionSolicitud, _solicitud: Solicitud, actor: Actor): boolean {
   switch (accion) {
-    case 'recibir':
     case 'asignar':
+      return puedeAsignarSolicitudes(actor.rol, actor.esReemplazo)
+    case 'recibir':
     case 'cambiar_ubicacion':
-      return actor.rol === 'archivo_central'
     case 'cancelar':
-      if (actor.rol === 'archivo_central') return true
-      // Quien pidió la solicitud puede retirarla mientras Archivo no la recibió.
-      return actor.rol === 'usuario_final' && solicitud.solicitanteId === actor.usuarioId && solicitud.estado === 'enviada'
+      return puede('recibir_solicitud', actor.rol)
     case 'comenzar_registro':
-      return actor.rol === 'produccion' && solicitud.responsableId === actor.usuarioId
     case 'completar':
     case 'reabrir':
-      // La persona de Producción responsable cierra el registro al terminar, y es quien puede reabrirlo.
-      return actor.rol === 'produccion' && solicitud.responsableId === actor.usuarioId
+      // Cualquier Colaborador puede registrar, cerrar o reabrir el registro, sea o no el responsable asignado.
+      return puede('registrar_documentos', actor.rol)
   }
 }
 
@@ -125,17 +123,8 @@ const MOTIVOS_POR_ACCION: Record<AccionSolicitud, string> = {
 }
 
 /** Quién puede abrir el detalle de una solicitud. */
-export function puedeVerSolicitud(solicitud: Solicitud, actor: Actor): boolean {
-  switch (actor.rol) {
-    case 'archivo_central':
-      return true
-    case 'produccion':
-      return solicitud.responsableId === actor.usuarioId
-    case 'usuario_final':
-      return solicitud.solicitanteId === actor.usuarioId
-    default:
-      return false
-  }
+export function puedeVerSolicitud(_solicitud: Solicitud, actor: Actor): boolean {
+  return puede('buscar', actor.rol)
 }
 
 /** Lo físico debe estar en algún vagón; lo solo digital no ocupa lugar. */

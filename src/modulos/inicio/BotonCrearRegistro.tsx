@@ -14,10 +14,10 @@ import { filtrarSolicitudesPorRegistrar } from '../solicitudes/filtros'
 import { destinoDeCrearRegistro, ESTADOS_SOLICITUD_POR_REGISTRAR } from './accesoRegistro'
 
 /**
- * Acceso directo de Producción al registro de documentos. Con una sola solicitud asignada va directo a su borrador;
+ * Acceso directo al registro de documentos. Con una sola solicitud asignada va directo a su borrador;
  * con varias deja elegir; sin ninguna avisa.
  */
-export function BotonCrearRegistro() {
+export function BotonCrearRegistro({ etiqueta = 'Crear registro' }: { etiqueta?: string } = {}) {
   const actor = useActor()
   const { gerencias } = useDatosComunes()
   const [texto, setTexto] = useState('')
@@ -33,7 +33,7 @@ export function BotonCrearRegistro() {
   const contenido = (
     <>
       <Plus aria-hidden />
-      Crear registro
+      {etiqueta}
     </>
   )
 
@@ -68,7 +68,7 @@ export function BotonCrearRegistro() {
         {solicitudes.length === 0 ? (
           <div role="status" className="px-2 py-2 text-sm">
             <p className="font-medium">No tienes solicitudes asignadas por registrar.</p>
-            <p className="text-muted-foreground">Cuando Archivo Central te asigne una, podrás crear sus registros desde aquí.</p>
+            <p className="text-muted-foreground">Cuando te asignen una, podrás crear sus registros desde aquí.</p>
           </div>
         ) : (
           <>

@@ -1,3 +1,4 @@
+import { puede } from './permisos'
 import type { FechaHoraISO, Id } from './comunes'
 import { puedeCambiarEstado, type Documento, type EstadoDocumento, type Pagina } from './flujo'
 import type { Actor } from './solicitud'
@@ -59,9 +60,9 @@ export function estadoDeCola(documento: Pick<Documento, 'estado' | 'limpieza'>):
 const ESTADOS_QUE_ADMITEN_ESCANEO: readonly EstadoDocumento[] = ['por_digitalizar', 'en_digitalizacion', 'observado_imagen']
 const ESTADOS_QUE_ADMITEN_CORRECCION: readonly EstadoDocumento[] = ['en_digitalizacion', 'en_calidad', 'observado_imagen']
 
-export const puedeOperarDigitalizacion = (actor: Actor) => actor.rol === 'digitalizacion'
+export const puedeOperarDigitalizacion = (actor: Actor) => puede('digitalizar', actor.rol)
 
-const SOLO_DIGITALIZACION = 'Solo Digitalización sube escaneos y corrige páginas. Tu rol puede ver el estado.'
+const SOLO_DIGITALIZACION = 'Solo un Colaborador sube escaneos y corrige páginas. Tu rol puede ver el estado.'
 
 export function motivoNoPuedeSubirEscaneo(documento: Pick<Documento, 'estado' | 'limpieza'>, actor: Actor): string | null {
   if (!puedeOperarDigitalizacion(actor)) return SOLO_DIGITALIZACION

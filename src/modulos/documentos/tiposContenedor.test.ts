@@ -17,8 +17,9 @@ import {
   textoDeLaLista,
 } from './tiposContenedor'
 
-const MARCO: Actor = { usuarioId: 'u-marco', rol: 'produccion' }
-const FINAL: Actor = { usuarioId: 'u-andrea', rol: 'usuario_final' }
+const MARCO: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' }
+const FINAL: Actor = { usuarioId: 'u-andrea', rol: 'auxiliar' }
+const ADMIN: Actor = { usuarioId: 'u-paola', rol: 'administrador' }
 
 const nuevosServicios = (almacenamiento = null as ReturnType<typeof memoria> | null) => serviciosDePrueba(structuredClone(originales), almacenamiento)
 const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
@@ -91,11 +92,11 @@ describe('agregar un tipo nuevo', () => {
     await rechaza(sv.tiposContenedor.agregar('a;b', MARCO), 'datos_invalidos')
   })
 
-  it('solo quien registra o administra cambia la lista', async () => {
+  it('la cambian el Colaborador y el administrador', async () => {
     const sv = nuevosServicios()
-    await rechaza(sv.tiposContenedor.agregar('Archivador', FINAL), 'accion_no_permitida')
-    await rechaza(sv.tiposContenedor.reemplazar('Cocido; Otro', FINAL), 'accion_no_permitida')
-    expect(await sv.tiposContenedor.listar()).toEqual(['Cocido'])
+    await sv.tiposContenedor.agregar('Archivador', FINAL)
+    await sv.tiposContenedor.reemplazar('Cocido; Archivador; Otro', ADMIN)
+    expect(await sv.tiposContenedor.listar()).toEqual(['Cocido', 'Archivador', 'Otro'])
   })
 })
 

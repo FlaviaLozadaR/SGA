@@ -12,7 +12,9 @@ import { crearRepositorioCamposAdministrados } from './camposAdministrados'
 import { crearRepositorioDigitalizacion } from './digitalizacion'
 import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
+import { crearRepositorioPrestamos } from './prestamos'
 import { crearRepositorioRecuperaciones } from './recuperaciones'
+import { crearRepositorioReportes } from './reportes'
 import { crearRepositorioSolicitudes } from './solicitudes'
 import { crearRepositorioTiposAdministrados } from './tiposAdministrados'
 import { crearRepositorioTiposContenedor } from './tiposContenedor'
@@ -61,6 +63,7 @@ export function crearServiciosMock(
     cajas: crearRepositorioCajas(almacen, ahora),
     contenedores: crearRepositorioContenedores(almacen, ahora),
     recuperaciones: crearRepositorioRecuperaciones(almacen, ahora),
+    reportes: crearRepositorioReportes(almacen, ahora),
     paginas: crearRepositorio(de('paginas'), 'la página'),
     escaneos: crearRepositorio(de('escaneos'), 'el escaneo'),
     digitalizacion: crearRepositorioDigitalizacion(almacen, ahora),
@@ -69,7 +72,7 @@ export function crearServiciosMock(
     observaciones: crearRepositorio(de('observaciones'), 'la observación'),
     historial: crearRepositorio(de('historial'), 'el evento'),
     errores: crearRepositorio(de('errores'), 'el error'),
-    prestamos: crearRepositorio(de('prestamos'), 'el préstamo'),
+    prestamos: crearRepositorioPrestamos(almacen, ahora),
     vinculos: crearRepositorio(de('vinculos'), 'el vínculo'),
     ordenesRecogida: crearRepositorio(de('ordenesRecogida'), 'la orden de recogida'),
     ordenesTransporte: crearRepositorio(de('ordenesTransporte'), 'la orden de transporte'),

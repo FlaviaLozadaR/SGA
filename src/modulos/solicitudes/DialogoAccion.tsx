@@ -1,3 +1,4 @@
+import { esOperativo } from '@/modelo/permisos'
 import { useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Campo } from '@/components/comunes/Campo'
@@ -64,7 +65,7 @@ export function DialogoAccion({ peticion, alCerrar, alTerminar }: Props) {
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
   const [enviando, setEnviando] = useState(false)
 
-  const personasProduccion = usuarios.filter((u) => u.activo && u.roles.includes('produccion'))
+  const personasProduccion = usuarios.filter((u) => u.activo && u.roles.some(esOperativo))
   const nombre = nombrar(solicitudes)
   const pideVagon =
     accion === 'cambiar_ubicacion' || (accion === 'recibir' && solicitudes.some((s) => requiereUbicacion(s.formato)))

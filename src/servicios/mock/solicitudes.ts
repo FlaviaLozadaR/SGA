@@ -1,5 +1,6 @@
 import { ETIQUETAS_ESTADO_SOLICITUD } from '@/lib/etiquetas'
 import {
+  esOperativo,
   estadoInicialPara,
   estadoTras,
   motivoNoPermitido,
@@ -29,7 +30,9 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
   }
 
   function exigirPermiso(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor) {
-    const motivo = motivoNoPermitido(accion, solicitud, actor)
+    // El permiso de reemplazo se lee de los datos, no de lo que mande quien llama.
+    const esReemplazo = almacen.datos.usuarios.find((u) => u.id === actor.usuarioId)?.reemplazoDeAsignacion === true
+    const motivo = motivoNoPermitido(accion, solicitud, { ...actor, esReemplazo })
     if (motivo) throw accionNoPermitida(`${solicitud.codigoGenerico}: ${motivo}`)
   }
 
@@ -130,8 +133,8 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
       return enGrupo(ids, 'asignar', actor, (solicitud, estado) => {
         exigirUsuario(responsableId)
         const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
-        if (!responsable?.activo || !responsable.roles.includes('produccion')) {
-          throw datosInvalidos('El responsable debe ser una persona activa de Producción.')
+        if (!responsable?.activo || !responsable.roles.some(esOperativo)) {
+          throw datosInvalidos('El responsable debe ser una persona activa del equipo.')
         }
         if (solicitud.responsableId === responsableId) return
         reemplazar({ ...solicitud, estado, responsableId })
@@ -142,6 +145,27 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
           ...(estado !== solicitud.estado ? { detalle: `La solicitud pasó a ${ETIQUETAS_ESTADO_SOLICITUD[estado]}.` } : {}),
         })
       })
+    },
+
+    designarReemplazo(usuarioId, actor) {
+      return demora(() =>
+        almacen.transaccion(['usuarios', 'historial'], () => {
+          if (actor.rol !== 'colaborador') throw accionNoPermitida('Solo el Colaborador designa a quien lo reemplaza para asignar solicitudes.')
+          const elegido = usuarioId === null ? null : almacen.datos.usuarios.find((u) => u.id === usuarioId)
+          if (usuarioId !== null && (!elegido?.activo || !elegido.roles.includes('auxiliar'))) {
+            throw datosInvalidos('El reemplazo debe ser un Auxiliar activo.')
+          }
+          const anterior = almacen.datos.usuarios.find((u) => u.reemplazoDeAsignacion === true)
+          if ((anterior?.id ?? null) === usuarioId) return elegido ? structuredClone(elegido) : null
+          almacen.datos.usuarios = almacen.datos.usuarios.map((u) => ({ ...u, reemplazoDeAsignacion: u.id === usuarioId }))
+          auditor('usuario', usuarioId ?? anterior!.id, actor, {
+            accion: usuarioId ? 'Designó su reemplazo para asignar solicitudes' : 'Quitó su reemplazo para asignar solicitudes',
+            valorAnterior: anterior?.id ?? null,
+            valorNuevo: usuarioId,
+          })
+          return elegido ? structuredClone({ ...elegido, reemplazoDeAsignacion: true }) : null
+        }),
+      )
     },
 
     cambiarUbicacion(ids, ubicacionTemporal, actor) {

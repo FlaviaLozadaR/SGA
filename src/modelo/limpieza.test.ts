@@ -16,9 +16,9 @@ import {
   resumirPaginas,
 } from './limpieza'
 
-const digitalizacion: Actor = { usuarioId: 'u-ruben', rol: 'digitalizacion' }
-const produccion: Actor = { usuarioId: 'u-marco', rol: 'produccion' }
-const archivo: Actor = { usuarioId: 'u-lucia', rol: 'archivo_central' }
+const digitalizacion: Actor = { usuarioId: 'u-ruben', rol: 'auxiliar' }
+const produccion: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' }
+const admin: Actor = { usuarioId: 'u-paola', rol: 'administrador' }
 
 const doc = (estado: Documento['estado'], limpieza: Documento['limpieza'] = null) => ({ estado, limpieza })
 const pagina = (numero: number, estadoLimpieza: Pagina['estadoLimpieza'] = 'limpia', extra: Partial<Pagina> = {}): Pagina => ({
@@ -59,13 +59,14 @@ describe('estadoDeCola', () => {
 })
 
 describe('permisos', () => {
-  it('solo Digitalización sube escaneos; Producción y Archivo Central solo ven el estado', () => {
+  it('cualquier Colaborador sube escaneos; el administrador solo ve el estado', () => {
     expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), digitalizacion)).toBeNull()
-    for (const actor of [produccion, archivo]) {
-      expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), actor)).toMatch(/Solo Digitalización/)
-      expect(motivoNoPuedeCorregir(doc('en_calidad', 'limpio'), actor)).toMatch(/Solo Digitalización/)
-      expect(motivoNoPuedeCancelarLimpieza(doc('en_digitalizacion', 'limpiando'), actor)).toMatch(/Solo Digitalización/)
-      expect(motivoNoPuedeReintentar(doc('en_digitalizacion', 'con_error'), actor)).toMatch(/Solo Digitalización/)
+    expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), produccion)).toBeNull()
+    for (const actor of [admin]) {
+      expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), actor)).toMatch(/Solo un Colaborador/)
+      expect(motivoNoPuedeCorregir(doc('en_calidad', 'limpio'), actor)).toMatch(/Solo un Colaborador/)
+      expect(motivoNoPuedeCancelarLimpieza(doc('en_digitalizacion', 'limpiando'), actor)).toMatch(/Solo un Colaborador/)
+      expect(motivoNoPuedeReintentar(doc('en_digitalizacion', 'con_error'), actor)).toMatch(/Solo un Colaborador/)
     }
   })
 

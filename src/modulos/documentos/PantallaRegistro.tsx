@@ -96,7 +96,7 @@ export function PantallaRegistro() {
               </Button>
             )}
             <Button asChild variant="outline" size="sm">
-              <Link to="/mis-solicitudes">Ir a mis solicitudes</Link>
+              <Link to="/solicitudes">Ir a solicitudes</Link>
             </Button>
           </div>
         </MensajeError>

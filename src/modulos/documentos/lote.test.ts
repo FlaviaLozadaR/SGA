@@ -33,7 +33,7 @@ function item(id: string, estado: EstadoItemLote): ItemLote {
   }
 }
 
-const DANIELA = { usuarioId: 'u-daniela', rol: 'produccion' as const }
+const DANIELA = { usuarioId: 'u-daniela', rol: 'auxiliar' as const }
 const CAJA_MANT: DatosCaja = {
   tipo: 'temporal',
   gerenciaId: 'g-mant',

@@ -268,7 +268,7 @@ export function PantallaCalidad() {
 
       {!puedeDecidir && (
         <p className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-          Aquí ves cómo va cada lote y cada documento. Solo Calidad aprueba o devuelve.
+          Aquí ves cómo va cada lote y cada documento. Solo un Colaborador aprueba o devuelve.
         </p>
       )}
 

@@ -14,7 +14,7 @@ import { crearEsquema, datosAValores, valoresADatos, type ValoresFormulario } fr
  */
 
 const ADMIN: Actor = { usuarioId: 'u-admin', rol: 'administrador' }
-const DANIELA: Actor = { usuarioId: 'u-daniela', rol: 'produccion' } // Responsable de s-409
+const DANIELA: Actor = { usuarioId: 'u-daniela', rol: 'auxiliar' } // Responsable de s-409
 const TIPO = 'td-contrato-sap'
 const CAJA: DatosCaja = {
   tipo: 'temporal',

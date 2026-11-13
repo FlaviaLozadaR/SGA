@@ -2,7 +2,7 @@ import type { Documento, Solicitud } from '@/modelo'
 import type { Destino } from '@/navegacion/destinos'
 import { documentosDeLaEntrega } from '../solicitudes/avance'
 
-/** Solicitudes que Producción puede registrar: las que tiene asignadas o ya en proceso. */
+/** Solicitudes que se pueden registrar: las que tiene asignadas o ya en proceso. */
 export const ESTADOS_SOLICITUD_POR_REGISTRAR = ['asignada', 'en_proceso'] as const
 
 /**

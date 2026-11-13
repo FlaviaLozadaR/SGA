@@ -65,7 +65,7 @@ export function calcularAvance(solicitud: Solicitud, todos: readonly Documento[]
   const publicados = contar('publicado')
 
   const detalles: (string | null)[] = [
-    solicitud.estado === 'enviada' ? 'Espera a Archivo Central' : null,
+    solicitud.estado === 'enviada' ? 'Espera ser recibida' : null,
     `${vigentes.length - contar('borrador')} de ${total}`,
     `${contar('en_calidad', 'observado_datos', 'publicado')} de ${total}`,
     `${publicados} de ${total}`,

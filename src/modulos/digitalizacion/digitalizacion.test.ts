@@ -14,9 +14,8 @@ import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { ColaLimpieza, MAXIMO_EN_PARALELO, type ProgresoDeDocumento } from './cola'
 import { codigoDelNombre, emparejarArchivos } from './emparejar'
 
-const RUBEN: Actor = { usuarioId: 'u-ruben', rol: 'digitalizacion' }
-const MARCO: Actor = { usuarioId: 'u-marco', rol: 'produccion' }
-const LUCIA: Actor = { usuarioId: 'u-lucia', rol: 'archivo_central' }
+const RUBEN: Actor = { usuarioId: 'u-ruben', rol: 'auxiliar' }
+const PAOLA: Actor = { usuarioId: 'u-paola', rol: 'administrador' }
 
 function clonar(): DatosEjemplo {
   return JSON.parse(JSON.stringify(originales)) as DatosEjemplo
@@ -331,30 +330,30 @@ describe('cancelar y reintentar', () => {
 // ---------------------------------------------------------------- permisos
 
 describe('permisos', () => {
-  it('Producción y Archivo Central no pueden subir escaneos: el documento no cambia', async () => {
-    for (const actor of [MARCO, LUCIA]) {
+  it('el administrador no puede subir escaneos: el documento no cambia', async () => {
+    for (const actor of [PAOLA]) {
       await expect(
         servicios.digitalizacion.iniciarLimpieza('d-0004', { numero: 1, nombreArchivo: 'x.pdf', tipo: 'pdf', hashArchivo: hash('x'), totalPaginas: 2 }, actor),
-      ).rejects.toThrow(/Solo Digitalización/)
+      ).rejects.toThrow(/Solo un Colaborador/)
     }
     expect((await documento('d-0004')).estado).toBe('por_digitalizar')
     expect(await paginasDe('d-0004')).toHaveLength(0)
   })
 
   it('un trabajo de la cola con un rol sin permiso falla con ese mensaje y no cambia nada', async () => {
-    cola.encolarEscaneo('d-0004', [archivo()], MARCO)
+    cola.encolarEscaneo('d-0004', [archivo()], PAOLA)
     await cola.alTerminar()
-    expect(cola.fallo('d-0004')).toMatch(/Solo Digitalización/)
+    expect(cola.fallo('d-0004')).toMatch(/Solo un Colaborador/)
     expect((await documento('d-0004')).estado).toBe('por_digitalizar')
   })
 
-  it('nadie más que Digitalización corrige páginas', async () => {
+  it('el administrador no corrige páginas', async () => {
     await limpiar('d-0004')
-    for (const actor of [MARCO, LUCIA]) {
+    for (const actor of [PAOLA]) {
       await expect(servicios.digitalizacion.registrarCorreccion('d-0004', { indice: 1, descripcion: 'x', hashCorregida: null }, actor)).rejects.toThrow(
-        /Solo Digitalización/,
+        /Solo un Colaborador/,
       )
-      await expect(servicios.digitalizacion.eliminarPagina('d-0004', 'd-0004-p001', actor)).rejects.toThrow(/Solo Digitalización/)
+      await expect(servicios.digitalizacion.eliminarPagina('d-0004', 'd-0004-p001', actor)).rejects.toThrow(/Solo un Colaborador/)
     }
   })
 
@@ -479,10 +478,10 @@ describe('corrección de un documento que Calidad devolvió por la imagen', () =
     expect((await s.documentos.obtener(OBSERVADO_IMAGEN)).estado).toBe('en_digitalizacion')
   })
 
-  it('lo envía a Calidad la persona, y solo Digitalización puede', async () => {
+  it('lo envía a Calidad la persona, y el administrador no puede', async () => {
     const s = devueltoPorCalidad()
     await s.digitalizacion.registrarCorreccion(OBSERVADO_IMAGEN, { indice: 1, descripcion: 'Giró 90°', hashCorregida: hash('c') }, RUBEN)
-    await expect(s.digitalizacion.enviarACalidad(OBSERVADO_IMAGEN, MARCO)).rejects.toThrow(/Solo Digitalización/)
+    await expect(s.digitalizacion.enviarACalidad(OBSERVADO_IMAGEN, PAOLA)).rejects.toThrow(/Solo un Colaborador/)
     const doc = await s.digitalizacion.enviarACalidad(OBSERVADO_IMAGEN, RUBEN)
     expect(doc.estado).toBe('en_calidad')
     const evento = (await listarTodo(s.historial, { filtros: { entidad: 'documento', entidadId: OBSERVADO_IMAGEN } })).find((e) => e.accion === 'Envió a Calidad')
@@ -541,8 +540,8 @@ describe('emparejar archivos con documentos por código de barras', () => {
   })
 
   it('con un rol sin permiso, todo se rechaza con el motivo', async () => {
-    const { aceptados, rechazados } = emparejarArchivos([archivo('014230104.pdf')], await docs(), MARCO)
+    const { aceptados, rechazados } = emparejarArchivos([archivo('014230104.pdf')], await docs(), PAOLA)
     expect(aceptados).toEqual([])
-    expect(rechazados[0]?.motivo).toMatch(/Solo Digitalización/)
+    expect(rechazados[0]?.motivo).toMatch(/Solo un Colaborador/)
   })
 })

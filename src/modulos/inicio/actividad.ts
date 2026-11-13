@@ -1,49 +1,15 @@
-import type { EntidadAuditada, EventoHistorial, Id, Rol } from '@/modelo'
+import type { EntidadAuditada, EventoHistorial, Id } from '@/modelo'
 import { listarTodo } from '@/servicios'
-import { misPrestamosActivos, misSolicitudesEnCurso, misVinculos } from './pendientes'
 import type { ContextoInicio, EventoActividad } from './tipos'
 
 const LIMITE_POR_DEFECTO = 8
 /** El id de la bitácora sigue el orden de llegada, sin empates aunque coincida la hora. */
 const ORDEN_RECIENTE = { campo: 'id', direccion: 'desc' } as const
 
-/** Eventos crudos que corresponden al rol, del más reciente al más antiguo. */
+/** Los eventos más recientes de la bitácora, del más reciente al más antiguo. Todos ven todo. */
 export async function eventosDelRol(ctx: ContextoInicio, limite: number): Promise<EventoHistorial[]> {
-  const { servicios, usuario, usuarios, rol } = ctx
-  const parametrosBase = { tamanoPagina: limite, orden: ORDEN_RECIENTE }
-
-  if (rol === 'administrador') {
-    return (await servicios.historial.listar(parametrosBase)).elementos
-  }
-
-  if (rol === 'usuario_final') {
-    return eventosDeUsuarioFinal(ctx, limite)
-  }
-
-  const equipo = usuarios.filter((u) => equipoDe(u.roles, rol)).map((u) => u.id)
-  if (!equipo.includes(usuario.id)) equipo.push(usuario.id)
-  const { elementos } = await servicios.historial.listar({ ...parametrosBase, filtros: { usuarioId: equipo } })
-  return elementos
-}
-
-const equipoDe = (roles: readonly Rol[], rol: Rol) => roles.includes(rol)
-
-/** Lo que hizo la persona y lo que le pasó a sus solicitudes, préstamos y vínculos. */
-async function eventosDeUsuarioFinal(ctx: ContextoInicio, limite: number): Promise<EventoHistorial[]> {
-  const { servicios, usuario } = ctx
-  const [solicitudes, prestamos, vinculos, propios] = await Promise.all([
-    misSolicitudesEnCurso(ctx),
-    misPrestamosActivos(ctx),
-    misVinculos(ctx),
-    servicios.historial.listar({ tamanoPagina: limite, orden: ORDEN_RECIENTE, filtros: { usuarioId: usuario.id } }),
-  ])
-  const relacionados = await servicios.historial.listar({
-    tamanoPagina: limite,
-    orden: ORDEN_RECIENTE,
-    filtros: { entidadId: [...solicitudes, ...prestamos, ...vinculos].map((x) => x.id) },
-  })
-  const unicos = new Map([...propios.elementos, ...relacionados.elementos].map((evento) => [evento.id, evento]))
-  return [...unicos.values()].sort((a, b) => b.id.localeCompare(a.id)).slice(0, limite)
+  const { servicios } = ctx
+  return (await servicios.historial.listar({ tamanoPagina: limite, orden: ORDEN_RECIENTE })).elementos
 }
 
 type Referencias = Partial<Record<EntidadAuditada, Map<Id, string>>>

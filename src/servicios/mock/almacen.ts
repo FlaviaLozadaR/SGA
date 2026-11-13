@@ -1,5 +1,6 @@
 import type { DatosEjemplo } from '@/datos'
 import { ErrorServicio } from '../errores'
+import { convertirRoles } from '@/modelo/permisos'
 
 /** Lo mínimo de `localStorage` que se usa; las pruebas pasan uno propio. */
 export type Almacenamiento = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -62,6 +63,10 @@ export class Almacen {
         if (!(nombre in this.base)) continue
         Object.assign(this.datosActuales, { [nombre]: tablas[nombre] })
         this.modificadas.add(nombre)
+      }
+      // Los usuarios guardados con los roles de antes pasan a Colaborador o Administrador, sin subir la versión de los datos.
+      if (tablas.usuarios) {
+        this.datosActuales.usuarios = tablas.usuarios.map((u) => ({ ...u, roles: convertirRoles(u.roles) }))
       }
     } catch {
       // Lo guardado está dañado: se vuelve a los datos de ejemplo.

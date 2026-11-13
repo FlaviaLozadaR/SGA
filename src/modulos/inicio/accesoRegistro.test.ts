@@ -34,8 +34,8 @@ describe('nombre y lugar de «Crear documento»', () => {
     const pantalla = PANTALLAS.find((p) => p.id === 'registro')!
     expect(pantalla.titulo).toBe('Crear documento')
     expect(pantalla.ruta).toBe('/registro')
-    expect(pantalla.roles).toEqual(['produccion'])
-    expect(menuParaRol('produccion').flatMap((g) => g.pantallas).some((p) => p.id === 'registro')).toBe(false)
+    expect(pantalla.roles).toEqual(['colaborador', 'auxiliar'])
+    expect(menuParaRol('colaborador').flatMap((g) => g.pantallas).some((p) => p.id === 'registro')).toBe(false)
     expect(rutaDe(destinoDeCrearRegistro({ id: 's-396', codigoGenerico: 'SOL-2026-0396' }, []))).toBe('/registro?solicitud=SOL-2026-0396')
   })
 })

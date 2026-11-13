@@ -7,11 +7,11 @@ import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 
 /** «Reabrir registro»: una solicitud ya finalizada, pero todavía no completada, vuelve a admitir documentos. */
 
-const MARCO: Actor = { usuarioId: 'u-marco', rol: 'produccion' } // Responsable de s-396 (en proceso) y de s-380 (completada)
-const DANIELA: Actor = { usuarioId: 'u-daniela', rol: 'produccion' } // Otra persona de Producción
-const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'archivo_central' }
-const CALIDAD: Actor = { usuarioId: 'u-silvia', rol: 'calidad' }
-const FINAL: Actor = { usuarioId: 'u-andrea', rol: 'usuario_final' }
+const MARCO: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' } // Responsable de s-396 (en proceso) y de s-380 (completada)
+const DANIELA: Actor = { usuarioId: 'u-daniela', rol: 'auxiliar' } // Otra persona de Producción
+const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'colaborador' }
+const CALIDAD: Actor = { usuarioId: 'u-silvia', rol: 'auxiliar' }
+const FINAL: Actor = { usuarioId: 'u-andrea', rol: 'auxiliar' }
 const ADMIN: Actor = { usuarioId: 'u-paola', rol: 'administrador' }
 
 const SOLICITUD = 's-396'
@@ -79,12 +79,13 @@ describe('las reglas de «Reabrir registro»', () => {
     }
   })
 
-  it('solo lo hace la persona de Producción responsable (la misma que finaliza el registro)', () => {
+  it('lo hace cualquier Colaborador (el mismo que puede finalizar el registro), no el administrador', () => {
     const s = solicitud('en_digitalizacion')
     expect(puedeEjecutar('reabrir', s, MARCO)).toBe(true)
     expect(puedeEjecutar('completar', solicitud('en_proceso'), MARCO)).toBe(true)
-    for (const actor of [DANIELA, ARCHIVO, CALIDAD, FINAL, ADMIN]) expect(puedeEjecutar('reabrir', s, actor), actor.usuarioId).toBe(false)
-    expect(motivoNoPermitido('reabrir', s, DANIELA)).toMatch(/Tu rol no permite/)
+    for (const actor of [DANIELA, ARCHIVO, CALIDAD, FINAL]) expect(puedeEjecutar('reabrir', s, actor), actor.usuarioId).toBe(true)
+    expect(puedeEjecutar('reabrir', s, ADMIN)).toBe(false)
+    expect(motivoNoPermitido('reabrir', s, ADMIN)).toMatch(/Tu rol no permite/)
     expect(motivoNoPermitido('reabrir', solicitud('completada'), MARCO)).toMatch(/ya está completada/)
   })
 })
@@ -104,11 +105,13 @@ describe('reabrir el registro de una solicitud', () => {
     expect((await sv.solicitudes.obtener('s-380')).estado).toBe('completada')
   })
 
-  it('solo la persona responsable la reabre', async () => {
+  it('la reabre cualquier Colaborador, no el administrador', async () => {
     const sv = nuevosServicios()
     await finalizada(sv)
-    for (const actor of [DANIELA, ARCHIVO, CALIDAD, FINAL, ADMIN]) await rechaza(sv.solicitudes.reabrirRegistro(SOLICITUD, actor))
+    await rechaza(sv.solicitudes.reabrirRegistro(SOLICITUD, ADMIN))
     expect((await sv.solicitudes.obtener(SOLICITUD)).estado).toBe('en_digitalizacion')
+    const reabierta = await sv.solicitudes.reabrirRegistro(SOLICITUD, DANIELA)
+    expect(reabierta.estado).toBe('en_proceso')
   })
 
   it('vuelve a «en proceso», deja el evento con la persona y no toca el estado de los documentos', async () => {

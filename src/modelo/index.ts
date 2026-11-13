@@ -1,5 +1,6 @@
 export * from './administracion'
 export * from './caja'
+export * from './permisos'
 export * from './permisosCajas'
 export * from './comunes'
 export * from './contenedor'

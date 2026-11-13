@@ -19,11 +19,10 @@ import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 /** Los Colaboradores ven, crean, modifican y cierran cajas sin importar el proceso (Producción, Digitalización o Archivo Central). La aprobación de la caja es solo automática. */
 
 const actorDe = (rol: Rol, usuarioId: string): Actor => ({ usuarioId, rol })
-const PRODUCCION = actorDe('produccion', 'u-marco')
-const DIGITALIZACION = actorDe('digitalizacion', 'u-ruben')
-const CALIDAD = actorDe('calidad', 'u-silvia')
-const ARCHIVO = actorDe('archivo_central', 'u-lucia')
-const USUARIO = actorDe('usuario_final', 'u-andrea')
+const PRODUCCION = actorDe('colaborador', 'u-marco')
+const DIGITALIZACION = actorDe('colaborador', 'u-ruben')
+const CALIDAD = actorDe('colaborador', 'u-silvia')
+const ARCHIVO = actorDe('colaborador', 'u-lucia')
 const ADMIN = actorDe('administrador', 'u-paola')
 const COLABORADORES = [PRODUCCION, DIGITALIZACION, CALIDAD, ARCHIVO]
 
@@ -87,14 +86,14 @@ describe('la tabla de permisos de cajas', () => {
     for (const accion of ACCIONES_DE_CAJAS) expect([...PERMISOS_DE_CAJAS[accion]].sort(), accion).toEqual([...ROLES_COLABORADORES].sort())
   })
 
-  it('el usuario final y el administrador no cambian: no gestionan cajas', () => {
+  it('el administrador no cambia: no gestiona cajas', () => {
     for (const accion of ACCIONES_DE_CAJAS) {
-      expect(puedeEnCajas(accion, 'usuario_final'), accion).toBe(false)
+      expect(puedeEnCajas(accion, 'colaborador'), accion).toBe(true)
       expect(puedeEnCajas(accion, 'administrador'), accion).toBe(false)
     }
   })
 
-  it('los cuatro roles operativos ven «Cajas y contenedores», su detalle y la pantalla Etiqueta; los demás no', () => {
+  it('el Colaborador ve «Cajas y contenedores», su detalle y la pantalla Etiqueta; el administrador no', () => {
     for (const rol of ROLES) {
       const ven = menuParaRol(rol).flatMap((g) => g.pantallas.map((p) => p.id))
       const colaborador = ROLES_COLABORADORES.includes(rol)
@@ -108,14 +107,14 @@ describe('la tabla de permisos de cajas', () => {
 })
 
 describe('crear, modificar y cerrar cajas', () => {
-  it('lo puede hacer cualquier Colaborador, no el usuario final ni el administrador', async () => {
+  it('lo puede hacer cualquier Colaborador, no el administrador', async () => {
     const sv = nuevosServicios()
     for (const actor of COLABORADORES) {
       const caja = await sv.cajas.crear(CAJA, actor)
       const cambiada = await sv.cajas.actualizar(caja.id, { ubicacion: `Vagón de ${actor.rol}` }, actor)
       expect(cambiada.ubicacion).toBe(`Vagón de ${actor.rol}`)
     }
-    for (const actor of [USUARIO, ADMIN]) {
+    for (const actor of [ADMIN]) {
       await rechaza(sv.cajas.crear(CAJA, actor), 'accion_no_permitida')
     }
   })

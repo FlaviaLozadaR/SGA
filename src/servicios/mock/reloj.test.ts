@@ -28,7 +28,7 @@ describe('fecha de los eventos de auditoría', () => {
     expect(datos.configuracion.fechaReferencia).toBe('2026-11-05')
 
     const servicios = crearServiciosMock(new OcrSimulado(datos.ejemplosOcr, 0), structuredClone(datos), { almacenamiento: null })
-    const imprimir = servicios.cajas.imprimirEtiqueta('cx-401', { usuarioId: 'u-daniela', rol: 'produccion' })
+    const imprimir = servicios.cajas.imprimirEtiqueta('cx-401', { usuarioId: 'u-daniela', rol: 'auxiliar' })
     await vi.runAllTimersAsync()
     await imprimir
 

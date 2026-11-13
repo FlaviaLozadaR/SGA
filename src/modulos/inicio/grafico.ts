@@ -22,14 +22,8 @@ export function agruparPorSemana(lotes: readonly Lote[], hoy: string, semanas: n
 }
 
 const SERIES: Partial<Record<Rol, { titulo: string; medida: string; metrica: Metrica }>> = {
-  archivo_central: { titulo: 'Lotes aprobados por semana', medida: 'Lotes aprobados', metrica: () => 1 },
-  produccion: {
-    titulo: 'Documentos aprobados por semana',
-    medida: 'Documentos aprobados',
-    metrica: (lote) => lote.aprobados,
-  },
-  digitalizacion: { titulo: 'Páginas aprobadas por semana', medida: 'Páginas aprobadas', metrica: (lote) => lote.paginas },
-  calidad: { titulo: 'Lotes aprobados por semana', medida: 'Lotes aprobados', metrica: () => 1 },
+  colaborador: { titulo: 'Lotes aprobados por semana', medida: 'Lotes aprobados', metrica: () => 1 },
+  auxiliar: { titulo: 'Lotes aprobados por semana', medida: 'Lotes aprobados', metrica: () => 1 },
 }
 
 export const tieneGrafico = (rol: Rol) => rol in SERIES

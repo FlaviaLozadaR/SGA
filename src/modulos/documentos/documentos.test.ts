@@ -28,9 +28,9 @@ import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { calcularAvance } from '../solicitudes/avance'
 import { documentoADatos } from './formulario'
 
-const DANIELA: Actor = { usuarioId: 'u-daniela', rol: 'produccion' } // Responsable de s-409 (asignada), s-401 y s-390
-const MARCO: Actor = { usuarioId: 'u-marco', rol: 'produccion' } // Responsable de s-405 y s-396
-const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'archivo_central' }
+const DANIELA: Actor = { usuarioId: 'u-daniela', rol: 'auxiliar' } // Responsable de s-409 (asignada), s-401 y s-390
+const MARCO: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' } // Responsable de s-405 y s-396
+const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'colaborador' }
 const CAJA_MANT: DatosCaja = {
   tipo: 'temporal',
   gerenciaId: 'g-mant',
@@ -120,12 +120,12 @@ describe('permisos', () => {
   })
   const borrador = originales.documentos.find((d) => d.estado === 'borrador')!
 
-  it('solo la persona de Producción responsable registra, en una solicitud asignada o en proceso', () => {
+  it('cualquier Colaborador registra, en una solicitud asignada o en proceso; el administrador no', () => {
     expect(motivoNoPermitidoDocumento(null, solicitud({}), DANIELA)).toBeNull()
     expect(motivoNoPermitidoDocumento(null, solicitud({ estado: 'en_proceso' }), DANIELA)).toBeNull()
-    expect(motivoNoPermitidoDocumento(null, solicitud({}), MARCO)).toMatch(/responsable/)
-    expect(motivoNoPermitidoDocumento(null, solicitud({}), ARCHIVO)).toMatch(/Producción/)
-    expect(motivoNoPermitidoDocumento(null, solicitud({}), { usuarioId: 'u-andrea', rol: 'usuario_final' })).not.toBeNull()
+    expect(motivoNoPermitidoDocumento(null, solicitud({}), MARCO)).toBeNull()
+    expect(motivoNoPermitidoDocumento(null, solicitud({}), ARCHIVO)).toBeNull()
+    expect(motivoNoPermitidoDocumento(null, solicitud({}), { usuarioId: 'u-paola', rol: 'administrador' })).toMatch(/Colaborador/)
   })
 
   it.each(['recibida', 'enviada', 'cancelada', 'completada'] as const)('una solicitud %s no admite documentos', (estado) => {
@@ -134,7 +134,7 @@ describe('permisos', () => {
 
   it('se edita hasta que llega a Calidad: borradores, registrados sin llegar a Calidad y devueltos por datos', () => {
     const s = solicitud({ id: borrador.solicitudId, responsableId: borrador.gestorId, estado: 'en_proceso' })
-    const actor: Actor = { usuarioId: borrador.gestorId, rol: 'produccion' }
+    const actor: Actor = { usuarioId: borrador.gestorId, rol: 'colaborador' }
     expect(motivoNoPermitidoDocumento(borrador, s, actor)).toBeNull()
     expect(motivoNoPermitidoDocumento({ ...borrador, estado: 'observado_datos' }, s, actor)).toBeNull()
     for (const estado of ['por_digitalizar', 'en_digitalizacion'] as const) {
@@ -327,11 +327,7 @@ describe('guardar un borrador', () => {
 })
 
 describe('permisos en el repositorio', () => {
-  it.each([
-    ['otra persona de Producción', MARCO],
-    ['Archivo Central', ARCHIVO],
-    ['el usuario final', { usuarioId: 'u-andrea', rol: 'usuario_final' } as Actor],
-  ])('rechaza a %s', async (_, actor) => {
+  it.each([['el administrador', { usuarioId: 'u-paola', rol: 'administrador' } as Actor]])('rechaza a %s', async (_, actor) => {
     const { servicios, caja } = await conCaja()
     const eventos = (await listarTodo(servicios.historial)).length
     const error = await rechazo(servicios.documentos.guardar(contrato(caja.id), actor))
@@ -413,7 +409,7 @@ describe('registrar', () => {
   it('un documento devuelto por un error de datos vuelve a calidad y resuelve su observación', async () => {
     const servicios = serviciosDePrueba(datos)
     const devuelto = datos.documentos.find((d) => d.estado === 'observado_datos')!
-    const gestor: Actor = { usuarioId: devuelto.gestorId, rol: 'produccion' }
+    const gestor: Actor = { usuarioId: devuelto.gestorId, rol: 'colaborador' }
     expect(datos.observaciones.some((o) => o.documentoId === devuelto.id && o.estado === 'abierta' && o.tipoError === 'datos')).toBe(true)
     const corregido = await servicios.documentos.registrar({ ...documentoADatos(devuelto), folio: 'Corregido' }, gestor, devuelto.id)
     expect(corregido.estado).toBe('en_calidad')
@@ -593,7 +589,7 @@ describe('cajas', () => {
     const servicios = serviciosDePrueba(datos)
     expect((await rechazo(servicios.cajas.crear({ ...CAJA_MANT, ubicacion: '' }, DANIELA)))?.codigo).toBe('datos_invalidos')
     expect((await rechazo(servicios.cajas.crear({ ...CAJA_MANT, gerenciaId: 'g-no' }, DANIELA)))?.codigo).toBe('datos_invalidos')
-    expect((await rechazo(servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-andrea', rol: 'usuario_final' })))?.codigo).toBe('accion_no_permitida')
+    expect((await rechazo(servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-paola', rol: 'administrador' })))?.codigo).toBe('accion_no_permitida')
   })
 
   it('crear una caja deja su evento', async () => {

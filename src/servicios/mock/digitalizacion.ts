@@ -48,7 +48,7 @@ export function crearRepositorioDigitalizacion(almacen: Almacen, ahora: () => st
     almacen.datos.paginas = [...almacen.datos.paginas.filter((p) => p.documentoId !== documentoId), ...paginas]
   }
   function exigirDigitalizacion(actor: Actor) {
-    if (!puedeOperarDigitalizacion(actor)) throw accionNoPermitida('Solo Digitalización puede hacer esto.')
+    if (!puedeOperarDigitalizacion(actor)) throw accionNoPermitida('Solo un Colaborador puede hacer esto.')
   }
 
   /** Corregir un documento que Calidad había devuelto por la imagen lo vuelve a poner en digitalización. */

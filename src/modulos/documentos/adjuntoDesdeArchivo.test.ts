@@ -7,7 +7,7 @@ import { adjuntosDelDocumento, datosDelAdjunto } from './adjuntos'
 
 /** «Nuevo documento» en la pestaña Adjuntos: el adjunto hijo se guarda con su propio código de barras y cuelga del principal. */
 
-const MARCO: Actor = { usuarioId: 'u-marco', rol: 'produccion' } // Responsable de s-396 (en proceso)
+const MARCO: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' } // Responsable de s-396 (en proceso)
 const CAJA: DatosCaja = {
   tipo: 'temporal',
   gerenciaId: 'g-mant',

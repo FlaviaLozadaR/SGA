@@ -5,14 +5,9 @@ import { estadoDeCola } from '@/modelo'
 import { listarTodo } from '@/servicios'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 
-const SILVIA: Actor = { usuarioId: 'u-silvia', rol: 'calidad' }
-const OTROS: Actor[] = [
-  { usuarioId: 'u-lucia', rol: 'archivo_central' },
-  { usuarioId: 'u-marco', rol: 'produccion' },
-  { usuarioId: 'u-ruben', rol: 'digitalizacion' },
-  { usuarioId: 'u-andrea', rol: 'usuario_final' },
-  { usuarioId: 'u-paola', rol: 'administrador' },
-]
+const SILVIA: Actor = { usuarioId: 'u-silvia', rol: 'auxiliar' }
+/** Quien no puede decidir: el administrador solo administra. */
+const OTROS: Actor[] = [{ usuarioId: 'u-paola', rol: 'administrador' }]
 
 function clonar(): DatosEjemplo {
   return JSON.parse(JSON.stringify(originales)) as DatosEjemplo
@@ -105,17 +100,17 @@ describe('aprobar', () => {
 })
 
 describe('permisos', () => {
-  it('solo Calidad aprueba; los demás roles solo ven el estado y nada cambia', async () => {
+  it('solo un Colaborador aprueba; el administrador solo ve el estado y nada cambia', async () => {
     for (const actor of OTROS) {
-      await expect(servicios.calidad.aprobar(a.id, actor)).rejects.toThrow(/Solo Calidad/)
+      await expect(servicios.calidad.aprobar(a.id, actor)).rejects.toThrow(/Solo un Colaborador/)
     }
     expect((await documento(a.id)).estado).toBe('en_calidad')
     expect((await eventosDe('documento', a.id)).filter((e) => e.fecha.startsWith('2026-11-0') && e.accion.includes('Aprobó'))).toEqual([])
   })
 
-  it('solo Calidad devuelve', async () => {
+  it('solo un Colaborador devuelve', async () => {
     for (const actor of OTROS) {
-      await expect(servicios.calidad.devolver(a.id, { motivo: 'Una página borrosa.', paginaNumero: null }, actor)).rejects.toThrow(/Solo Calidad/)
+      await expect(servicios.calidad.devolver(a.id, { motivo: 'Una página borrosa.', paginaNumero: null }, actor)).rejects.toThrow(/Solo un Colaborador/)
     }
     expect((await documento(a.id)).estado).toBe('en_calidad')
     expect((await servicios.observaciones.listar({ filtros: { documentoId: a.id } })).elementos).toHaveLength(0)

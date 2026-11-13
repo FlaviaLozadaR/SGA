@@ -5,7 +5,7 @@
     "nombre": "Juan Carlos",
     "area": "Archivo Central",
     "roles": [
-      "archivo_central"
+      "colaborador"
     ],
     "activo": true,
     "accesos": {
@@ -22,7 +22,7 @@
     "nombre": "Herman",
     "area": "Archivo Central",
     "roles": [
-      "archivo_central"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -39,8 +39,7 @@
     "nombre": "Edmundo",
     "area": "Producción",
     "roles": [
-      "produccion",
-      "digitalizacion"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -57,7 +56,7 @@
     "nombre": "Samuel",
     "area": "Producción",
     "roles": [
-      "produccion"
+      "auxiliar"
     ],
     "activo": true,
     "accesos": {
@@ -74,7 +73,7 @@
     "nombre": "Aaron",
     "area": "Digitalización",
     "roles": [
-      "digitalizacion"
+      "auxiliar"
     ],
     "activo": true,
     "accesos": {
@@ -91,9 +90,9 @@
     "nombre": "Juan Carlos",
     "area": "Control de calidad",
     "roles": [
-      "calidad"
+      "auxiliar"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": true,
       "archivoIntermedio": "ninguno",
@@ -108,9 +107,9 @@
     "nombre": "Juan Carlos",
     "area": "Finanzas",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "doc_prestado",
@@ -125,7 +124,7 @@
     "nombre": "Óscar",
     "area": "Mantenimiento",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -159,7 +158,7 @@
     "nombre": "Julio",
     "area": "Digitalización",
     "roles": [
-      "digitalizacion"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -193,7 +192,7 @@
     "nombre": "Mateo Vargas",
     "area": "Finanzas",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -210,7 +209,7 @@
     "nombre": "Camila Ríos",
     "area": "Contabilidad",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -227,7 +226,7 @@
     "nombre": "Tomás Herrera",
     "area": "Operaciones",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -244,7 +243,7 @@
     "nombre": "Valeria Núñez",
     "area": "Producción de campo",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -261,7 +260,7 @@
     "nombre": "Diego Salazar",
     "area": "Mantenimiento",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -278,7 +277,7 @@
     "nombre": "Lorena Pardo",
     "area": "Recursos humanos",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -295,7 +294,7 @@
     "nombre": "Iván Cordero",
     "area": "Suministros y contrataciones",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -312,7 +311,7 @@
     "nombre": "Sofía Mejía",
     "area": "Centralización de Servicios",
     "roles": [
-      "produccion"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -329,7 +328,7 @@
     "nombre": "Bruno Alarcón",
     "area": "Archivo y documentación",
     "roles": [
-      "archivo_central"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -346,7 +345,7 @@
     "nombre": "Gonzalo Pinto",
     "area": "Corporativo",
     "roles": [
-      "calidad"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -363,7 +362,7 @@
     "nombre": "Marina Cabrera",
     "area": "Gerencia general",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -380,7 +379,7 @@
     "nombre": "Felipe Quiroga",
     "area": "Operaciones",
     "roles": [
-      "digitalizacion"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -397,7 +396,7 @@
     "nombre": "Renata Lago",
     "area": "Finanzas",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -414,7 +413,7 @@
     "nombre": "Joaquín Arce",
     "area": "Suministros y contrataciones",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -431,7 +430,7 @@
     "nombre": "Paula Ibáñez",
     "area": "Contabilidad",
     "roles": [
-      "produccion"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -448,7 +447,7 @@
     "nombre": "Hugo Montes",
     "area": "Mantenimiento",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -465,7 +464,7 @@
     "nombre": "Alma Cisneros",
     "area": "Producción de campo",
     "roles": [
-      "usuario_final"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {
@@ -482,7 +481,7 @@
     "nombre": "Nicolás Peña",
     "area": "Centralización de Servicios",
     "roles": [
-      "archivo_central"
+      "auxiliar"
     ],
     "activo": false,
     "accesos": {

@@ -1,3 +1,4 @@
+import { puede } from './permisos'
 import type { Caja, Documento, EstadoCaja, EstadoDocumento, Lote, Observacion, Pagina } from './flujo'
 import { ESTADOS_DE_CAJA_APROBABLES } from './caja'
 import { compararConteo, paginasActivas, resumirPaginas, type ConteoDePaginas } from './limpieza'
@@ -16,9 +17,9 @@ import type { Actor, EstadoSolicitud, Solicitud } from './solicitud'
 
 // ---------- Quién decide ----------
 
-export const puedeDecidirCalidad = (actor: Actor) => actor.rol === 'calidad'
+export const puedeDecidirCalidad = (actor: Actor) => puede('decidir_calidad', actor.rol)
 
-const SOLO_CALIDAD = 'Solo Calidad aprueba o devuelve documentos. Tu rol puede ver el estado.'
+const SOLO_CALIDAD = 'Solo un Colaborador aprueba o devuelve documentos. Tu rol puede ver el estado.'
 
 /** Por qué no se puede decidir sobre este documento, o `null` si se puede. */
 export function motivoNoPuedeDecidir(documento: Pick<Documento, 'estado'>, actor: Actor): string | null {
@@ -31,7 +32,7 @@ export function motivoNoPuedeDecidir(documento: Pick<Documento, 'estado'>, actor
     case 'observado_imagen':
       return 'Este documento ya se devolvió a Digitalización y espera su corrección.'
     case 'observado_datos':
-      return 'Este documento está devuelto por un error de datos y espera su corrección en Producción.'
+      return 'Este documento está devuelto por un error de datos y espera su corrección en el registro.'
     default:
       return 'Este documento todavía no llegó a Calidad.'
   }

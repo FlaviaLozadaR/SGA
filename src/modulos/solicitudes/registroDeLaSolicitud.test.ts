@@ -5,9 +5,9 @@ import { crearServiciosMock } from '@/servicios/mock'
 import { OcrSimulado } from '@/servicios/ocr/ocr-simulado'
 import { botonRegistrarEnLote, contarBorradores, mensajeDeBorradores } from './registroDeLaSolicitud'
 
-const MARCO: Actor = { usuarioId: 'u-marco', rol: 'produccion' }
-const OTRO: Actor = { usuarioId: 'u-daniela', rol: 'produccion' }
-const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'archivo_central' }
+const MARCO: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' }
+const OTRO: Actor = { usuarioId: 'u-daniela', rol: 'auxiliar' }
+const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'colaborador' }
 
 const solicitud = (estado: EstadoSolicitud, extra: Partial<Solicitud> = {}): Solicitud => ({
   ...datos.solicitudes[0]!,
@@ -77,9 +77,10 @@ describe('«Registrar en lote» según el estado de la solicitud', () => {
     }
   })
 
-  it('quien no es la persona responsable no puede, aunque la solicitud admita documentos', () => {
-    expect(botonRegistrarEnLote(solicitud('en_proceso'), OTRO)).toMatchObject({ habilitado: false, motivo: expect.stringContaining('responsable') })
-    expect(botonRegistrarEnLote(solicitud('en_proceso'), ARCHIVO).habilitado).toBe(false)
+  it('cualquier Colaborador puede, sea o no el responsable; el administrador no', () => {
+    expect(botonRegistrarEnLote(solicitud('en_proceso'), OTRO).habilitado).toBe(true)
+    expect(botonRegistrarEnLote(solicitud('en_proceso'), ARCHIVO).habilitado).toBe(true)
+    expect(botonRegistrarEnLote(solicitud('en_proceso'), { usuarioId: 'u-paola', rol: 'administrador' })).toMatchObject({ habilitado: false, motivo: expect.stringContaining('Colaborador') })
   })
 
   it('el servicio lo confirma: finalizar cierra la puerta del registro en lote', async () => {

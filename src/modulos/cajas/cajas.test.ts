@@ -5,8 +5,8 @@ import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { listarTodo } from '@/servicios'
 
 // cx-401: temporal, g-prod, abierta, responsableId: u-daniela (10 documentos con contenedores)
-const ACTOR_PRODUCCION = { usuarioId: 'u-daniela', rol: 'produccion' as const }
-const ACTOR_ARCHIVO = { usuarioId: 'u-daniela', rol: 'archivo_central' as const }
+const ACTOR_PRODUCCION = { usuarioId: 'u-daniela', rol: 'auxiliar' as const }
+const ACTOR_ARCHIVO = { usuarioId: 'u-daniela', rol: 'auxiliar' as const }
 const CAJA_TEMPORAL_ID = 'cx-401'
 const GERENCIA_PROD = 'g-prod'
 
@@ -35,12 +35,12 @@ describe('cajas: crear caja', () => {
     expect(caja.numero).toMatch(/^\d{9}$/)
   })
 
-  it('rechaza crear caja si el rol no es produccion ni archivo_central', async () => {
+  it('rechaza crear caja si el rol es administrador', async () => {
     const sv = serviciosDePrueba(cloneDatos())
     await expect(
       sv.cajas.crear(
         { tipo: 'temporal', gerenciaId: GERENCIA_PROD, ubicacion: 'X', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: '2026-11-05' },
-        { usuarioId: 'u-ana', rol: 'usuario_final' },
+        { usuarioId: 'u-paola', rol: 'administrador' },
       ),
     ).rejects.toThrow('Tu rol no permite crear cajas.')
   })

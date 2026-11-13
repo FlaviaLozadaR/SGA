@@ -22,7 +22,7 @@ import { vistaDeCampos } from './usoDeCampos'
 import { vistaDeTipos } from './usoDeTipos'
 
 const ADMIN = { usuarioId: 'u-admin', rol: 'administrador' as const }
-const PRODUCCION = { usuarioId: 'u-daniela', rol: 'produccion' as const }
+const PRODUCCION = { usuarioId: 'u-daniela', rol: 'auxiliar' as const }
 
 const clonar = (): DatosEjemplo => JSON.parse(JSON.stringify(originales)) as DatosEjemplo
 const tipos = vistaDeTipos(originales.tiposDocumentales, originales.retencion, originales.documentos, originales.solicitudes)

@@ -1,41 +1,19 @@
-import { formatearFecha } from '@/lib/fechas'
 import {
-  ETIQUETAS_ESTADO_CAJA,
   ETIQUETAS_ESTADO_DOCUMENTO,
   ETIQUETAS_ESTADO_LOTE,
-  ETIQUETAS_ESTADO_PRESTAMO,
   ETIQUETAS_ESTADO_SOLICITUD,
 } from '@/lib/etiquetas'
 import { TONO_DOCUMENTO, TONO_SOLICITUD } from '@/lib/tonos'
 import type {
-  Caja,
   Documento,
-  EstadoCaja,
   EstadoDocumento,
-  EstadoPrestamo,
   EstadoSolicitud,
   Lote,
-  Prestamo,
   Solicitud,
 } from '@/modelo'
 import { listarTodo } from '@/servicios'
 import * as p from './pendientes'
-import type { ContextoInicio, EstadoItem, ItemBandeja, TonoEstado } from './tipos'
-
-const TONO_CAJA: Record<EstadoCaja, TonoEstado> = {
-  abierta: 'neutro',
-  en_digitalizacion: 'info',
-  en_calidad: 'atencion',
-  aprobada: 'exito',
-  cerrada: 'neutro',
-}
-const TONO_PRESTAMO: Record<EstadoPrestamo, TonoEstado> = {
-  por_enviar: 'atencion',
-  en_proceso: 'info',
-  en_mi_poder: 'exito',
-  devuelto: 'neutro',
-  cancelado: 'error',
-}
+import type { ContextoInicio, EstadoItem, ItemBandeja } from './tipos'
 
 const estadoSolicitud = (estado: EstadoSolicitud): EstadoItem => ({
   etiqueta: ETIQUETAS_ESTADO_SOLICITUD[estado],
@@ -45,15 +23,6 @@ const estadoDocumento = (estado: EstadoDocumento): EstadoItem => ({
   etiqueta: ETIQUETAS_ESTADO_DOCUMENTO[estado],
   tono: TONO_DOCUMENTO[estado],
 })
-const estadoCaja = (estado: EstadoCaja): EstadoItem => ({
-  etiqueta: ETIQUETAS_ESTADO_CAJA[estado],
-  tono: TONO_CAJA[estado],
-})
-const estadoPrestamo = (estado: EstadoPrestamo): EstadoItem => ({
-  etiqueta: ETIQUETAS_ESTADO_PRESTAMO[estado],
-  tono: TONO_PRESTAMO[estado],
-})
-
 function filaSolicitud(solicitud: Solicitud, detalle: string): ItemBandeja {
   return {
     id: `solicitud:${solicitud.id}`,
@@ -96,18 +65,6 @@ async function fechasDeDevolucion(ctx: ContextoInicio, documentos: readonly Docu
   return fechas
 }
 
-function filaCaja(caja: Caja, pantallaId: string): ItemBandeja {
-  return {
-    id: `caja:${caja.id}`,
-    tipo: 'Caja',
-    referencia: caja.numero,
-    detalle: `${caja.descripcion} · ${caja.ubicacion}`,
-    estado: estadoCaja(caja.estado),
-    fecha: caja.fechaRecepcion,
-    destino: { pantallaId, filtros: { caja: caja.numero } },
-  }
-}
-
 function filaLote(lote: Lote, numeroCaja: string | undefined, pantallaId: string): ItemBandeja {
   const enRojo = lote.resultado === 'rojo'
   return {
@@ -123,73 +80,34 @@ function filaLote(lote: Lote, numeroCaja: string | undefined, pantallaId: string
   }
 }
 
-function filaPrestamo(prestamo: Prestamo, codigoBarras: string | undefined): ItemBandeja {
-  return {
-    id: `prestamo:${prestamo.id}`,
-    tipo: 'Préstamo',
-    referencia: codigoBarras ?? prestamo.id,
-    detalle: `Documento físico, proceso ${prestamo.proceso}`,
-    estado: estadoPrestamo(prestamo.estado),
-    fecha: prestamo.fechaEnvio ?? '',
-    destino: { pantallaId: 'prestamos', filtros: { vista: 'prestamos', ...(codigoBarras ? { codigoBarras } : {}) } },
-  }
-}
-
 async function numerosDeCaja(ctx: ContextoInicio, lotes: readonly Lote[]) {
   const cajas = await listarTodo(ctx.servicios.cajas, { filtros: { id: lotes.map((lote) => lote.cajaId) } })
   return new Map(cajas.map((caja) => [caja.id, caja.numero]))
 }
 
-async function codigosDeDocumentos(ctx: ContextoInicio, prestamos: readonly Prestamo[]) {
-  const documentos = await listarTodo(ctx.servicios.documentos, {
-    filtros: { id: prestamos.map((prestamo) => prestamo.documentoId) },
-  })
-  return new Map(documentos.map((documento) => [documento.id, documento.codigoBarras]))
+export async function cargarBandeja(ctx: ContextoInicio): Promise<ItemBandeja[]> {
+  return ctx.rol === 'administrador' ? bandejaAdministrador(ctx) : bandejaColaborador(ctx)
 }
 
-export async function cargarBandeja(ctx: ContextoInicio): Promise<ItemBandeja[]> {
-  switch (ctx.rol) {
-    case 'archivo_central':
-      return bandejaArchivoCentral(ctx)
-    case 'produccion':
-      return bandejaProduccion(ctx)
-    case 'digitalizacion':
-      return bandejaDigitalizacion(ctx)
-    case 'calidad':
-      return bandejaCalidad(ctx)
-    case 'usuario_final':
-      return bandejaUsuarioFinal(ctx)
-    case 'administrador':
-      return bandejaAdministrador(ctx)
-  }
+/**
+ * «Mis pendientes» del Colaborador: lo suyo primero (sus solicitudes y documentos por corregir) y, a continuación, lo que espera
+ * a cualquiera: solicitudes por asignar, cola de digitalización y lotes por aprobar. Todos pueden hacer todo.
+ */
+async function bandejaColaborador(ctx: ContextoInicio): Promise<ItemBandeja[]> {
+  const [mias, porAsignar, digitalizacion, calidad] = await Promise.all([
+    bandejaProduccion(ctx),
+    bandejaArchivoCentral(ctx),
+    bandejaDigitalizacion(ctx),
+    bandejaCalidad(ctx),
+  ])
+  // Un mismo documento devuelto por imagen aparece en Digitalización y en Calidad: se muestra una sola vez.
+  const vistas = new Set<string>()
+  return [...mias, ...porAsignar, ...digitalizacion, ...calidad].filter((fila) => !vistas.has(fila.id) && vistas.add(fila.id))
 }
 
 async function bandejaArchivoCentral(ctx: ContextoInicio): Promise<ItemBandeja[]> {
-  const [solicitudes, prestamos, pasos, cajas] = await Promise.all([
-    p.solicitudesPorAsignar(ctx),
-    p.prestamosCancelados(ctx),
-    p.pasosDeProceso(ctx),
-    p.cajasPorAprobar(ctx),
-  ])
-  const codigos = await codigosDeDocumentos(ctx, prestamos)
-  return [
-    ...solicitudes.map((solicitud) =>
-      filaSolicitud(solicitud, `${solicitud.cantidadDocumentos} documentos de ${solicitud.solicitante}`),
-    ),
-    ...prestamos.map((prestamo) => filaPrestamo(prestamo, codigos.get(prestamo.documentoId))),
-    ...pasos.map(({ documento, desde, hacia, fechaLimite, vencido }) => ({
-      id: `paso:${documento.id}`,
-      tipo: 'Cambio de proceso',
-      referencia: documento.codigoBarras,
-      detalle: `${documento.titulo}. Pasa de ${desde} a ${hacia} el ${formatearFecha(fechaLimite)}`,
-      estado: vencido
-        ? ({ etiqueta: 'Vencido', tono: 'error' } as const)
-        : ({ etiqueta: 'Próximo', tono: 'atencion' } as const),
-      fecha: fechaLimite,
-      destino: { pantallaId: 'retencion', filtros: { codigoBarras: documento.codigoBarras } },
-    })),
-    ...cajas.map((caja) => filaCaja(caja, 'estado-cajas')),
-  ]
+  const solicitudes = await p.solicitudesPorAsignar(ctx)
+  return solicitudes.map((solicitud) => filaSolicitud(solicitud, `${solicitud.cantidadDocumentos} documentos de ${solicitud.solicitante}`))
 }
 
 /**
@@ -285,15 +203,6 @@ async function bandejaCalidad(ctx: ContextoInicio): Promise<ItemBandeja[]> {
         devoluciones.get(documento.id),
       ),
     ),
-  ]
-}
-
-async function bandejaUsuarioFinal(ctx: ContextoInicio): Promise<ItemBandeja[]> {
-  const [solicitudes, prestamos] = await Promise.all([p.misSolicitudesEnCurso(ctx), p.misPrestamosActivos(ctx)])
-  const codigos = await codigosDeDocumentos(ctx, prestamos)
-  return [
-    ...solicitudes.map((solicitud) => filaSolicitud(solicitud, `${solicitud.cantidadDocumentos} documentos pedidos`)),
-    ...prestamos.map((prestamo) => filaPrestamo(prestamo, codigos.get(prestamo.documentoId))),
   ]
 }
 

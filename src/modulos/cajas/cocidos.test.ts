@@ -15,9 +15,8 @@ import { VERSION_DATOS } from '@/servicios/mock/almacen'
 import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { cocidosDeLosDocumentos, conCodigo, listarCocidos, textoDelCodigo } from './cocidos'
 
-const MARCO: Actor = { usuarioId: 'u-marco', rol: 'produccion' } // Responsable de s-396 (en proceso)
-const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'archivo_central' }
-const USUARIO: Actor = { usuarioId: 'u-andrea', rol: 'usuario_final' }
+const MARCO: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' } // Responsable de s-396 (en proceso)
+const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'colaborador' }
 const CAJA: DatosCaja = {
   tipo: 'temporal',
   gerenciaId: 'g-mant',
@@ -221,9 +220,8 @@ describe('los cocidos que ya existían se crean al imprimir su etiqueta', () => 
     expect(impresos).toHaveLength(1)
   })
 
-  it('imprimen los Colaboradores y el administrador, no el usuario final; y el cocido debe tener documentos', async () => {
+  it('el cocido debe tener documentos', async () => {
     const sv = nuevosServicios()
-    await rechaza(sv.contenedores.imprimirEtiquetas([cocidoDeLosDatos()], USUARIO), 'accion_no_permitida')
     await rechaza(sv.contenedores.imprimirEtiquetas([{ cajaId: cocidoDeLosDatos().cajaId, texto: 'Cocido 99' }], ARCHIVO), 'datos_invalidos')
     await rechaza(sv.contenedores.imprimirEtiquetas([{ cajaId: 'cx-9999', texto: 'Cocido 01' }], ARCHIVO), 'no_encontrado')
     expect(await listarTodo(sv.contenedores)).toEqual([])

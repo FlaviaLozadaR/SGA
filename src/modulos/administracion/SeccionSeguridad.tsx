@@ -78,7 +78,7 @@ interface Alta {
   accesos: AccesosDeUsuario
 }
 
-const ALTA_VACIA: Alta = { llave: '', nombre: '', gerenciaId: '', rol: 'usuario_final', accesos: ACCESOS_NUEVOS }
+const ALTA_VACIA: Alta = { llave: '', nombre: '', gerenciaId: '', rol: 'colaborador', accesos: ACCESOS_NUEVOS }
 
 export function SeccionSeguridad() {
   const actor = useActor()

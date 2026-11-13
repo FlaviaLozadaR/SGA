@@ -66,7 +66,7 @@ export function PantallaLote() {
       <div className="space-y-4">
         <EncabezadoPagina titulo="Registro en lote" descripcion="Falta el código de solicitud en la URL." />
         <Button asChild>
-          <Link to={rutaDe({ pantallaId: 'mis-solicitudes' })}>Ir a mis solicitudes</Link>
+          <Link to={rutaDe({ pantallaId: 'solicitudes' })}>Ir a solicitudes</Link>
         </Button>
       </div>
     )

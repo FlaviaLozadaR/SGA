@@ -4,14 +4,9 @@ import type { Actor, Documento, Lote } from '@/modelo'
 import { listarTodo } from '@/servicios'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 
-const SILVIA: Actor = { usuarioId: 'u-silvia', rol: 'calidad' }
-const OTROS: Actor[] = [
-  { usuarioId: 'u-lucia', rol: 'archivo_central' },
-  { usuarioId: 'u-marco', rol: 'produccion' },
-  { usuarioId: 'u-ruben', rol: 'digitalizacion' },
-  { usuarioId: 'u-andrea', rol: 'usuario_final' },
-  { usuarioId: 'u-paola', rol: 'administrador' },
-]
+const SILVIA: Actor = { usuarioId: 'u-silvia', rol: 'auxiliar' }
+/** Quien no puede decidir: el administrador solo administra. */
+const OTROS: Actor[] = [{ usuarioId: 'u-paola', rol: 'administrador' }]
 const HORA = '2026-11-05T10:30:00'
 const LOTE = 'l-2026-0162'
 
@@ -97,8 +92,8 @@ describe('aprobar el lote', () => {
     expect((await eventos('lote', LOTE)).filter((e) => e.accion === 'Aprobó el lote')).toHaveLength(1)
   })
 
-  it('solo Calidad aprueba el lote y, si otro lo intenta, nada cambia', async () => {
-    for (const actor of OTROS) await expect(servicios.calidad.aprobarLote(LOTE, actor)).rejects.toThrow(/Solo Calidad/)
+  it('solo un Colaborador aprueba el lote y, si otro lo intenta, nada cambia', async () => {
+    for (const actor of OTROS) await expect(servicios.calidad.aprobarLote(LOTE, actor)).rejects.toThrow(/Solo un Colaborador/)
     expect((await lote()).estado).toBe('en_calidad')
     for (const d of enCalidad) expect((await servicios.documentos.obtener(d.id)).estado).toBe('en_calidad')
   })

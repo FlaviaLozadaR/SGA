@@ -28,11 +28,12 @@ import { calcularAvance } from './avance'
 import { aNuevaSolicitud, crearEsquemaSolicitud, type ValoresSolicitud } from './esquema'
 import { contarPorEstado, filtrarSolicitudes, leerCriterios } from './filtros'
 
-const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'archivo_central' }
-const USUARIO_FINAL: Actor = { usuarioId: 'u-andrea', rol: 'usuario_final' }
-const OTRO_USUARIO: Actor = { usuarioId: 'u-oscar', rol: 'usuario_final' }
-const PRODUCCION: Actor = { usuarioId: 'u-marco', rol: 'produccion' }
-const OTRA_PRODUCCION: Actor = { usuarioId: 'u-daniela', rol: 'produccion' }
+const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'colaborador' }
+const USUARIO_FINAL: Actor = { usuarioId: 'u-andrea', rol: 'auxiliar' }
+const OTRO_USUARIO: Actor = { usuarioId: 'u-oscar', rol: 'auxiliar' }
+const PRODUCCION: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' }
+const OTRA_PRODUCCION: Actor = { usuarioId: 'u-daniela', rol: 'auxiliar' }
+const ADMIN: Actor = { usuarioId: 'u-paola', rol: 'administrador' }
 
 const NUEVA: NuevaSolicitud = {
   fechaRecepcion: '2026-11-05',
@@ -43,7 +44,7 @@ const NUEVA: NuevaSolicitud = {
   cantidadDocumentos: 5,
   formato: 'fisico',
   nivelSeguridad: 'corporativa',
-  ubicacionTemporal: null,
+  ubicacionTemporal: 'Vagón 1',
   observaciones: null,
 }
 
@@ -119,42 +120,36 @@ describe('reglas de estado', () => {
     }
   })
 
-  it('el usuario final nace enviada, Archivo Central recibida y otros roles no crean', () => {
-    expect(estadoInicialPara('usuario_final')).toBe('enviada')
-    expect(estadoInicialPara('archivo_central')).toBe('recibida')
-    expect(estadoInicialPara('produccion')).toBeNull()
-    expect(estadoInicialPara('calidad')).toBeNull()
-    expect(estadoInicialPara('digitalizacion')).toBeNull()
+  it('el Colaborador la crea ya recibida y el administrador no crea', () => {
+    expect(estadoInicialPara('colaborador')).toBe('recibida')
     expect(estadoInicialPara('administrador')).toBeNull()
   })
 })
 
 describe('permisos por rol', () => {
-  it('solo Archivo Central recibe y asigna', () => {
+  it('todos reciben y cancelan, pero solo el Colaborador asigna; el administrador no hace trabajo operativo', () => {
     const enviada = solicitudEn('enviada')
-    expect(puedeEjecutar('recibir', enviada, ARCHIVO)).toBe(true)
-    expect(puedeEjecutar('recibir', enviada, PRODUCCION)).toBe(false)
-    expect(puedeEjecutar('asignar', solicitudEn('recibida'), USUARIO_FINAL)).toBe(false)
+    for (const actor of [ARCHIVO, PRODUCCION, USUARIO_FINAL, OTRA_PRODUCCION]) {
+      expect(puedeEjecutar('recibir', enviada, actor)).toBe(true)
+      expect(puedeEjecutar('cancelar', solicitudEn('recibida'), actor)).toBe(true)
+      expect(puedeEjecutar('asignar', solicitudEn('recibida'), actor), actor.usuarioId).toBe(actor.rol === 'colaborador')
+    }
+    // Un Auxiliar designado de reemplazo sí asigna.
+    expect(puedeEjecutar('asignar', solicitudEn('recibida'), { ...PRODUCCION, esReemplazo: true })).toBe(true)
+    expect(puedeEjecutar('recibir', enviada, ADMIN)).toBe(false)
+    expect(puedeEjecutar('asignar', solicitudEn('recibida'), ADMIN)).toBe(false)
   })
 
-  it('quien pidió puede cancelar solo mientras está enviada', () => {
-    const mia = { solicitanteId: USUARIO_FINAL.usuarioId }
-    expect(puedeEjecutar('cancelar', solicitudEn('enviada', mia), USUARIO_FINAL)).toBe(true)
-    expect(puedeEjecutar('cancelar', solicitudEn('recibida', mia), USUARIO_FINAL)).toBe(false)
-    expect(puedeEjecutar('cancelar', solicitudEn('enviada', mia), OTRO_USUARIO)).toBe(false)
-  })
-
-  it('solo la persona responsable comienza el registro', () => {
+  it('cualquier Colaborador comienza, finaliza y reabre el registro, sea o no el responsable', () => {
     const asignada = solicitudEn('asignada', { responsableId: PRODUCCION.usuarioId })
-    expect(puedeEjecutar('comenzar_registro', asignada, PRODUCCION)).toBe(true)
-    expect(puedeEjecutar('comenzar_registro', asignada, OTRA_PRODUCCION)).toBe(false)
-  })
-
-  it('solo el responsable de producción puede finalizar el registro', () => {
     const enProceso = solicitudEn('en_proceso', { responsableId: PRODUCCION.usuarioId })
-    expect(puedeEjecutar('completar', enProceso, PRODUCCION)).toBe(true)
-    expect(puedeEjecutar('completar', enProceso, OTRA_PRODUCCION)).toBe(false)
-    expect(puedeEjecutar('completar', enProceso, ARCHIVO)).toBe(false)
+    for (const actor of [PRODUCCION, OTRA_PRODUCCION, ARCHIVO]) {
+      expect(puedeEjecutar('comenzar_registro', asignada, actor)).toBe(true)
+      expect(puedeEjecutar('completar', enProceso, actor)).toBe(true)
+      expect(puedeEjecutar('reabrir', solicitudEn('en_digitalizacion'), actor)).toBe(true)
+    }
+    expect(puedeEjecutar('comenzar_registro', asignada, ADMIN)).toBe(false)
+    expect(puedeEjecutar('completar', enProceso, ADMIN)).toBe(false)
   })
 
   it('comenzar_registro y registrar en lote se deshabilitan igual: solo asignada o en_proceso', () => {
@@ -174,17 +169,49 @@ describe('permisos por rol', () => {
   it('explica por qué no se puede, en lenguaje claro', () => {
     expect(motivoNoPermitido('recibir', solicitudEn('enviada'), ARCHIVO)).toBeNull()
     expect(motivoNoPermitido('cancelar', solicitudEn('en_proceso'), ARCHIVO)).toMatch(/antes de que empiece/)
-    expect(motivoNoPermitido('recibir', solicitudEn('enviada'), PRODUCCION)).toMatch(/Tu rol/)
+    expect(motivoNoPermitido('recibir', solicitudEn('enviada'), ADMIN)).toMatch(/Tu rol/)
   })
 
-  it('cada rol ve solo lo que le corresponde', () => {
+  it('todos los Colaboradores ven todas las solicitudes; el administrador no entra al flujo', () => {
     const ajena = solicitudEn('asignada', { responsableId: 'u-daniela', solicitanteId: 'u-oscar' })
-    expect(puedeVerSolicitud(ajena, ARCHIVO)).toBe(true)
-    expect(puedeVerSolicitud(ajena, OTRA_PRODUCCION)).toBe(true)
-    expect(puedeVerSolicitud(ajena, PRODUCCION)).toBe(false)
-    expect(puedeVerSolicitud(ajena, OTRO_USUARIO)).toBe(true)
-    expect(puedeVerSolicitud(ajena, USUARIO_FINAL)).toBe(false)
-    expect(puedeVerSolicitud(ajena, { usuarioId: 'u-silvia', rol: 'calidad' })).toBe(false)
+    for (const actor of [ARCHIVO, OTRA_PRODUCCION, PRODUCCION, OTRO_USUARIO, USUARIO_FINAL]) {
+      expect(puedeVerSolicitud(ajena, actor)).toBe(true)
+    }
+    expect(puedeVerSolicitud(ajena, ADMIN)).toBe(false)
+  })
+})
+
+describe('el reemplazo para asignar solicitudes', () => {
+  it('solo el Colaborador designa a un Auxiliar activo, que desde entonces puede asignar', async () => {
+    const servicios = crearServicios()
+    const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
+    await expect(servicios.solicitudes.asignar([recibida.id], 'u-daniela', PRODUCCION)).rejects.toThrow(/Tu rol/)
+    await expect(servicios.solicitudes.designarReemplazo('u-marco', PRODUCCION)).rejects.toThrow(/Solo el Colaborador/)
+    await expect(servicios.solicitudes.designarReemplazo('u-paola', ARCHIVO)).rejects.toThrow(/Auxiliar activo/)
+
+    const reemplazo = await servicios.solicitudes.designarReemplazo('u-marco', ARCHIVO)
+    expect(reemplazo).toMatchObject({ id: 'u-marco', reemplazoDeAsignacion: true })
+    // El permiso se lee de los datos: basta con el usuario, no con lo que mande quien llama.
+    const [asignada] = await servicios.solicitudes.asignar([recibida.id], 'u-daniela', PRODUCCION)
+    expect(asignada?.responsableId).toBe('u-daniela')
+    // Las demás personas siguen sin poder.
+    await expect(servicios.solicitudes.asignar([recibida.id], 'u-marco', OTRA_PRODUCCION)).rejects.toThrow(/Tu rol/)
+  })
+
+  it('hay un solo reemplazo a la vez, queda en la bitácora y se puede quitar', async () => {
+    const servicios = crearServicios()
+    await servicios.solicitudes.designarReemplazo('u-marco', ARCHIVO)
+    await servicios.solicitudes.designarReemplazo('u-daniela', ARCHIVO)
+    const usuarios = await listarTodo(servicios.usuarios)
+    expect(usuarios.filter((u) => u.reemplazoDeAsignacion).map((u) => u.id)).toEqual(['u-daniela'])
+    await servicios.solicitudes.designarReemplazo(null, ARCHIVO)
+    expect((await listarTodo(servicios.usuarios)).some((u) => u.reemplazoDeAsignacion)).toBe(false)
+    const eventos = (await listarTodo(servicios.historial)).filter((e) => e.entidad === 'usuario' && e.accion.includes('reemplazo'))
+    expect(eventos.map((e) => e.accion)).toEqual([
+      'Designó su reemplazo para asignar solicitudes',
+      'Designó su reemplazo para asignar solicitudes',
+      'Quitó su reemplazo para asignar solicitudes',
+    ])
   })
 })
 
@@ -208,16 +235,16 @@ describe('crear', () => {
     expect(segunda.id).not.toBe(primera.id)
   })
 
-  it('el usuario final la deja enviada y Archivo Central, recibida', async () => {
+  it('cualquier Colaborador la deja ya recibida', async () => {
     const servicios = crearServicios()
-    expect((await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)).estado).toBe('enviada')
-    expect((await servicios.solicitudes.crear({ ...NUEVA, ubicacionTemporal: 'Vagón 1' }, ARCHIVO)).estado).toBe('recibida')
+    expect((await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)).estado).toBe('recibida')
+    expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
   })
 
-  it('rechaza a los roles que no crean, sin dejar rastro', async () => {
+  it('rechaza al administrador, que no crea solicitudes, sin dejar rastro', async () => {
     const servicios = crearServicios()
     const antes = datos.solicitudes.length
-    const error = await rechazo(servicios.solicitudes.crear(NUEVA, PRODUCCION))
+    const error = await rechazo(servicios.solicitudes.crear(NUEVA, ADMIN))
     expect(error?.codigo).toBe('accion_no_permitida')
     expect(await listarTodo(servicios.solicitudes)).toHaveLength(antes)
     expect(await listarTodo(servicios.historial)).toHaveLength(datos.historial.length)
@@ -234,10 +261,10 @@ describe('crear', () => {
     }
   })
 
-  it('Archivo Central debe indicar el vagón de lo físico, pero no de lo digital', async () => {
+  it('el Colaborador debe indicar el vagón de lo físico, pero no de lo digital', async () => {
     const servicios = crearServicios()
-    expect((await rechazo(servicios.solicitudes.crear(NUEVA, ARCHIVO)))?.codigo).toBe('datos_invalidos')
-    const digital = await servicios.solicitudes.crear({ ...NUEVA, formato: 'digital' }, ARCHIVO)
+    expect((await rechazo(servicios.solicitudes.crear({ ...NUEVA, ubicacionTemporal: null }, ARCHIVO)))?.codigo).toBe('datos_invalidos')
+    const digital = await servicios.solicitudes.crear({ ...NUEVA, formato: 'digital', ubicacionTemporal: null }, ARCHIVO)
     expect(digital.ubicacionTemporal).toBeNull()
   })
 })
@@ -258,8 +285,8 @@ describe('rechazos en el repositorio', () => {
   it('rechaza a un rol sin permiso aunque el estado sí lo admita', async () => {
     const servicios = crearServicios()
     const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
-    expect((await rechazo(servicios.solicitudes.asignar([recibida.id], 'u-marco', PRODUCCION)))?.codigo).toBe('accion_no_permitida')
-    expect((await rechazo(servicios.solicitudes.cancelar(recibida.id, 'Motivo', PRODUCCION)))?.codigo).toBe('accion_no_permitida')
+    expect((await rechazo(servicios.solicitudes.asignar([recibida.id], 'u-marco', ADMIN)))?.codigo).toBe('accion_no_permitida')
+    expect((await rechazo(servicios.solicitudes.cancelar(recibida.id, 'Motivo', ADMIN)))?.codigo).toBe('accion_no_permitida')
   })
 
   it('una acción en grupo con una solicitud no permitida no aplica a ninguna', async () => {
@@ -272,10 +299,10 @@ describe('rechazos en el repositorio', () => {
     expect(await listarTodo(servicios.historial)).toHaveLength(datos.historial.length)
   })
 
-  it('solo asigna a personas activas de Producción', async () => {
+  it('solo asigna a Colaboradores activos', async () => {
     const servicios = crearServicios()
     const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
-    for (const persona of ['u-ruben', 'u-silvia', 'no-existe']) {
+    for (const persona of ['u-paola', 'no-existe']) {
       expect((await rechazo(servicios.solicitudes.asignar([recibida.id], persona, ARCHIVO)))?.codigo).toBe('datos_invalidos')
     }
     datos.usuarios.find((u) => u.id === 'u-marco')!.activo = false
@@ -324,13 +351,14 @@ describe('auditoría automática', () => {
       accion: 'Creó la solicitud',
       fecha: '2026-11-05T10:30:00',
       valorAnterior: null,
-      valorNuevo: 'enviada',
+      valorNuevo: 'recibida',
     })
   })
 
   it('recibir, asignar, cambiar ubicación y cancelar dejan su valor antes y después', async () => {
     const servicios = crearServicios()
-    const { id } = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    // Las solicitudes nuevas ya nacen recibidas: para probar «Recibir» se usa una que llegó enviada.
+    const { id } = datos.solicitudes.find((s) => s.estado === 'enviada')!
 
     await servicios.solicitudes.recibir([id], { ubicacionTemporal: 'Vagón 2' }, ARCHIVO)
     expect(await ultimoEvento(servicios, id)).toMatchObject({
@@ -392,7 +420,7 @@ describe('auditoría automática', () => {
   it('comenzar el registro deja evento la primera vez, no al continuar', async () => {
     const servicios = crearServicios()
     const asignada = datos.solicitudes.find((s) => s.estado === 'asignada')!
-    const actor: Actor = { usuarioId: asignada.responsableId!, rol: 'produccion' }
+    const actor: Actor = { usuarioId: asignada.responsableId!, rol: 'colaborador' }
     const antes = datos.historial.length
     expect((await servicios.solicitudes.comenzarRegistro(asignada.id, actor)).estado).toBe('en_proceso')
     await servicios.solicitudes.comenzarRegistro(asignada.id, actor)
@@ -480,28 +508,27 @@ describe('el Inicio coincide con las listas después de cada cambio', () => {
   })
   const contador = async (servicios: ReturnType<typeof crearServicios>, actor: Actor, id: string) =>
     (await cargarContadores(contexto(servicios, actor))).find((c) => c.id === id)!.valor!
+  // Archivo Central ya no tiene contadores en el Inicio: sus «por asignar» son las solicitudes de su lista de pendientes.
+  const porAsignarArchivo = async (servicios: ReturnType<typeof crearServicios>) =>
+    (await cargarBandeja(contexto(servicios, ARCHIVO))).filter((item) => item.tipo === 'Solicitud').length
 
-  it('crear como usuario final sube su contador y el de Archivo Central', async () => {
+  it('crear una solicitud la suma a los pendientes por asignar de los Colaboradores', async () => {
     const servicios = crearServicios()
-    const misAntes = await contador(servicios, USUARIO_FINAL, 'mis-solicitudes')
-    const archivoAntes = await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')
+    const archivoAntes = await porAsignarArchivo(servicios)
     const creada = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
-    expect(await contador(servicios, USUARIO_FINAL, 'mis-solicitudes')).toBe(misAntes + 1)
-    expect(await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')).toBe(archivoAntes + 1)
+    expect(await porAsignarArchivo(servicios)).toBe(archivoAntes + 1)
     const bandeja = await cargarBandeja(contexto(servicios, ARCHIVO))
     expect(bandeja.some((item) => item.referencia === creada.codigoGenerico)).toBe(true)
   })
 
-  it('recibir no cambia por asignar; asignar lo baja y sube el de Producción', async () => {
+  it('asignar baja los por asignar y sube los asignados a esa persona', async () => {
     const servicios = crearServicios()
     const { id, codigoGenerico } = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
-    const porAsignar = await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')
-    await servicios.solicitudes.recibir([id], { ubicacionTemporal: 'Vagón 1' }, ARCHIVO)
-    expect(await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')).toBe(porAsignar)
+    const porAsignar = await porAsignarArchivo(servicios)
 
     const deMarco = await contador(servicios, PRODUCCION, 'mis-solicitudes')
     await servicios.solicitudes.asignar([id], PRODUCCION.usuarioId, ARCHIVO)
-    expect(await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')).toBe(porAsignar - 1)
+    expect(await porAsignarArchivo(servicios)).toBe(porAsignar - 1)
     expect(await contador(servicios, PRODUCCION, 'mis-solicitudes')).toBe(deMarco + 1)
     const bandeja = await cargarBandeja(contexto(servicios, PRODUCCION))
     expect(bandeja.some((item) => item.referencia === codigoGenerico)).toBe(true)
@@ -522,19 +549,18 @@ describe('el Inicio coincide con las listas después de cada cambio', () => {
   it('cancelar la saca de los pendientes', async () => {
     const servicios = crearServicios()
     const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
-    const antes = await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')
+    const antes = await porAsignarArchivo(servicios)
     await servicios.solicitudes.cancelar(recibida.id, 'Se retiró el pedido', ARCHIVO)
-    expect(await contador(servicios, ARCHIVO, 'solicitudes-por-asignar')).toBe(antes - 1)
+    expect(await porAsignarArchivo(servicios)).toBe(antes - 1)
     const bandeja = await cargarBandeja(contexto(servicios, ARCHIVO))
     expect(bandeja.some((item) => item.referencia === recibida.codigoGenerico)).toBe(false)
   })
 
-  it('el contador de la lista coincide con filtrar por los estados del destino', async () => {
+  it('los pendientes de Archivo Central coinciden con filtrar la lista por enviadas y recibidas', async () => {
     const servicios = crearServicios()
     const todas = await listarTodo(servicios.solicitudes)
-    const tarjeta = (await cargarContadores(contexto(servicios, ARCHIVO))).find((c) => c.id === 'solicitudes-por-asignar')!
-    const parametros = new URLSearchParams({ estado: (tarjeta.destino.filtros!.estado as readonly string[]).join(',') })
-    expect(filtrarSolicitudes(todas, leerCriterios(parametros), datos.gerencias)).toHaveLength(tarjeta.valor!)
+    const parametros = new URLSearchParams({ estado: 'enviada,recibida' })
+    expect(filtrarSolicitudes(todas, leerCriterios(parametros), datos.gerencias)).toHaveLength(await porAsignarArchivo(servicios))
   })
 })
 
@@ -661,7 +687,7 @@ describe('avance', () => {
 
   it('enviada y recibida van en Recepción', () => {
     expect(estados(calcularAvance(conCantidad('enviada', 3), []))).toEqual(['actual', 'pendiente', 'pendiente', 'pendiente', 'pendiente'])
-    expect(calcularAvance(conCantidad('enviada', 3), []).pasos[0]!.detalle).toBe('Espera a Archivo Central')
+    expect(calcularAvance(conCantidad('enviada', 3), []).pasos[0]!.detalle).toBe('Espera ser recibida')
   })
 
   it('asignada va en Registro', () => {

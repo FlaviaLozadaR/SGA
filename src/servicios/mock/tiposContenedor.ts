@@ -11,7 +11,7 @@ import type { Almacen } from './almacen'
 import { accionNoPermitida, datosInvalidos } from './escritura'
 import { demora } from './repositorio'
 
-const ROLES_QUE_CAMBIAN_LA_LISTA = ['produccion', 'archivo_central', 'administrador']
+const ROLES_QUE_CAMBIAN_LA_LISTA = ['colaborador', 'auxiliar', 'administrador']
 
 /**
  * La lista de tipos de contenedor que se ofrece al registrar. Se guarda en su propia tabla (`tiposContenedor`): los

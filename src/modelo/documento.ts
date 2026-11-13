@@ -1,3 +1,4 @@
+import { puede } from './permisos'
 import { normalizarTexto } from '@/lib/texto'
 import type { TipoDocumental } from './administracion'
 import type { FechaISO, Id, NivelSeguridad } from './comunes'
@@ -128,11 +129,11 @@ export function transicionDeRegistroValida(estado: EstadoDocumento): boolean {
 }
 
 export function motivoNoPuedeRegistrarEn(solicitud: Solicitud, actor: Actor): string | null {
-  if (actor.rol !== 'produccion' || solicitud.responsableId !== actor.usuarioId) {
-    return 'Solo la persona de Producción responsable de la solicitud puede registrar sus documentos.'
+  if (!puede('registrar_documentos', actor.rol)) {
+    return 'Solo un Colaborador puede registrar documentos.'
   }
   if (!(ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS as readonly string[]).includes(solicitud.estado)) {
-    return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada' ? 'cerrada al registro' : 'a la espera de que Archivo Central la asigne'}: ya no admite documentos nuevos.`
+    return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada' ? 'cerrada al registro' : 'a la espera de que se le asigne un responsable'}: ya no admite documentos nuevos.`
   }
   return null
 }

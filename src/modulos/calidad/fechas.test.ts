@@ -10,7 +10,7 @@ import { crearServiciosMock } from '@/servicios/mock'
  * (`fechaReferencia`), que solo sirve para contadores y vencimientos. Aquí se usa el reloj por defecto de los servicios.
  */
 
-const SILVIA: Actor = { usuarioId: 'u-silvia', rol: 'calidad' }
+const SILVIA: Actor = { usuarioId: 'u-silvia', rol: 'auxiliar' }
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
