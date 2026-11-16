@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { ICONO_MARCA, idDelMenuActivo, menuParaRol, NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
-import { useSesion } from '@/sesion/sesion'
+import { useActor, useSesion } from '@/sesion/sesion'
 
 interface Props {
   /** Se llama al elegir una opción; en móvil cierra el panel. */
@@ -11,6 +11,7 @@ interface Props {
 
 export function BarraLateral({ alNavegar }: Props) {
   const { rol } = useSesion()
+  const { esReemplazo } = useActor()
   const IconoMarca = ICONO_MARCA
   // En una pantalla anidada (el detalle de una solicitud, por ejemplo) se marca la opción del menú a la que pertenece.
   const idActivo = idDelMenuActivo(usePantallaActual(), rol)
@@ -25,7 +26,7 @@ export function BarraLateral({ alNavegar }: Props) {
       </div>
 
       <nav aria-label="Menú principal" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-        {menuParaRol(rol).map(({ seccion, pantallas }) => (
+        {menuParaRol(rol, esReemplazo).map(({ seccion, pantallas }) => (
           <div key={seccion}>
             <h2 className="mb-1 px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{seccion}</h2>
             <ul className="space-y-0.5">

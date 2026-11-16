@@ -5,7 +5,7 @@
     "fecha": "2026-11-04T16:12:00",
     "modulo": "Búsqueda",
     "mensaje": "Una consulta tardó más de lo permitido y se canceló.",
-    "usuarioId": "u-andrea",
+    "usuarioId": "u-oscar",
     "estado": "abierto"
   },
   {
@@ -32,7 +32,7 @@
     "fecha": "2026-11-01T18:03:00",
     "modulo": "Reportes",
     "mensaje": "Una exportación grande no terminó de generarse.",
-    "usuarioId": "u-silvia",
+    "usuarioId": "u-ruben",
     "estado": "abierto"
   },
   {

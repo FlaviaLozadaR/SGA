@@ -29,7 +29,7 @@ import { listarTodo, servicios } from '@/servicios'
 import { SelectorCaja } from '@/components/comunes/SelectorCaja'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { PanelHistorialDocumento } from '@/modulos/documentos/PanelHistorialDocumento'
-import { destinoEtiquetaDeCocido } from '@/modulos/documentos/etiquetas'
+import { destinoEtiquetaDeCaja, destinoEtiquetaDeCocido } from '@/modulos/documentos/etiquetas'
 import { listarCocidos, textoDelCodigo } from './cocidos'
 import { filasResumenCierre } from './resumenCierre'
 import { useActor } from '@/sesion/sesion'
@@ -112,12 +112,20 @@ export function PantallaDetalleCaja() {
         titulo={`Caja ${caja.numero}`}
         descripcion={caja.descripcion || 'Sin descripción.'}
         acciones={
-          caja.tipo === 'temporal' && caja.estado === 'abierta' ? (
-            <Button onClick={() => setAsistente(true)}>
-              <ArrowRight className="size-4" aria-hidden />
-              Pasar a caja definitiva
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline">
+              <Link to={rutaDe(destinoEtiquetaDeCaja(caja.id))}>
+                <Printer className="size-4" aria-hidden />
+                Imprimir etiqueta
+              </Link>
             </Button>
-          ) : undefined
+            {caja.tipo === 'temporal' && caja.estado === 'abierta' && (
+              <Button onClick={() => setAsistente(true)}>
+                <ArrowRight className="size-4" aria-hidden />
+                Pasar a caja definitiva
+              </Button>
+            )}
+          </div>
         }
       />
 

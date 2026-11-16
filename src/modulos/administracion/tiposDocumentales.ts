@@ -165,3 +165,22 @@ export function consultarTipos(tipos: readonly TipoAdministrado[], consulta: Con
   const filas = ordenados.slice(inicio, inicio + porPagina)
   return { filas, total: ordenados.length, pagina, totalPaginas, desde: filas.length === 0 ? 0 : inicio + 1, hasta: inicio + filas.length }
 }
+
+/** «24 meses» o, si son años justos, «2 años». */
+export function duracionEnPalabras(meses: number): string {
+  if (meses > 0 && meses % 12 === 0) {
+    const anios = meses / 12
+    return `${anios} ${anios === 1 ? 'año' : 'años'}`
+  }
+  return `${meses} ${meses === 1 ? 'mes' : 'meses'}`
+}
+
+/**
+ * El recorrido de un documento de este tipo, en una frase: cuánto tiempo pasa en cada archivo y cuánto en total. Con 0 en
+ * Custodia Externa, el tipo no llega a ella.
+ */
+export function resumenDeRetencion({ tiempoAI, tiempoAC, tiempoCE }: { tiempoAI: number; tiempoAC: number; tiempoCE: number }): string {
+  const partes = [`${duracionEnPalabras(tiempoAI)} en el Archivo Intermedio`, `${duracionEnPalabras(tiempoAC)} en el Archivo Central`]
+  partes.push(tiempoCE > 0 ? `${duracionEnPalabras(tiempoCE)} en Custodia Externa` : 'no pasa a Custodia Externa')
+  return `${partes.join(', luego ')}. En total: ${duracionEnPalabras(tiempoAI + tiempoAC + tiempoCE)}.`
+}

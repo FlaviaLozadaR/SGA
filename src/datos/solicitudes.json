@@ -44,8 +44,8 @@
     "codigoGenerico": "SOL-2026-0413",
     "fechaRecepcion": "2026-11-04",
     "gerenciaId": "g-fin",
-    "solicitante": "Juan Carlos",
-    "solicitanteId": "u-andrea",
+    "solicitante": "Óscar",
+    "solicitanteId": "u-oscar",
     "tipoDocumentalIds": [
       "td-pago-a-proveedores-contratacion-directa",
       "td-informacion-financiera"
@@ -133,7 +133,7 @@
       "td-migracion-boletin-de-medicion"
     ],
     "cantidadDocumentos": 10,
-    "formato": "mixto",
+    "formato": "fisico",
     "nivelSeguridad": "corporativa",
     "responsableId": "u-daniela",
     "estado": "en_proceso",
@@ -154,7 +154,7 @@
       "td-contrato-sap"
     ],
     "cantidadDocumentos": 8,
-    "formato": "mixto",
+    "formato": "fisico",
     "nivelSeguridad": "publica",
     "responsableId": "u-marco",
     "estado": "en_proceso",
@@ -200,7 +200,7 @@
       "td-cartas"
     ],
     "cantidadDocumentos": 22,
-    "formato": "mixto",
+    "formato": "fisico",
     "nivelSeguridad": "corporativa",
     "responsableId": "u-marco",
     "estado": "completada",
@@ -213,15 +213,15 @@
     "codigoGenerico": "SOL-2026-0368",
     "fechaRecepcion": "2026-09-08",
     "gerenciaId": "g-cont",
-    "solicitante": "Juan Carlos",
-    "solicitanteId": "u-andrea",
+    "solicitante": "Óscar",
+    "solicitanteId": "u-oscar",
     "tipoDocumentalIds": [
       "td-pago-a-proveedores-contratacion-directa",
       "td-informacion-financiera",
       "td-clasificador-de-documentos-del-proveedor"
     ],
     "cantidadDocumentos": 18,
-    "formato": "mixto",
+    "formato": "fisico",
     "nivelSeguridad": "reservada",
     "responsableId": "u-daniela",
     "estado": "completada",
@@ -245,7 +245,7 @@
       "td-comprobante-rt-y-epp"
     ],
     "cantidadDocumentos": 20,
-    "formato": "mixto",
+    "formato": "fisico",
     "nivelSeguridad": "corporativa",
     "responsableId": "u-marco",
     "estado": "completada",
@@ -265,7 +265,7 @@
       "td-datos-del-personal-peb"
     ],
     "cantidadDocumentos": 9,
-    "formato": "mixto",
+    "formato": "fisico",
     "nivelSeguridad": "corporativa",
     "responsableId": "u-daniela",
     "estado": "completada",

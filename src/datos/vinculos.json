@@ -3,7 +3,7 @@
     "id": "v-1",
     "nombre": "Auditoría 2026",
     "descripcion": "Respaldo para la revisión interna de contrataciones.",
-    "propietarioId": "u-andrea",
+    "propietarioId": "u-oscar",
     "documentoIds": [
       "d-0039",
       "d-0040",
@@ -44,7 +44,7 @@
     "id": "v-4",
     "nombre": "Facturas de proveedores",
     "descripcion": "Facturas consultadas para el cierre mensual.",
-    "propietarioId": "u-andrea",
+    "propietarioId": "u-oscar",
     "documentoIds": [
       "d-0040",
       "d-0047",

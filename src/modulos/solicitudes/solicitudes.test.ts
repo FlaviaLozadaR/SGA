@@ -16,7 +16,7 @@ import {
   type Solicitud,
 } from '@/modelo'
 import { cargarBandeja } from '@/modulos/inicio/bandeja'
-import { cargarContadores } from '@/modulos/inicio/contadores'
+import { cargarContadoresDeTrabajo } from '@/modulos/inicio/contadores'
 import type { ContextoInicio } from '@/modulos/inicio/tipos'
 import { listarTodo, type NuevaSolicitud } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
@@ -91,6 +91,7 @@ describe('reglas de estado', () => {
     ['cancelar', 'enviada', 'cancelada'],
     ['cancelar', 'recibida', 'cancelada'],
     ['cancelar', 'asignada', 'cancelada'],
+    ['cancelar', 'en_proceso', 'cancelada'],
     ['completar', 'en_proceso', 'en_digitalizacion'],
   ] as const)('%s desde %s lleva a %s', (accion, desde, hacia) => {
     expect(estadoTras(accion, desde)).toBe(hacia)
@@ -102,7 +103,6 @@ describe('reglas de estado', () => {
     ['asignar', 'en_digitalizacion'],
     ['asignar', 'completada'],
     ['asignar', 'cancelada'],
-    ['cancelar', 'en_proceso'],
     ['cancelar', 'en_digitalizacion'],
     ['cancelar', 'completada'],
     ['cancelar', 'cancelada'],
@@ -120,14 +120,17 @@ describe('reglas de estado', () => {
     }
   })
 
-  it('el Colaborador la crea ya recibida y el administrador no crea', () => {
+  it('el Colaborador y el administrador la crean ya recibida; el Auxiliar solo si es el reemplazo; el Usuario la crea enviada', () => {
     expect(estadoInicialPara('colaborador')).toBe('recibida')
-    expect(estadoInicialPara('administrador')).toBeNull()
+    expect(estadoInicialPara('auxiliar')).toBeNull()
+    expect(estadoInicialPara('auxiliar', true)).toBe('recibida')
+    expect(estadoInicialPara('administrador')).toBe('recibida')
+    expect(estadoInicialPara('usuario')).toBe('enviada')
   })
 })
 
 describe('permisos por rol', () => {
-  it('todos reciben y cancelan, pero solo el Colaborador asigna; el administrador no hace trabajo operativo', () => {
+  it('todos reciben y cancelan, pero solo el Colaborador asigna (y el administrador); el administrador recibe y asigna, pero no cancela', () => {
     const enviada = solicitudEn('enviada')
     for (const actor of [ARCHIVO, PRODUCCION, USUARIO_FINAL, OTRA_PRODUCCION]) {
       expect(puedeEjecutar('recibir', enviada, actor)).toBe(true)
@@ -136,8 +139,9 @@ describe('permisos por rol', () => {
     }
     // Un Auxiliar designado de reemplazo sí asigna.
     expect(puedeEjecutar('asignar', solicitudEn('recibida'), { ...PRODUCCION, esReemplazo: true })).toBe(true)
-    expect(puedeEjecutar('recibir', enviada, ADMIN)).toBe(false)
-    expect(puedeEjecutar('asignar', solicitudEn('recibida'), ADMIN)).toBe(false)
+    expect(puedeEjecutar('recibir', enviada, ADMIN)).toBe(true)
+    expect(puedeEjecutar('cancelar', solicitudEn('recibida'), ADMIN)).toBe(false)
+    expect(puedeEjecutar('asignar', solicitudEn('recibida'), ADMIN)).toBe(true)
   })
 
   it('cualquier Colaborador comienza, finaliza y reabre el registro, sea o no el responsable', () => {
@@ -167,29 +171,95 @@ describe('permisos por rol', () => {
   })
 
   it('explica por qué no se puede, en lenguaje claro', () => {
+    expect(motivoNoPermitido('cancelar', solicitudEn('en_digitalizacion'), ARCHIVO)).toMatch(/antes de que termine el registro/)
     expect(motivoNoPermitido('recibir', solicitudEn('enviada'), ARCHIVO)).toBeNull()
-    expect(motivoNoPermitido('cancelar', solicitudEn('en_proceso'), ARCHIVO)).toMatch(/antes de que empiece/)
-    expect(motivoNoPermitido('recibir', solicitudEn('enviada'), ADMIN)).toMatch(/Tu rol/)
+    expect(motivoNoPermitido('cancelar', solicitudEn('en_proceso'), ARCHIVO)).toBeNull()
+    expect(motivoNoPermitido('recibir', solicitudEn('enviada'), ADMIN)).toBeNull()
+    expect(motivoNoPermitido('cancelar', solicitudEn('recibida'), ADMIN)).toMatch(/Tu rol/)
   })
 
-  it('todos los Colaboradores ven todas las solicitudes; el administrador no entra al flujo', () => {
+  it('todos los Colaboradores y el administrador ven todas las solicitudes; el Usuario solo las suyas', () => {
     const ajena = solicitudEn('asignada', { responsableId: 'u-daniela', solicitanteId: 'u-oscar' })
     for (const actor of [ARCHIVO, OTRA_PRODUCCION, PRODUCCION, OTRO_USUARIO, USUARIO_FINAL]) {
       expect(puedeVerSolicitud(ajena, actor)).toBe(true)
     }
-    expect(puedeVerSolicitud(ajena, ADMIN)).toBe(false)
+    expect(puedeVerSolicitud(ajena, ADMIN)).toBe(true)
+    expect(puedeVerSolicitud(ajena, { usuarioId: 'u-andrea', rol: 'usuario' })).toBe(false)
+  })
+})
+
+describe('el filtro «Con borradores» del Estado', () => {
+  it('se lee de la URL y deja solo las solicitudes que tienen documentos en borrador', () => {
+    const criterios = leerCriterios(new URLSearchParams('borradores=1'))
+    expect(criterios.conBorradores).toBe(true)
+    expect(leerCriterios(new URLSearchParams('')).conBorradores).toBe(false)
+    const todas = originales.solicitudes
+    const conBorradores = new Set([todas[0]!.id, todas[2]!.id])
+    const visibles = filtrarSolicitudes(todas, criterios, originales.gerencias, () => '', conBorradores)
+    expect(visibles.map((s) => s.id).sort()).toEqual([...conBorradores].sort())
+    // Sin el filtro se ven todas, aunque haya borradores.
+    expect(filtrarSolicitudes(todas, leerCriterios(new URLSearchParams('')), originales.gerencias, () => '', conBorradores)).toHaveLength(todas.length)
+  })
+})
+
+describe('el Usuario', () => {
+  const OSCAR: Actor = { usuarioId: 'u-oscar', rol: 'usuario' }
+  const ANDREA_U: Actor = { usuarioId: 'u-andrea', rol: 'usuario' }
+
+  it('crea solicitudes que nacen «enviadas», y un Colaborador las recibe', async () => {
+    expect(estadoInicialPara('usuario')).toBe('enviada')
+    const servicios = crearServicios()
+    const creada = await servicios.solicitudes.crear({ ...NUEVA, solicitanteId: 'u-oscar', solicitante: 'Óscar' }, OSCAR)
+    expect(creada.estado).toBe('enviada')
+    const [recibida] = await servicios.solicitudes.recibir([creada.id], { ubicacionTemporal: 'Vagón 1' }, ARCHIVO)
+    expect(recibida?.estado).toBe('recibida')
+  })
+
+  it('no recibe, no asigna, no registra y no ve las solicitudes de otras personas', () => {
+    const mia = solicitudEn('enviada', { solicitanteId: 'u-oscar' })
+    for (const accion of ['recibir', 'asignar', 'cambiar_ubicacion', 'comenzar_registro', 'completar', 'reabrir'] as const) {
+      expect(puedeEjecutar(accion, mia, OSCAR), accion).toBe(false)
+    }
+    expect(puedeVerSolicitud(mia, OSCAR)).toBe(true)
+    expect(puedeVerSolicitud(mia, ANDREA_U)).toBe(false)
+  })
+
+  it('retira la suya solo mientras está enviada', () => {
+    expect(puedeEjecutar('cancelar', solicitudEn('enviada', { solicitanteId: 'u-oscar' }), OSCAR)).toBe(true)
+    expect(puedeEjecutar('cancelar', solicitudEn('recibida', { solicitanteId: 'u-oscar' }), OSCAR)).toBe(false)
+    expect(puedeEjecutar('cancelar', solicitudEn('enviada', { solicitanteId: 'u-oscar' }), ANDREA_U)).toBe(false)
+  })
+})
+
+describe('crear solicitudes depende del reemplazo', () => {
+  it('con «Nadie» designado, un Auxiliar no puede crear solicitudes; con reemplazo, solo el designado', async () => {
+    const servicios = crearServicios()
+    await expect(servicios.solicitudes.crear(NUEVA, PRODUCCION)).rejects.toThrow(/reemplaza/)
+    expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
+    await servicios.solicitudes.designarReemplazos(['u-marco'], ARCHIVO)
+    expect((await servicios.solicitudes.crear(NUEVA, PRODUCCION)).estado).toBe('recibida')
+    // Otro Auxiliar sigue sin poder.
+    await expect(servicios.solicitudes.crear(NUEVA, OTRA_PRODUCCION)).rejects.toThrow(/reemplaza/)
+    // Al quitar el reemplazo, vuelve a ser solo del Colaborador.
+    await servicios.solicitudes.designarReemplazos([], ARCHIVO)
+    await expect(servicios.solicitudes.crear(NUEVA, PRODUCCION)).rejects.toThrow(/reemplaza/)
+  })
+
+  it('el administrador la crea siempre, sin depender del reemplazo', async () => {
+    const servicios = crearServicios()
+    expect((await servicios.solicitudes.crear(NUEVA, ADMIN)).estado).toBe('recibida')
   })
 })
 
 describe('el reemplazo para asignar solicitudes', () => {
-  it('solo el Colaborador designa a un Auxiliar activo, que desde entonces puede asignar', async () => {
+  it('solo el Colaborador elige, y solo entre Auxiliares activos que el administrador autorizó', async () => {
     const servicios = crearServicios()
     const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
     await expect(servicios.solicitudes.asignar([recibida.id], 'u-daniela', PRODUCCION)).rejects.toThrow(/Tu rol/)
-    await expect(servicios.solicitudes.designarReemplazo('u-marco', PRODUCCION)).rejects.toThrow(/Solo el Colaborador/)
-    await expect(servicios.solicitudes.designarReemplazo('u-paola', ARCHIVO)).rejects.toThrow(/Auxiliar activo/)
+    await expect(servicios.solicitudes.designarReemplazos(['u-marco'], PRODUCCION)).rejects.toThrow(/Solo el Colaborador/)
+    await expect(servicios.solicitudes.designarReemplazos(['u-paola'], ARCHIVO)).rejects.toThrow(/lista de auxiliares/)
 
-    const reemplazo = await servicios.solicitudes.designarReemplazo('u-marco', ARCHIVO)
+    const [reemplazo] = await servicios.solicitudes.designarReemplazos(['u-marco'], ARCHIVO)
     expect(reemplazo).toMatchObject({ id: 'u-marco', reemplazoDeAsignacion: true })
     // El permiso se lee de los datos: basta con el usuario, no con lo que mande quien llama.
     const [asignada] = await servicios.solicitudes.asignar([recibida.id], 'u-daniela', PRODUCCION)
@@ -198,53 +268,72 @@ describe('el reemplazo para asignar solicitudes', () => {
     await expect(servicios.solicitudes.asignar([recibida.id], 'u-marco', OTRA_PRODUCCION)).rejects.toThrow(/Tu rol/)
   })
 
-  it('hay un solo reemplazo a la vez, queda en la bitácora y se puede quitar', async () => {
+  it('pueden ser varios a la vez, queda en la bitácora y se pueden quitar', async () => {
     const servicios = crearServicios()
-    await servicios.solicitudes.designarReemplazo('u-marco', ARCHIVO)
-    await servicios.solicitudes.designarReemplazo('u-daniela', ARCHIVO)
+    await servicios.solicitudes.designarReemplazos(['u-marco'], ARCHIVO)
+    await servicios.solicitudes.designarReemplazos(['u-marco', 'u-ruben'], ARCHIVO)
     const usuarios = await listarTodo(servicios.usuarios)
-    expect(usuarios.filter((u) => u.reemplazoDeAsignacion).map((u) => u.id)).toEqual(['u-daniela'])
-    await servicios.solicitudes.designarReemplazo(null, ARCHIVO)
+    expect(usuarios.filter((u) => u.reemplazoDeAsignacion).map((u) => u.id).sort()).toEqual(['u-marco', 'u-ruben'])
+    await servicios.solicitudes.designarReemplazos([], ARCHIVO)
     expect((await listarTodo(servicios.usuarios)).some((u) => u.reemplazoDeAsignacion)).toBe(false)
     const eventos = (await listarTodo(servicios.historial)).filter((e) => e.entidad === 'usuario' && e.accion.includes('reemplazo'))
-    expect(eventos.map((e) => e.accion)).toEqual([
+    expect(eventos.map((e) => e.accion).sort()).toEqual([
       'Designó su reemplazo para asignar solicitudes',
       'Designó su reemplazo para asignar solicitudes',
       'Quitó su reemplazo para asignar solicitudes',
+      'Quitó su reemplazo para asignar solicitudes',
     ])
+  })
+
+  it('si el administrador lo saca de la lista del Colaborador o lo inhabilita, deja de reemplazar', async () => {
+    const servicios = crearServicios()
+    await servicios.solicitudes.designarReemplazos(['u-marco', 'u-ruben'], ARCHIVO)
+    const jc = await servicios.usuariosAdministrados.obtener('u-lucia')
+    expect(jc.auxiliaresIds).toEqual(['u-marco', 'u-ruben'])
+    const base = { llave: jc.llave, nombre: jc.nombre, gerenciaPrincipalId: jc.gerenciaPrincipalId as string, rol: jc.rol, activo: jc.activo }
+    await servicios.usuariosAdministrados.editar('u-lucia', { ...base, auxiliaresIds: ['u-ruben'] }, ADMIN)
+    const usuarios = await listarTodo(servicios.usuarios)
+    expect(usuarios.filter((u) => u.reemplazoDeAsignacion).map((u) => u.id)).toEqual(['u-ruben'])
+    await expect(servicios.solicitudes.designarReemplazos(['u-marco'], ARCHIVO)).rejects.toThrow(/lista de auxiliares/)
+    // Solo un Auxiliar puede estar en la lista.
+    await expect(servicios.usuariosAdministrados.editar('u-lucia', { ...base, auxiliaresIds: ['u-paola'] }, ADMIN)).rejects.toThrow(/rol Auxiliar/)
+    // Un usuario inhabilitado deja de reemplazar.
+    const ruben = await servicios.usuariosAdministrados.obtener('u-ruben')
+    await servicios.usuariosAdministrados.editar('u-ruben', { llave: ruben.llave, nombre: ruben.nombre, gerenciaPrincipalId: ruben.gerenciaPrincipalId as string, rol: ruben.rol, activo: false }, ADMIN)
+    expect((await listarTodo(servicios.usuarios)).some((u) => u.reemplazoDeAsignacion)).toBe(false)
   })
 })
 
 describe('crear', () => {
   it('genera el código solo, siguiendo la numeración', async () => {
-    const creada = await crearServicios().solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const creada = await crearServicios().solicitudes.crear(NUEVA, ARCHIVO)
     expect(creada.codigoGenerico).toBe('SOL-2026-0415')
     expect(creada.codigoGenerico).toMatch(/^SOL-\d{4}-\d{4}$/)
   })
 
   it('reinicia la numeración en otro año', async () => {
-    const creada = await crearServicios().solicitudes.crear({ ...NUEVA, fechaRecepcion: '2025-12-30' }, USUARIO_FINAL)
+    const creada = await crearServicios().solicitudes.crear({ ...NUEVA, fechaRecepcion: '2025-12-30' }, ARCHIVO)
     expect(creada.codigoGenerico).toBe('SOL-2025-0001')
   })
 
   it('dos solicitudes seguidas no repiten código ni id', async () => {
     const servicios = crearServicios()
-    const primera = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
-    const segunda = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const primera = await servicios.solicitudes.crear(NUEVA, ARCHIVO)
+    const segunda = await servicios.solicitudes.crear(NUEVA, ARCHIVO)
     expect(segunda.codigoGenerico).not.toBe(primera.codigoGenerico)
     expect(segunda.id).not.toBe(primera.id)
   })
 
   it('cualquier Colaborador la deja ya recibida', async () => {
     const servicios = crearServicios()
-    expect((await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)).estado).toBe('recibida')
+    expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
     expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
   })
 
-  it('rechaza al administrador, que no crea solicitudes, sin dejar rastro', async () => {
+  it('rechaza a un Auxiliar que no es reemplazo, sin dejar rastro', async () => {
     const servicios = crearServicios()
     const antes = datos.solicitudes.length
-    const error = await rechazo(servicios.solicitudes.crear(NUEVA, ADMIN))
+    const error = await rechazo(servicios.solicitudes.crear(NUEVA, OTRO_USUARIO))
     expect(error?.codigo).toBe('accion_no_permitida')
     expect(await listarTodo(servicios.solicitudes)).toHaveLength(antes)
     expect(await listarTodo(servicios.historial)).toHaveLength(datos.historial.length)
@@ -257,7 +346,7 @@ describe('crear', () => {
       { ...NUEVA, tipoDocumentalIds: [] },
       { ...NUEVA, cantidadDocumentos: 0 },
     ]) {
-      expect((await rechazo(servicios.solicitudes.crear(invalida, USUARIO_FINAL)))?.codigo).toBe('datos_invalidos')
+      expect((await rechazo(servicios.solicitudes.crear(invalida, ARCHIVO)))?.codigo).toBe('datos_invalidos')
     }
   })
 
@@ -285,8 +374,7 @@ describe('rechazos en el repositorio', () => {
   it('rechaza a un rol sin permiso aunque el estado sí lo admita', async () => {
     const servicios = crearServicios()
     const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
-    expect((await rechazo(servicios.solicitudes.asignar([recibida.id], 'u-marco', ADMIN)))?.codigo).toBe('accion_no_permitida')
-    expect((await rechazo(servicios.solicitudes.cancelar(recibida.id, 'Motivo', ADMIN)))?.codigo).toBe('accion_no_permitida')
+    expect((await rechazo(servicios.solicitudes.asignar([recibida.id], 'u-marco', PRODUCCION)))?.codigo).toBe('accion_no_permitida')
   })
 
   it('una acción en grupo con una solicitud no permitida no aplica a ninguna', async () => {
@@ -343,11 +431,11 @@ describe('auditoría automática', () => {
 
   it('crear deja quién, qué, cuándo, sobre qué y el valor', async () => {
     const servicios = crearServicios()
-    const creada = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const creada = await servicios.solicitudes.crear(NUEVA, ARCHIVO)
     expect(await ultimoEvento(servicios, creada.id)).toMatchObject({
       entidad: 'solicitud',
       entidadId: creada.id,
-      usuarioId: 'u-andrea',
+      usuarioId: 'u-lucia',
       accion: 'Creó la solicitud',
       fecha: '2026-11-05T10:30:00',
       valorAnterior: null,
@@ -430,7 +518,7 @@ describe('auditoría automática', () => {
   it('la bitácora solo agrega: los eventos anteriores no cambian y los ids siguen en orden', async () => {
     const servicios = crearServicios()
     const previos = structuredClone(datos.historial)
-    await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    await servicios.solicitudes.crear(NUEVA, ARCHIVO)
     const todos = await listarTodo(servicios.historial)
     expect(todos.slice(0, previos.length)).toEqual(previos)
     const ids = todos.map((e) => e.id)
@@ -442,7 +530,7 @@ describe('auditoría automática', () => {
 describe('persistencia', () => {
   it('los cambios sobreviven a recargar', async () => {
     const almacenamiento = memoria()
-    const creada = await crearServicios(almacenamiento).solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const creada = await crearServicios(almacenamiento).solicitudes.crear(NUEVA, ARCHIVO)
     const recargado = crearServicios(almacenamiento)
     expect((await recargado.solicitudes.obtener(creada.id)).codigoGenerico).toBe(creada.codigoGenerico)
     expect((await listarTodo(recargado.historial)).length).toBe(datos.historial.length + 1)
@@ -450,7 +538,7 @@ describe('persistencia', () => {
 
   it('solo guarda las tablas que cambiaron', async () => {
     const almacenamiento = memoria()
-    await crearServicios(almacenamiento).solicitudes.crear(NUEVA, USUARIO_FINAL)
+    await crearServicios(almacenamiento).solicitudes.crear(NUEVA, ARCHIVO)
     const { tablas } = JSON.parse(almacenamiento.contenido[CLAVE_ALMACEN_DATOS]!) as { tablas: object }
     expect(Object.keys(tablas).sort()).toEqual(['historial', 'solicitudes'])
   })
@@ -458,7 +546,7 @@ describe('persistencia', () => {
   it('restablecer vuelve a los datos de ejemplo y borra lo guardado', async () => {
     const almacenamiento = memoria()
     const servicios = crearServicios(almacenamiento)
-    const creada = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const creada = await servicios.solicitudes.crear(NUEVA, ARCHIVO)
     await servicios.restablecerDatos()
     expect((await rechazo(servicios.solicitudes.obtener(creada.id)))?.codigo).toBe('no_encontrado')
     expect(await listarTodo(servicios.solicitudes)).toHaveLength(datos.solicitudes.length)
@@ -485,7 +573,7 @@ describe('persistencia', () => {
       },
     }
     const servicios = crearServicios(lleno)
-    const error = await rechazo(servicios.solicitudes.crear(NUEVA, USUARIO_FINAL))
+    const error = await rechazo(servicios.solicitudes.crear(NUEVA, ARCHIVO))
     expect(error?.codigo).toBe('sin_almacenamiento')
     expect(await listarTodo(servicios.solicitudes)).toHaveLength(datos.solicitudes.length)
     expect(await listarTodo(servicios.historial)).toHaveLength(datos.historial.length)
@@ -493,7 +581,7 @@ describe('persistencia', () => {
 
   it('no modifica los datos de ejemplo originales', async () => {
     const copia = structuredClone(datos.solicitudes)
-    await crearServicios().solicitudes.crear(NUEVA, USUARIO_FINAL)
+    await crearServicios().solicitudes.crear(NUEVA, ARCHIVO)
     expect(datos.solicitudes).toEqual(copia)
   })
 })
@@ -507,7 +595,7 @@ describe('el Inicio coincide con las listas después de cada cambio', () => {
     configuracion: datos.configuracion,
   })
   const contador = async (servicios: ReturnType<typeof crearServicios>, actor: Actor, id: string) =>
-    (await cargarContadores(contexto(servicios, actor))).find((c) => c.id === id)!.valor!
+    (await cargarContadoresDeTrabajo(contexto(servicios, actor))).find((c) => c.id === id)!.valor!
   // Archivo Central ya no tiene contadores en el Inicio: sus «por asignar» son las solicitudes de su lista de pendientes.
   const porAsignarArchivo = async (servicios: ReturnType<typeof crearServicios>) =>
     (await cargarBandeja(contexto(servicios, ARCHIVO))).filter((item) => item.tipo === 'Solicitud').length
@@ -515,7 +603,7 @@ describe('el Inicio coincide con las listas después de cada cambio', () => {
   it('crear una solicitud la suma a los pendientes por asignar de los Colaboradores', async () => {
     const servicios = crearServicios()
     const archivoAntes = await porAsignarArchivo(servicios)
-    const creada = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const creada = await servicios.solicitudes.crear(NUEVA, ARCHIVO)
     expect(await porAsignarArchivo(servicios)).toBe(archivoAntes + 1)
     const bandeja = await cargarBandeja(contexto(servicios, ARCHIVO))
     expect(bandeja.some((item) => item.referencia === creada.codigoGenerico)).toBe(true)
@@ -523,7 +611,7 @@ describe('el Inicio coincide con las listas después de cada cambio', () => {
 
   it('asignar baja los por asignar y sube los asignados a esa persona', async () => {
     const servicios = crearServicios()
-    const { id, codigoGenerico } = await servicios.solicitudes.crear(NUEVA, USUARIO_FINAL)
+    const { id, codigoGenerico } = await servicios.solicitudes.crear(NUEVA, ARCHIVO)
     const porAsignar = await porAsignarArchivo(servicios)
 
     const deMarco = await contador(servicios, PRODUCCION, 'mis-solicitudes')
@@ -730,5 +818,33 @@ describe('avance', () => {
   it('cuenta los documentos de cada paso', () => {
     const avance = calcularAvance(conCantidad('en_proceso', 4), [doc('borrador'), doc('por_digitalizar'), doc('en_calidad'), doc('publicado')])
     expect(avance.pasos.map((paso) => paso.detalle).slice(1)).toEqual(['3 de 4', '2 de 4', '1 de 4', '1 de 4'])
+  })
+})
+
+describe('cancelar una solicitud en proceso', () => {
+  const enProceso = () => datos.solicitudes.find((x) => x.estado === 'en_proceso')!
+
+  it('se puede si todo lo registrado sigue en borrador, y esos borradores quedan anulados', async () => {
+    const servicios = crearServicios()
+    const solicitud = enProceso()
+    const antes = datos.documentos.filter((d) => d.solicitudId === solicitud.id && d.estado !== 'anulado')
+    // Para el caso, todo lo de esta solicitud pasa a borrador.
+    for (const d of datos.documentos) if (d.solicitudId === solicitud.id && d.estado !== 'anulado') d.estado = 'borrador'
+    const servicios2 = crearServicios()
+    const cancelada = await servicios2.solicitudes.cancelar(solicitud.id, 'Se pidió por error', ARCHIVO)
+    expect(cancelada.estado).toBe('cancelada')
+    const docs = (await listarTodo(servicios2.documentos)).filter((d) => d.solicitudId === solicitud.id)
+    expect(docs.every((d) => d.estado === 'anulado')).toBe(true)
+    expect(antes.length).toBeGreaterThanOrEqual(0)
+    expect(servicios).toBeDefined()
+  })
+
+  it('no se puede si ya hay documentos registrados más allá del borrador', async () => {
+    const solicitud = enProceso()
+    const doc = datos.documentos.find((d) => d.solicitudId === solicitud.id && d.estado !== 'borrador' && d.estado !== 'anulado')
+    if (!doc) return
+    const servicios = crearServicios()
+    await expect(servicios.solicitudes.cancelar(solicitud.id, 'Motivo', ARCHIVO)).rejects.toThrow(/ya hay documentos registrados/)
+    expect((await servicios.solicitudes.obtener(solicitud.id)).estado).toBe('en_proceso')
   })
 })

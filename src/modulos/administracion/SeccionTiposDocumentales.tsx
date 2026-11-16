@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { normalizarTexto } from '@/lib/texto'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -13,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useConsulta } from '@/hooks/useConsulta'
 import { CATALOGOS_DE_CAMPOS, type CampoAdministrado, type Gerencia, type Id, type TipoAdministrado } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
+import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { OPCIONES_POR_PAGINA, textoDeRango } from './catalogosCampos'
 import {
@@ -23,6 +25,7 @@ import {
   problemaDeLasGerencias,
   problemaDeLosCampos,
   problemasDelTipo,
+  resumenDeRetencion,
   type ColumnaTipos,
   type FilaDeCampos,
 } from './tiposDocumentales'
@@ -52,6 +55,12 @@ export function SeccionTiposDocumentales() {
     ])
     return { tipos, campos, gerencias }
   }, 'admin:tipos')
+  const recargarComunes = useRecargarDatosComunes()
+  // Cada cambio llega también a las demás pantallas (los formularios leen los tipos y campos de los catálogos comunes).
+  const refrescar = () => {
+    consulta.reintentar()
+    recargarComunes()
+  }
   const tipos = useMemo(() => consulta.datos?.tipos ?? [], [consulta.datos])
   const campos = useMemo(() => consulta.datos?.campos ?? [], [consulta.datos])
   const gerencias = useMemo(() => consulta.datos?.gerencias ?? [], [consulta.datos])
@@ -80,7 +89,7 @@ export function SeccionTiposDocumentales() {
   const cerrar = (poner: (valor: null) => void) => () => poner(null)
   const terminar = (poner: (valor: null) => void) => () => {
     poner(null)
-    consulta.reintentar()
+    refrescar()
   }
 
   if (consulta.error) {
@@ -228,7 +237,7 @@ export function SeccionTiposDocumentales() {
                 resultado.filas.map((tipo) => {
                   const motivoEliminar = motivoNoSePuedeEliminarElTipo(tipo)
                   return (
-                    <TableRow key={tipo.id}>
+                    <TableRow key={tipo.id} className="even:bg-black/[0.025] dark:even:bg-white/[0.03]">
                       <TableCell className="font-medium">
                         {tipo.nombre}
                         <span className="block text-xs font-normal text-muted-foreground">{tipo.gerenciaIds.map(codigoDe).join(', ')}</span>
@@ -312,10 +321,10 @@ export function SeccionTiposDocumentales() {
         </div>
       </div>
 
-      {agregando && <DialogoTipo tipos={tipos} gerencias={gerencias} alCerrar={() => setAgregando(false)} alTerminar={() => { setAgregando(false); consulta.reintentar() }} />}
+      {agregando && <DialogoTipo tipos={tipos} gerencias={gerencias} alCerrar={() => setAgregando(false)} alTerminar={() => { setAgregando(false); refrescar() }} />}
       {editandoTipo && <DialogoTipo tipo={editandoTipo} tipos={tipos} gerencias={gerencias} alCerrar={cerrar(setEditandoTipo)} alTerminar={terminar(setEditandoTipo)} />}
       {editandoGerencias && <DialogoGerencias tipo={editandoGerencias} gerencias={gerencias} alCerrar={cerrar(setEditandoGerencias)} alTerminar={terminar(setEditandoGerencias)} />}
-      {editandoCampos && <DialogoCampos tipo={editandoCampos} campos={campos} alCerrar={cerrar(setEditandoCampos)} alTerminar={terminar(setEditandoCampos)} alGuardar={consulta.reintentar} />}
+      {editandoCampos && <DialogoCampos tipo={editandoCampos} campos={campos} alCerrar={cerrar(setEditandoCampos)} alTerminar={terminar(setEditandoCampos)} alGuardar={refrescar} />}
       {eliminando && <DialogoEliminar tipo={eliminando} alCerrar={cerrar(setEliminando)} alTerminar={terminar(setEliminando)} />}
     </section>
   )
@@ -327,6 +336,12 @@ interface PropsDialogo {
 }
 
 /** Agregar un tipo (con nombre, gerencias y tiempos) o, con `tipo`, editar su nombre y sus tiempos. */
+const ETAPAS_DE_RETENCION = [
+  { clave: 'tiempoAI', siglas: 'AI', nombre: 'Archivo Intermedio', ayuda: 'Donde empieza el documento.' },
+  { clave: 'tiempoAC', siglas: 'AC', nombre: 'Archivo Central', ayuda: 'Adonde pasa después del Archivo Intermedio.' },
+  { clave: 'tiempoCE', siglas: 'CE', nombre: 'Custodia Externa', ayuda: 'Pon 0 si este tipo no llega a Custodia Externa.' },
+] as const
+
 function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDialogo & { tipo?: TipoAdministrado; tipos: readonly TipoAdministrado[]; gerencias: readonly Gerencia[] }) {
   const actor = useActor()
   const [nombre, setNombre] = useState(tipo?.nombre ?? '')
@@ -370,8 +385,7 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
           <DialogHeader>
             <DialogTitle>{tipo ? 'Editar tipo documental' : 'Agregar tipo documental'}</DialogTitle>
             <DialogDescription>
-              {tipo ? 'Cambia el nombre y los tiempos de retención.' : 'Se crea sin campos; después se agregan con «Editar campos».'} Los tiempos van en {unidad}; en CE, 0 significa que no
-              llega a custodia externa.
+              {tipo ? 'Cambia el nombre y los tiempos de retención.' : 'Se crea sin campos; después se agregan con «Editar campos».'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
@@ -379,21 +393,40 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
             <Input id="tipo-nombre" value={nombre} aria-invalid={!!ver('nombre')} onChange={(e) => setNombre(e.target.value)} />
             {ver('nombre') && <p className="text-sm text-destructive">{ver('nombre')}</p>}
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            {(['tiempoAI', 'tiempoAC', 'tiempoCE'] as const).map((clave) => (
-              <div key={clave} className="space-y-1.5">
-                <Label htmlFor={`tipo-${clave}`}>{clave.slice(-2)}</Label>
-                <Input
-                  id={`tipo-${clave}`}
-                  inputMode="numeric"
-                  value={tiempos[clave]}
-                  aria-invalid={!!ver(clave)}
-                  onChange={(e) => setTiempos({ ...tiempos, [clave]: e.target.value })}
-                />
-                {ver(clave) && <p className="text-xs text-destructive">{ver(clave)}</p>}
-              </div>
-            ))}
-          </div>
+          <fieldset className="space-y-3 rounded-lg border bg-muted/30 p-4">
+            <legend className="px-1 text-sm font-medium">¿Cuánto tiempo se guarda un documento de este tipo?</legend>
+            <p className="text-sm text-muted-foreground">
+              Un documento pasa por tres archivos, uno después del otro. Escribe cuántos {unidad} se queda en cada uno. Esos plazos sirven para saber cuándo hay que trasladarlo.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {ETAPAS_DE_RETENCION.map(({ clave, siglas, nombre: etapa, ayuda }) => (
+                <div key={clave} className="space-y-1.5">
+                  <Label htmlFor={`tipo-${clave}`}>
+                    {etapa} <span className="font-normal text-muted-foreground">({siglas})</span>
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id={`tipo-${clave}`}
+                      inputMode="numeric"
+                      className="w-24"
+                      value={tiempos[clave]}
+                      aria-invalid={!!ver(clave)}
+                      onChange={(e) => setTiempos({ ...tiempos, [clave]: e.target.value })}
+                    />
+                    <span className="text-sm text-muted-foreground">{unidad}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{ayuda}</p>
+                  {ver(clave) && <p className="text-xs text-destructive">{ver(clave)}</p>}
+                </div>
+              ))}
+            </div>
+            {unidad === 'meses' && Object.keys(problemas).every((k) => !k.startsWith('tiempo')) && (
+              <p className="rounded-md border bg-background px-3 py-2 text-sm" aria-live="polite">
+                <span className="font-medium">Recorrido: </span>
+                {resumenDeRetencion({ tiempoAI: Number(tiempos.tiempoAI), tiempoAC: Number(tiempos.tiempoAC), tiempoCE: Number(tiempos.tiempoCE) })}
+              </p>
+            )}
+          </fieldset>
           {!tipo && (
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">Gerencias a las que aplica</legend>
@@ -482,6 +515,14 @@ function DialogoGerencias({ tipo, gerencias, alCerrar, alTerminar }: PropsDialog
 function DialogoCampos({ tipo, campos, alCerrar, alTerminar, alGuardar }: PropsDialogo & { tipo: TipoAdministrado; campos: readonly CampoAdministrado[]; alGuardar: () => void }) {
   const actor = useActor()
   const [filas, setFilas] = useState<FilaDeCampos[]>(() => filasDelTipo(tipo, campos))
+  const [buscar, setBuscar] = useState('')
+  const palabras = normalizarTexto(buscar).split(/\s+/).filter(Boolean)
+  const coincide = (f: FilaDeCampos): boolean => {
+    if (palabras.length === 0) return true
+    const c = f.clase === 'propio' ? campoDe(f.campoId) : undefined
+    const texto = normalizarTexto(f.clase === 'fijo' ? `dato fijo ${f.etiqueta}` : `${c?.catalogo ?? f.catalogo} ${c?.nombre ?? f.campoId}`)
+    return palabras.every((w) => texto.includes(w))
+  }
   const [catalogo, setCatalogo] = useState('')
   const [campoElegido, setCampoElegido] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -582,6 +623,11 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar, alGuardar }: PropsD
           {yaEsta && <p className="pb-2 text-sm text-muted-foreground">Este tipo ya tiene ese campo.</p>}
         </div>
 
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden />
+          <Input className="pl-8" type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar un campo de la lista por nombre o catálogo" aria-label="Buscar en los campos del tipo" autoComplete="off" />
+        </div>
+
         <div className="max-h-[50vh] overflow-auto rounded-md border">
           {/* Tabla simple (sin el contenedor con desplazamiento propio) para que el encabezado quede fijo. */}
           <table className="w-full caption-bottom text-sm">
@@ -603,8 +649,17 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar, alGuardar }: PropsD
                   </TableCell>
                 </TableRow>
               )}
+              {filas.length > 0 && !filas.some((f) => coincide(f)) && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
+                    Ningún campo de la lista coincide con «{buscar}».
+                  </TableCell>
+                </TableRow>
+              )}
               {filas.map((fila, indice) => {
                 const campo = fila.clase === 'propio' ? campoDe(fila.campoId) : undefined
+                // Los números de orden y los botones de mover usan el lugar real de cada fila, aunque la búsqueda esconda otras.
+                if (!coincide(fila)) return null
                 return (
                   <TableRow key={fila.clave}>
                     {fila.clase === 'fijo' ? (

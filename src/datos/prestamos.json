@@ -2,7 +2,7 @@
   {
     "id": "pm-1",
     "documentoId": "d-0039",
-    "solicitanteId": "u-andrea",
+    "solicitanteId": "u-oscar",
     "estado": "por_enviar",
     "fechaEnvio": null,
     "fechaDevolucion": null,
@@ -11,7 +11,7 @@
   {
     "id": "pm-2",
     "documentoId": "d-0040",
-    "solicitanteId": "u-andrea",
+    "solicitanteId": "u-oscar",
     "estado": "en_proceso",
     "fechaEnvio": "2026-11-03",
     "fechaDevolucion": null,
@@ -29,7 +29,7 @@
   {
     "id": "pm-4",
     "documentoId": "d-0063",
-    "solicitanteId": "u-andrea",
+    "solicitanteId": "u-oscar",
     "estado": "devuelto",
     "fechaEnvio": "2026-09-30",
     "fechaDevolucion": "2026-10-15",
@@ -47,7 +47,7 @@
   {
     "id": "pm-6",
     "documentoId": "d-0041",
-    "solicitanteId": "u-andrea",
+    "solicitanteId": "u-oscar",
     "estado": "en_mi_poder",
     "fechaEnvio": "2026-11-02",
     "fechaDevolucion": null,

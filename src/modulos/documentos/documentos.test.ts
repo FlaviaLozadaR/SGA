@@ -120,12 +120,13 @@ describe('permisos', () => {
   })
   const borrador = originales.documentos.find((d) => d.estado === 'borrador')!
 
-  it('cualquier Colaborador registra, en una solicitud asignada o en proceso; el administrador no', () => {
+  it('cualquier Colaborador, Auxiliar o el administrador crea documentos, en una solicitud asignada o en proceso; el Usuario no', () => {
     expect(motivoNoPermitidoDocumento(null, solicitud({}), DANIELA)).toBeNull()
     expect(motivoNoPermitidoDocumento(null, solicitud({ estado: 'en_proceso' }), DANIELA)).toBeNull()
     expect(motivoNoPermitidoDocumento(null, solicitud({}), MARCO)).toBeNull()
     expect(motivoNoPermitidoDocumento(null, solicitud({}), ARCHIVO)).toBeNull()
-    expect(motivoNoPermitidoDocumento(null, solicitud({}), { usuarioId: 'u-paola', rol: 'administrador' })).toMatch(/Colaborador/)
+    expect(motivoNoPermitidoDocumento(null, solicitud({}), { usuarioId: 'u-paola', rol: 'administrador' })).toBeNull()
+    expect(motivoNoPermitidoDocumento(null, solicitud({}), { usuarioId: 'u-oscar', rol: 'usuario' })).toMatch(/Colaborador/)
   })
 
   it.each(['recibida', 'enviada', 'cancelada', 'completada'] as const)('una solicitud %s no admite documentos', (estado) => {
@@ -327,7 +328,7 @@ describe('guardar un borrador', () => {
 })
 
 describe('permisos en el repositorio', () => {
-  it.each([['el administrador', { usuarioId: 'u-paola', rol: 'administrador' } as Actor]])('rechaza a %s', async (_, actor) => {
+  it.each([['el Usuario', { usuarioId: 'u-oscar', rol: 'usuario' } as Actor]])('rechaza a %s', async (_, actor) => {
     const { servicios, caja } = await conCaja()
     const eventos = (await listarTodo(servicios.historial)).length
     const error = await rechazo(servicios.documentos.guardar(contrato(caja.id), actor))

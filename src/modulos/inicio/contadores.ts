@@ -1,5 +1,8 @@
 import { diferenciaDias, sumarDias } from '@/lib/fechas'
 import type { Lote } from '@/modelo'
+import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
+import { listarTodo } from '@/servicios'
+import { archivadosDelMes, resumir, textosDelFlujo } from './etapas'
 import * as p from './pendientes'
 import type { Contador, ContextoInicio } from './tipos'
 
@@ -20,11 +23,103 @@ function esReciente(fecha: string, hoy: string, dias: number): boolean {
 
 export async function cargarContadores(ctx: ContextoInicio): Promise<Contador[]> {
   if (ctx.rol === 'administrador') return contadoresAdministrador(ctx)
-  return contadoresColaborador(ctx)
+  if (ctx.rol === 'usuario') return contadoresDeUsuario(ctx)
+  return contadoresDelFlujo(ctx)
+}
+
+/**
+ * Cuatro números para quien pide documentos: sus entregas activas, lo que está en digitalización, lo que ya espera en Archivo y
+ * los documentos archivados de su gerencia.
+ */
+async function contadoresDeUsuario(ctx: ContextoInicio): Promise<Contador[]> {
+  const [propias, gerencias, documentos, ficha] = await Promise.all([
+    listarTodo(ctx.servicios.solicitudes, { filtros: { solicitanteId: ctx.usuario.id } }),
+    listarTodo(ctx.servicios.gerencias),
+    listarTodo(ctx.servicios.documentos),
+    ctx.servicios.usuariosAdministrados.obtener(ctx.usuario.id).catch(() => null),
+  ])
+  const en = (estados: readonly string[]) => propias.filter((s) => estados.includes(s.estado))
+  const activas = en(['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion'])
+  const enEscaneo = en(['en_digitalizacion'])
+  const gerenciaId = ficha?.gerenciaPrincipalId ?? null
+  const deLaGerencia = gerenciaId ? idsConSubareas(gerenciaId, gerencias) : new Set<string>()
+  const archivados = documentos.filter((d) => d.estado === 'publicado' && deLaGerencia.has(d.gerenciaId)).length
+  return [
+    {
+      id: 'mis-activas',
+      etiqueta: 'Mis entregas activas',
+      valor: activas.length,
+      ayuda: `${activas.filter((s) => s.formato !== 'digital').length} físicas · ${activas.filter((s) => s.formato === 'digital').length} digitales`,
+      destino: { pantallaId: 'entrega-documental', filtros: { estado: ['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion'] } },
+    },
+    {
+      id: 'mis-en-digitalizacion',
+      etiqueta: 'En digitalización',
+      valor: enEscaneo.length,
+      ayuda: enEscaneo[0] ? `${enEscaneo[0].codigoGenerico} en escaneo` : 'Ninguna en escaneo',
+      destino: { pantallaId: 'entrega-documental', filtros: { estado: 'en_digitalizacion' } },
+    },
+    {
+      id: 'mis-archivados',
+      etiqueta: 'Documentos archivados',
+      valor: archivados,
+      ayuda: gerenciaId ? `Gerencia ${rutaGerencia(gerenciaId, gerencias)}` : 'Sin gerencia asignada',
+      destino: { pantallaId: 'busqueda', filtros: { estado: 'publicado' } },
+    },
+    {
+      id: 'mis-enviadas',
+      etiqueta: 'Esperan a Archivo',
+      valor: en(['enviada', 'recibida']).length,
+      ayuda: 'Enviadas, aún sin responsable',
+      destino: { pantallaId: 'entrega-documental', filtros: { estado: ['enviada', 'recibida'] } },
+    },
+  ]
+}
+
+/** Los cuatro números del flujo que se ven en el Inicio: una mirada a cómo van las solicitudes en cada etapa. */
+async function contadoresDelFlujo(ctx: ContextoInicio): Promise<Contador[]> {
+  const [solicitudes, documentos, lotes] = await Promise.all([
+    listarTodo(ctx.servicios.solicitudes),
+    listarTodo(ctx.servicios.documentos),
+    listarTodo(ctx.servicios.lotes),
+  ])
+  const resumen = resumir(solicitudes, documentos)
+  const archivados = archivadosDelMes(lotes, documentos, ctx.configuracion.fechaReferencia)
+  const textos = textosDelFlujo(resumen, archivados)
+  return [
+    {
+      id: 'en-ingreso',
+      etiqueta: 'Solicitudes en ingreso',
+      valor: resumen.porEtapa.ingreso,
+      ayuda: textos.ingreso,
+      destino: { pantallaId: 'solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_POR_ASIGNAR } },
+    },
+    {
+      id: 'en-proceso-y-control',
+      etiqueta: 'En proceso y control',
+      valor: resumen.porEtapa.procesamiento + resumen.porEtapa.calidad,
+      ayuda: textos.procesoYControl,
+      destino: { pantallaId: 'solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_ACTIVA_PRODUCCION } },
+    },
+    {
+      id: 'en-digitalizacion',
+      etiqueta: 'En digitalización',
+      valor: resumen.porEtapa.digitalizacion,
+      ayuda: textos.digitalizacion,
+      destino: { pantallaId: 'solicitudes', filtros: { estado: 'en_digitalizacion' } },
+    },
+    {
+      id: 'archivados-este-mes',
+      etiqueta: 'Archivados este mes',
+      valor: archivados.total,
+      ayuda: textos.archivados,
+      destino: { pantallaId: 'busqueda', filtros: { estado: 'publicado' } },
+    },
+  ]
 }
 
 /** Cinco números, uno por etapa del flujo: lo asignado a mí, lo que debo corregir, mis cajas, la cola de escaneo y los lotes por aprobar. */
-async function contadoresColaborador(ctx: ContextoInicio): Promise<Contador[]> {
+export async function cargarContadoresDeTrabajo(ctx: ContextoInicio): Promise<Contador[]> {
   const [produccion, digitalizacion, calidad] = await Promise.all([
     contadoresProduccion(ctx),
     contadoresDigitalizacion(ctx),
@@ -61,7 +156,7 @@ async function contadoresProduccion(ctx: ContextoInicio): Promise<Contador[]> {
       valor: documentos.length,
       ayuda: 'En borrador u observados por datos',
       destino: {
-        pantallaId: 'busqueda-operativa',
+        pantallaId: 'busqueda',
         filtros: { gestor: responsable, estado: p.ESTADOS_PRODUCCION_POR_CORREGIR },
       },
     },
@@ -141,7 +236,7 @@ async function contadoresCalidad(ctx: ContextoInicio): Promise<Contador[]> {
       valor: diasPromedioAprobacion(aprobados),
       formato: 'dias',
       ayuda: `Promedio de ${aprobados.length} lotes aprobados`,
-      destino: { pantallaId: 'panel', filtros: { estado: 'aprobado' } },
+      destino: { pantallaId: 'calidad' },
     },
   ]
 }

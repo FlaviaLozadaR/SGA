@@ -1,6 +1,8 @@
 import JsBarcode from 'jsbarcode'
 import { Printer, Tag } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
@@ -43,6 +45,17 @@ const TAMANO_POR_DEFECTO: Record<TipoEtiqueta, { ancho: number; alto: number }> 
   contenedor: { ancho: 60, alto: 34 },
 }
 
+/** Medidas de papel de uso real; «Otro» deja escribirlas. */
+const TAMANOS = [
+  { id: '60x34', etiqueta: 'Documento o cocido · 60 × 34 mm', ancho: 60, alto: 34 },
+  { id: '100x50', etiqueta: 'Caja · 100 × 50 mm', ancho: 100, alto: 50 },
+] as const
+
+const LIMITES = { anchoMin: 40, anchoMax: 200, altoMin: 25, altoMax: 150 }
+
+/** Lo que se pide elegir, con su artículo, para decir qué falta. */
+const QUE_ELEGIR: Record<TipoEtiqueta, string> = { documento: 'un documento', solicitud: 'una solicitud', caja: 'una caja', contenedor: 'una caja y su cocido' }
+
 export function PantallaEtiqueta() {
   const { gerencias } = useDatosComunes()
   const actor = useActor()
@@ -70,8 +83,16 @@ export function PantallaEtiqueta() {
   const [codigoSolicitud, setCodigoSolicitud] = useState(() => paramSol ?? '')
   // Si la persona no cambia las medidas, se usan las del tipo de etiqueta.
   const [medidas, setMedidas] = useState<{ ancho: number; alto: number } | null>(null)
+  const [otroTamano, setOtroTamano] = useState(false)
+  // Después de abrir la impresión se pregunta si salió bien: solo entonces las etiquetas quedan como impresas.
+  const [preguntando, setPreguntando] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  // Las etiquetas que la persona quitó de la impresión (por su clave: «documento:id», «cocido:clave», «caja:id»).
+  const [desmarcadas, setDesmarcadas] = useState<ReadonlySet<string>>(new Set())
   const anchoMm = medidas?.ancho ?? TAMANO_POR_DEFECTO[tipo].ancho
   const altoMm = medidas?.alto ?? TAMANO_POR_DEFECTO[tipo].alto
+  const tamanoElegido = otroTamano ? 'otro' : (TAMANOS.find((t) => t.ancho === anchoMm && t.alto === altoMm)?.id ?? 'otro')
+  const medidasValidas = anchoMm >= LIMITES.anchoMin && anchoMm <= LIMITES.anchoMax && altoMm >= LIMITES.altoMin && altoMm <= LIMITES.altoMax
 
   const consultaDocs = useConsulta(() => listarTodo(servicios.documentos), 'docs-etiqueta')
   const consultaCajas = useConsulta(() => listarTodo(servicios.cajas), 'cajas-etiqueta')
@@ -173,20 +194,42 @@ export function PantallaEtiqueta() {
           ? previas.length > 0
           : !!caja
 
-  async function imprimir() {
+  const marcada = (clave: string) => !desmarcadas.has(clave)
+
+  /** Abre la impresión. Las etiquetas no se dan por impresas todavía: puede que la persona la cancele. */
+  function imprimir() {
+    window.print()
+    setPreguntando(true)
+  }
+
+  /** La persona confirmó que sí se imprimieron: se anotan en la bitácora y los cocidos reciben su código. */
+  async function registrarImpresion() {
+    setGuardando(true)
+    try {
+      await anotarImpresion()
+      toast.success('Las etiquetas quedaron registradas como impresas.')
+      setPreguntando(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo registrar la impresión.')
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  async function anotarImpresion() {
     if (tipo === 'documento' && documento) {
-      await Promise.all(documentosAImprimir.map((d) => servicios.documentos.imprimirEtiqueta(d.id, actor)))
+      await Promise.all(documentosAImprimir.filter((d) => marcada(`documento:${d.id}`)).map((d) => servicios.documentos.imprimirEtiqueta(d.id, actor)))
     } else if (tipo === 'solicitud' && totalDeEtiquetas(aImprimir) > 0) {
-      await Promise.all(docsDeStolicitud.map((d) => servicios.documentos.imprimirEtiqueta(d.id, actor)))
+      await Promise.all(docsDeStolicitud.filter((d) => marcada(`documento:${d.id}`)).map((d) => servicios.documentos.imprimirEtiqueta(d.id, actor)))
       // Los cocidos que todavía no tenían código lo reciben ahora, en el mismo orden en que se ve en la vista previa.
-      if (pedidosDeCocidos.length > 0) await servicios.contenedores.imprimirEtiquetas(pedidosDeCocidos, actor)
-      await Promise.all(cajasDeLaSolicitud.map((c) => servicios.cajas.imprimirEtiqueta(c.id, actor)))
+      const cocidosMarcados = pedidosDeCocidos.filter((p) => marcada(`cocido:${claveDeCocido(p.cajaId, p.texto)}`))
+      if (cocidosMarcados.length > 0) await servicios.contenedores.imprimirEtiquetas(cocidosMarcados, actor)
+      await Promise.all(cajasDeLaSolicitud.filter((c) => marcada(`caja:${c.id}`)).map((c) => servicios.cajas.imprimirEtiqueta(c.id, actor)))
     } else if (tipo === 'contenedor' && pedidosDeCocidos.length > 0) {
       await servicios.contenedores.imprimirEtiquetas(pedidosDeCocidos, actor)
     } else if (tipo === 'caja' && caja) {
       await servicios.cajas.imprimirEtiqueta(caja.id, actor)
     }
-    window.print()
     setVersion((v) => v + 1)
   }
 
@@ -195,46 +238,54 @@ export function PantallaEtiqueta() {
   const documentosAImprimir =
     tipo === 'documento' ? (documento ? (conFamilia && familiaDelDoc.length > 1 ? familiaDelDoc : [documento]) : []) : tipo === 'solicitud' ? docsDeStolicitud : []
   const cajaPorId = (cajaId: string) => (consultaCajas.datos ?? []).find((c) => c.id === cajaId)
-  const etiquetasDeCocidos = previas.map((vista) => {
-    const cajaDe = cajaPorId(vista.cajaId)
-    return (
-      <EtiquetaContenedor
-        key={`${vista.cajaId}|${vista.texto}`}
-        vista={vista}
-        numeroCaja={cajaDe?.numero ?? ''}
-        gerencia={cajaDe ? nombreGerencia(cajaDe.gerenciaId) : ''}
-        anchoMm={anchoMm}
-        altoMm={altoMm}
-      />
-    )
-  })
-  const etiquetas =
-    tipo === 'caja' && caja ? (
-      <EtiquetaCaja caja={caja} gerencia={nombreGerencia(caja.gerenciaId)} anchoMm={anchoMm} altoMm={altoMm} />
-    ) : tipo === 'contenedor' ? (
-      etiquetasDeCocidos
-    ) : (
-      <>
-        {documentosAImprimir.map((d) => (
-          <EtiquetaDocumento
-            key={d.id}
-            documento={d}
-            gerencia={nombreGerencia(d.gerenciaId)}
-            caja={numeroDeCaja(d.cajaId)}
-            anchoMm={anchoMm}
-            altoMm={altoMm}
-          />
-        ))}
-        {/* Después van los cocidos y las cajas marcados, una etiqueta por cada uno. */}
-        {tipo === 'solicitud' && etiquetasDeCocidos}
-        {tipo === 'solicitud' &&
-          cajasDeLaSolicitud.map((c) => <EtiquetaCajaChica key={c.id} caja={c} gerencia={nombreGerencia(c.gerenciaId)} anchoMm={anchoMm} altoMm={altoMm} />)}
-      </>
-    )
+  // Cada etiqueta con su clave: en la vista previa se puede marcar cuáles se imprimen y cuáles no.
+  const items: { clave: string; nodo: ReactNode }[] = [
+    ...(tipo === 'caja' && caja ? [{ clave: `caja:${caja.id}`, nodo: <EtiquetaCaja caja={caja} gerencia={nombreGerencia(caja.gerenciaId)} anchoMm={anchoMm} altoMm={altoMm} /> }] : []),
+    ...documentosAImprimir.map((d) => ({
+      clave: `documento:${d.id}`,
+      nodo: <EtiquetaDocumento documento={d} gerencia={nombreGerencia(d.gerenciaId)} caja={numeroDeCaja(d.cajaId)} anchoMm={anchoMm} altoMm={altoMm} />,
+    })),
+    ...(tipo === 'contenedor' || tipo === 'solicitud'
+      ? previas.map((vista) => {
+          const cajaDe = cajaPorId(vista.cajaId)
+          return {
+            clave: `cocido:${claveDeCocido(vista.cajaId, vista.texto)}`,
+            nodo: <EtiquetaContenedor vista={vista} numeroCaja={cajaDe?.numero ?? ''} gerencia={cajaDe ? nombreGerencia(cajaDe.gerenciaId) : ''} anchoMm={anchoMm} altoMm={altoMm} />,
+          }
+        })
+      : []),
+    ...(tipo === 'solicitud'
+      ? cajasDeLaSolicitud.map((c) => ({ clave: `caja:${c.id}`, nodo: <EtiquetaCajaChica caja={c} gerencia={nombreGerencia(c.gerenciaId)} anchoMm={anchoMm} altoMm={altoMm} /> }))
+      : []),
+  ]
+  const marcadas = items.filter((i) => marcada(i.clave))
+  const puedeImprimir = haySeleccion && medidasValidas && marcadas.length > 0
+  const motivoSinImprimir = !haySeleccion
+    ? `Elige ${QUE_ELEGIR[tipo]} para poder imprimir.`
+    : !medidasValidas
+      ? 'Las medidas del papel están fuera de lo permitido.'
+      : marcadas.length === 0
+        ? 'Marca al menos una etiqueta para imprimir.'
+        : null
+
+  // Si cambia lo elegido, vuelven a marcarse todas.
+  useEffect(() => {
+    setDesmarcadas(new Set())
+  }, [tipo, codigo, codigoSolicitud, cajaDelCocido, textoCocido, seleccionElegida, conFamilia])
+
+  function alternar(clave: string, marcar: boolean) {
+    setDesmarcadas((actual) => {
+      const nuevo = new Set(actual)
+      if (marcar) nuevo.delete(clave)
+      else nuevo.add(clave)
+      return nuevo
+    })
+  }
 
   function cambiarTipo(nuevoTipo: TipoEtiqueta) {
     setTipo(nuevoTipo)
     setMedidas(null)
+    setOtroTamano(false)
     setCodigo('')
     setCodigoSolicitud('')
     setCajaDelCocido('')
@@ -250,7 +301,7 @@ export function PantallaEtiqueta() {
           titulo="Etiqueta"
           descripcion="Vista previa e impresión de etiquetas con código de barras."
           acciones={
-            <Button onClick={() => void imprimir()} disabled={!haySeleccion}>
+            <Button onClick={() => void imprimir()} disabled={!puedeImprimir} title={motivoSinImprimir ?? undefined}>
               <Printer className="size-4" aria-hidden />
               Imprimir
             </Button>
@@ -258,7 +309,7 @@ export function PantallaEtiqueta() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 print:hidden">
+      <div className="grid items-start gap-6 lg:grid-cols-2 print:hidden">
         {/* Configuración */}
         <Card className="min-w-0">
           <CardHeader>
@@ -380,6 +431,38 @@ export function PantallaEtiqueta() {
               </div>
             )}
 
+            <div className="space-y-1">
+              <Label htmlFor="tamano-etiqueta">Tamaño del papel</Label>
+              <Select
+                value={tamanoElegido}
+                onValueChange={(v) => {
+                  if (v === 'otro') {
+                    setOtroTamano(true)
+                    setMedidas({ ancho: anchoMm, alto: altoMm })
+                    return
+                  }
+                  const t = TAMANOS.find((x) => x.id === v)
+                  if (t) {
+                    setOtroTamano(false)
+                    setMedidas({ ancho: t.ancho, alto: t.alto })
+                  }
+                }}
+              >
+                <SelectTrigger id="tamano-etiqueta">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TAMANOS.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.etiqueta}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="otro">Otro tamaño…</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {tamanoElegido === 'otro' && (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="ancho-mm">Ancho (mm)</Label>
@@ -403,33 +486,104 @@ export function PantallaEtiqueta() {
                   onChange={(e) => setMedidas({ ancho: anchoMm, alto: Number(e.target.value) })}
                 />
               </div>
+              {!medidasValidas && (
+                <p className="col-span-2 text-xs text-destructive" role="alert">
+                  El ancho va de {LIMITES.anchoMin} a {LIMITES.anchoMax} mm y el alto de {LIMITES.altoMin} a {LIMITES.altoMax} mm.
+                </p>
+              )}
             </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Vista previa en pantalla */}
         <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle className="text-base font-semibold">Vista previa</CardTitle>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base font-semibold">Vista previa</CardTitle>
+              {items.length > 1 && (
+                <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
+                  {marcadas.length} de {items.length} etiquetas se imprimen.{' '}
+                  <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setDesmarcadas(new Set())}>
+                    Marcar todas
+                  </button>
+                  {' · '}
+                  <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setDesmarcadas(new Set(items.map((i) => i.clave)))}>
+                    Quitar todas
+                  </button>
+                </p>
+              )}
+            </div>
+            {haySeleccion && (
+              <Button onClick={() => void imprimir()} disabled={!puedeImprimir} title={motivoSinImprimir ?? undefined}>
+                <Printer className="size-4" aria-hidden />
+                Imprimir{items.length > 1 ? ` (${marcadas.length})` : ''}
+              </Button>
+            )}
           </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center gap-2 min-h-32">
+          <CardContent className="max-h-[70vh] min-h-32 overflow-y-auto">
             {!haySeleccion ? (
-              <p className="text-sm text-muted-foreground">
-                {tipo === 'solicitud' ? 'Elige una solicitud para ver sus etiquetas.' : tipo === 'contenedor' ? 'Elige la caja y el cocido para ver la etiqueta.' : `Elige un ${tipo} para ver la etiqueta.`}
-              </p>
+              <div className="flex w-full flex-col items-center gap-3 py-4">
+                {/* Una etiqueta de ejemplo, en gris, con las proporciones del papel elegido. */}
+                <div
+                  className="flex w-full max-w-xs flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed bg-muted/30 p-3"
+                  style={{ aspectRatio: `${anchoMm} / ${altoMm}` }}
+                  aria-hidden
+                >
+                  <div className="h-3 w-3/4 rounded-sm bg-muted-foreground/25" />
+                  <div className="h-8 w-full rounded-sm bg-muted-foreground/20" />
+                  <div className="h-2 w-1/2 rounded-sm bg-muted-foreground/25" />
+                </div>
+                <p className="text-center text-sm text-muted-foreground">
+                  Elige {QUE_ELEGIR[tipo]} para ver aquí su etiqueta. Papel de {anchoMm} × {altoMm} mm.
+                </p>
+              </div>
             ) : (
-              etiquetas
+              <ul className="flex flex-col items-center gap-4">
+                {items.map((i) => (
+                  <li key={i.clave} className="flex flex-col items-center gap-1.5">
+                    {items.length > 1 && (
+                      <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                        <Checkbox checked={marcada(i.clave)} onCheckedChange={(v) => alternar(i.clave, v === true)} />
+                        Imprimir esta etiqueta
+                      </label>
+                    )}
+                    <div className={marcada(i.clave) ? '' : 'opacity-40'}>{i.nodo}</div>
+                  </li>
+                ))}
+              </ul>
             )}
           </CardContent>
         </Card>
       </div>
 
+      <Dialog open={preguntando} onOpenChange={(abierto) => !abierto && !guardando && setPreguntando(false)}>
+        <DialogContent className="print:hidden">
+          <DialogHeader>
+            <DialogTitle>¿Se imprimieron las etiquetas?</DialogTitle>
+            <DialogDescription>
+              Si las imprimiste, las dejo registradas como impresas. Si cancelaste la impresión o algo salió mal, no las marco y puedes imprimirlas de nuevo.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setPreguntando(false)} disabled={guardando}>
+              No, no se imprimieron
+            </Button>
+            <Button type="button" onClick={() => void registrarImpresion()} disabled={guardando}>
+              Sí, se imprimieron
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Versión de impresión */}
-      {haySeleccion && (
+      {puedeImprimir && (
         <div className="hidden print:block">
           {/* Una etiqueta por hoja, del tamaño del papel de la impresora de etiquetas. */}
           <style>{`@page { size: ${anchoMm}mm ${altoMm}mm; margin: 0; }`}</style>
-          {etiquetas}
+          {marcadas.map((i) => (
+            <Fragment key={i.clave}>{i.nodo}</Fragment>
+          ))}
         </div>
       )}
     </div>

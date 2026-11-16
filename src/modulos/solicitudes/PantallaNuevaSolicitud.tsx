@@ -1,4 +1,3 @@
-import { esOperativo } from '@/modelo/permisos'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -40,7 +39,8 @@ export function PantallaNuevaSolicitud() {
   const navegar = useNavigate()
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
 
-  const esArchivo = esOperativo(rol)
+  // Todos menos el Usuario la llenan como quien recibe: indican quién solicita y en qué vagón quedan los documentos.
+  const esArchivo = rol !== 'usuario'
   // La fecha de recepción por defecto, y el límite de «no puede ser futura», son las de hoy de verdad.
   const hoy = useMemo(() => fechaLocalHoy(), [])
   const esquema = useMemo(() => crearEsquemaSolicitud({ hoy }), [hoy])
@@ -97,7 +97,7 @@ export function PantallaNuevaSolicitud() {
   return (
     <div className="space-y-6">
       <EncabezadoPagina
-        titulo="Nueva solicitud"
+        titulo={esArchivo ? 'Nuevo documento' : 'Nueva solicitud'}
         descripcion={
           esArchivo
             ? 'Agrupa los documentos que llegan juntos. El código se genera solo y la solicitud queda recibida.'

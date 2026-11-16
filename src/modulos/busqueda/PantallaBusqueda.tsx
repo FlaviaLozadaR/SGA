@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
+import { CampoFecha } from '@/components/comunes/CampoFecha'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
 import { Button } from '@/components/ui/button'
@@ -271,6 +272,19 @@ export function PantallaBusqueda() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-muted-foreground" htmlFor="filtro-desde">
+                Desde
+              </label>
+              <CampoFecha id="filtro-desde" valor={filtros.desde} alCambiar={(iso) => cambiar('desde', iso || '')} className="h-8 w-40 text-sm" />
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-muted-foreground" htmlFor="filtro-hasta">
+                Hasta
+              </label>
+              <CampoFecha id="filtro-hasta" valor={filtros.hasta} alCambiar={(iso) => cambiar('hasta', iso || '')} className="h-8 w-40 text-sm" />
             </div>
 
             <p className="text-sm text-muted-foreground" aria-live="polite">

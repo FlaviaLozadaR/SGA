@@ -55,7 +55,8 @@ async function cargarContexto(parametros: URLSearchParams, actor: Actor): Promis
     solicitud = encontrada
   } else {
     const solicitudes = await listarTodo(servicios.solicitudes, {
-      filtros: { responsableId: actor.usuarioId, estado: ['asignada', 'en_proceso'] },
+      // El Administrador no tiene solicitudes asignadas: ve todas las que se pueden registrar.
+      filtros: actor.rol === 'administrador' ? { estado: ['asignada', 'en_proceso'] } : { responsableId: actor.usuarioId, estado: ['asignada', 'en_proceso'] },
       orden: { campo: 'fechaRecepcion', direccion: 'desc' },
     })
     return { tipo: 'elegir', solicitudes }
@@ -123,7 +124,7 @@ export function PantallaRegistro() {
         <Card>
           <CardContent>
             {contexto.solicitudes.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No tienes solicitudes asignadas por registrar.</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">{actor.rol === 'administrador' ? 'No hay solicitudes asignadas o en proceso por registrar.' : 'No tienes solicitudes asignadas por registrar.'}</p>
             ) : (
               <ul className="divide-y">
                 {contexto.solicitudes.map((solicitud) => (

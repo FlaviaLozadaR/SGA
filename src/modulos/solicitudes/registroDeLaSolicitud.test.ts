@@ -77,10 +77,11 @@ describe('«Registrar en lote» según el estado de la solicitud', () => {
     }
   })
 
-  it('cualquier Colaborador puede, sea o no el responsable; el administrador no', () => {
+  it('cualquier Colaborador o el administrador puede, sea o no el responsable; el Usuario no', () => {
     expect(botonRegistrarEnLote(solicitud('en_proceso'), OTRO).habilitado).toBe(true)
     expect(botonRegistrarEnLote(solicitud('en_proceso'), ARCHIVO).habilitado).toBe(true)
-    expect(botonRegistrarEnLote(solicitud('en_proceso'), { usuarioId: 'u-paola', rol: 'administrador' })).toMatchObject({ habilitado: false, motivo: expect.stringContaining('Colaborador') })
+    expect(botonRegistrarEnLote(solicitud('en_proceso'), { usuarioId: 'u-paola', rol: 'administrador' }).habilitado).toBe(true)
+    expect(botonRegistrarEnLote(solicitud('en_proceso'), { usuarioId: 'u-oscar', rol: 'usuario' })).toMatchObject({ habilitado: false, motivo: expect.stringContaining('Colaborador') })
   })
 
   it('el servicio lo confirma: finalizar cierra la puerta del registro en lote', async () => {

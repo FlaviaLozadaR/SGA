@@ -1,16 +1,4 @@
-import { BotonVolver } from '@/components/comunes/BotonVolver'
-import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
-import { SeccionCatalogosYCampos } from './SeccionCatalogosYCampos'
+import { PantallaConfiguracionSistema } from './PantallaConfiguracionSistema'
 
-export function PantallaCatalogoCampos() {
-  return (
-    <div className="flex flex-col gap-6">
-      <BotonVolver a="/">Volver al inicio</BotonVolver>
-      <EncabezadoPagina
-        titulo="Catálogo de campos"
-        descripcion="Catálogos y sus campos. Solo el administrador puede cambiarlos."
-      />
-      <SeccionCatalogosYCampos />
-    </div>
-  )
-}
+/** Su dirección de siempre abre «Configuración del sistema» en la pestaña Catálogo de campos. */
+export const PantallaCatalogoCampos = () => <PantallaConfiguracionSistema pestanaInicial="catalogo" />

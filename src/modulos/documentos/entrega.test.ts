@@ -106,8 +106,9 @@ describe('«Entrega de documentos» en el menú', () => {
       expect(ven.includes('entrega-documentos'), rol).toBe(rol === 'administrador')
     }
     for (const rol of ROLES.filter((r) => r !== 'administrador')) expect(menuParaRol(rol).map((g) => g.seccion), rol).not.toContain('Documentos')
-    // En el administrador va justo debajo de Configuración.
+    // En el administrador va después de «Vista general» y antes de «Sistema».
     const delAdmin = menuParaRol('administrador').map((g) => g.seccion)
-    expect(delAdmin.indexOf('Documentos')).toBe(delAdmin.indexOf('Configuración') + 1)
+    expect(delAdmin.indexOf('Documentos')).toBeGreaterThan(delAdmin.indexOf('Vista general'))
+    expect(delAdmin.indexOf('Documentos')).toBeLessThan(delAdmin.indexOf('Sistema'))
   })
 })

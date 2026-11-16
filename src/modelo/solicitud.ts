@@ -1,5 +1,5 @@
 import type { FechaISO, Id, NivelSeguridad, Rol } from './comunes'
-import { puede, puedeAsignarSolicitudes } from './permisos'
+import { puede, puedeAsignarSolicitudes, puedeCrearSolicitud, puedeRecibirSolicitudes } from './permisos'
 
 /**
  * Único lugar que define los estados de la solicitud, qué transiciones se
@@ -10,7 +10,7 @@ import { puede, puedeAsignarSolicitudes } from './permisos'
 export const ESTADOS_SOLICITUD = ['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion', 'completada', 'cancelada'] as const
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number]
 
-export const FORMATOS_SOLICITUD = ['fisico', 'digital', 'mixto'] as const
+export const FORMATOS_SOLICITUD = ['fisico', 'digital'] as const
 export type FormatoSolicitud = (typeof FORMATOS_SOLICITUD)[number]
 
 /** Agrupa los documentos que llegan juntos, con un código genérico. */
@@ -54,8 +54,8 @@ export const TRANSICIONES_SOLICITUD: Record<AccionSolicitud, Partial<Record<Esta
   // Reasignar no cambia el estado.
   asignar: { recibida: 'asignada', asignada: 'asignada', en_proceso: 'en_proceso' },
   cambiar_ubicacion: { enviada: 'enviada', recibida: 'recibida', asignada: 'asignada', en_proceso: 'en_proceso' },
-  // Con el registro en marcha ya hay documentos: no se cancela la solicitud entera.
-  cancelar: { enviada: 'cancelada', recibida: 'cancelada', asignada: 'cancelada' },
+  // Con el registro en marcha se puede cancelar solo si todos sus documentos siguen en borrador (lo exige el servicio); sus borradores se anulan.
+  cancelar: { enviada: 'cancelada', recibida: 'cancelada', asignada: 'cancelada', en_proceso: 'cancelada' },
   comenzar_registro: { asignada: 'en_proceso', en_proceso: 'en_proceso' },
   completar: { en_proceso: 'en_digitalizacion' },
   // Faltó subir algo: el registro vuelve a abrirse mientras la solicitud no esté terminada (completada).
@@ -80,18 +80,22 @@ export interface Actor {
 }
 
 /** Estado con el que nace una solicitud, según quién la crea. `null`: ese rol no puede crearla. */
-export function estadoInicialPara(rol: Rol): EstadoSolicitud | null {
-  return puede('recibir_solicitud', rol) ? 'recibida' : null
+export function estadoInicialPara(rol: Rol, esReemplazo = false): EstadoSolicitud | null {
+  if (puede('pedir_documentos', rol)) return 'enviada'
+  return puedeCrearSolicitud(rol, esReemplazo) ? 'recibida' : null
 }
 
-function rolPuede(accion: AccionSolicitud, _solicitud: Solicitud, actor: Actor): boolean {
+function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): boolean {
   switch (accion) {
     case 'asignar':
       return puedeAsignarSolicitudes(actor.rol, actor.esReemplazo)
+    case 'cancelar':
+      if (puede('recibir_solicitud', actor.rol)) return true
+      // Quien pidió la solicitud puede retirarla mientras nadie la recibió.
+      return actor.rol === 'usuario' && solicitud.solicitanteId === actor.usuarioId && solicitud.estado === 'enviada'
     case 'recibir':
     case 'cambiar_ubicacion':
-    case 'cancelar':
-      return puede('recibir_solicitud', actor.rol)
+      return puedeRecibirSolicitudes(actor.rol)
     case 'comenzar_registro':
     case 'completar':
     case 'reabrir':
@@ -116,15 +120,17 @@ const MOTIVOS_POR_ACCION: Record<AccionSolicitud, string> = {
   recibir: 'Solo se puede recibir una solicitud enviada.',
   asignar: 'Solo se puede asignar una solicitud recibida o en curso.',
   cambiar_ubicacion: 'No se cambia la ubicación de una solicitud en digitalización, completada o cancelada.',
-  cancelar: 'Solo se puede cancelar antes de que empiece el registro.',
+  cancelar: 'Solo se puede cancelar antes de que termine el registro.',
   comenzar_registro: 'Solo se puede registrar una solicitud asignada o en proceso.',
   completar: 'Solo se puede finalizar el registro de una solicitud en proceso.',
   reabrir: 'Solo se puede reabrir el registro de una solicitud que está en digitalización: si ya está completada, no se reabre.',
 }
 
 /** Quién puede abrir el detalle de una solicitud. */
-export function puedeVerSolicitud(_solicitud: Solicitud, actor: Actor): boolean {
-  return puede('buscar', actor.rol)
+export function puedeVerSolicitud(solicitud: Solicitud, actor: Actor): boolean {
+  if (actor.rol === 'usuario') return solicitud.solicitanteId === actor.usuarioId
+  // El Administrador la puede ver (y crear sus documentos), pero no recibirla, asignarla ni cerrar su registro.
+  return puede('registrar_documentos', actor.rol) || puede('crear_documentos', actor.rol)
 }
 
 /** Lo físico debe estar en algún vagón; lo solo digital no ocupa lugar. */

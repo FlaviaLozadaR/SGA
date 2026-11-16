@@ -1,0 +1,73 @@
+import { Archive, ClipboardCheck, Inbox, Layers, ScanLine, type LucideIcon } from 'lucide-react'
+import type { Documento, Lote, Solicitud } from '@/modelo'
+
+export const dos = (n: number) => String(n).padStart(2, '0')
+
+export type Etapa = 'ingreso' | 'procesamiento' | 'calidad' | 'digitalizacion' | 'archivo'
+
+export const ETAPAS: { id: Etapa; titulo: string; ayuda: string; icono: LucideIcon; barra: string }[] = [
+  { id: 'ingreso', titulo: '01. Ingreso', ayuda: 'Solicitud registrada o recolección pendiente', icono: Inbox, barra: 'bg-sky-600' },
+  { id: 'procesamiento', titulo: '02. Procesamiento', ayuda: 'Clasificación y carga de metadatos', icono: Layers, barra: 'bg-teal-500' },
+  { id: 'calidad', titulo: '03. Control de Calidad', ayuda: 'Verificación de campos y legibilidad', icono: ClipboardCheck, barra: 'bg-amber-500' },
+  { id: 'digitalizacion', titulo: '04. Digitalización', ayuda: 'Escaneo e indexación OCR de soporte físico', icono: ScanLine, barra: 'bg-sky-500' },
+  { id: 'archivo', titulo: '05. Archivo', ayuda: 'Resguardo definitivo y disponible para consulta', icono: Archive, barra: 'bg-primary' },
+]
+
+/** En qué etapa del flujo está una solicitud. Calidad no es un estado de la solicitud: sale de sus documentos. */
+export function etapaDe(solicitud: Solicitud, enCalidad: ReadonlySet<string>): Etapa | null {
+  switch (solicitud.estado) {
+    case 'enviada':
+    case 'recibida':
+      return 'ingreso'
+    case 'asignada':
+    case 'en_proceso':
+      return 'procesamiento'
+    case 'en_digitalizacion':
+      return enCalidad.has(solicitud.id) ? 'calidad' : 'digitalizacion'
+    case 'completada':
+      return 'archivo'
+    default:
+      return null
+  }
+}
+
+/** Cuántas solicitudes hay en cada etapa, más lo que necesitan los contadores del Inicio. */
+export function resumir(solicitudes: readonly Solicitud[], documentos: readonly Documento[]) {
+  const enCalidad = new Set(documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId))
+  const porEtapa: Record<Etapa, number> = { ingreso: 0, procesamiento: 0, calidad: 0, digitalizacion: 0, archivo: 0 }
+  for (const s of solicitudes) {
+    const etapa = etapaDe(s, enCalidad)
+    if (etapa) porEtapa[etapa] += 1
+  }
+  const ingreso = solicitudes.filter((s) => etapaDe(s, enCalidad) === 'ingreso')
+  return {
+    porEtapa,
+    enCalidad,
+    fisicas: ingreso.filter((s) => s.formato !== 'digital').length,
+    digitales: ingreso.filter((s) => s.formato === 'digital').length,
+    publicados: documentos.filter((d) => d.estado === 'publicado').length,
+  }
+}
+
+export type ResumenDeEtapas = ReturnType<typeof resumir>
+
+/**
+ * Documentos publicados cuyo lote se aprobó en el mes de `hoy`, y qué porcentaje de ellos tiene su código de barras
+ * (la trazabilidad). `porcentaje` es `null` si no hay ninguno.
+ */
+export function archivadosDelMes(lotes: readonly Lote[], documentos: readonly Documento[], hoy: string) {
+  const delMes = new Set(lotes.filter((l) => l.fechaAprobado?.slice(0, 7) === hoy.slice(0, 7)).map((l) => l.id))
+  const archivados = documentos.filter((d) => d.estado === 'publicado' && d.loteId !== null && delMes.has(d.loteId))
+  const conCodigo = archivados.filter((d) => d.codigoBarras).length
+  return { total: archivados.length, porcentaje: archivados.length > 0 ? Math.round((conCodigo * 100) / archivados.length) : null }
+}
+
+/** Los textos de apoyo de los cuatro contadores del Inicio, con los datos de verdad. */
+export function textosDelFlujo(resumen: ResumenDeEtapas, archivados: ReturnType<typeof archivadosDelMes>) {
+  return {
+    ingreso: `${resumen.fisicas} físicas por recoger · ${resumen.digitales} digitales`,
+    procesoYControl: 'Procesamiento y revisión QA',
+    digitalizacion: 'Lote físico en escaneo OCR',
+    archivados: archivados.porcentaje === null ? 'Sin documentos archivados este mes' : `${archivados.porcentaje}% con código de trazabilidad`,
+  }
+}

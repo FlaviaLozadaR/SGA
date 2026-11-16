@@ -1,13 +1,13 @@
-import { esOperativo } from '@/modelo/permisos'
+import { esOperativo, puedeCrearSolicitud } from '@/modelo/permisos'
 import { MoreHorizontal, Plus, Search, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { CampoFecha } from '@/components/comunes/CampoFecha'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
-import { StatCard } from '@/components/comunes/StatCard'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -21,41 +21,28 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearEntero } from '@/lib/numeros'
+import { TONO_SOLICITUD } from '@/lib/tonos'
 import { ESTADOS_SOLICITUD, motivoNoPermitido, puedeEjecutar, type Solicitud } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor, useSesion } from '@/sesion/sesion'
-import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
-import { toast } from 'sonner'
 import { COLUMNA_CODIGO, COLUMNA_ESTADO, COLUMNA_FECHA, columnaGerencia } from './columnas'
 import { DialogoAccion } from './DialogoAccion'
 import type { AccionConDialogo, PeticionAccion } from './tipos'
-import { contarPorEstado, filtrarSolicitudes, hayCriterios, leerCriterios, SIN_RESPONSABLE } from './filtros'
+import { filtrarSolicitudes, hayCriterios, leerCriterios, SIN_RESPONSABLE } from './filtros'
 
 const TODOS = '__todos__'
 const VARIOS = '__varios__'
+const CON_BORRADORES = '__borradores__'
 
 export function PantallaSolicitudes() {
   const { gerencias, usuarios } = useDatosComunes()
   const { usuario, rol } = useSesion()
   const actor = useActor()
-  const recargar = useRecargarDatosComunes()
-  const reemplazo = usuarios.find((u) => u.reemplazoDeAsignacion === true)
-
-  async function designar(valor: string) {
-    try {
-      await servicios.solicitudes.designarReemplazo(valor === TODOS ? null : valor, actor)
-      recargar()
-      toast.success(valor === TODOS ? 'Quitaste a tu reemplazo.' : 'Designaste a tu reemplazo para asignar solicitudes.')
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo cambiar el reemplazo.')
-    }
-  }
   const [parametros, setParametros] = useSearchParams()
   const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set())
   const [peticion, setPeticion] = useState<PeticionAccion | null>(null)
@@ -65,6 +52,15 @@ export function PantallaSolicitudes() {
     'solicitudes',
   )
 
+  // Los borradores son de los documentos, no de la solicitud: aquí se cuenta cuántos tiene cada una.
+  const borradores = useConsulta(() => listarTodo(servicios.documentos, { filtros: { estado: 'borrador' } }), 'solicitudes-borradores')
+  const borradoresPorSolicitud = useMemo(() => {
+    const cuenta = new Map<string, number>()
+    for (const d of borradores.datos ?? []) cuenta.set(d.solicitudId, (cuenta.get(d.solicitudId) ?? 0) + 1)
+    return cuenta
+  }, [borradores.datos])
+  const idsConBorradores = useMemo(() => new Set(borradoresPorSolicitud.keys()), [borradoresPorSolicitud])
+
   const criterios = useMemo(() => leerCriterios(parametros), [parametros])
   const nombreUsuario = useMemo(() => {
     const nombres = new Map(usuarios.map((u) => [u.id, u.nombre]))
@@ -73,20 +69,16 @@ export function PantallaSolicitudes() {
 
   const todas = consulta.datos
   const visibles = useMemo(
-    () => (todas ? filtrarSolicitudes(todas, criterios, gerencias, nombreUsuario) : []),
-    [todas, criterios, gerencias, nombreUsuario],
+    () => (todas ? filtrarSolicitudes(todas, criterios, gerencias, nombreUsuario, idsConBorradores) : []),
+    [todas, criterios, gerencias, nombreUsuario, idsConBorradores],
   )
   // Cuántas hay en cada pestaña, con los demás filtros aplicados.
   const porPestana = useMemo(() => {
-    const base = todas ? filtrarSolicitudes(todas, { ...criterios, responsable: null }, gerencias, nombreUsuario) : []
+    const base = todas ? filtrarSolicitudes(todas, { ...criterios, responsable: null }, gerencias, nombreUsuario, idsConBorradores) : []
     return { todas: base.length, mias: base.filter((s) => s.responsableId === usuario.id).length, porAsignar: base.filter((s) => s.responsableId === null).length }
-  }, [todas, criterios, gerencias, nombreUsuario, usuario.id])
+  }, [todas, criterios, gerencias, nombreUsuario, usuario.id, idsConBorradores])
   // Con «Mías» o «Por asignar» ya se sabe quién es el responsable: el selector solo sirve para mirar a otra persona.
   const mostrarResponsable = criterios.responsable !== usuario.id && criterios.responsable !== SIN_RESPONSABLE
-  const conteo = useMemo(
-    () => (todas ? contarPorEstado(todas, criterios, gerencias, nombreUsuario) : null),
-    [todas, criterios, gerencias, nombreUsuario],
-  )
   // Solo cuentan las elegidas que siguen a la vista: un filtro nunca actúa sobre lo que no se ve.
   const seleccion = useMemo(() => visibles.filter((s) => elegidas.has(s.id)), [visibles, elegidas])
 
@@ -102,15 +94,6 @@ export function PantallaSolicitudes() {
     )
   }
 
-  const rutaEstado = (estado: Solicitud['estado']) => {
-    const nuevos = new URLSearchParams(parametros)
-    // La tarjeta activa quita el filtro al volver a pulsarla.
-    if (criterios.estados.length === 1 && criterios.estados[0] === estado) nuevos.delete('estado')
-    else nuevos.set('estado', estado)
-    const texto = nuevos.toString()
-    return `/solicitudes${texto ? `?${texto}` : ''}`
-  }
-
   const columnas = useMemo<ColumnaTabla<Solicitud>[]>(
     () => [
       COLUMNA_CODIGO,
@@ -124,7 +107,22 @@ export function PantallaSolicitudes() {
         sortFn: 'alphanumeric',
         cell: ({ row }) => <span className="tabular-nums">{row.original.cantidadDocumentos > 0 ? formatearEntero(row.original.cantidadDocumentos) : '—'}</span>,
       },
-      COLUMNA_ESTADO,
+      {
+        ...COLUMNA_ESTADO,
+        cell: ({ row }) => {
+          const n = borradoresPorSolicitud.get(row.original.id) ?? 0
+          return (
+            <span className="flex flex-wrap items-center gap-1.5">
+              <EstadoBadge etiqueta={ETIQUETAS_ESTADO_SOLICITUD[row.original.estado]} tono={TONO_SOLICITUD[row.original.estado]} />
+              {n > 0 && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
+                  {n} {n === 1 ? 'borrador' : 'borradores'}
+                </span>
+              )}
+            </span>
+          )
+        },
+      },
       {
         id: 'ubicacion',
         accessorFn: (s) => s.ubicacionTemporal ?? '',
@@ -146,11 +144,26 @@ export function PantallaSolicitudes() {
         cell: ({ row }) => <MenuFila solicitud={row.original} alElegir={setPeticion} />,
       },
     ],
-    [gerencias, nombreUsuario],
+    [gerencias, nombreUsuario, borradoresPorSolicitud],
   )
 
+  /** «Con borradores» y un estado concreto se excluyen: se elige uno u otro. */
+  function elegirEstado(valor: string) {
+    setParametros(
+      (actuales) => {
+        const nuevos = new URLSearchParams(actuales)
+        nuevos.delete('estado')
+        nuevos.delete('borradores')
+        if (valor === CON_BORRADORES) nuevos.set('borradores', '1')
+        else if (valor !== TODOS) nuevos.set('estado', valor)
+        return nuevos
+      },
+      { replace: true },
+    )
+  }
+
   const valorEstado =
-    criterios.estados.length === 0 ? TODOS : criterios.estados.length === 1 ? (criterios.estados[0] as string) : VARIOS
+    criterios.conBorradores ? CON_BORRADORES : criterios.estados.length === 0 ? TODOS : criterios.estados.length === 1 ? (criterios.estados[0] as string) : VARIOS
   const fechasInvertidas = Boolean(criterios.desde && criterios.hasta && criterios.desde > criterios.hasta)
 
   return (
@@ -159,55 +172,16 @@ export function PantallaSolicitudes() {
         titulo="Solicitudes"
         descripcion="Todas las solicitudes: recíbelas, asígnalas a un responsable y organiza sus vagones."
         acciones={
-          <Button asChild>
-            <Link to={rutaDe({ pantallaId: 'nueva-solicitud' })}>
-              <Plus aria-hidden />
-              Nueva solicitud
-            </Link>
-          </Button>
+          puedeCrearSolicitud(rol, actor.esReemplazo) && (
+            <Button asChild>
+              <Link to={rutaDe({ pantallaId: 'nueva-solicitud' })}>
+                <Plus aria-hidden />
+                Nuevo documento
+              </Link>
+            </Button>
+          )
         }
       />
-
-      {rol === 'colaborador' && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3">
-          <Label htmlFor="reemplazo">Reemplazo para asignar solicitudes</Label>
-          <Select value={reemplazo?.id ?? TODOS} onValueChange={(valor) => void designar(valor)}>
-            <SelectTrigger id="reemplazo" className="w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={TODOS}>Nadie</SelectItem>
-              {usuarios
-                .filter((u) => u.activo && u.roles.includes('auxiliar'))
-                .map((u) => (
-                  <SelectItem key={u.id} value={u.id}>
-                    {u.nombre}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-          <span className="text-sm text-muted-foreground">Mientras no estés, esa persona puede asignar.</span>
-        </div>
-      )}
-
-      <section aria-label="Solicitudes por estado">
-        {conteo ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
-            {ESTADOS_SOLICITUD.map((estado) => (
-              <StatCard
-                key={estado}
-                compacta
-                etiqueta={ETIQUETAS_ESTADO_SOLICITUD[estado]}
-                valor={formatearEntero(conteo[estado])}
-                ruta={rutaEstado(estado)}
-                activa={criterios.estados.includes(estado)}
-              />
-            ))}
-          </div>
-        ) : (
-          !consulta.error && <Skeleton className="h-20 w-full rounded-lg" />
-        )}
-      </section>
 
       <Card>
         <CardContent className="space-y-5">
@@ -260,7 +234,7 @@ export function PantallaSolicitudes() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="filtro-estado">Estado</Label>
-              <Select value={valorEstado} onValueChange={(valor) => fijar('estado', valor === TODOS ? null : valor)}>
+              <Select value={valorEstado} onValueChange={elegirEstado}>
                 <SelectTrigger id="filtro-estado" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -276,6 +250,7 @@ export function PantallaSolicitudes() {
                       {ETIQUETAS_ESTADO_SOLICITUD[estado]}
                     </SelectItem>
                   ))}
+                  <SelectItem value={CON_BORRADORES}>Con borradores</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -420,14 +395,17 @@ function BarraGrupo({ solicitudes, alElegir, alLimpiar }: PropsBarraGrupo) {
 function MenuFila({ solicitud, alElegir }: { solicitud: Solicitud; alElegir: (peticion: PeticionAccion) => void }) {
   const actor = useActor()
   const disparador = useRef<HTMLButtonElement>(null)
-  const opcion = (accion: AccionConDialogo, etiqueta: string) => (
-    <DropdownMenuItem
-      disabled={!puedeEjecutar(accion, solicitud, actor)}
-      onSelect={() => alElegir({ accion, solicitudes: [solicitud], origen: disparador.current })}
-    >
-      {etiqueta}
-    </DropdownMenuItem>
-  )
+  // Solo se ofrece lo que se puede hacer ahora. «Cancelar solicitud» se muestra siempre, apagada si todavía no corresponde.
+  const opcion = (accion: AccionConDialogo, etiqueta: string, siempre = false) => {
+    const puede = puedeEjecutar(accion, solicitud, actor)
+    if (!puede && !siempre) return null
+    return (
+      <DropdownMenuItem disabled={!puede} onSelect={() => alElegir({ accion, solicitudes: [solicitud], origen: disparador.current })}>
+        {etiqueta}
+      </DropdownMenuItem>
+    )
+  }
+  const hayAcciones = (['recibir', 'asignar', 'cambiar_ubicacion'] as const).some((a) => puedeEjecutar(a, solicitud, actor))
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -439,12 +417,12 @@ function MenuFila({ solicitud, alElegir }: { solicitud: Solicitud; alElegir: (pe
         <DropdownMenuItem asChild>
           <Link to={rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } })}>Ver detalle</Link>
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
+        {hayAcciones && <DropdownMenuSeparator />}
         {opcion('recibir', 'Recibir')}
         {opcion('asignar', solicitud.responsableId ? 'Reasignar' : 'Asignar responsable')}
         {opcion('cambiar_ubicacion', 'Cambiar vagón')}
         <DropdownMenuSeparator />
-        {opcion('cancelar', 'Cancelar solicitud')}
+        {opcion('cancelar', 'Cancelar solicitud', true)}
       </DropdownMenuContent>
     </DropdownMenu>
   )

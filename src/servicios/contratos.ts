@@ -23,7 +23,6 @@ import type {
   Prestamo,
   Proveedor,
   RegistroError,
-  Reporte,
   Solicitud,
   TablaRetencion,
   TipoAdministrado,
@@ -135,8 +134,11 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   crear(nueva: NuevaSolicitud, actor: Actor): Promise<Solicitud>
   recibir(ids: readonly Id[], datos: { ubicacionTemporal: string | null }, actor: Actor): Promise<Solicitud[]>
   asignar(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Solicitud[]>
-  /** El Colaborador designa (o, con `null`, quita) al Auxiliar que asigna solicitudes cuando él no está. Solo uno a la vez. */
-  designarReemplazo(usuarioId: Id | null, actor: Actor): Promise<Usuario | null>
+  /**
+   * El Colaborador elige quiénes lo reemplazan ahora para asignar y crear solicitudes (una lista vacía es «nadie»). Solo vale
+   * elegir Auxiliares activos de su lista, la que define el administrador. Devuelve los elegidos.
+   */
+  designarReemplazos(ids: readonly Id[], actor: Actor): Promise<Usuario[]>
   cambiarUbicacion(ids: readonly Id[], ubicacionTemporal: string, actor: Actor): Promise<Solicitud[]>
   cancelar(id: Id, motivo: string, actor: Actor): Promise<Solicitud>
   comenzarRegistro(id: Id, actor: Actor): Promise<Solicitud>
@@ -306,11 +308,26 @@ export type PermisoDeGerencia = Omit<Permiso, 'usuarioId'>
  * Usuarios de Configuración › Seguridad. Solo el administrador cambia algo; los cambios se rechazan con un mensaje claro y
  * dejan su evento de auditoría. Inhabilitar solo cambia el estado: el usuario y su historia siguen existiendo.
  */
+/** Todo lo que se puede cambiar de un usuario desde la ventana «Editar usuario». */
+export interface DatosDeUsuarioEditado {
+  llave: string
+  nombre: string
+  gerenciaPrincipalId: Id
+  /** Si se manda, reemplaza todas las gerencias de la persona con sus permisos (una sola principal) y manda sobre `gerenciaPrincipalId`. */
+  gerencias?: readonly PermisoDeGerencia[]
+  rol: Rol
+  activo: boolean
+  /** Solo para un Colaborador: los Auxiliares que lo ayudan. Si no se manda, queda como estaba. */
+  auxiliaresIds?: readonly Id[]
+}
+
 export interface RepositorioUsuariosAdministrados extends Repositorio<UsuarioAdministrado> {
   crear(datos: DatosDeUsuarioNuevo, actor: Actor): Promise<UsuarioAdministrado>
-  /** Cambia el rol principal y los accesos. La llave, los nombres y la gerencia no se cambian aquí. */
+  /** Cambia el rol principal y los accesos. Para cambiar también la llave, los nombres, la gerencia principal y el estado, de un solo paso, `editar`. */
   actualizar(id: Id, cambios: { rol: Rol; accesos: AccesosDeUsuario }, actor: Actor): Promise<UsuarioAdministrado>
   /** Reemplaza las gerencias del usuario con sus permisos. Exactamente una es la principal. */
+  /** Cambia llave, nombres, gerencia principal, rol y estado de una vez: o se aplica todo o nada. Cada cambio deja su evento. */
+  editar(id: Id, datos: DatosDeUsuarioEditado, actor: Actor): Promise<UsuarioAdministrado>
   actualizarGerencias(id: Id, filas: readonly PermisoDeGerencia[], actor: Actor): Promise<UsuarioAdministrado>
   /** Inhabilita (`false`) o habilita (`true`). Un usuario inhabilitado ya no se puede elegir para entrar a la demo. */
   cambiarEstado(id: Id, activo: boolean, actor: Actor): Promise<UsuarioAdministrado>
@@ -377,20 +394,6 @@ export interface RepositorioRecuperaciones {
   registrar(datos: DatosDeRecuperacion, actor: Actor): Promise<void>
 }
 
-/** Lo que se escribe para crear o cambiar un reporte. */
-export interface DatosDeReporte {
-  nombre: string
-  url: string
-  roles: string[]
-}
-
-/** Los reportes de la administración. Solo el administrador cambia algo; cada cambio queda en la bitácora. */
-export interface RepositorioReportes extends Repositorio<Reporte> {
-  crear(datos: DatosDeReporte, actor: Actor): Promise<Reporte>
-  actualizar(id: Id, datos: DatosDeReporte, actor: Actor): Promise<Reporte>
-  eliminar(id: Id, actor: Actor): Promise<void>
-}
-
 /** Recorre todas las páginas. Pensado para conjuntos acotados, como un total o una bandeja. */
 export async function listarTodo<T>(
   repositorio: Repositorio<T>,
@@ -429,7 +432,6 @@ export interface Servicios {
   cajas: RepositorioCajas
   contenedores: RepositorioContenedores
   recuperaciones: RepositorioRecuperaciones
-  reportes: RepositorioReportes
   paginas: Repositorio<Pagina>
   escaneos: Repositorio<Escaneo>
   digitalizacion: RepositorioDigitalizacion

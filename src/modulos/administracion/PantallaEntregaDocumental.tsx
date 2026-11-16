@@ -1,6 +1,9 @@
 import { FileText, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
@@ -9,8 +12,10 @@ import { formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { listarTodo, servicios } from '@/servicios'
+import { rutaDe } from '@/navegacion/destinos'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { ETAPAS, etapaDe } from '../inicio/InicioAdministrador'
+import { useSesion } from '@/sesion/sesion'
+import { ETAPAS, etapaDe } from '../inicio/etapas'
 
 type Origen = 'todas' | 'digital' | 'fisico'
 const ORIGENES: { id: Origen; etiqueta: string }[] = [
@@ -25,16 +30,20 @@ const ORIGENES: { id: Origen; etiqueta: string }[] = [
  */
 export function PantallaEntregaDocumental() {
   const { gerencias, tiposDocumentales } = useDatosComunes()
+  const { usuario, rol } = useSesion()
+  const [parametros] = useSearchParams()
+  const esUsuario = rol === 'usuario'
+  const estados = (parametros.get('estado') ?? '').split(',').filter(Boolean)
   const [texto, setTexto] = useState('')
   const [origen, setOrigen] = useState<Origen>('todas')
 
   const consulta = useConsulta(async () => {
     const [solicitudes, documentos] = await Promise.all([
-      listarTodo(servicios.solicitudes, { orden: { campo: 'fechaRecepcion', direccion: 'desc' } }),
+      listarTodo(servicios.solicitudes, { orden: { campo: 'fechaRecepcion', direccion: 'desc' }, ...(esUsuario ? { filtros: { solicitanteId: usuario.id } } : {}) }),
       listarTodo(servicios.documentos),
     ])
     return { solicitudes, enCalidad: new Set(documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)) }
-  }, 'entrega-documental')
+  }, `entrega-documental:${rol}:${usuario.id}`)
 
   const descripcionDe = (tipoIds: readonly string[]) =>
     tipoIds.map((id) => tiposDocumentales.find((t) => t.id === id)?.nombre).filter(Boolean).join(', ') || 'Sin tipo documental'
@@ -42,21 +51,34 @@ export function PantallaEntregaDocumental() {
   const visibles = useMemo(() => {
     const buscado = normalizarTexto(texto)
     return (consulta.datos?.solicitudes ?? []).filter((s) => {
+      if (estados.length > 0 && !estados.includes(s.estado)) return false
       if (origen === 'digital' && s.formato !== 'digital') return false
       if (origen === 'fisico' && s.formato === 'digital') return false
       if (!buscado) return true
       return normalizarTexto([s.codigoGenerico, s.solicitante, s.ubicacionTemporal ?? '', rutaGerencia(s.gerenciaId, gerencias), descripcionDe(s.tipoDocumentalIds)].join(' ')).includes(buscado)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consulta.datos, texto, origen, gerencias, tiposDocumentales])
+  }, [consulta.datos, texto, origen, gerencias, tiposDocumentales, parametros])
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-          Solicitudes generadas
-        </h1>
-        <p className="text-sm text-muted-foreground">Historial completo de entregas digitales y solicitudes de recolección física registradas.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
+            Solicitudes generadas
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {esUsuario ? 'Tus entregas digitales y solicitudes de recolección física.' : 'Historial completo de entregas digitales y solicitudes de recolección física registradas.'}
+          </p>
+        </div>
+        {esUsuario && (
+          <Button asChild>
+            <Link to={rutaDe({ pantallaId: 'nueva-solicitud' })}>
+              <Plus aria-hidden />
+              Nueva entrega
+            </Link>
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">

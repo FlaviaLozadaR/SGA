@@ -16,6 +16,8 @@ export interface CriteriosSolicitud {
   responsable: string | null
   desde: string
   hasta: string
+  /** Solo las solicitudes que tienen documentos en borrador. Se elige en el filtro «Estado». */
+  conBorradores?: boolean
 }
 
 export function leerCriterios(parametros: URLSearchParams): CriteriosSolicitud {
@@ -29,6 +31,7 @@ export function leerCriterios(parametros: URLSearchParams): CriteriosSolicitud {
     responsable: parametros.get('responsable'),
     desde: parametros.get('desde') ?? '',
     hasta: parametros.get('hasta') ?? '',
+    conBorradores: parametros.get('borradores') === '1',
   }
 }
 
@@ -39,7 +42,8 @@ export function hayCriterios(criterios: CriteriosSolicitud): boolean {
       criterios.estados.length > 0 ||
       criterios.responsable ||
       criterios.desde ||
-      criterios.hasta,
+      criterios.hasta ||
+      criterios.conBorradores,
   )
 }
 
@@ -52,12 +56,15 @@ export function filtrarSolicitudes(
   criterios: CriteriosSolicitud,
   gerencias: readonly Gerencia[],
   nombreUsuario: (id: Id) => string = () => '',
+  /** Las solicitudes que tienen documentos en borrador, para el filtro «Con borradores». */
+  conBorradores: ReadonlySet<Id> = new Set(),
 ): Solicitud[] {
   const conSubareas = criterios.gerenciaId ? idsConSubareas(criterios.gerenciaId, gerencias) : null
   const texto = normalizarTexto(criterios.texto)
 
   return solicitudes.filter((solicitud) => {
     if (conSubareas && !conSubareas.has(solicitud.gerenciaId)) return false
+    if (criterios.conBorradores && !conBorradores.has(solicitud.id)) return false
     if (criterios.estados.length > 0 && !criterios.estados.includes(solicitud.estado)) return false
     if (criterios.responsable === SIN_RESPONSABLE && solicitud.responsableId !== null) return false
     if (criterios.responsable && criterios.responsable !== SIN_RESPONSABLE && solicitud.responsableId !== criterios.responsable) {

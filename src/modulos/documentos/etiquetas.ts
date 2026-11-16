@@ -15,6 +15,9 @@ export const destinoEtiquetaDeDocumento = (codigoBarras: string, opciones: { con
   filtros: { documento: codigoBarras, ...(opciones.conAdjuntos ? { familia: '1' } : {}) },
 })
 
+/** La etiqueta de una caja, ya elegida. Se identifica por su id interno, porque los números de caja se reciclan. */
+export const destinoEtiquetaDeCaja = (cajaId: string): Destino => ({ pantallaId: 'etiqueta', filtros: { caja: cajaId } })
+
 /** La etiqueta de un cocido, ya elegida: se identifica por el número de su caja y su texto («Cocido 03»). */
 export const destinoEtiquetaDeCocido = (numeroCaja: string, texto: string): Destino => ({
   pantallaId: 'etiqueta',

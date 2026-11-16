@@ -24,7 +24,6 @@ export const ETIQUETAS_ESTADO_SOLICITUD: Record<EstadoSolicitud, string> = {
 export const ETIQUETAS_FORMATO_SOLICITUD: Record<FormatoSolicitud, string> = {
   fisico: 'Físico',
   digital: 'Digital',
-  mixto: 'Mixto',
 }
 
 export const ETIQUETAS_ESTADO_DOCUMENTO: Record<EstadoDocumento, string> = {

@@ -9,6 +9,7 @@ import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { textoDeRango } from './catalogosCampos'
 import {
   consultarTipos,
+  duracionEnPalabras,
   filasDelTipo,
   motivoNoSePuedeEliminarElTipo,
   moverFila,
@@ -17,6 +18,7 @@ import {
   problemaDelNombreDelTipo,
   problemaDelTiempo,
   problemasDelTipo,
+  resumenDeRetencion,
 } from './tiposDocumentales'
 import { vistaDeCampos } from './usoDeCampos'
 import { vistaDeTipos } from './usoDeTipos'
@@ -272,5 +274,24 @@ describe('el servicio de tipos documentales', () => {
     expect(VERSION_DATOS).toBe(6)
     const recargado = serviciosDePrueba(clonar(), almacenamiento)
     expect(await recargado.tiposAdministrados.obtener(sinDocumentos.id)).toMatchObject({ nombre: 'Guardado', tiempoAI: 5, tiempoAC: 6, tiempoCE: 7 })
+  })
+
+  describe('retención en palabras', () => {
+    it('escribe la duración en años cuando son justos y en meses si no', () => {
+      expect(duracionEnPalabras(12)).toBe('1 año')
+      expect(duracionEnPalabras(60)).toBe('5 años')
+      expect(duracionEnPalabras(18)).toBe('18 meses')
+      expect(duracionEnPalabras(1)).toBe('1 mes')
+      expect(duracionEnPalabras(0)).toBe('0 meses')
+    })
+
+    it('resume el recorrido del documento y el total', () => {
+      expect(resumenDeRetencion({ tiempoAI: 24, tiempoAC: 60, tiempoCE: 120 })).toBe(
+        '2 años en el Archivo Intermedio, luego 5 años en el Archivo Central, luego 10 años en Custodia Externa. En total: 17 años.',
+      )
+      expect(resumenDeRetencion({ tiempoAI: 18, tiempoAC: 6, tiempoCE: 0 })).toBe(
+        '18 meses en el Archivo Intermedio, luego 6 meses en el Archivo Central, luego no pasa a Custodia Externa. En total: 2 años.',
+      )
+    })
   })
 })

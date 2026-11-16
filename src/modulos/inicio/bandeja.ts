@@ -86,6 +86,8 @@ async function numerosDeCaja(ctx: ContextoInicio, lotes: readonly Lote[]) {
 }
 
 export async function cargarBandeja(ctx: ContextoInicio): Promise<ItemBandeja[]> {
+  // El Usuario no tiene pendientes de trabajo: sus solicitudes se ven en «Entrega documental».
+  if (ctx.rol === 'usuario') return []
   return ctx.rol === 'administrador' ? bandejaAdministrador(ctx) : bandejaColaborador(ctx)
 }
 
@@ -118,6 +120,22 @@ async function bandejaArchivoCentral(ctx: ContextoInicio): Promise<ItemBandeja[]
 async function bandejaProduccion(ctx: ContextoInicio): Promise<ItemBandeja[]> {
   const [asignadas, documentos] = await Promise.all([p.misSolicitudesAsignadas(ctx), p.misDocumentosPorCorregir(ctx)])
   const devoluciones = await fechasDeDevolucion(ctx, documentos)
+  // Cuándo se creó cada borrador, para poner arriba la solicitud donde se registró lo último.
+  const creaciones = new Map<string, string>()
+  const borradoresIds = new Set(documentos.filter((d) => d.estado === 'borrador').map((d) => d.id))
+  if (borradoresIds.size > 0) {
+    for (const evento of await listarTodo(ctx.servicios.historial, { filtros: { accion: 'Creó el borrador' } })) {
+      if (!borradoresIds.has(evento.entidadId)) continue
+      const previa = creaciones.get(evento.entidadId)
+      if (!previa || evento.fecha > previa) creaciones.set(evento.entidadId, evento.fecha)
+    }
+  }
+  const ultimoBorrador = (solicitudId: string): string =>
+    documentos
+      .filter((d) => d.solicitudId === solicitudId && d.estado === 'borrador')
+      .map((d) => creaciones.get(d.id) ?? '')
+      .sort()
+      .at(-1) ?? ''
 
   // También cuentan las solicitudes que ya cerraron su registro pero tienen documentos devueltos por Calidad.
   const conDocumentos = [...new Set(documentos.map((d) => d.solicitudId))].filter((id) => !asignadas.some((s) => s.id === id))
@@ -151,7 +169,15 @@ async function bandejaProduccion(ctx: ContextoInicio): Promise<ItemBandeja[]> {
   })
 
   const peso = (f: ItemBandeja) => ((f.porCorregir?.devueltos ?? 0) > 0 ? 0 : (f.porCorregir?.borradores ?? 0) > 0 ? 1 : 2)
-  return filas.sort((a, b) => peso(a) - peso(b) || a.fecha.localeCompare(b.fecha))
+  // Con borradores, primero la solicitud donde se registró lo más reciente; en las demás, la más antigua primero.
+  const idDe = (f: ItemBandeja) => f.id.replace(/^solicitud:/, '')
+  return filas.sort((a, b) => {
+    const pa = peso(a)
+    const pb = peso(b)
+    if (pa !== pb) return pa - pb
+    if (pa === 1) return ultimoBorrador(idDe(b)).localeCompare(ultimoBorrador(idDe(a))) || a.fecha.localeCompare(b.fecha)
+    return a.fecha.localeCompare(b.fecha)
+  })
 }
 
 async function bandejaDigitalizacion(ctx: ContextoInicio): Promise<ItemBandeja[]> {

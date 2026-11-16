@@ -8,9 +8,12 @@ import { Button } from '@/components/ui/button'
 import { ETIQUETAS_ROL } from '@/modelo'
 import { PantallaAdministracion } from '@/modulos/administracion/PantallaAdministracion'
 import { PantallaCatalogoCampos } from '@/modulos/administracion/PantallaCatalogoCampos'
-import { PantallaReportes } from '@/modulos/administracion/PantallaReportes'
+import { PantallaIndicadores } from '@/modulos/administracion/PantallaIndicadores'
+import { PantallaOperaciones } from '@/modulos/administracion/PantallaOperaciones'
+import { PantallaBusquedaRepositorio } from '@/modulos/administracion/PantallaBusquedaRepositorio'
 import { PantallaConfiguracionSistema } from '@/modulos/administracion/PantallaConfiguracionSistema'
 import { PantallaEntregaDocumental } from '@/modulos/administracion/PantallaEntregaDocumental'
+import { PantallaRegistroMasivo } from '@/modulos/documentos/PantallaRegistroMasivo'
 import { PantallaEntregaDocumentos } from '@/modulos/documentos/PantallaEntregaDocumentos'
 import { PantallaMisPrestamos } from '@/modulos/prestamos/PantallaMisPrestamos'
 import { PantallaSeguridad } from '@/modulos/administracion/PantallaSeguridad'
@@ -27,13 +30,12 @@ import { PantallaSubida } from '@/modulos/digitalizacion/PantallaSubida'
 import { PantallaLote } from '@/modulos/documentos/PantallaLote'
 import { PantallaRegistro } from '@/modulos/documentos/PantallaRegistro'
 import { PantallaBusqueda } from '@/modulos/busqueda/PantallaBusqueda'
-import { PantallaAuditoria } from '@/modulos/auditoria/PantallaAuditoria'
 import { PantallaInicio } from '@/modulos/inicio/PantallaInicio'
 import { PantallaDetalleSolicitud } from '@/modulos/solicitudes/PantallaDetalleSolicitud'
 import { PantallaNuevaSolicitud } from '@/modulos/solicitudes/PantallaNuevaSolicitud'
 import { PantallaSolicitudes } from '@/modulos/solicitudes/PantallaSolicitudes'
 import { PANTALLAS, type Pantalla } from '@/navegacion/pantallas'
-import { useSesion } from '@/sesion/sesion'
+import { useActor, useSesion } from '@/sesion/sesion'
 
 export const router = createBrowserRouter([
   {
@@ -58,13 +60,16 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'catalogo-campos': PantallaCatalogoCampos,
   'tipos-documentales': PantallaTiposDocumentales,
   seguridad: PantallaSeguridad,
-  reportes: PantallaReportes,
   'entrega-documentos': PantallaEntregaDocumentos,
+  'registro-masivo': PantallaRegistroMasivo,
   'entrega-documental': PantallaEntregaDocumental,
+  'busqueda-repositorio': PantallaBusquedaRepositorio,
+  'nuevo-documento': PantallaNuevaSolicitud,
+  operaciones: PantallaOperaciones,
+  indicadores: PantallaIndicadores,
   'configuracion-sistema': PantallaConfiguracionSistema,
   'mis-prestamos': PantallaMisPrestamos,
   busqueda: PantallaBusqueda,
-  auditoria: PantallaAuditoria,
   inicio: PantallaInicio,
   'nueva-solicitud': PantallaNuevaSolicitud,
   solicitudes: PantallaSolicitudes,
@@ -85,6 +90,15 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
 /** Control de acceso por rol. */
 function GuardaRol({ pantalla }: { pantalla: Pantalla }) {
   const { rol } = useSesion()
+  const { esReemplazo } = useActor()
+  if (pantalla.roles.includes(rol) && pantalla.conReemplazo && rol === 'auxiliar' && !esReemplazo) {
+    return (
+      <AvisoConRegreso
+        titulo="Esta pantalla no está disponible ahora"
+        descripcion={`${pantalla.titulo} es del Colaborador. Un Auxiliar solo puede usarla cuando el Colaborador lo designa como su reemplazo.`}
+      />
+    )
+  }
   if (!pantalla.roles.includes(rol)) {
     return (
       <AvisoConRegreso

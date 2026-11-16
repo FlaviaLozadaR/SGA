@@ -203,4 +203,20 @@ describe('persistencia', () => {
     expect(lista.some((c) => c.id === nuevo.id)).toBe(true)
     expect(lista.some((c) => c.nombre === 'Participantes' && c.catalogo === 'Actas')).toBe(false)
   })
+
+  it('un campo fijado va primero aunque el orden lo pondría después, y el resto sigue en su orden', () => {
+    const campos = [
+      { id: 'a', catalogoId: 'c1', catalogo: 'Actas', nombre: 'Area', tipoDato: 'T', tiposQueLoUsan: 0, documentos: 0 },
+      { id: 'b', catalogoId: 'c2', catalogo: 'Bases', nombre: 'Base', tipoDato: 'T', tiposQueLoUsan: 0, documentos: 0 },
+      { id: 'c', catalogoId: 'c3', catalogo: 'Capacitaciones', nombre: 'ac', tipoDato: 'T', tiposQueLoUsan: 0, documentos: 0 },
+    ] as const
+    const sinFijar = consultarCampos(campos as never, {})
+    expect(sinFijar.filas.map((c) => c.id)).toEqual(['a', 'b', 'c'])
+    const fijado = consultarCampos(campos as never, { fijarPrimero: 'c' })
+    expect(fijado.filas.map((c) => c.id)).toEqual(['c', 'a', 'b'])
+    // Con páginas chicas, el fijado queda en la primera.
+    expect(consultarCampos(campos as never, { fijarPrimero: 'c', porPagina: 1 }).filas.map((c) => c.id)).toEqual(['c'])
+    // Un id que no existe no cambia nada.
+    expect(consultarCampos(campos as never, { fijarPrimero: 'zzz' }).filas.map((c) => c.id)).toEqual(['a', 'b', 'c'])
+  })
 })

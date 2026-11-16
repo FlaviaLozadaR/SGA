@@ -341,8 +341,12 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
   // El registro terminó cuando la solicitud ya no admite documentos (en_digitalizacion o posterior).
   const registroTerminado = motivoNoPuedeRegistrarEn(solicitud, actor) !== null && solicitud.estado !== 'asignada' && solicitud.estado !== 'en_proceso'
 
+  // Recibir, Reasignar y Cambiar vagón solo se muestran cuando se pueden usar. «Cancelar solicitud» se muestra siempre, apagada si no corresponde.
+  const accionesVisibles = accionesDelRol.filter(({ accion }) => accion === 'cancelar' || motivoNoPermitido(accion, solicitud, actor) === null)
+
+  const motivoCancelar = esOperativo(actor.rol) ? motivoNoPermitido('cancelar', solicitud, actor) : null
   const motivos = [
-    ...accionesDelRol.map(({ accion, etiqueta }) => ({ etiqueta, motivo: motivoNoPermitido(accion, solicitud, actor) })),
+    ...(motivoCancelar !== null ? [{ etiqueta: 'Cancelar solicitud', motivo: motivoCancelar }] : []),
     ...(esOperativo(actor.rol) ? [{ etiqueta: 'Finalizar registro', motivo: motivoFinalizar }] : []),
   ].filter((m): m is { etiqueta: string; motivo: string } => m.motivo !== null && !registroTerminado)
   // «Registrar en lote» explica por qué no se puede también cuando el registro ya terminó.
@@ -418,12 +422,13 @@ function Detalle({ solicitud, volver, refrescar }: PropsDetalle) {
                     Reabrir registro
                   </Button>
                 )}
-                {accionesDelRol.map(({ accion, etiqueta, peligro }) => (
+                {accionesVisibles.map(({ accion, etiqueta, peligro }) => (
                   <Button
                     key={accion}
                     variant="outline"
                     className={peligro ? 'text-destructive' : undefined}
                     disabled={motivoNoPermitido(accion, solicitud, actor) !== null}
+                    title={motivoNoPermitido(accion, solicitud, actor) ?? undefined}
                     onClick={(evento) => setPeticion({ accion, solicitudes: [solicitud], origen: evento.currentTarget })}
                   >
                     {etiqueta}

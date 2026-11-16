@@ -53,23 +53,16 @@ export const MUESTRAS_POR_PANTALLA: Record<string, MuestraDatos[]> = {
       consultar: () => servicios.documentos.listar({ tamanoPagina: 1, filtros: { estado: 'publicado' } }),
     },
   ],
-  'busqueda-operativa': [{ etiqueta: 'Documentos', consultar: contar((p) => servicios.documentos.listar(p)) }],
   panel: [
     {
       etiqueta: 'Lotes aprobados',
       consultar: () => servicios.lotes.listar({ tamanoPagina: 1, filtros: { estado: 'aprobado' } }),
     },
   ],
-  prestamos: [{ etiqueta: 'Préstamos', consultar: contar((p) => servicios.prestamos.listar(p)) }],
-  vinculos: [{ etiqueta: 'Vínculos', consultar: contar((p) => servicios.vinculos.listar(p)) }],
   retencion: [{ etiqueta: 'Tipos con tiempos', consultar: contar((p) => servicios.retencion.listar(p)) }],
   ordenes: [
     { etiqueta: 'Órdenes de recogida', consultar: contar((p) => servicios.ordenesRecogida.listar(p)) },
     { etiqueta: 'Órdenes de transporte', consultar: contar((p) => servicios.ordenesTransporte.listar(p)) },
-  ],
-  'estado-cajas': [
-    { etiqueta: 'Cajas en total', consultar: contar((p) => servicios.cajas.listar(p)) },
-    { etiqueta: 'Lotes en total', consultar: contar((p) => servicios.lotes.listar(p)) },
   ],
   administracion: [
     { etiqueta: 'Usuarios', consultar: contar((p) => servicios.usuarios.listar(p)) },

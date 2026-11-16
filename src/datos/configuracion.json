@@ -18,22 +18,5 @@
   "fechaReferencia": "2026-11-05",
   "ventanaRetencionDias": 90,
   "ventanaActividadDias": 7,
-  "semanasGrafico": 8,
-  "rolesDeReporte": [
-    "AAJUR",
-    "AC_VR",
-    "AIAC",
-    "AICBS",
-    "CAJA VIRTUAL",
-    "CAJAS VACIA",
-    "CE MEDIOS MAC.",
-    "CE TUBOS",
-    "DESCARTE",
-    "DOC. PRESTADO",
-    "PRODUCCION",
-    "AC",
-    "DIC",
-    "CE",
-    "Reciclaje"
-  ]
+  "semanasGrafico": 8
 }

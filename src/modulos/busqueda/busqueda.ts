@@ -9,6 +9,9 @@ export const ETIQUETAS_CLASE: Record<string, string> = {
 export interface FiltrosBusqueda {
   texto: string
   anio: string
+  /** Fechas en ISO (aaaa-mm-dd), ambas incluidas; vacío = sin límite. Se miran contra la fecha del documento. */
+  desde: string
+  hasta: string
   tipoDocumentalId: string
   clase: string
   campoId: string
@@ -18,6 +21,8 @@ export interface FiltrosBusqueda {
 export const FILTROS_VACIOS: FiltrosBusqueda = {
   texto: '',
   anio: '',
+  desde: '',
+  hasta: '',
   tipoDocumentalId: '',
   clase: '',
   campoId: '',
@@ -76,6 +81,9 @@ export function filtrarDocumentos(
     }
 
     if (filtros.anio && anioDeGestion(doc) !== filtros.anio) return false
+    const fecha = (doc.fechaDocumento ?? doc.fechaRegistro).slice(0, 10)
+    if (filtros.desde && fecha < filtros.desde) return false
+    if (filtros.hasta && fecha > filtros.hasta) return false
     if (filtros.tipoDocumentalId && doc.tipoDocumentalId !== filtros.tipoDocumentalId) return false
     if (filtros.clase && doc.clase !== filtros.clase) return false
     if (filtros.campoId && filtros.valorCampo.trim()) {

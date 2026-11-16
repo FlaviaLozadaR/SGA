@@ -36,7 +36,12 @@ export function PanelDeSeleccionDeEtiquetas({ resumen, seleccion, alCambiar, aIm
               checked={seleccion.grupos.includes(grupo)}
               disabled={total === 0}
               onCheckedChange={(v) =>
-                alCambiar({ ...seleccion, grupos: GRUPOS_DE_ETIQUETAS.filter((g) => (g === grupo ? v === true : seleccion.grupos.includes(g))) })
+                alCambiar({
+                  ...seleccion,
+                  grupos: GRUPOS_DE_ETIQUETAS.filter((g) => (g === grupo ? v === true : seleccion.grupos.includes(g))),
+                  // Marcar algo que ya está impreso es pedir imprimirlo otra vez: se deja de limitar a lo que falta.
+                  soloFaltan: v === true && sinImprimir === 0 && total > 0 ? false : seleccion.soloFaltan,
+                })
               }
               className="mt-0.5"
             />
@@ -46,21 +51,14 @@ export function PanelDeSeleccionDeEtiquetas({ resumen, seleccion, alCambiar, aIm
                 {total === 0
                   ? 'Esta solicitud no tiene.'
                   : sinImprimir === 0
-                    ? `Todo impreso${ultima ? ` (el ${formatearFecha(ultima.slice(0, 10))})` : ''}`
+                    ? `Todo impreso${ultima ? ` (el ${formatearFecha(ultima.slice(0, 10))})` : ''}. Márcalo para imprimirlo otra vez.`
                     : `${sinImprimir} sin imprimir de ${total}`}
               </span>
             </span>
           </label>
         )
       })}
-      <label className="flex items-start gap-2 border-t pt-3 text-sm">
-        <Checkbox checked={seleccion.soloFaltan} onCheckedChange={(v) => alCambiar({ ...seleccion, soloFaltan: v === true })} className="mt-0.5" />
-        <span>
-          Solo lo que falta imprimir
-          <span className="block text-xs text-muted-foreground">Si lo desmarcas, se imprime todo lo marcado aunque ya se haya impreso.</span>
-        </span>
-      </label>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
         <Button type="button" variant="outline" size="sm" onClick={() => alCambiar(seleccionDeTodo())}>
           Todo
         </Button>
@@ -71,12 +69,6 @@ export function PanelDeSeleccionDeEtiquetas({ resumen, seleccion, alCambiar, aIm
       <p className="text-xs text-muted-foreground" aria-live="polite">
         Se imprimirán {aImprimir.documentos.length} documento(s), {aImprimir.cocidos.length} cocido(s) y {aImprimir.cajas.length} caja(s).
       </p>
-      {(resumen.cocidos.total > 1 || resumen.cajas.total > 1) && (
-        <p className="text-xs text-amber-900">
-          Esta solicitud usa {resumen.cajas.total} {resumen.cajas.total === 1 ? 'caja' : 'cajas'} y {resumen.cocidos.total}{' '}
-          {resumen.cocidos.total === 1 ? 'cocido' : 'cocidos'}; normalmente es una caja y un cocido.
-        </p>
-      )}
     </div>
   )
 }

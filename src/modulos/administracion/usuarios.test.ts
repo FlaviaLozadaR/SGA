@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datos as originales, type DatosEjemplo } from '@/datos'
+import { datos as base, type DatosEjemplo } from '@/datos'
 import { ROLES, type Actor } from '@/modelo'
 import { listarTodo } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
@@ -22,6 +22,24 @@ import {
   type ColumnaUsuarios,
 } from './usuarios'
 
+/**
+ * Los datos de ejemplo ya solo traen a la gente de la demo. Para probar las reglas de Seguridad que necesitan más personas (la
+ * administradora de RRHH y alguien con el rol Usuario) se agregan aquí dos de prueba.
+ */
+const accesos = { archivoCentral: true, archivoIntermedio: 'ninguno' as const, custodiaExterna: true, di: true, dii: false }
+const originales: DatosEjemplo = structuredClone(base)
+originales.usuarios.push(
+  { id: 'u-elena', llave: 'USR011', nombre: 'Elena Soria', area: 'Gerencia RRHH', roles: ['administrador'], activo: false, accesos },
+  { id: 'u-lorena', llave: 'USR017', nombre: 'Lorena Pardo', area: 'Gerencia RRHH', roles: ['auxiliar'], activo: false, accesos },
+  { id: 'u-andrea', llave: 'USR007', nombre: 'Andrea', area: 'Gerencia Finanzas', roles: ['usuario'], activo: false, accesos: { ...accesos, archivoIntermedio: 'doc_prestado' as const } },
+)
+originales.permisos.push(
+  { usuarioId: 'u-elena', gerenciaId: 'g-rrhh', principal: true, entregar: true, buscar: true, verImagen: true, prestar: true },
+  { usuarioId: 'u-lorena', gerenciaId: 'g-rrhh', principal: true, entregar: true, buscar: true, verImagen: true, prestar: true },
+  { usuarioId: 'u-andrea', gerenciaId: 'g-fin', principal: true, entregar: true, buscar: true, verImagen: true, prestar: true },
+)
+const TOTAL = originales.usuarios.length
+
 const PAOLA: Actor = { usuarioId: 'u-paola', rol: 'administrador' } // administradora de PEB
 const ELENA: Actor = { usuarioId: 'u-elena', rol: 'administrador' } // administradora de RRHH
 const DANIELA: Actor = { usuarioId: 'u-daniela', rol: 'auxiliar' }
@@ -39,10 +57,12 @@ const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
 }
 
 describe('los usuarios de ejemplo', () => {
-  it('hay unos 30, ficticios, con llave única y repartidos en varias gerencias, roles y estados', () => {
-    expect(originales.usuarios).toHaveLength(30)
-    expect(new Set(originales.usuarios.map((u) => u.llave)).size).toBe(30)
-    expect(new Set(vista.map((u) => u.gerenciaPrincipalId)).size).toBeGreaterThanOrEqual(6)
+  it('la gente de la demo no se repite: una persona por llave y por nombre, con un rol cada una', () => {
+    expect(base.usuarios.map((u) => u.nombre).sort()).toEqual(['Aaron', 'Edmundo', 'Herman', 'Juan Carlos', 'Mariela', 'Samuel', 'Óscar'])
+    expect(new Set(base.usuarios.map((u) => u.nombre)).size).toBe(base.usuarios.length)
+    expect(new Set(base.usuarios.map((u) => u.llave)).size).toBe(base.usuarios.length)
+    expect(new Set(originales.usuarios.map((u) => u.llave)).size).toBe(TOTAL)
+    expect(new Set(vista.map((u) => u.gerenciaPrincipalId)).size).toBeGreaterThanOrEqual(3)
     expect(new Set(originales.usuarios.map((u) => u.roles[0])).size).toBe(ROLES.length)
     expect(originales.usuarios.some((u) => u.activo)).toBe(true)
     expect(originales.usuarios.some((u) => !u.activo)).toBe(true)
@@ -50,8 +70,8 @@ describe('los usuarios de ejemplo', () => {
   })
 
   it('conserva a los usuarios de la demo con su mismo id, para no romper el cambio de perfil', () => {
-    for (const id of ['u-lucia', 'u-hernan', 'u-daniela', 'u-marco', 'u-ruben', 'u-silvia', 'u-andrea', 'u-oscar', 'u-paola', 'u-julio']) {
-      expect(originales.usuarios.some((u) => u.id === id), id).toBe(true)
+    for (const id of ['u-lucia', 'u-hernan', 'u-daniela', 'u-marco', 'u-ruben', 'u-oscar', 'u-paola']) {
+      expect(base.usuarios.some((u) => u.id === id), id).toBe(true)
     }
   })
 
@@ -74,7 +94,7 @@ describe('la vista de usuarios', () => {
     const daniela = vista.find((u) => u.id === 'u-daniela')!
     expect(daniela).toMatchObject({ llave: 'USR003', rol: 'auxiliar', otrosRoles: [], gerenciaPrincipal: 'CORP', activo: false })
     expect(daniela.gerenciaIds).toEqual(['g-corp', 'g-ope'])
-    expect(vista.find((u) => u.id === 'u-julio')!.activo).toBe(false)
+    expect(vista.find((u) => u.id === 'u-elena')!.activo).toBe(false)
   })
 })
 
@@ -130,23 +150,24 @@ describe('validaciones', () => {
 })
 
 describe('la tabla: búsqueda, filtro, orden y páginas', () => {
-  it('pagina de a 10 y cuenta bien el rango', () => {
-    const p1 = consultarUsuarios(vista, { porPagina: 10 })
-    expect([p1.filas.length, p1.total, p1.totalPaginas, p1.desde, p1.hasta]).toEqual([10, 30, 3, 1, 10])
-    const p3 = consultarUsuarios(vista, { porPagina: 10, pagina: 3 })
-    expect([p3.desde, p3.hasta]).toEqual([21, 30])
-    expect(consultarUsuarios(vista, { porPagina: 10, pagina: 99 }).pagina).toBe(3)
+  it('pagina y cuenta bien el rango', () => {
+    const p1 = consultarUsuarios(vista, { porPagina: 4 })
+    expect([p1.filas.length, p1.total, p1.totalPaginas, p1.desde, p1.hasta]).toEqual([4, TOTAL, 3, 1, 4])
+    const p3 = consultarUsuarios(vista, { porPagina: 4, pagina: 3 })
+    expect([p3.desde, p3.hasta]).toEqual([9, TOTAL])
+    expect(consultarUsuarios(vista, { porPagina: 4, pagina: 99 }).pagina).toBe(3)
   })
 
   it('busca por llave o por nombre, sin tildes ni mayúsculas', () => {
     expect(consultarUsuarios(vista, { texto: 'usr004' }).filas.map((u) => u.id)).toEqual(['u-marco'])
-    expect(consultarUsuarios(vista, { texto: 'nunez' }).filas.map((u) => u.id)).toEqual(['u-valeria'])
+    expect(consultarUsuarios(vista, { texto: 'ÓSCAR' }).filas.map((u) => u.id)).toEqual(['u-oscar'])
+    expect(consultarUsuarios(vista, { texto: 'oscar' }).filas.map((u) => u.id)).toEqual(['u-oscar'])
     expect(consultarUsuarios(vista, { texto: 'zzzz' }).total).toBe(0)
   })
 
   it('filtra por gerencia: sirve cualquiera de las gerencias del usuario', () => {
     const ope = consultarUsuarios(vista, { gerenciaId: 'g-ope', porPagina: 100 }).filas.map((u) => u.id)
-    expect(ope).toEqual(expect.arrayContaining(['u-daniela', 'u-marco', 'u-tomas']))
+    expect(ope).toEqual(expect.arrayContaining(['u-daniela', 'u-marco']))
     expect(ope).not.toContain('u-andrea')
   })
 
@@ -154,14 +175,14 @@ describe('la tabla: búsqueda, filtro, orden y páginas', () => {
     const llaves = (columna: ColumnaUsuarios, direccion: 'asc' | 'desc' = 'asc') =>
       consultarUsuarios(vista, { orden: { columna, direccion }, porPagina: 100 }).filas.map((u) => u.llave)
     expect(llaves('llave')[0]).toBe('USR001')
-    expect(llaves('llave', 'desc')[0]).toBe('USR030')
+    expect(llaves('llave', 'desc')[0]).toBe('USR017')
     const porEstado = consultarUsuarios(vista, { orden: { columna: 'estado', direccion: 'asc' }, porPagina: 100 }).filas
     expect(porEstado[0]!.activo).toBe(true)
     expect(porEstado.at(-1)!.activo).toBe(false)
     const porAc = consultarUsuarios(vista, { orden: { columna: 'ac', direccion: 'asc' }, porPagina: 100 }).filas
     expect(porAc[0]!.accesos.archivoCentral).toBe(true)
     for (const columna of ['nombre', 'gerenciaPrincipal', 'rol', 'ai', 'ce', 'di', 'dii'] as const) {
-      expect(consultarUsuarios(vista, { orden: { columna, direccion: 'desc' }, porPagina: 100 }).total, columna).toBe(30)
+      expect(consultarUsuarios(vista, { orden: { columna, direccion: 'desc' }, porPagina: 100 }).total, columna).toBe(TOTAL)
     }
   })
 })
@@ -177,7 +198,7 @@ describe('el servicio de usuarios', () => {
     await rechaza(sv.usuariosAdministrados.actualizar('u-andrea', { rol: 'colaborador', accesos: ACCESOS_NUEVOS }, DANIELA), 'accion_no_permitida')
     await rechaza(sv.usuariosAdministrados.actualizarGerencias('u-andrea', [permisoNuevo('g-fin', true)], DANIELA), 'accion_no_permitida')
     await rechaza(sv.usuariosAdministrados.cambiarEstado('u-andrea', false, DANIELA), 'accion_no_permitida')
-    expect(await lista(sv)).toHaveLength(30)
+    expect(await lista(sv)).toHaveLength(TOTAL)
   })
 
   it('agrega un usuario activo con su gerencia principal y deja el evento en la bitácora', async () => {
@@ -189,7 +210,7 @@ describe('el servicio de usuarios', () => {
     )
     expect(nuevo).toMatchObject({ id: 'u-nueva01', llave: 'NUEVA01', nombre: 'Ana Pérez', activo: true, rol: 'colaborador', gerenciaPrincipal: 'FIN', gerenciaIds: ['g-fin'] })
     expect(nuevo.accesos.archivoCentral).toBe(true)
-    expect(await lista(sv)).toHaveLength(31)
+    expect(await lista(sv)).toHaveLength(TOTAL + 1)
     // El resto del sistema lo ve: el selector de perfil y los permisos leen las mismas tablas.
     expect((await sv.obtenerCatalogos()).usuarios.find((u) => u.id === 'u-nueva01')).toMatchObject({ roles: ['colaborador'], activo: true })
     expect((await sv.permisos.obtener('u-nueva01:g-fin')).principal).toBe(true)
@@ -204,14 +225,14 @@ describe('el servicio de usuarios', () => {
     await rechaza(sv.usuariosAdministrados.crear({ ...base, nombre: ' ' }, PAOLA), 'datos_invalidos')
     await rechaza(sv.usuariosAdministrados.crear({ ...base, gerenciaId: 'g-no-existe' }, PAOLA), 'datos_invalidos')
     await rechaza(sv.usuariosAdministrados.crear({ ...base, rol: 'jefe' as never }, PAOLA), 'datos_invalidos')
-    expect(await lista(sv)).toHaveLength(30)
+    expect(await lista(sv)).toHaveLength(TOTAL)
   })
 
   it('edita el rol y los accesos; la llave, los nombres y la gerencia no cambian', async () => {
     const sv = serviciosDePrueba(clonar())
     const accesos = { archivoCentral: true, archivoIntermedio: 'doc_prestado' as const, custodiaExterna: true, di: false, dii: true }
     const cambiado = await sv.usuariosAdministrados.actualizar('u-andrea', { rol: 'administrador', accesos }, PAOLA)
-    expect(cambiado).toMatchObject({ llave: 'USR007', nombre: 'Juan Carlos', gerenciaPrincipal: 'FIN', rol: 'administrador', accesos })
+    expect(cambiado).toMatchObject({ llave: 'USR007', nombre: 'Andrea', gerenciaPrincipal: 'FIN', rol: 'administrador', accesos })
     expect((await eventosDe(sv, 'u-andrea')).map((e) => e.accion)).toEqual(['Cambió el rol del usuario', 'Cambió los accesos del usuario'])
     // Sin cambios no hay eventos de más.
     await sv.usuariosAdministrados.actualizar('u-andrea', { rol: 'administrador', accesos }, PAOLA)
@@ -244,7 +265,8 @@ describe('el servicio de usuarios', () => {
 
     const activo = await sv.usuariosAdministrados.cambiarEstado('u-ruben', true, ELENA)
     expect(activo.activo).toBe(true)
-    const eventos = await eventosDe(sv, 'u-ruben')
+    // Los datos ya traían algún evento anterior de esta persona: solo importan los dos de ahora.
+    const eventos = (await eventosDe(sv, 'u-ruben')).slice(-2)
     expect(eventos.map((e) => [e.accion, e.valorAnterior, e.valorNuevo, e.usuarioId])).toEqual([
       ['Inhabilitó al usuario', 'Activo', 'Inactivo', 'u-paola'],
       ['Habilitó al usuario', 'Inactivo', 'Activo', 'u-elena'],
@@ -286,7 +308,7 @@ describe('el servicio de usuarios', () => {
       sv.usuariosAdministrados.crear({ llave: 'NUEVA02', nombre: 'Rosa Lima', gerenciaId: 'g-rrhh', rol: 'colaborador', accesos: ACCESOS_NUEVOS }, PAOLA),
       'accion_no_permitida',
     )
-    expect(await lista(sv)).toHaveLength(30)
+    expect(await lista(sv)).toHaveLength(TOTAL)
 
     expect((await sv.usuariosAdministrados.actualizarGerencias('u-andrea', conRrhh, ELENA)).gerenciaIds).toEqual(['g-fin', 'g-rrhh'])
     // Quitar la gerencia de RRHH, o dejar a quien ya la tenía, no necesita ser de RRHH.
@@ -304,7 +326,96 @@ describe('el servicio de usuarios', () => {
     await sv.usuariosAdministrados.crear({ llave: 'NUEVA01', nombre: 'Ana Pérez', gerenciaId: 'g-fin', rol: 'colaborador', accesos: ACCESOS_NUEVOS }, PAOLA)
     const otra = serviciosDePrueba(clonar(), almacenamiento)
     expect((await otra.usuariosAdministrados.obtener('u-ruben')).activo).toBe(false)
-    expect(await lista(otra)).toHaveLength(31)
+    expect(await lista(otra)).toHaveLength(TOTAL + 1)
     expect(JSON.parse(almacenamiento.contenido['archivo-digital.datos']!).tablas).toHaveProperty('usuarios')
+  })
+
+  describe('editar todo desde la ventana', () => {
+    const base = { llave: 'USR004', nombre: 'Samuel', gerenciaPrincipalId: 'g-ope', rol: 'auxiliar' as const, activo: true }
+
+    it('cambia llave, nombres, gerencia principal, rol y estado de una vez, y deja un evento por cada cosa', async () => {
+      const sv = serviciosDePrueba(clonar())
+      const antes = await sv.usuariosAdministrados.obtener('u-marco')
+      const cambiado = await sv.usuariosAdministrados.editar(
+        'u-marco',
+        { llave: ' nueva04 ', nombre: '  Samuel Rojas ', gerenciaPrincipalId: 'g-fin', rol: 'colaborador', activo: false },
+        PAOLA,
+      )
+      expect(cambiado).toMatchObject({ llave: 'NUEVA04', nombre: 'Samuel Rojas', rol: 'colaborador', activo: false, gerenciaPrincipal: 'FIN' })
+      expect(cambiado.gerenciaIds).toContain('g-fin')
+      expect(cambiado.accesos).toEqual(antes.accesos)
+      // El resto del sistema lo ve: el selector de perfil lee la tabla de usuarios.
+      expect((await sv.obtenerCatalogos()).usuarios.find((u) => u.id === 'u-marco')).toMatchObject({ llave: 'NUEVA04', nombre: 'Samuel Rojas', roles: ['colaborador'], activo: false })
+      const acciones = (await eventosDe(sv, 'u-marco')).map((e) => e.accion)
+      expect(acciones).toEqual(expect.arrayContaining(['Cambió la llave del usuario', 'Cambió los nombres del usuario', 'Cambió el rol del usuario', 'Cambió las gerencias del usuario', 'Inhabilitó al usuario']))
+    })
+
+    it('sin cambios no deja eventos de más', async () => {
+      const sv = serviciosDePrueba(clonar())
+      const antes = (await eventosDe(sv, 'u-marco')).length
+      await sv.usuariosAdministrados.editar('u-marco', base, PAOLA)
+      expect(await eventosDe(sv, 'u-marco')).toHaveLength(antes)
+    })
+
+    it('todo o nada: si algo no vale, no se cambia nada', async () => {
+      const sv = serviciosDePrueba(clonar())
+      const antes = await sv.usuariosAdministrados.obtener('u-marco')
+      // Una llave que ya tiene otra persona, aunque lo demás sea válido.
+      await rechaza(sv.usuariosAdministrados.editar('u-marco', { ...base, llave: 'USR001', nombre: 'Otro nombre' }, PAOLA), 'datos_invalidos')
+      await rechaza(sv.usuariosAdministrados.editar('u-marco', { ...base, nombre: '   ' }, PAOLA), 'datos_invalidos')
+      await rechaza(sv.usuariosAdministrados.editar('u-marco', { ...base, gerenciaPrincipalId: 'g-no-existe' }, PAOLA), 'datos_invalidos')
+      expect(await sv.usuariosAdministrados.obtener('u-marco')).toEqual(antes)
+    })
+
+    it('quedarse con la misma llave no cuenta como repetida', async () => {
+      const sv = serviciosDePrueba(clonar())
+      await expect(sv.usuariosAdministrados.editar('u-marco', { ...base, nombre: 'Samuel R.' }, PAOLA)).resolves.toMatchObject({ llave: 'USR004', nombre: 'Samuel R.' })
+    })
+
+    it('solo el administrador edita, nadie se quita su rol ni se inhabilita a sí mismo, y RRHH solo la agrega quien es de RRHH', async () => {
+      const sv = serviciosDePrueba(clonar())
+      await rechaza(sv.usuariosAdministrados.editar('u-marco', { ...base, nombre: 'X' }, DANIELA), 'accion_no_permitida')
+      const paola = await sv.usuariosAdministrados.obtener('u-paola')
+      const suyos = { llave: paola.llave, nombre: paola.nombre, gerenciaPrincipalId: paola.gerenciaPrincipalId!, rol: paola.rol, activo: paola.activo }
+      await rechaza(sv.usuariosAdministrados.editar('u-paola', { ...suyos, rol: 'colaborador' }, PAOLA), 'accion_no_permitida')
+      await rechaza(sv.usuariosAdministrados.editar('u-paola', { ...suyos, activo: false }, PAOLA), 'accion_no_permitida')
+      await rechaza(sv.usuariosAdministrados.editar('u-marco', { ...base, gerenciaPrincipalId: 'g-rrhh' }, PAOLA), 'accion_no_permitida')
+      await expect(sv.usuariosAdministrados.editar('u-marco', { ...base, gerenciaPrincipalId: 'g-rrhh' }, ELENA)).resolves.toMatchObject({ gerenciaPrincipal: 'RRHH' })
+    })
+
+    it('al cambiar la gerencia principal, las demás gerencias de la persona se conservan, con una sola principal', async () => {
+      const sv = serviciosDePrueba(clonar())
+      const antes = await sv.usuariosAdministrados.obtener('u-daniela')
+      const otra = antes.gerenciaIds.find((g) => g !== antes.gerenciaPrincipalId)!
+      const despues = await sv.usuariosAdministrados.editar('u-daniela', { llave: antes.llave, nombre: antes.nombre, gerenciaPrincipalId: otra, rol: antes.rol, activo: antes.activo }, PAOLA)
+      expect(despues.gerenciaPrincipalId).toBe(otra)
+      expect([...despues.gerenciaIds].sort()).toEqual([...antes.gerenciaIds].sort())
+      expect((await listarTodo(sv.permisos)).filter((p) => p.usuarioId === 'u-daniela' && p.principal)).toHaveLength(1)
+    })
+
+    it('con las gerencias y sus permisos en el mismo paso: se reemplazan todas, con una sola principal, y queda un evento', async () => {
+      const sv = serviciosDePrueba(clonar())
+      const antes = await sv.usuariosAdministrados.obtener('u-marco')
+      const filas = [permisoNuevo('g-fin', true), { ...permisoNuevo('g-cont', false), prestar: true, verImagen: true }]
+      const despues = await sv.usuariosAdministrados.editar('u-marco', { ...base, gerenciaPrincipalId: 'g-fin', gerencias: filas }, PAOLA)
+      expect(despues.gerenciaPrincipalId).toBe('g-fin')
+      expect([...despues.gerenciaIds].sort()).toEqual(['g-cont', 'g-fin'])
+      expect((await sv.permisos.obtener('u-marco:g-cont')).prestar).toBe(true)
+      expect((await eventosDe(sv, 'u-marco')).filter((e) => e.accion === 'Cambió las gerencias del usuario')).toHaveLength(1)
+      expect(antes.gerenciaIds).not.toEqual(despues.gerenciaIds)
+      // Mandar las mismas gerencias otra vez no cambia nada ni deja eventos.
+      const eventos = (await eventosDe(sv, 'u-marco')).length
+      await sv.usuariosAdministrados.editar('u-marco', { ...base, gerenciaPrincipalId: 'g-fin', gerencias: filas }, PAOLA)
+      expect(await eventosDe(sv, 'u-marco')).toHaveLength(eventos)
+    })
+
+    it('las gerencias deben ser válidas: al menos una, una sola principal, y RRHH solo la agrega quien es de RRHH; si falla, no cambia nada', async () => {
+      const sv = serviciosDePrueba(clonar())
+      const antes = await sv.usuariosAdministrados.obtener('u-marco')
+      await rechaza(sv.usuariosAdministrados.editar('u-marco', { ...base, nombre: 'Cambiado', gerencias: [] }, PAOLA), 'datos_invalidos')
+      await rechaza(sv.usuariosAdministrados.editar('u-marco', { ...base, gerencias: [permisoNuevo('g-fin', true), permisoNuevo('g-ope', true)] }, PAOLA), 'datos_invalidos')
+      await rechaza(sv.usuariosAdministrados.editar('u-marco', { ...base, gerencias: [permisoNuevo('g-fin', true), permisoNuevo('g-rrhh', false)] }, PAOLA), 'accion_no_permitida')
+      expect(await sv.usuariosAdministrados.obtener('u-marco')).toEqual(antes)
+    })
   })
 })

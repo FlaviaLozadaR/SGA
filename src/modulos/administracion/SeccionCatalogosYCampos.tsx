@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ListPlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ListPlus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { Fragment, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useConsulta } from '@/hooks/useConsulta'
 import { CATALOGOS_DE_CAMPOS, NOMBRES_TIPO_DE_DATO, TIPOS_DE_DATO, type CampoAdministrado, type TipoDeDato } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
+import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import {
   consultarCampos,
@@ -40,12 +41,19 @@ const COLUMNAS: { id: ColumnaCampos; titulo: string; derecha?: boolean }[] = [
 const nombreDelTipo = (tipo: TipoDeDato) => `${tipo} · ${NOMBRES_TIPO_DE_DATO[tipo]}`
 
 export function SeccionCatalogosYCampos() {
-  const actor = useActor()
   const consulta = useConsulta(() => listarTodo(servicios.camposAdministrados), 'admin:campos')
+  const recargarComunes = useRecargarDatosComunes()
+  // Cada cambio llega también a las demás pantallas (los formularios leen los campos de los catálogos comunes).
+  const refrescar = () => {
+    consulta.reintentar()
+    recargarComunes()
+  }
   const campos = useMemo(() => consulta.datos ?? [], [consulta.datos])
 
   const [texto, setTexto] = useState('')
   const [catalogo, setCatalogo] = useState(TODOS)
+  // El campo que se acaba de agregar: va primero y resaltado, hasta que se cambie el orden, el filtro o la búsqueda.
+  const [nuevoId, setNuevoId] = useState<string | null>(null)
   const [orden, setOrden] = useState<{ columna: ColumnaCampos; direccion: 'asc' | 'desc' }>({ columna: 'catalogo', direccion: 'asc' })
   const [pagina, setPagina] = useState(1)
   const [porPagina, setPorPagina] = useState<number>(OPCIONES_POR_PAGINA[0])
@@ -53,37 +61,15 @@ export function SeccionCatalogosYCampos() {
   const [agregando, setAgregando] = useState(false)
   const [editandoLista, setEditandoLista] = useState<CampoAdministrado | null>(null)
   const [eliminando, setEliminando] = useState<CampoAdministrado | null>(null)
-  const [enFila, setEnFila] = useState<{ id: string; nombre: string; tipoDato: TipoDeDato; lista: string } | null>(null)
-  const [errorFila, setErrorFila] = useState<unknown>(null)
-  const [guardandoFila, setGuardandoFila] = useState(false)
+  const [editando, setEditando] = useState<CampoAdministrado | null>(null)
 
-  const resultado = consultarCampos(campos, { texto, catalogo: catalogo === TODOS ? '' : catalogo, orden, pagina, porPagina })
+  const resultado = consultarCampos(campos, { texto, catalogo: catalogo === TODOS ? '' : catalogo, orden, pagina, porPagina, ...(nuevoId ? { fijarPrimero: nuevoId } : {}) })
   const hayFiltros = texto.trim() !== '' || catalogo !== TODOS
 
   function ordenarPor(columna: ColumnaCampos) {
+    setNuevoId(null)
     setOrden((actual) => ({ columna, direccion: actual.columna === columna && actual.direccion === 'asc' ? 'desc' : 'asc' }))
     setPagina(1)
-  }
-
-  function empezarEdicion(campo: CampoAdministrado) {
-    setErrorFila(null)
-    setEnFila({ id: campo.id, nombre: campo.nombre, tipoDato: campo.tipoDato, lista: '' })
-  }
-
-  async function guardarFila() {
-    if (!enFila) return
-    setGuardandoFila(true)
-    setErrorFila(null)
-    try {
-      await servicios.camposAdministrados.actualizar(enFila.id, { nombre: enFila.nombre, tipoDato: enFila.tipoDato, lista: enFila.lista }, actor)
-      toast.success('Campo actualizado.')
-      setEnFila(null)
-      consulta.reintentar()
-    } catch (error) {
-      setErrorFila(error)
-    } finally {
-      setGuardandoFila(false)
-    }
   }
 
   if (consulta.error) {
@@ -112,6 +98,7 @@ export function SeccionCatalogosYCampos() {
             value={catalogo}
             onValueChange={(valor) => {
               setCatalogo(valor)
+              setNuevoId(null)
               setPagina(1)
             }}
           >
@@ -168,14 +155,13 @@ export function SeccionCatalogosYCampos() {
               value={texto}
               onChange={(e) => {
                 setTexto(e.target.value)
+                setNuevoId(null)
                 setPagina(1)
               }}
             />
           </div>
         </div>
       </div>
-
-      {errorFila != null && <MensajeError error={errorFila} />}
 
       {consulta.cargando && !consulta.datos ? (
         <Skeleton className="h-64 w-full" />
@@ -237,83 +223,18 @@ export function SeccionCatalogosYCampos() {
                 </TableRow>
               ) : (
                 resultado.filas.map((campo) => {
-                  const editando = enFila?.id === campo.id ? enFila : null
                   const motivoEliminar = motivoNoSePuedeEliminar(campo)
-                  const problemaNombre = editando ? problemaDelNombre(editando.nombre, campo.catalogo, campos, campo.id) : null
-                  const necesitaLista = editando?.tipoDato === 'L' && campo.tipoDato !== 'L'
-                  const problemaListaFila = necesitaLista && editando ? problemaDeLaLista(editando.lista) : null
                   return (
-                    <TableRow key={campo.id}>
+                    <TableRow key={campo.id} className={campo.id === nuevoId ? 'bg-primary/10 hover:bg-primary/10 even:bg-primary/10' : 'even:bg-black/[0.025] dark:even:bg-white/[0.03]'}>
                       <TableCell>{campo.catalogo}</TableCell>
                       <TableCell className="font-medium">
-                        {editando ? (
-                          <div className="space-y-1">
-                            <Input
-                              aria-label={`Nombre del campo ${campo.nombre}`}
-                              value={editando.nombre}
-                              aria-invalid={!!problemaNombre}
-                              onChange={(e) => setEnFila({ ...editando, nombre: e.target.value })}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !problemaNombre && !problemaListaFila) void guardarFila()
-                                if (e.key === 'Escape') setEnFila(null)
-                              }}
-                            />
-                            {problemaNombre && <p className="text-xs font-normal text-destructive">{problemaNombre}</p>}
-                          </div>
-                        ) : (
-                          campo.nombre
-                        )}
+                        {campo.nombre}
+                        {campo.id === nuevoId && <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">Nuevo</span>}
                       </TableCell>
-                      <TableCell>
-                        {editando ? (
-                          <div className="space-y-1">
-                            <Select
-                              value={editando.tipoDato}
-                              onValueChange={(valor) => setEnFila({ ...editando, tipoDato: valor as TipoDeDato })}
-                              disabled={campo.documentos > 0}
-                            >
-                              <SelectTrigger aria-label={`Tipo de dato de ${campo.nombre}`} className="w-48">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {TIPOS_DE_DATO.map((t) => (
-                                  <SelectItem key={t} value={t}>
-                                    {nombreDelTipo(t)}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            {campo.documentos > 0 && (
-                              <p className="text-xs font-normal text-muted-foreground">
-                                {motivoNoSePuedeCambiarElTipo(campo, campo.tipoDato === 'T' ? 'N' : 'T')}
-                              </p>
-                            )}
-                            {necesitaLista && (
-                              <div className="space-y-1">
-                                <Input
-                                  aria-label="Opciones de la lista"
-                                  placeholder="Opciones separadas por punto y coma"
-                                  value={editando.lista}
-                                  onChange={(e) => setEnFila({ ...editando, lista: e.target.value })}
-                                />
-                                {problemaListaFila && <p className="text-xs font-normal text-destructive">{problemaListaFila}</p>}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          nombreDelTipo(campo.tipoDato)
-                        )}
-                      </TableCell>
+                      <TableCell>{nombreDelTipo(campo.tipoDato)}</TableCell>
                       <TableCell className="w-10 px-0 text-center">
                         {campo.tipoDato === 'L' && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={`Editar lista de ${campo.nombre}`}
-                            title="Editar lista"
-                            disabled={!!editando}
-                            onClick={() => setEditandoLista(campo)}
-                          >
+                          <Button size="icon" variant="ghost" aria-label={`Editar lista de ${campo.nombre}`} title="Editar lista" onClick={() => setEditandoLista(campo)}>
                             <ListPlus aria-hidden />
                           </Button>
                         )}
@@ -322,41 +243,21 @@ export function SeccionCatalogosYCampos() {
                       <TableCell className="text-right tabular-nums">{campo.documentos}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          {editando ? (
-                            <>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                aria-label="Guardar cambios"
-                                title="Guardar"
-                                disabled={guardandoFila || !!problemaNombre || !!problemaListaFila}
-                                onClick={() => void guardarFila()}
-                              >
-                                <Check aria-hidden />
-                              </Button>
-                              <Button size="icon" variant="ghost" aria-label="Cancelar edición" title="Cancelar" onClick={() => setEnFila(null)}>
-                                <X aria-hidden />
-                              </Button>
-                            </>
-                          ) : (
-                            <>
-                              <Button size="icon" variant="ghost" aria-label={`Editar ${campo.nombre}`} title="Editar campo" onClick={() => empezarEdicion(campo)}>
-                                <Pencil aria-hidden />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                aria-label={motivoEliminar ?? `Eliminar ${campo.nombre}`}
-                                title={motivoEliminar ?? 'Eliminar campo'}
-                                disabled={!!motivoEliminar}
-                                onClick={() => setEliminando(campo)}
-                              >
-                                <Trash2 aria-hidden />
-                              </Button>
-                            </>
-                          )}
+                          <Button size="icon" variant="ghost" aria-label={`Editar ${campo.nombre}`} title="Editar campo" onClick={() => setEditando(campo)}>
+                            <Pencil aria-hidden />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={motivoEliminar ?? `Eliminar ${campo.nombre}`}
+                            title={motivoEliminar ?? 'Eliminar campo'}
+                            disabled={!!motivoEliminar}
+                            onClick={() => setEliminando(campo)}
+                          >
+                            <Trash2 aria-hidden />
+                          </Button>
                         </div>
-                        {!editando && motivoEliminar && <span className="sr-only">{motivoEliminar}</span>}
+                        {motivoEliminar && <span className="sr-only">{motivoEliminar}</span>}
                       </TableCell>
                     </TableRow>
                   )
@@ -404,9 +305,25 @@ export function SeccionCatalogosYCampos() {
         <DialogoAgregar
           campos={campos}
           alCerrar={() => setAgregando(false)}
-          alTerminar={() => {
+          alTerminar={(idNuevo) => {
             setAgregando(false)
-            consulta.reintentar()
+            // Se muestra todo, desde la primera página, y el campo nuevo arriba para verlo de inmediato.
+            setTexto('')
+            setCatalogo(TODOS)
+            setPagina(1)
+            setNuevoId(idNuevo)
+            refrescar()
+          }}
+        />
+      )}
+      {editando && (
+        <DialogoEditar
+          campo={editando}
+          campos={campos}
+          alCerrar={() => setEditando(null)}
+          alTerminar={() => {
+            setEditando(null)
+            refrescar()
           }}
         />
       )}
@@ -416,7 +333,7 @@ export function SeccionCatalogosYCampos() {
           alCerrar={() => setEditandoLista(null)}
           alTerminar={() => {
             setEditandoLista(null)
-            consulta.reintentar()
+            refrescar()
           }}
         />
       )}
@@ -426,7 +343,7 @@ export function SeccionCatalogosYCampos() {
           alCerrar={() => setEliminando(null)}
           alTerminar={() => {
             setEliminando(null)
-            consulta.reintentar()
+            refrescar()
           }}
         />
       )}
@@ -439,7 +356,7 @@ interface PropsDialogo {
   alTerminar: () => void
 }
 
-function DialogoAgregar({ campos, alCerrar, alTerminar }: PropsDialogo & { campos: readonly CampoAdministrado[] }) {
+function DialogoAgregar({ campos, alCerrar, alTerminar }: Pick<PropsDialogo, 'alCerrar'> & { campos: readonly CampoAdministrado[]; alTerminar: (idNuevo: string) => void }) {
   const actor = useActor()
   const [catalogo, setCatalogo] = useState('')
   const [nombre, setNombre] = useState('')
@@ -459,9 +376,9 @@ function DialogoAgregar({ campos, alCerrar, alTerminar }: PropsDialogo & { campo
     setEnviando(true)
     setError(null)
     try {
-      await servicios.camposAdministrados.crear({ catalogo, nombre, tipoDato, lista }, actor)
+      const creado = await servicios.camposAdministrados.crear({ catalogo, nombre, tipoDato, lista }, actor)
       toast.success(`Campo «${nombre.trim()}» agregado al catálogo «${catalogo}».`)
-      alTerminar()
+      alTerminar(creado.id)
     } catch (e) {
       setError(e)
       setEnviando(false)
@@ -535,6 +452,93 @@ function DialogoAgregar({ campos, alCerrar, alTerminar }: PropsDialogo & { campo
             </Button>
             <Button type="submit" disabled={enviando}>
               Agregar
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function DialogoEditar({ campo, campos, alCerrar, alTerminar }: PropsDialogo & { campo: CampoAdministrado; campos: readonly CampoAdministrado[] }) {
+  const actor = useActor()
+  const [nombre, setNombre] = useState(campo.nombre)
+  const [tipoDato, setTipoDato] = useState<TipoDeDato>(campo.tipoDato)
+  const [lista, setLista] = useState('')
+  const [intentado, setIntentado] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+
+  // Si el campo pasa a ser una lista, hay que dar sus opciones. Si ya era lista, sus opciones se editan con «Editar lista».
+  const necesitaLista = tipoDato === 'L' && campo.tipoDato !== 'L'
+  const problemaNombre = problemaDelNombre(nombre, campo.catalogo, campos, campo.id)
+  const problemaLista = necesitaLista ? problemaDeLaLista(lista) : null
+  const sinCambios = nombre.trim() === campo.nombre && tipoDato === campo.tipoDato
+  const tipoBloqueado = campo.documentos > 0
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    setIntentado(true)
+    if (problemaNombre || problemaLista) return
+    setEnviando(true)
+    setError(null)
+    try {
+      await servicios.camposAdministrados.actualizar(campo.id, { nombre, tipoDato, lista }, actor)
+      toast.success('Campo actualizado.')
+      alTerminar()
+    } catch (e) {
+      setError(e)
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(abierto) => !abierto && !enviando && alCerrar()}>
+      <DialogContent>
+        <form onSubmit={enviar} noValidate className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>Editar campo</DialogTitle>
+            <DialogDescription>
+              Catálogo «{campo.catalogo}». Lo usan {campo.tiposQueLoUsan} {campo.tiposQueLoUsan === 1 ? 'tipo documental' : 'tipos documentales'} y tiene valores en {campo.documentos}{' '}
+              {campo.documentos === 1 ? 'documento' : 'documentos'}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="editar-nombre">Campo</Label>
+            <Input id="editar-nombre" value={nombre} aria-invalid={intentado && !!problemaNombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
+            {intentado && problemaNombre && <p className="text-sm text-destructive">{problemaNombre}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="editar-tipo">Tipo de dato</Label>
+            <Select value={tipoDato} onValueChange={(v) => setTipoDato(v as TipoDeDato)} disabled={tipoBloqueado}>
+              <SelectTrigger id="editar-tipo" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TIPOS_DE_DATO.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {nombreDelTipo(t)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {tipoBloqueado && <p className="text-xs text-muted-foreground">{motivoNoSePuedeCambiarElTipo(campo, campo.tipoDato === 'T' ? 'N' : 'T')}</p>}
+          </div>
+          {necesitaLista && (
+            <div className="space-y-1.5">
+              <Label htmlFor="editar-lista">Lista</Label>
+              <Textarea id="editar-lista" rows={3} placeholder="Opción 1; Opción 2; Opción 3" value={lista} aria-invalid={intentado && !!problemaLista} onChange={(e) => setLista(e.target.value)} />
+              <p className="text-xs text-muted-foreground">Escribe las opciones separadas por punto y coma.</p>
+              {intentado && problemaLista && <p className="text-sm text-destructive">{problemaLista}</p>}
+            </div>
+          )}
+          {error != null && <MensajeError error={error} />}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={alCerrar} disabled={enviando}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={enviando || sinCambios}>
+              Guardar cambios
             </Button>
           </DialogFooter>
         </form>

@@ -54,7 +54,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
     aplicar: (solicitud: Solicitud, estadoNuevo: Solicitud['estado']) => void,
   ): Promise<Solicitud[]> {
     return demora(() =>
-      almacen.transaccion(['solicitudes', 'historial'], () => {
+      almacen.transaccion(['solicitudes', 'documentos', 'historial'], () => {
         if (ids.length === 0) throw datosInvalidos('Elige al menos una solicitud.')
         const solicitudes = ids.map(buscar)
         for (const solicitud of solicitudes) exigirPermiso(accion, solicitud, actor)
@@ -85,8 +85,10 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
     crear(nueva: NuevaSolicitud, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['solicitudes', 'historial'], () => {
-          const estado = estadoInicialPara(actor.rol)
-          if (!estado) throw accionNoPermitida('Tu rol no permite crear solicitudes.')
+          // El permiso de reemplazo se lee de los datos, no de lo que mande quien llama.
+          const esReemplazo = almacen.datos.usuarios.find((u) => u.id === actor.usuarioId)?.reemplazoDeAsignacion === true
+          const estado = estadoInicialPara(actor.rol, esReemplazo)
+          if (!estado) throw accionNoPermitida('Solo el Colaborador, el administrador o quien lo reemplaza puede crear solicitudes.')
           if (!almacen.datos.gerencias.some((g) => g.id === nueva.gerenciaId)) {
             throw datosInvalidos('La gerencia indicada no existe.')
           }
@@ -147,23 +149,28 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
       })
     },
 
-    designarReemplazo(usuarioId, actor) {
+    designarReemplazos(ids, actor) {
       return demora(() =>
         almacen.transaccion(['usuarios', 'historial'], () => {
-          if (actor.rol !== 'colaborador') throw accionNoPermitida('Solo el Colaborador designa a quien lo reemplaza para asignar solicitudes.')
-          const elegido = usuarioId === null ? null : almacen.datos.usuarios.find((u) => u.id === usuarioId)
-          if (usuarioId !== null && (!elegido?.activo || !elegido.roles.includes('auxiliar'))) {
-            throw datosInvalidos('El reemplazo debe ser un Auxiliar activo.')
+          if (actor.rol !== 'colaborador') throw accionNoPermitida('Solo el Colaborador elige a quienes lo reemplazan para asignar solicitudes.')
+          const pedidos = [...new Set(ids)]
+          const suyos = almacen.datos.usuarios.find((x) => x.id === actor.usuarioId)?.auxiliaresIds ?? []
+          for (const id of pedidos) {
+            const u = almacen.datos.usuarios.find((x) => x.id === id)
+            if (!u?.activo || !u.roles.includes('auxiliar') || !suyos.includes(id)) {
+              throw datosInvalidos('Solo puedes elegir a un Auxiliar activo de tu lista de auxiliares. El administrador la define al editar tu usuario.')
+            }
           }
-          const anterior = almacen.datos.usuarios.find((u) => u.reemplazoDeAsignacion === true)
-          if ((anterior?.id ?? null) === usuarioId) return elegido ? structuredClone(elegido) : null
-          almacen.datos.usuarios = almacen.datos.usuarios.map((u) => ({ ...u, reemplazoDeAsignacion: u.id === usuarioId }))
-          auditor('usuario', usuarioId ?? anterior!.id, actor, {
-            accion: usuarioId ? 'Designó su reemplazo para asignar solicitudes' : 'Quitó su reemplazo para asignar solicitudes',
-            valorAnterior: anterior?.id ?? null,
-            valorNuevo: usuarioId,
-          })
-          return elegido ? structuredClone({ ...elegido, reemplazoDeAsignacion: true }) : null
+          // Solo se toca a sus Auxiliares: los de otro Colaborador quedan como están.
+          const antes = new Set(almacen.datos.usuarios.filter((u) => suyos.includes(u.id) && u.reemplazoDeAsignacion === true).map((u) => u.id))
+          almacen.datos.usuarios = almacen.datos.usuarios.map((u) => (suyos.includes(u.id) ? { ...u, reemplazoDeAsignacion: pedidos.includes(u.id) } : u))
+          for (const id of pedidos) {
+            if (!antes.has(id)) auditor('usuario', id, actor, { accion: 'Designó su reemplazo para asignar solicitudes', valorAnterior: 'No', valorNuevo: 'Sí' })
+          }
+          for (const id of antes) {
+            if (!pedidos.includes(id)) auditor('usuario', id, actor, { accion: 'Quitó su reemplazo para asignar solicitudes', valorAnterior: 'Sí', valorNuevo: 'No' })
+          }
+          return almacen.datos.usuarios.filter((u) => pedidos.includes(u.id)).map((u) => structuredClone(u))
         }),
       )
     },
@@ -185,6 +192,15 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
       const [cancelada] = await enGrupo([id], 'cancelar', actor, (solicitud, estado) => {
         const limpio = motivo.trim()
         if (!limpio) throw datosInvalidos('Escribe el motivo de la cancelación.')
+        // Con el registro en marcha solo se cancela si todo lo registrado sigue en borrador; esos borradores se anulan con ella.
+        const vigentes = almacen.datos.documentos.filter((d) => d.solicitudId === solicitud.id && d.estado !== 'anulado')
+        if (vigentes.some((d) => d.estado !== 'borrador')) {
+          throw accionNoPermitida('No se puede cancelar: ya hay documentos registrados en esta solicitud. Solo se cancela si todos siguen como borrador.')
+        }
+        for (const borrador of vigentes) {
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => (d.id === borrador.id ? { ...d, estado: 'anulado' } : d))
+          auditor('documento', borrador.id, actor, { accion: 'Anuló el borrador porque se canceló la solicitud', valorAnterior: 'borrador', valorNuevo: 'anulado' })
+        }
         reemplazar({ ...solicitud, estado, motivoCancelacion: limpio })
         auditar(solicitud.id, actor, {
           accion: 'Canceló la solicitud',

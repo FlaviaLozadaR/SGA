@@ -10,14 +10,16 @@ export type FechaHoraISO = string
 /**
  * El Colaborador (hoy, Juan Carlos) y los Auxiliares hacen y ven todo el flujo (recibir, registrar, digitalizar, aprobar). Solo el
  * Colaborador asigna solicitudes, y puede designar a un Auxiliar de reemplazo para cuando no esté. El Administrador solo administra
- * el sistema. Los roles de antes se convierten al cargar los datos.
+ * el sistema. El Usuario pide documentos y consulta el archivo: ve solo sus solicitudes y no trabaja el flujo. Los roles de antes se
+ * convierten al cargar los datos.
  */
-export const ROLES = ['colaborador', 'auxiliar', 'administrador'] as const
+export const ROLES = ['colaborador', 'auxiliar', 'usuario', 'administrador'] as const
 export type Rol = (typeof ROLES)[number]
 
 export const ETIQUETAS_ROL: Record<Rol, string> = {
   colaborador: 'Colaborador',
   auxiliar: 'Auxiliar',
+  usuario: 'Usuario',
   administrador: 'Administrador',
 }
 

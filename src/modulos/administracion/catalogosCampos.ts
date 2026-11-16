@@ -115,6 +115,8 @@ export interface ConsultaDeCampos {
   /** Un catálogo, o vacío para todos. */
   catalogo?: string
   orden?: { columna: ColumnaCampos; direccion: 'asc' | 'desc' }
+  /** Un campo que va primero, sin importar el orden: el que se acaba de agregar. */
+  fijarPrimero?: string
   /** Desde 1. */
   pagina?: number
   porPagina?: number
@@ -163,6 +165,9 @@ export function consultarCampos(campos: readonly CampoAdministrado[], consulta: 
     // Si empatan, siempre por catálogo y nombre: el orden no salta entre una consulta y otra.
     return normalizarTexto(a.catalogo).localeCompare(normalizarTexto(b.catalogo)) || normalizarTexto(a.nombre).localeCompare(normalizarTexto(b.nombre))
   })
+
+  const fijado = consulta.fijarPrimero ? ordenados.findIndex((c) => c.id === consulta.fijarPrimero) : -1
+  if (fijado > 0) ordenados.unshift(...ordenados.splice(fijado, 1))
 
   const porPagina = Math.max(1, consulta.porPagina ?? OPCIONES_POR_PAGINA[0])
   const totalPaginas = Math.max(1, Math.ceil(ordenados.length / porPagina))

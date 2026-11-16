@@ -13,7 +13,7 @@ import {
   resumenDeAccesos,
   vistaDeUsuarios,
 } from '@/modulos/administracion/usuarios'
-import type { DatosDeUsuarioNuevo, PermisoDeGerencia, RepositorioUsuariosAdministrados } from '../contratos'
+import type { DatosDeUsuarioEditado, DatosDeUsuarioNuevo, PermisoDeGerencia, RepositorioUsuariosAdministrados } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'
 import { crearRepositorio, demora } from './repositorio'
@@ -121,6 +121,103 @@ export function crearRepositorioUsuariosAdministrados(almacen: Almacen, ahora: (
               accion: 'Cambió los accesos del usuario',
               valorAnterior: resumenDeAccesos(antes.accesos),
               valorNuevo: resumenDeAccesos(cambios.accesos),
+            })
+          }
+          return usuarioDe(id)
+        }),
+      )
+    },
+
+    editar(id, datos: DatosDeUsuarioEditado, actor) {
+      return demora(() =>
+        almacen.transaccion([...TABLAS], () => {
+          exigirAdministrador(actor)
+          const antes = usuarioDe(id)
+          const crudo = crudoDe(id)
+          const llave = normalizarLlave(datos.llave)
+          const nombre = datos.nombre.trim()
+          const cambiaLlave = llave !== antes.llave
+          const cambiaNombre = nombre !== antes.nombre
+          const cambiaRol = datos.rol !== antes.rol
+          const filasNuevas = datos.gerencias ?? null
+          const principalNueva = filasNuevas ? filasNuevas.find((f) => f.principal)?.gerenciaId : datos.gerenciaPrincipalId
+          const claveDe = (f: PermisoDeGerencia) => [f.gerenciaId, f.principal, f.entregar, f.buscar, f.verImagen, f.prestar].join('|')
+          const filasActuales = almacen.datos.permisos.filter((p) => p.usuarioId === id)
+          const cambiaGerencia = filasNuevas
+            ? [...filasNuevas].map(claveDe).sort().join(',') !== [...filasActuales].map(claveDe).sort().join(',')
+            : datos.gerenciaPrincipalId !== antes.gerenciaPrincipalId
+          const cambiaEstado = datos.activo !== antes.activo
+          // Solo un Colaborador tiene Auxiliares; si deja de serlo, se vacía su lista.
+          const auxiliaresAntes = crudo.auxiliaresIds ?? []
+          const auxiliares = datos.rol === 'colaborador' ? [...new Set(datos.auxiliaresIds ?? auxiliaresAntes)] : []
+          const cambiaAuxiliares = [...auxiliares].sort().join(',') !== [...auxiliaresAntes].sort().join(',')
+
+          // Se revisa todo antes de tocar nada: o se aplica todo o no se aplica nada.
+          if (cambiaLlave) {
+            const problema = problemaDeLaLlave(datos.llave, vista(), id)
+            if (problema) throw datosInvalidos(problema)
+          }
+          const problemaNombres = problemaDeLosNombres(datos.nombre)
+          if (problemaNombres) throw datosInvalidos(problemaNombres)
+          exigirRol(datos.rol)
+          if (cambiaRol && id === actor.usuarioId && antes.rol === 'administrador') throw accionNoPermitida('No puedes quitarte tu propio rol de administrador.')
+          for (const aid of auxiliares) {
+            const aux = almacen.datos.usuarios.find((x) => x.id === aid)
+            if (!aux || !aux.roles.includes('auxiliar') || aid === id) throw datosInvalidos('Los auxiliares del Colaborador deben ser usuarios con rol Auxiliar.')
+            if (!auxiliaresAntes.includes(aid) && !aux.activo) throw datosInvalidos(`${aux.nombre} está inhabilitado y no puede ser auxiliar.`)
+          }
+          if (filasNuevas) {
+            const problema = problemaDeLasGerenciasDelUsuario(filasNuevas)
+            if (problema) throw datosInvalidos(problema)
+            for (const fila of filasNuevas) {
+              gerenciaDe(fila.gerenciaId)
+              if (!antes.gerenciaIds.includes(fila.gerenciaId)) exigirPermisoParaAgregar(fila.gerenciaId, actor)
+            }
+          }
+          const gerencia = gerenciaDe(principalNueva ?? datos.gerenciaPrincipalId)
+          if (!filasNuevas && cambiaGerencia && !antes.gerenciaIds.includes(gerencia.id)) exigirPermisoParaAgregar(gerencia.id, actor)
+          if (cambiaEstado && !datos.activo) {
+            const motivo = motivoNoSePuedeInhabilitar(antes, actor.usuarioId)
+            if (motivo) throw accionNoPermitida(motivo)
+          }
+
+          const roles = [datos.rol, ...crudo.roles.slice(1).filter((r) => r !== datos.rol)]
+          guardarUsuario({ ...crudo, llave, nombre, roles, activo: datos.activo, auxiliaresIds: auxiliares, ...(cambiaGerencia ? { area: gerencia.nombre } : {}) })
+          // Quien ya no está en la lista de ningún Colaborador (o está inhabilitado) deja de reemplazar.
+          const autorizados = new Set(almacen.datos.usuarios.filter((c) => c.activo && c.roles.includes('colaborador')).flatMap((c) => c.auxiliaresIds ?? []))
+          almacen.datos.usuarios = almacen.datos.usuarios.map((u) =>
+            u.reemplazoDeAsignacion === true && !(u.activo && u.roles.includes('auxiliar') && autorizados.has(u.id)) ? { ...u, reemplazoDeAsignacion: false } : u,
+          )
+          if (cambiaGerencia) {
+            const suyas: Permiso[] = filasNuevas
+              ? filasNuevas.map((f) => ({ ...f, usuarioId: id }))
+              : (() => {
+                  const actuales = almacen.datos.permisos.filter((p) => p.usuarioId === id).map((p) => ({ ...p, principal: p.gerenciaId === gerencia.id }))
+                  if (!actuales.some((p) => p.gerenciaId === gerencia.id)) actuales.push({ usuarioId: id, ...permisoNuevo(gerencia.id, true) })
+                  return actuales
+                })()
+            almacen.datos.permisos = [...almacen.datos.permisos.filter((p) => p.usuarioId !== id), ...suyas]
+          }
+          if (cambiaLlave) auditor('usuario', id, actor, { accion: 'Cambió la llave del usuario', valorAnterior: antes.llave, valorNuevo: llave })
+          if (cambiaNombre) auditor('usuario', id, actor, { accion: 'Cambió los nombres del usuario', valorAnterior: antes.nombre, valorNuevo: nombre })
+          if (cambiaRol) auditor('usuario', id, actor, { accion: 'Cambió el rol del usuario', valorAnterior: ETIQUETAS_ROL[antes.rol], valorNuevo: ETIQUETAS_ROL[datos.rol] })
+          if (cambiaGerencia) {
+            const despues = usuarioDe(id)
+            auditor('usuario', id, actor, {
+              accion: 'Cambió las gerencias del usuario',
+              valorAnterior: `${codigos(antes.gerenciaIds)} (principal ${antes.gerenciaPrincipal || 'ninguna'})`,
+              valorNuevo: `${codigos(despues.gerenciaIds)} (principal ${despues.gerenciaPrincipal})`,
+            })
+          }
+          if (cambiaAuxiliares) {
+            const nombres = (ids: readonly Id[]) => ids.map((x) => almacen.datos.usuarios.find((u) => u.id === x)?.nombre ?? x).join(', ') || 'Ninguno'
+            auditor('usuario', id, actor, { accion: 'Cambió los auxiliares del Colaborador', valorAnterior: nombres(auxiliaresAntes), valorNuevo: nombres(auxiliares) })
+          }
+          if (cambiaEstado) {
+            auditor('usuario', id, actor, {
+              accion: datos.activo ? 'Habilitó al usuario' : 'Inhabilitó al usuario',
+              valorAnterior: datos.activo ? 'Inactivo' : 'Activo',
+              valorNuevo: datos.activo ? 'Activo' : 'Inactivo',
             })
           }
           return usuarioDe(id)

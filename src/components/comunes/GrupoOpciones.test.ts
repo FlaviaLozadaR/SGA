@@ -4,13 +4,13 @@ import { siguienteValor, type Opcion } from './GrupoOpciones'
 const opciones: Opcion[] = [
   { valor: 'fisico', etiqueta: 'Físico' },
   { valor: 'digital', etiqueta: 'Digital' },
-  { valor: 'mixto', etiqueta: 'Mixto' },
+  { valor: 'otro', etiqueta: 'Otro' },
 ]
 
 describe('GrupoOpciones — navegación por teclado', () => {
   it('ArrowRight avanza a la siguiente opción', () => {
     expect(siguienteValor(opciones, 'fisico', 'ArrowRight')).toBe('digital')
-    expect(siguienteValor(opciones, 'digital', 'ArrowRight')).toBe('mixto')
+    expect(siguienteValor(opciones, 'digital', 'ArrowRight')).toBe('otro')
   })
 
   it('ArrowDown hace lo mismo que ArrowRight', () => {
@@ -18,7 +18,7 @@ describe('GrupoOpciones — navegación por teclado', () => {
   })
 
   it('ArrowLeft retrocede a la opción anterior', () => {
-    expect(siguienteValor(opciones, 'mixto', 'ArrowLeft')).toBe('digital')
+    expect(siguienteValor(opciones, 'otro', 'ArrowLeft')).toBe('digital')
     expect(siguienteValor(opciones, 'digital', 'ArrowLeft')).toBe('fisico')
   })
 
@@ -27,11 +27,11 @@ describe('GrupoOpciones — navegación por teclado', () => {
   })
 
   it('la navegación es circular: ArrowRight en el último va al primero', () => {
-    expect(siguienteValor(opciones, 'mixto', 'ArrowRight')).toBe('fisico')
+    expect(siguienteValor(opciones, 'otro', 'ArrowRight')).toBe('fisico')
   })
 
   it('la navegación es circular: ArrowLeft en el primero va al último', () => {
-    expect(siguienteValor(opciones, 'fisico', 'ArrowLeft')).toBe('mixto')
+    expect(siguienteValor(opciones, 'fisico', 'ArrowLeft')).toBe('otro')
   })
 
   it('Space y Enter no cambian la selección (eso lo maneja el onClick del botón)', () => {
@@ -45,7 +45,7 @@ describe('GrupoOpciones — navegación por teclado', () => {
   })
 
   it('si el valor actual no está en las opciones, devuelve el valor sin cambios', () => {
-    expect(siguienteValor(opciones, 'otro', 'ArrowRight')).toBe('otro')
+    expect(siguienteValor(opciones, 'desconocido', 'ArrowRight')).toBe('desconocido')
   })
 
   it('funciona con dos opciones (Sí / No)', () => {

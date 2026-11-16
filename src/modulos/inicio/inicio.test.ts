@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { datos as originales, type DatosEjemplo } from '@/datos'
 import { ROLES, type Rol } from '@/modelo'
+import { idsConSubareas } from '@/lib/gerencias'
 import { rutaDe, describirFiltros } from '@/navegacion/destinos'
 import { PANTALLAS } from '@/navegacion/pantallas'
 import { crearServiciosMock } from '@/servicios/mock'
 import { OcrSimulado } from '@/servicios/ocr/ocr-simulado'
 import { cargarActividad, eventosDelRol } from './actividad'
 import { cargarBandeja } from './bandeja'
-import { cargarContadores, diasPromedioAprobacion } from './contadores'
+import { cargarContadores, cargarContadoresDeTrabajo, diasPromedioAprobacion } from './contadores'
 import { agruparPorSemana, cargarSerieSemanal, tieneGrafico } from './grafico'
 import type { Contador, ContextoInicio } from './tipos'
 
@@ -21,6 +22,7 @@ beforeEach(() => {
 const PERFIL_POR_ROL: Record<Rol, string> = {
   colaborador: 'u-lucia',
   auxiliar: 'u-daniela',
+  usuario: 'u-oscar',
   administrador: 'u-paola',
 }
 
@@ -38,10 +40,44 @@ function contexto(rol: Rol, usuarioId = PERFIL_POR_ROL[rol]): ContextoInicio {
 
 const valores = (contadores: Contador[]) => Object.fromEntries(contadores.map((c) => [c.id, c.valor]))
 
-describe('contadores del Colaborador', () => {
+describe('contadores del flujo en el Inicio', () => {
+  it('son cuatro: ingreso, proceso y control, digitalización y archivados este mes', async () => {
+    const c = valores(await cargarContadores(contexto('auxiliar')))
+    expect(Object.keys(c)).toEqual(['en-ingreso', 'en-proceso-y-control', 'en-digitalizacion', 'archivados-este-mes'])
+    expect(c['en-ingreso']).toBe(datos.solicitudes.filter((s) => ['enviada', 'recibida'].includes(s.estado)).length)
+    const enCalidad = new Set(datos.documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId))
+    const digitalizacion = datos.solicitudes.filter((s) => s.estado === 'en_digitalizacion')
+    expect(c['en-digitalizacion']).toBe(digitalizacion.filter((s) => !enCalidad.has(s.id)).length)
+    expect(c['en-proceso-y-control']).toBe(datos.solicitudes.filter((s) => ['asignada', 'en_proceso'].includes(s.estado)).length + digitalizacion.filter((s) => enCalidad.has(s.id)).length)
+  })
+
+  it('«archivados este mes» cuenta los documentos publicados de lotes aprobados en el mes de la fecha de referencia', async () => {
+    const mes = datos.configuracion.fechaReferencia.slice(0, 7)
+    const lotes = new Set(datos.lotes.filter((l) => l.fechaAprobado?.slice(0, 7) === mes).map((l) => l.id))
+    const esperado = datos.documentos.filter((d) => d.estado === 'publicado' && d.loteId && lotes.has(d.loteId)).length
+    expect(valores(await cargarContadores(contexto('auxiliar')))['archivados-este-mes']).toBe(esperado)
+  })
+
+  it('el texto de apoyo sale de los datos: físicas y digitales, y el porcentaje con código de barras', async () => {
+    const c = await cargarContadores(contexto('auxiliar'))
+    const ingreso = datos.solicitudes.filter((s) => ['enviada', 'recibida'].includes(s.estado))
+    expect(c[0]!.ayuda).toBe(`${ingreso.filter((s) => s.formato !== 'digital').length} físicas por recoger · ${ingreso.filter((s) => s.formato === 'digital').length} digitales`)
+    expect(c[3]!.ayuda).toMatch(/^(\d+% con código de trazabilidad|Sin documentos archivados este mes)$/)
+    // Si un documento archivado pierde su código, el porcentaje baja.
+    const mes = datos.configuracion.fechaReferencia.slice(0, 7)
+    const lotes = new Set(datos.lotes.filter((l) => l.fechaAprobado?.slice(0, 7) === mes).map((l) => l.id))
+    const doc = datos.documentos.find((d) => d.estado === 'publicado' && d.loteId && lotes.has(d.loteId))
+    if (doc) {
+      doc.codigoBarras = ''
+      expect((await cargarContadores(contexto('auxiliar')))[3]!.ayuda).not.toBe('100% con código de trazabilidad')
+    }
+  })
+})
+
+describe('contadores de trabajo del Colaborador (ya no se ven en el Inicio, pero se calculan)', () => {
   it('son cinco, uno por etapa, y se calculan de los datos', async () => {
     const id = 'u-daniela'
-    expect(valores(await cargarContadores(contexto('auxiliar', id)))).toEqual({
+    expect(valores(await cargarContadoresDeTrabajo(contexto('auxiliar', id)))).toEqual({
       'mis-solicitudes': datos.solicitudes.filter((s) => s.responsableId === id && ['asignada', 'en_proceso'].includes(s.estado)).length,
       'documentos-por-corregir': datos.documentos.filter((d) => d.gestorId === id && ['borrador', 'observado_datos'].includes(d.estado)).length,
       'mis-cajas': datos.cajas.filter((c) => c.responsableId === id && ['abierta', 'en_digitalizacion', 'en_calidad'].includes(c.estado)).length,
@@ -52,26 +88,26 @@ describe('contadores del Colaborador', () => {
 
   it('lo propio cuenta por persona: cada Colaborador ve lo que tiene asignado', async () => {
     for (const id of ['u-daniela', 'u-marco']) {
-      const c = valores(await cargarContadores(contexto('auxiliar', id)))
+      const c = valores(await cargarContadoresDeTrabajo(contexto('auxiliar', id)))
       expect(c['mis-solicitudes']).toBe(datos.solicitudes.filter((s) => s.responsableId === id && ['asignada', 'en_proceso'].includes(s.estado)).length)
     }
   })
 
   it('una observación de imagen no cuenta como «por corregir» de datos, pero una de datos sí', async () => {
     const documento = datos.documentos.find((d) => d.gestorId === 'u-daniela' && d.estado === 'publicado')!
-    const antes = valores(await cargarContadores(contexto('auxiliar')))['documentos-por-corregir']!
+    const antes = valores(await cargarContadoresDeTrabajo(contexto('auxiliar')))['documentos-por-corregir']!
     documento.estado = 'observado_imagen'
-    expect(valores(await cargarContadores(contexto('auxiliar')))['documentos-por-corregir']).toBe(antes)
+    expect(valores(await cargarContadoresDeTrabajo(contexto('auxiliar')))['documentos-por-corregir']).toBe(antes)
     documento.estado = 'observado_datos'
-    expect(valores(await cargarContadores(contexto('auxiliar')))['documentos-por-corregir']).toBe(antes + 1)
+    expect(valores(await cargarContadoresDeTrabajo(contexto('auxiliar')))['documentos-por-corregir']).toBe(antes + 1)
   })
 
   it('un lote que llega a Calidad sube el contador de lotes por aprobar', async () => {
-    const antes = valores(await cargarContadores(contexto('auxiliar')))['lotes-pendientes']!
+    const antes = valores(await cargarContadoresDeTrabajo(contexto('auxiliar')))['lotes-pendientes']!
     const lote = datos.lotes.find((l) => l.estado !== 'en_calidad' && l.estado !== 'aprobado')
     if (lote) {
       lote.estado = 'en_calidad'
-      expect(valores(await cargarContadores(contexto('auxiliar')))['lotes-pendientes']).toBe(antes + 1)
+      expect(valores(await cargarContadoresDeTrabajo(contexto('auxiliar')))['lotes-pendientes']).toBe(antes + 1)
     }
   })
 
@@ -80,6 +116,44 @@ describe('contadores del Colaborador', () => {
     expect(diasPromedioAprobacion([lote('2026-10-01', '2026-10-05'), lote('2026-10-01', '2026-10-11')])).toBe(7)
     expect(diasPromedioAprobacion([lote('2026-10-01', null)])).toBeNull()
     expect(diasPromedioAprobacion([])).toBeNull()
+  })
+})
+
+describe('contadores del Usuario', () => {
+  it('son cuatro y cuentan solo lo que pidió la persona, más los archivados de su gerencia', async () => {
+    // Óscar es el Usuario de la demo; con otra persona, que no pidió nada, todo da cero.
+    for (const id of ['u-oscar', 'u-hernan']) {
+      const propias = datos.solicitudes.filter((s) => s.solicitanteId === id)
+      const cuantas = (estados: string[]) => propias.filter((s) => estados.includes(s.estado)).length
+      const c = valores(await cargarContadores(contexto('usuario', id)))
+      expect(Object.keys(c)).toEqual(['mis-activas', 'mis-en-digitalizacion', 'mis-archivados', 'mis-enviadas'])
+      expect(c['mis-activas']).toBe(cuantas(['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion']))
+      expect(c['mis-en-digitalizacion']).toBe(cuantas(['en_digitalizacion']))
+      expect(c['mis-enviadas']).toBe(cuantas(['enviada', 'recibida']))
+    }
+  })
+
+  it('«archivados» son los documentos publicados de la gerencia principal de la persona, con sus subáreas', async () => {
+    const sv = contexto('usuario', 'u-oscar').servicios
+    const ficha = await sv.usuariosAdministrados.obtener('u-oscar')
+    const ids = idsConSubareas(ficha.gerenciaPrincipalId!, datos.gerencias)
+    const esperado = datos.documentos.filter((d) => d.estado === 'publicado' && ids.has(d.gerenciaId)).length
+    expect(valores(await cargarContadores(contexto('usuario', 'u-oscar')))['mis-archivados']).toBe(esperado)
+  })
+
+  it('una solicitud nueva suma a las activas y a «esperan a Archivo» solo de quien la pidió', async () => {
+    const antes = valores(await cargarContadores(contexto('usuario', 'u-oscar')))
+    datos.solicitudes.push({ ...datos.solicitudes[0]!, id: 's-nueva-usuario', estado: 'enviada', solicitanteId: 'u-oscar', responsableId: null })
+    const despues = valores(await cargarContadores(contexto('usuario', 'u-oscar')))
+    expect(despues['mis-activas']).toBe(antes['mis-activas']! + 1)
+    expect(despues['mis-enviadas']).toBe(antes['mis-enviadas']! + 1)
+    expect(valores(await cargarContadores(contexto('usuario', 'u-hernan')))['mis-enviadas']).toBe(
+      datos.solicitudes.filter((s) => s.solicitanteId === 'u-hernan' && ['enviada', 'recibida'].includes(s.estado)).length,
+    )
+  })
+
+  it('no tiene pendientes de trabajo en la bandeja', async () => {
+    expect(await cargarBandeja(contexto('usuario'))).toEqual([])
   })
 })
 
@@ -141,7 +215,7 @@ describe('coherencia de contadores y bandeja', () => {
   })
 
   it('están todas las solicitudes por asignar, las asignadas a la persona y los lotes por aprobar', async () => {
-    const c = valores(await cargarContadores(contexto('auxiliar')))
+    const c = valores(await cargarContadoresDeTrabajo(contexto('auxiliar')))
     const items = await cargarBandeja(contexto('auxiliar'))
     const solicitudes = items.filter((i) => i.tipo === 'Solicitud')
     const porAsignar = datos.solicitudes.filter((s) => ['enviada', 'recibida'].includes(s.estado)).length
@@ -268,11 +342,12 @@ describe('gráfico semanal', () => {
     expect(puntos).toEqual([{ semana: '2026-11-02', valor: 42 }])
   })
 
-  it('existe para el Colaborador y los Auxiliares, no para el administrador', async () => {
+  it('existe para el Colaborador y los Auxiliares, no para el Usuario ni el administrador', async () => {
     for (const rol of ROLES) {
-      expect(tieneGrafico(rol), rol).toBe(rol !== 'administrador')
+      const operativo = rol === 'colaborador' || rol === 'auxiliar'
+      expect(tieneGrafico(rol), rol).toBe(operativo)
       const serie = await cargarSerieSemanal(contexto(rol))
-      expect(serie === null, rol).toBe(rol === 'administrador')
+      expect(serie === null, rol).toBe(!operativo)
     }
   })
 

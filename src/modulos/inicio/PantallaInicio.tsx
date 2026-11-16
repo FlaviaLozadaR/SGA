@@ -1,28 +1,25 @@
-import { esOperativo } from '@/modelo/permisos'
-import { Plus } from 'lucide-react'
 import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
 import { EstadoBloque, TarjetaBloque } from '@/components/comunes/Bloque'
-import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
-import { StatCard } from '@/components/comunes/StatCard'
 import { Timeline } from '@/components/comunes/Timeline'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
-import { formatearDecimal, formatearEntero } from '@/lib/numeros'
 import { cn } from '@/lib/utils'
-import { rutaDe } from '@/navegacion/destinos'
+import { ETIQUETAS_ROL } from '@/modelo'
 import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { useSesion } from '@/sesion/sesion'
+import { puedeCrearSolicitud } from '@/modelo/permisos'
+import { useActor, useSesion } from '@/sesion/sesion'
 import { cargarActividad } from './actividad'
+import { BienvenidaDelInicio, EtapasDelFlujo, TarjetasDelFlujo } from './InicioFlujo'
 import { BloqueBandeja } from './BloqueBandeja'
 import { BotonCrearRegistro } from './BotonCrearRegistro'
+import { BotonReemplazante } from './TarjetaReemplazos'
 import { BloqueGrafico } from './BloqueGrafico'
 import { cargarContadores } from './contadores'
 import { tieneGrafico } from './grafico'
 import { InicioAdministrador } from './InicioAdministrador'
-import type { Contador, ContextoInicio } from './tipos'
+import { InicioUsuario } from './InicioUsuario'
+import type { ContextoInicio } from './tipos'
 import { VISTAS } from './vistas'
 
 const COLUMNAS_CONTADORES: Record<number, string> = {
@@ -39,32 +36,18 @@ export function PantallaInicio() {
     [usuario, rol, usuarios, configuracion],
   )
   const clave = `${usuario.id}:${rol}`
+  const { esReemplazo } = useActor()
   const vista = VISTAS[rol]
 
   if (rol === 'administrador') return <InicioAdministrador />
+  if (rol === 'usuario') return <InicioUsuario />
 
   return (
     <div className="space-y-6">
-      <EncabezadoPagina
-        titulo={vista.titulo}
-        descripcion={vista.descripcion}
-        acciones={
-          esOperativo(rol) ? (
-            <BotonCrearRegistro />
-          ) : (
-            vista.accionPrincipal && (
-              <Button asChild>
-                <Link to={rutaDe(vista.accionPrincipal.destino)}>
-                  <Plus aria-hidden />
-                  {vista.accionPrincipal.etiqueta}
-                </Link>
-              </Button>
-            )
-          )
-        }
-      />
+      <BienvenidaDelInicio nombre={usuario.nombre} rol={ETIQUETAS_ROL[rol]} descripcion={vista.descripcion} acciones={<><BotonCrearRegistro />{rol === 'colaborador' && <BotonReemplazante />}</>} puedeCrear={puedeCrearSolicitud(rol, esReemplazo)} />
 
       <FilaContadores ctx={ctx} clave={clave} />
+      <EtapasDelFlujo />
       <BloqueBandeja ctx={ctx} clave={clave} titulo={vista.tituloBandeja} mensajeVacio={vista.bandejaVacia} />
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -75,14 +58,9 @@ export function PantallaInicio() {
   )
 }
 
-function formatearContador({ valor, formato }: Contador): string {
-  if (valor === null) return '—'
-  return formato === 'dias' ? `${formatearDecimal(valor)} días` : formatearEntero(valor)
-}
-
 function FilaContadores({ ctx, clave }: { ctx: ContextoInicio; clave: string }) {
   const consulta = useConsulta(() => cargarContadores(ctx), `contadores:${clave}`)
-  const columnas = ctx.rol === 'administrador' ? 4 : 5
+  const columnas = 4
 
   return (
     <section aria-label="Contadores">
@@ -96,19 +74,7 @@ function FilaContadores({ ctx, clave }: { ctx: ContextoInicio; clave: string }) 
           </div>
         }
       >
-        {(contadores) => (
-          <div className={cn('grid gap-4', COLUMNAS_CONTADORES[contadores.length])}>
-            {contadores.map((contador) => (
-              <StatCard
-                key={contador.id}
-                etiqueta={contador.etiqueta}
-                valor={formatearContador(contador)}
-                ayuda={contador.ayuda}
-                ruta={rutaDe(contador.destino)}
-              />
-            ))}
-          </div>
-        )}
+        {(contadores) => <TarjetasDelFlujo contadores={contadores} />}
       </EstadoBloque>
     </section>
   )

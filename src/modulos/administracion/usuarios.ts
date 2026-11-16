@@ -129,6 +129,9 @@ export function vistaDeUsuarios(usuarios: readonly Usuario[], permisos: readonly
       gerenciaPrincipal: principal ? (gerencias.find((g) => g.id === principal.gerenciaId)?.codigo ?? principal.gerenciaId) : '',
       gerenciaIds: suyos.map((p) => p.gerenciaId),
       accesos: { ...u.accesos },
+      auxiliaresIds: [...(u.auxiliaresIds ?? [])],
+      puedeReemplazar: usuarios.some((c) => c.roles.includes('colaborador') && (c.auxiliaresIds ?? []).includes(u.id)),
+      reemplazaAhora: u.reemplazoDeAsignacion === true,
     }
   })
 }

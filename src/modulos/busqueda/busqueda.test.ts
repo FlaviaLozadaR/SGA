@@ -207,3 +207,23 @@ describe('aniosDisponibles', () => {
     expect(anios).toHaveLength(0)
   })
 })
+
+describe('filtrarDocumentos — rango de fechas', () => {
+  const todos = filtrarDocumentos(datos.documentos, FILTROS_VACIOS, catalogos)
+  const fechaDe = (d: (typeof todos)[number]) => (d.fechaDocumento ?? d.fechaRegistro).slice(0, 10)
+
+  it('«desde» y «hasta» incluyen sus propios días', () => {
+    const fecha = fechaDe(todos[0]!)
+    const exacto = filtrarDocumentos(datos.documentos, { ...FILTROS_VACIOS, desde: fecha, hasta: fecha }, catalogos)
+    expect(exacto.length).toBeGreaterThan(0)
+    expect(exacto.every((d) => fechaDe(d) === fecha)).toBe(true)
+  })
+
+  it('recorta por cada extremo y un rango sin documentos da vacío', () => {
+    const fechas = todos.map(fechaDe).sort()
+    const mitad = fechas[Math.floor(fechas.length / 2)]!
+    expect(filtrarDocumentos(datos.documentos, { ...FILTROS_VACIOS, desde: mitad }, catalogos).every((d) => fechaDe(d) >= mitad)).toBe(true)
+    expect(filtrarDocumentos(datos.documentos, { ...FILTROS_VACIOS, hasta: mitad }, catalogos).every((d) => fechaDe(d) <= mitad)).toBe(true)
+    expect(filtrarDocumentos(datos.documentos, { ...FILTROS_VACIOS, desde: '1900-01-01', hasta: '1900-12-31' }, catalogos)).toEqual([])
+  })
+})

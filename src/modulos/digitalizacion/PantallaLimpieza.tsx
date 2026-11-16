@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Check,
   ChevronRight,
   Crop,
   Eraser,
@@ -296,6 +297,9 @@ const docYaRevisados = new Set<Id>()
 interface EntradaDeshacer {
   operacion: OperacionCorreccion
   descripcion: string
+  /** La página donde se hizo: deshacer y rehacer vuelven a ella. */
+  paginaId: Id
+  indice: number
 }
 
 interface SobreescrituraPagina {
@@ -436,6 +440,15 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
 
   const recargar = () => setVersion((v) => v + 1)
 
+  /** Lleva la vista a una página por su id, cerrando lo que estuviera abierto (recorte, mancha…). */
+  function irAPagina(id: Id) {
+    setPaginaId(id)
+    setModo(null)
+    setRecorte(null)
+    setMancha(null)
+    setConfirmando(null)
+  }
+
   /** Aplica una corrección y actualiza el estado local sin recargar toda la pantalla. */
   async function corregir(operacion: OperacionCorreccion, descripcion: string) {
     if (!documento || !actual) return
@@ -456,7 +469,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
       // Actualizar estado local sin re-query para evitar parpadeo.
       setCargandoImagen(true)
       setSobreescrituras((prev) => new Map(prev).set(paginaActual.id, { hashCorregida: pagina.hashCorregida, estadoLimpieza: 'corregida' }))
-      setPilaDeshacer((prev) => [...prev, { operacion, descripcion }])
+      setPilaDeshacer((prev) => [...prev, { operacion, descripcion, paginaId: paginaActual.id, indice: idx }])
       setPilaRehacer([])
       setModo(null)
       setRecorte(null)
@@ -474,10 +487,12 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   /** Deshace la última corrección aplicada en esta sesión. */
   async function deshacer() {
     if (!documento || !actual || pilaDeshacer.length === 0 || ocupado) return
-    const paginaActual = actual
-    const idx = paginaActual.indice ?? paginaActual.numero
     const ultimaOp = pilaDeshacer[pilaDeshacer.length - 1]!
     const restantes = pilaDeshacer.slice(0, -1)
+    // Se deshace lo último que se hizo, esté en la página que esté: se va a esa página y se trabaja ahí.
+    const paginaActual = { id: ultimaOp.paginaId }
+    const idx = ultimaOp.indice
+    if (ultimaOp.paginaId !== actual.id) irAPagina(ultimaOp.paginaId)
 
     setOcupado(true)
     try {
@@ -486,7 +501,7 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
       let hashFinal = limpia.hashCorregida
       let estadoFinal: Pagina['estadoLimpieza'] = estadosOriginalesRef.current.get(paginaActual.id) ?? 'limpia'
 
-      for (const { operacion } of restantes) {
+      for (const { operacion } of restantes.filter((e) => e.paginaId === ultimaOp.paginaId)) {
         const resultado = await servicios.limpieza.corregir(documento.id, idx, operacion)
         hashFinal = resultado.hashCorregida
         estadoFinal = 'corregida'
@@ -515,16 +530,17 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
   /** Vuelve a aplicar la corrección más reciente que se deshizo. */
   async function rehacer() {
     if (!documento || !actual || pilaRehacer.length === 0 || ocupado) return
-    const paginaActual = actual
-    const idx = paginaActual.indice ?? paginaActual.numero
     const proximaOp = pilaRehacer[0]!
     const pilaConProxima = [...pilaDeshacer, proximaOp]
+    const paginaActual = { id: proximaOp.paginaId }
+    const idx = proximaOp.indice
+    if (proximaOp.paginaId !== actual.id) irAPagina(proximaOp.paginaId)
 
     setOcupado(true)
     try {
       await servicios.limpieza.corregir(documento.id, idx, { operacion: 'volver_a_la_limpia' })
       let hashFinal = null
-      for (const { operacion } of pilaConProxima) {
+      for (const { operacion } of pilaConProxima.filter((e) => e.paginaId === proximaOp.paginaId)) {
         const resultado = await servicios.limpieza.corregir(documento.id, idx, operacion)
         hashFinal = resultado.hashCorregida
       }
@@ -572,6 +588,12 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
     } finally {
       setOcupado(false)
     }
+  }
+
+  /** Cada corrección ya se guardó al hacerla: terminar es solo salir, avisando que no se pierde nada. */
+  function terminar() {
+    toast.success(`Documento ${documento?.codigoBarras ?? ''}: los cambios están guardados.`)
+    navigate(rutaDe({ pantallaId: 'cola-digitalizacion' }))
   }
 
   async function sobreElDocumento(accion: () => Promise<Documento>, aviso: string) {
@@ -723,6 +745,10 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
                 Reescanear
               </Button>
             )}
+            <Button size="sm" variant={siguienteDoc ? 'outline' : 'default'} disabled={ocupado} onClick={terminar}>
+              <Check className="size-3.5" aria-hidden />
+              Listo, volver a la cola
+            </Button>
             {siguienteDoc && (
               <Button asChild size="sm">
                 <Link to={rutaDe({ pantallaId: 'limpieza', filtros: { documento: siguienteDoc.id } })}>
@@ -1268,6 +1294,15 @@ function Revision({ documentoId, paginaInicial }: { documentoId: Id; paginaInici
         </div>
       )}
       <p className="text-xs text-muted-foreground">Con las flechas del teclado, izquierda y derecha, cambias de página.</p>
+
+      {/* Al final de la pantalla, para no tener que subir: cada cambio ya está guardado. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
+        <p className="text-sm text-muted-foreground">Cada cambio se guarda solo al hacerlo. Cuando termines de revisar, vuelve a la cola.</p>
+        <Button disabled={ocupado} onClick={terminar}>
+          <Check className="size-4" aria-hidden />
+          Listo, volver a la cola
+        </Button>
+      </div>
     </div>
   )
 }

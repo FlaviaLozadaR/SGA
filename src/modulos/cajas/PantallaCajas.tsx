@@ -343,15 +343,17 @@ export function PantallaCajas() {
           mensajeVacio="No hay cajas registradas."
         >
           {() => (
-            <TablaDatos
-              titulo="Cajas y contenedores"
-              datos={visibles}
-              columnas={columnas}
-              idFila={(c) => c.id}
-              mensajeVacio="Ninguna caja coincide con la búsqueda o los filtros."
-              ordenInicial={{ id: 'fechaRecepcion', desc: true }}
-              tamanoPagina={20}
-            />
+            <div className="rounded-xl border bg-card p-4">
+              <TablaDatos
+                titulo="Cajas y contenedores"
+                datos={visibles}
+                columnas={columnas}
+                idFila={(c) => c.id}
+                mensajeVacio="Ninguna caja coincide con la búsqueda o los filtros."
+                ordenInicial={{ id: 'fechaRecepcion', desc: true }}
+                tamanoPagina={20}
+              />
+            </div>
           )}
         </EstadoBloque>
       ) : (
@@ -367,17 +369,19 @@ export function PantallaCajas() {
                 {cocidos.length} {cocidos.length === 1 ? 'cocido' : 'cocidos'} en las cajas de la lista; {conCodigo(cocidos)} con código. El código lo asigna el sistema la primera vez que se
                 imprime la etiqueta del cocido (o al guardar un documento nuevo en él).
               </p>
-              <TablaDatos
-                titulo="Cocidos"
-                datos={cocidos}
-                columnas={columnasCocidos}
-                idFila={(c) => c.clave}
-                busqueda={{ etiqueta: 'Buscar cocido', placeholder: 'Código, cocido o número de caja', textoDe: textoDeBusquedaDelCocido }}
-                filtro={{ columnaId: 'estado', etiqueta: 'Estado' }}
-                unidad={{ singular: 'cocido', plural: 'cocidos', ninguno: 'Ningún cocido' }}
-                mensajeVacio="Ningún cocido coincide con la búsqueda o los filtros."
-                tamanoPagina={20}
-              />
+              <div className="rounded-xl border bg-card p-4">
+                <TablaDatos
+                  titulo="Cocidos"
+                  datos={cocidos}
+                  columnas={columnasCocidos}
+                  idFila={(c) => c.clave}
+                  busqueda={{ etiqueta: 'Buscar cocido', placeholder: 'Código, cocido o número de caja', textoDe: textoDeBusquedaDelCocido }}
+                  filtro={{ columnaId: 'estado', etiqueta: 'Estado' }}
+                  unidad={{ singular: 'cocido', plural: 'cocidos', ninguno: 'Ningún cocido' }}
+                  mensajeVacio="Ningún cocido coincide con la búsqueda o los filtros."
+                  tamanoPagina={20}
+                />
+              </div>
             </div>
           )}
         </EstadoBloque>

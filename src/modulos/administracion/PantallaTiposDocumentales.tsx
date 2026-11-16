@@ -1,16 +1,4 @@
-import { BotonVolver } from '@/components/comunes/BotonVolver'
-import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
-import { SeccionTiposDocumentales } from './SeccionTiposDocumentales'
+import { PantallaConfiguracionSistema } from './PantallaConfiguracionSistema'
 
-export function PantallaTiposDocumentales() {
-  return (
-    <div className="flex flex-col gap-6">
-      <BotonVolver a="/">Volver al inicio</BotonVolver>
-      <EncabezadoPagina
-        titulo="Tipos documentales"
-        descripcion="Tiempos de retención, gerencias y campos de cada tipo. Solo el administrador puede cambiarlos."
-      />
-      <SeccionTiposDocumentales />
-    </div>
-  )
-}
+/** Su dirección de siempre abre «Configuración del sistema» en la pestaña Tipos documentales. */
+export const PantallaTiposDocumentales = () => <PantallaConfiguracionSistema pestanaInicial="tipos" />

@@ -26,6 +26,13 @@ export const VISTAS: Record<Rol, VistaInicio> = {
     bandejaVacia: 'No tienes pendientes: no hay solicitudes por atender ni documentos por corregir.',
     tituloActividad: 'Actividad reciente',
   },
+  usuario: {
+    titulo: 'Mis solicitudes',
+    descripcion: 'Pide documentos al archivo y sigue el estado de tus solicitudes.',
+    tituloBandeja: 'Mis solicitudes',
+    bandejaVacia: 'Todavía no has pedido documentos.',
+    tituloActividad: 'Mi actividad',
+  },
   administrador: {
     titulo: 'Administración',
     descripcion: 'Estado del sistema: usuarios, configuración, auditoría y errores.',

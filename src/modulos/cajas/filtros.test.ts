@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import { ESTADOS_CAJA } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
-import { cargarContadores } from '../inicio/contadores'
+import { cargarContadoresDeTrabajo } from '../inicio/contadores'
 import { filtrarCajas, hayCriteriosDeCajas, leerCriteriosCajas } from './filtros'
 
 const cajas = datos.cajas
@@ -56,7 +56,7 @@ describe('los filtros de cajas', () => {
     const { crearServiciosMock } = await import('@/servicios/mock')
     const { OcrSimulado } = await import('@/servicios/ocr/ocr-simulado')
     const servicios = crearServiciosMock(new OcrSimulado(datos.ejemplosOcr, 0), structuredClone(datos))
-    const contadores = await cargarContadores({ servicios, usuario, rol: 'colaborador', usuarios: datos.usuarios, configuracion: datos.configuracion })
+    const contadores = await cargarContadoresDeTrabajo({ servicios, usuario, rol: 'colaborador', usuarios: datos.usuarios, configuracion: datos.configuracion })
     const contador = contadores.find((c) => c.id === 'mis-cajas')!
     const ruta = rutaDe(contador.destino)
     const consulta = ruta.slice(ruta.indexOf('?'))

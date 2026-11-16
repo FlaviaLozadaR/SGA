@@ -5,33 +5,41 @@ import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { ACCIONES, convertirRol, convertirRoles, esOperativo, PERMISOS, puede, puedeAsignarSolicitudes, ROLES } from './index'
 
 describe('la tabla de permisos', () => {
-  it('hay tres roles y cada acción tiene su fila', () => {
-    expect([...ROLES]).toEqual(['colaborador', 'auxiliar', 'administrador'])
+  it('hay cuatro roles y cada acción tiene su fila', () => {
+    expect([...ROLES]).toEqual(['colaborador', 'auxiliar', 'usuario', 'administrador'])
     expect(Object.keys(PERMISOS).sort()).toEqual([...ACCIONES].sort())
   })
 
   it('el Auxiliar hace todo el flujo, salvo asignar solicitudes; el administrador solo administra', () => {
     for (const accion of ACCIONES) {
-      expect(puede(accion, 'colaborador'), accion).toBe(accion !== 'administrar')
-      expect(puede(accion, 'auxiliar'), `${accion} auxiliar`).toBe(accion !== 'administrar' && accion !== 'asignar_responsable')
-      expect(puede(accion, 'administrador'), accion).toBe(accion === 'administrar')
+      expect(puede(accion, 'colaborador'), accion).toBe(accion !== 'administrar' && accion !== 'pedir_documentos')
+      expect(puede(accion, 'auxiliar'), `${accion} auxiliar`).toBe(accion !== 'administrar' && accion !== 'asignar_responsable' && accion !== 'pedir_documentos')
+      // El administrador administra y, además, puede crear documentos y asignar el responsable de una solicitud.
+      expect(puede(accion, 'administrador'), accion).toBe(accion === 'administrar' || accion === 'crear_documentos' || accion === 'asignar_responsable')
     }
     expect(esOperativo('colaborador') && esOperativo('auxiliar') && !esOperativo('administrador')).toBe(true)
+  })
+
+  it('el Usuario solo pide documentos y consulta el archivo', () => {
+    for (const accion of ACCIONES) expect(puede(accion, 'usuario'), accion).toBe(accion === 'pedir_documentos' || accion === 'buscar')
+    expect(esOperativo('usuario')).toBe(false)
   })
 
   it('el Auxiliar asigna solo si es el reemplazo designado', () => {
     expect(puedeAsignarSolicitudes('colaborador')).toBe(true)
     expect(puedeAsignarSolicitudes('auxiliar')).toBe(false)
     expect(puedeAsignarSolicitudes('auxiliar', true)).toBe(true)
-    expect(puedeAsignarSolicitudes('administrador', true)).toBe(false)
+    expect(puedeAsignarSolicitudes('administrador')).toBe(true)
+    expect(puedeAsignarSolicitudes('usuario', true)).toBe(false)
   })
 })
 
 describe('los roles de antes se convierten', () => {
-  it('Archivo Central pasa a Colaborador y los demás roles de antes pasan a Auxiliar', () => {
+  it('Archivo Central pasa a Colaborador, Usuario final a Usuario y los demás roles de antes a Auxiliar', () => {
     expect(convertirRol('archivo_central')).toBe('colaborador')
-    for (const viejo of ['produccion', 'digitalizacion', 'calidad', 'usuario_final', 'otro']) expect(convertirRol(viejo), viejo).toBe('auxiliar')
-    for (const actual of ['colaborador', 'auxiliar', 'administrador']) expect(convertirRol(actual)).toBe(actual)
+    expect(convertirRol('usuario_final')).toBe('usuario')
+    for (const viejo of ['produccion', 'digitalizacion', 'calidad', 'otro']) expect(convertirRol(viejo), viejo).toBe('auxiliar')
+    for (const actual of ['colaborador', 'auxiliar', 'usuario', 'administrador']) expect(convertirRol(actual)).toBe(actual)
   })
 
   it('una persona con varios roles queda con uno solo', () => {
@@ -51,5 +59,21 @@ describe('los roles de antes se convierten', () => {
     expect(usuarios.length).toBe(originales.usuarios.length)
     for (const u of usuarios.slice(1)) expect(u.roles, u.id).toEqual([originales.usuarios.find((o) => o.id === u.id)!.roles.includes('administrador') ? 'administrador' : 'auxiliar'])
     expect(usuarios[0]!.roles).toEqual(['colaborador'])
+  })
+})
+
+describe('el formato «mixto» ya no existe', () => {
+  it('los datos de ejemplo solo tienen solicitudes físicas o digitales', () => {
+    for (const s of originales.solicitudes) expect(['fisico', 'digital'], s.id).toContain(s.formato)
+  })
+
+  it('lo guardado con «mixto» pasa a «físico» al cargar, sin subir la versión de los datos', async () => {
+    const almacenamiento = memoria()
+    const viejas = originales.solicitudes.map((s, i) => ({ ...s, formato: i === 0 ? 'mixto' : s.formato }))
+    almacenamiento.setItem(CLAVE_ALMACEN_DATOS, JSON.stringify({ version: VERSION_DATOS, tablas: { solicitudes: viejas } }))
+    const sv = serviciosDePrueba(structuredClone(originales), almacenamiento)
+    const lista = (await sv.solicitudes.listar({ tamanoPagina: 500 })).elementos
+    expect(lista.some((s) => (s.formato as string) === 'mixto')).toBe(false)
+    expect(lista.find((s) => s.id === originales.solicitudes[0]!.id)!.formato).toBe('fisico')
   })
 })
