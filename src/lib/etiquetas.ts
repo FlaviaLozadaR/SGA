@@ -5,7 +5,6 @@ import type {
   EstadoLimpieza,
   EstadoLote,
   EstadoOrdenTransporte,
-  EstadoPrestamo,
   EstadoSolicitud,
   FormatoSolicitud,
   NivelSeguridad,
@@ -67,14 +66,6 @@ export const ETIQUETAS_ESTADO_COLA: Record<EstadoCola, string> = {
   limpio_con_avisos: 'Limpio con avisos',
   corregido_a_mano: 'Corregido a mano',
   con_error: 'Con error',
-}
-
-export const ETIQUETAS_ESTADO_PRESTAMO: Record<EstadoPrestamo, string> = {
-  por_enviar: 'Por enviar',
-  en_proceso: 'En proceso',
-  en_mi_poder: 'En mi poder',
-  devuelto: 'Devuelto',
-  cancelado: 'Cancelado',
 }
 
 export const ETIQUETAS_ESTADO_ORDEN: Record<EstadoOrdenTransporte, string> = {

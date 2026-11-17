@@ -20,8 +20,6 @@ import type {
   OrdenTransporte,
   Pagina,
   Permiso,
-  ModalidadPedido,
-  Prestamo,
   Proveedor,
   RegistroError,
   Solicitud,
@@ -367,23 +365,6 @@ export interface RepositorioContenedores extends Repositorio<Contenedor> {
   imprimirEtiquetas(cocidos: readonly CocidoPedido[], actor: Actor): Promise<Contenedor[]>
 }
 
-/**
- * Los préstamos de documentos. Quien los pidió quita de su lista los que no quiere y envía los demás a Archivo. Nadie cambia los
- * de otra persona. Cada cambio queda en la bitácora.
- */
-export interface RepositorioPrestamos extends Repositorio<Prestamo> {
-  /** «Remover del Listado»: solo un préstamo propio que todavía no se envió. Lo borra de la lista. */
-  quitar(id: Id, actor: Actor): Promise<void>
-  /** Envía a Archivo los documentos de la lista: pasan a «En proceso», con la fecha de hoy. */
-  enviar(ids: readonly Id[], actor: Actor): Promise<Prestamo[]>
-  /** Pide un documento publicado, digital o físico. Sale directo a Archivo: queda «En proceso», sin responsable. */
-  solicitar(documentoId: Id, modalidad: ModalidadPedido, actor: Actor): Promise<Prestamo>
-  /** El Supervisor (o su reemplazo) asigna los pedidos en proceso a un Auxiliar o a un Supervisor activo. */
-  asignar(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Prestamo[]>
-  /** Entrega un pedido que ya tiene responsable: pasa a «En mi poder» con la fecha de hoy. Lo entrega su responsable o un Supervisor. */
-  entregar(id: Id, actor: Actor): Promise<Prestamo>
-}
-
 /** Lo que se anota al descargar documentos para una auditoría. */
 export interface DatosDeRecuperacion {
   /** La planilla que se subió. */
@@ -448,7 +429,6 @@ export interface Servicios {
   observaciones: Repositorio<Observacion>
   historial: Repositorio<EventoHistorial>
   errores: Repositorio<RegistroError>
-  prestamos: RepositorioPrestamos
   vinculos: Repositorio<Vinculo>
   ordenesRecogida: Repositorio<OrdenRecogida>
   ordenesTransporte: Repositorio<OrdenTransporte>

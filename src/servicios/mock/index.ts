@@ -12,7 +12,6 @@ import { crearRepositorioCamposAdministrados } from './camposAdministrados'
 import { crearRepositorioDigitalizacion } from './digitalizacion'
 import { crearRepositorioDocumentos } from './documentos'
 import { crearRepositorio, demora } from './repositorio'
-import { crearRepositorioPrestamos } from './prestamos'
 import { crearRepositorioRecuperaciones } from './recuperaciones'
 import { crearRepositorioSolicitudes } from './solicitudes'
 import { crearRepositorioTiposAdministrados } from './tiposAdministrados'
@@ -70,7 +69,6 @@ export function crearServiciosMock(
     observaciones: crearRepositorio(de('observaciones'), 'la observación'),
     historial: crearRepositorio(de('historial'), 'el evento'),
     errores: crearRepositorio(de('errores'), 'el error'),
-    prestamos: crearRepositorioPrestamos(almacen, ahora),
     vinculos: crearRepositorio(de('vinculos'), 'el vínculo'),
     ordenesRecogida: crearRepositorio(de('ordenesRecogida'), 'la orden de recogida'),
     ordenesTransporte: crearRepositorio(de('ordenesTransporte'), 'la orden de transporte'),

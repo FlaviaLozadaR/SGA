@@ -3390,16 +3390,6 @@
     "valorNuevo": "en_digitalizacion"
   },
   {
-    "id": "h-00340",
-    "entidad": "prestamo",
-    "entidadId": "pm-5",
-    "usuarioId": "u-oscar",
-    "accion": "Pidió un préstamo",
-    "fecha": "2026-10-10T09:15:00",
-    "valorAnterior": null,
-    "valorNuevo": "por_enviar"
-  },
-  {
     "id": "h-00341",
     "entidad": "documento",
     "entidadId": "d-0048",
@@ -3830,16 +3820,6 @@
     "valorNuevo": "en_calidad"
   },
   {
-    "id": "h-00384",
-    "entidad": "prestamo",
-    "entidadId": "pm-5",
-    "usuarioId": "u-oscar",
-    "accion": "Canceló el préstamo",
-    "fecha": "2026-10-12T11:30:00",
-    "valorAnterior": "por_enviar",
-    "valorNuevo": "cancelado"
-  },
-  {
     "id": "h-00385",
     "entidad": "caja",
     "entidadId": "cx-h156",
@@ -4110,16 +4090,6 @@
     "valorNuevo": "013000352"
   },
   {
-    "id": "h-00412",
-    "entidad": "prestamo",
-    "entidadId": "pm-3",
-    "usuarioId": "u-oscar",
-    "accion": "Pidió un préstamo",
-    "fecha": "2026-10-20T10:05:00",
-    "valorAnterior": null,
-    "valorNuevo": "por_enviar"
-  },
-  {
     "id": "h-00413",
     "entidad": "solicitud",
     "entidadId": "s-390",
@@ -4138,16 +4108,6 @@
     "fecha": "2026-10-21T09:31:00",
     "valorAnterior": null,
     "valorNuevo": "u-daniela"
-  },
-  {
-    "id": "h-00415",
-    "entidad": "prestamo",
-    "entidadId": "pm-3",
-    "usuarioId": "u-hernan",
-    "accion": "Entregó el documento prestado",
-    "fecha": "2026-10-21T15:40:00",
-    "valorAnterior": "en_proceso",
-    "valorNuevo": "en_mi_poder"
   },
   {
     "id": "h-00416",
@@ -5271,16 +5231,6 @@
     "valorNuevo": "por_digitalizar"
   },
   {
-    "id": "h-00528",
-    "entidad": "prestamo",
-    "entidadId": "pm-2",
-    "usuarioId": "u-oscar",
-    "accion": "Pidió un préstamo",
-    "fecha": "2026-11-01T08:50:00",
-    "valorAnterior": null,
-    "valorNuevo": "por_enviar"
-  },
-  {
     "id": "h-00529",
     "entidad": "tipo_documental",
     "entidadId": "td-informacion-financiera",
@@ -5401,16 +5351,6 @@
     "valorNuevo": "observado_datos"
   },
   {
-    "id": "h-00541",
-    "entidad": "prestamo",
-    "entidadId": "pm-2",
-    "usuarioId": "u-lucia",
-    "accion": "Envió el documento prestado",
-    "fecha": "2026-11-03T14:20:00",
-    "valorAnterior": "por_enviar",
-    "valorNuevo": "en_proceso"
-  },
-  {
     "id": "h-00542",
     "entidad": "documento",
     "entidadId": "d-0004",
@@ -5499,16 +5439,6 @@
     "fecha": "2026-11-04T09:22:00",
     "valorAnterior": null,
     "valorNuevo": "borrador"
-  },
-  {
-    "id": "h-00551",
-    "entidad": "prestamo",
-    "entidadId": "pm-1",
-    "usuarioId": "u-oscar",
-    "accion": "Pidió un préstamo",
-    "fecha": "2026-11-04T09:35:00",
-    "valorAnterior": null,
-    "valorNuevo": "por_enviar"
   },
   {
     "id": "h-00552",

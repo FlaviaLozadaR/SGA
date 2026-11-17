@@ -15,7 +15,6 @@ import type {
   OrdenTransporte,
   Pagina,
   Permiso,
-  Prestamo,
   Proveedor,
   RegistroError,
   Solicitud,
@@ -42,7 +41,6 @@ import ordenesRecogida from './ordenes-recogida.json'
 import ordenesTransporte from './ordenes-transporte.json'
 import paginas from './paginas.json'
 import permisos from './permisos.json'
-import prestamos from './prestamos.json'
 import proveedores from './proveedores.json'
 import retencion from './retencion.json'
 import solicitudes from './solicitudes.json'
@@ -94,7 +92,6 @@ export const datos = {
   ordenesTransporte: ordenesTransporte as OrdenTransporte[],
   paginas: paginas as Pagina[],
   permisos: permisos as Permiso[],
-  prestamos: prestamos as Prestamo[],
   proveedores: proveedores as Proveedor[],
   retencion: retencion as TablaRetencion[],
   solicitudes: solicitudes as Solicitud[],

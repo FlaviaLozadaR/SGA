@@ -6,7 +6,6 @@ import {
   ESTADOS_LIMPIEZA,
   ESTADOS_LOTE,
   ESTADOS_ORDEN_TRANSPORTE,
-  ESTADOS_PRESTAMO,
   ESTADOS_SOLICITUD,
   FORMATOS_SOLICITUD,
   NIVELES_SEGURIDAD,
@@ -60,7 +59,6 @@ describe('valores permitidos', () => {
     }
     for (const l of datos.lotes) expect(ESTADOS_LOTE).toContain(l.estado)
     for (const p of datos.paginas) expect(ESTADOS_LIMPIEZA).toContain(p.estadoLimpieza)
-    for (const p of datos.prestamos) expect(ESTADOS_PRESTAMO).toContain(p.estado)
     for (const o of datos.ordenesTransporte) expect(ESTADOS_ORDEN_TRANSPORTE).toContain(o.estado)
     for (const u of datos.usuarios) for (const r of u.roles) expect(ROLES).toContain(r)
     for (const c of datos.campos) expect(TIPOS_DE_DATO).toContain(c.tipoDato)
@@ -123,10 +121,6 @@ describe('referencias', () => {
     for (const p of datos.permisos) {
       expect(usuarios).toContain(p.usuarioId)
       expect(gerencias).toContain(p.gerenciaId)
-    }
-    for (const p of datos.prestamos) {
-      expect(documentos).toContain(p.documentoId)
-      expect(usuarios).toContain(p.solicitanteId)
     }
     for (const v of datos.vinculos) for (const id of v.documentoIds) expect(documentos).toContain(id)
     for (const o of datos.ordenesRecogida) for (const id of o.documentoIds) expect(documentos).toContain(id)
@@ -267,7 +261,6 @@ describe('datos de la parte 2', () => {
       documento: ids(datos.documentos),
       caja: ids(datos.cajas),
       lote: ids(datos.lotes),
-      prestamo: ids(datos.prestamos),
       vinculo: ids(datos.vinculos),
       tipo_documental: ids(datos.tiposDocumentales),
       usuario: usuarios,

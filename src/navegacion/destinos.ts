@@ -3,7 +3,6 @@ import {
   ETIQUETAS_ESTADO_DOCUMENTO,
   ETIQUETAS_ESTADO_LIMPIEZA,
   ETIQUETAS_ESTADO_LOTE,
-  ETIQUETAS_ESTADO_PRESTAMO,
   ETIQUETAS_ESTADO_SOLICITUD,
 } from '@/lib/etiquetas'
 import type { Usuario } from '@/modelo'
@@ -64,11 +63,9 @@ const VALORES: Record<string, string> = {
   ...ETIQUETAS_ESTADO_CAJA,
   ...ETIQUETAS_ESTADO_LOTE,
   ...ETIQUETAS_ESTADO_LIMPIEZA,
-  ...ETIQUETAS_ESTADO_PRESTAMO,
   abierto: 'Abierto',
   si: 'Sí',
   solicitudes: 'Solicitudes',
-  prestamos: 'Préstamos',
   usuarios: 'Usuarios',
   tipos: 'Tipos documentales',
   auditoria: 'Auditoría',

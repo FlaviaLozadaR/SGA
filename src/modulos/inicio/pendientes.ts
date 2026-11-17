@@ -13,16 +13,12 @@ export const ESTADOS_DOCUMENTO_OBSERVADO = ['observado_datos', 'observado_imagen
 export const ESTADOS_SOLICITUD_ACTIVA_PRODUCCION = ['asignada', 'en_proceso'] as const
 export const ESTADOS_SOLICITUD_POR_ASIGNAR = ['enviada', 'recibida'] as const
 export const ESTADOS_SOLICITUD_EN_CURSO = ['enviada', 'recibida', 'asignada', 'en_proceso'] as const
-export const ESTADOS_PRESTAMO_ACTIVO = ['por_enviar', 'en_proceso', 'en_mi_poder'] as const
 export const ESTADOS_CAJA_EN_TRABAJO = ['abierta', 'en_digitalizacion', 'en_calidad'] as const
 
 // ---------- Archivo Central ----------
 
 export const solicitudesPorAsignar = ({ servicios }: ContextoInicio) =>
   listarTodo(servicios.solicitudes, { filtros: { estado: ESTADOS_SOLICITUD_POR_ASIGNAR } })
-
-export const prestamosCancelados = ({ servicios }: ContextoInicio) =>
-  listarTodo(servicios.prestamos, { filtros: { estado: 'cancelado' } })
 
 /** En el flujo nuevo no hay aprobación aparte de caja: son las cajas con su lote en calidad. */
 export const cajasPorAprobar = ({ servicios }: ContextoInicio) =>
@@ -92,9 +88,6 @@ export const misSolicitudesEnCurso = ({ servicios, usuario }: ContextoInicio) =>
   listarTodo(servicios.solicitudes, {
     filtros: { solicitanteId: usuario.id, estado: ESTADOS_SOLICITUD_EN_CURSO },
   })
-
-export const misPrestamosActivos = ({ servicios, usuario }: ContextoInicio) =>
-  listarTodo(servicios.prestamos, { filtros: { solicitanteId: usuario.id, estado: ESTADOS_PRESTAMO_ACTIVO } })
 
 export const misVinculos = ({ servicios, usuario }: ContextoInicio) =>
   listarTodo(servicios.vinculos, {

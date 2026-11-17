@@ -248,7 +248,6 @@ export const ENTIDADES_AUDITADAS = [
   'documento',
   'caja',
   'lote',
-  'prestamo',
   'orden',
   'vinculo',
   'tipo_documental',

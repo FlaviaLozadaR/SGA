@@ -16,7 +16,6 @@ export const ACCIONES = [
   'gestionar_contenedores',
   'buscar',
   'pedir_documentos',
-  'pedir_prestamo',
   'administrar',
 ] as const
 export type Accion = (typeof ACCIONES)[number]
@@ -41,7 +40,6 @@ export const PERMISOS: Record<Accion, readonly Rol[]> = {
   buscar: [...COLABORADOR, ...USUARIO],
   /** Crear una solicitud que queda «enviada» hasta que un Supervisor la recibe. */
   pedir_documentos: USUARIO,
-  pedir_prestamo: COLABORADOR,
   administrar: ADMINISTRADOR,
 }
 

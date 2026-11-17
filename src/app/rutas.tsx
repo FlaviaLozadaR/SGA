@@ -15,8 +15,6 @@ import { PantallaConfiguracionSistema } from '@/modulos/administracion/PantallaC
 import { PantallaEntregaDocumental } from '@/modulos/administracion/PantallaEntregaDocumental'
 import { PantallaRegistroMasivo } from '@/modulos/documentos/PantallaRegistroMasivo'
 import { PantallaEntregaDocumentos } from '@/modulos/documentos/PantallaEntregaDocumentos'
-import { PantallaMisPrestamos } from '@/modulos/prestamos/PantallaMisPrestamos'
-import { PantallaPedidos } from '@/modulos/prestamos/PantallaPedidos'
 import { PantallaSeguridad } from '@/modulos/administracion/PantallaSeguridad'
 import { PantallaTiposDocumentales } from '@/modulos/administracion/PantallaTiposDocumentales'
 import { PantallaCajas } from '@/modulos/cajas/PantallaCajas'
@@ -69,8 +67,6 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   operaciones: PantallaOperaciones,
   indicadores: PantallaIndicadores,
   'configuracion-sistema': PantallaConfiguracionSistema,
-  'mis-prestamos': PantallaMisPrestamos,
-  'pedidos-documentos': PantallaPedidos,
   busqueda: PantallaBusqueda,
   inicio: PantallaInicio,
   'nueva-solicitud': PantallaNuevaSolicitud,

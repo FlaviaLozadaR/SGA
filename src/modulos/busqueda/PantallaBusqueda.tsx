@@ -1,6 +1,5 @@
-import { Download, Eye, PackageSearch, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Download, Eye, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
@@ -13,20 +12,16 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatearFecha } from '@/lib/fechas'
-import { hesDelDocumento, type Documento, type ModalidadPedido, type TipoDocumental } from '@/modelo'
-import { rutaDe } from '@/navegacion/destinos'
+import { hesDelDocumento, type Documento, type TipoDocumental } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useConsulta } from '@/hooks/useConsulta'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { useActor } from '@/sesion/sesion'
 import { descargarPaginasEnPdf, imagenesDelDocumento } from './imagenesDelDocumento'
 import { MENSAJE_SIN_IMAGEN, VisorImagenesDelDocumento } from './VisorImagenesDelDocumento'
 import {
@@ -87,29 +82,6 @@ export function PantallaBusqueda() {
   const [filtros, setFiltros] = useState<FiltrosBusqueda>(FILTROS_VACIOS)
   const [avanzado, setAvanzado] = useState(false)
   const [docImagen, setDocImagen] = useState<Documento | null>(null)
-  const actor = useActor()
-  const navegar = useNavigate()
-  // El documento que se está pidiendo al archivo y cómo se quiere.
-  const [pidiendo, setPidiendo] = useState<Documento | null>(null)
-  const [modalidad, setModalidad] = useState<ModalidadPedido>('digital')
-  const [enviandoPedido, setEnviandoPedido] = useState(false)
-
-  async function pedir() {
-    if (!pidiendo) return
-    setEnviandoPedido(true)
-    try {
-      await servicios.prestamos.solicitar(pidiendo.id, modalidad, actor)
-      toast.success(`Pediste «${pidiendo.titulo}» (${modalidad === 'digital' ? 'copia digital' : 'papel'}).`, {
-        action: { label: 'Ver mis pedidos', onClick: () => navegar(rutaDe({ pantallaId: 'pedidos-documentos' })) },
-      })
-      setPidiendo(null)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo hacer el pedido.')
-    } finally {
-      setEnviandoPedido(false)
-    }
-  }
-
   const consulta = useConsulta(() => listarTodo(servicios.documentos), 'busqueda:docs')
   const documentos = consulta.datos ?? []
 
@@ -220,19 +192,6 @@ export function PantallaBusqueda() {
               >
                 <Eye className="size-4" aria-hidden />
                 <span className="sr-only">Ver imagen</span>
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                title="Solicitar este documento"
-                onClick={() => {
-                  setModalidad('digital')
-                  setPidiendo(doc)
-                }}
-              >
-                <PackageSearch className="size-4" aria-hidden />
-                <span className="sr-only">Solicitar</span>
               </Button>
               <Button
                 type="button"
@@ -463,39 +422,6 @@ export function PantallaBusqueda() {
       </EstadoBloque>
 
       {/* Diálogo Ver imagen */}
-      <Dialog open={pidiendo !== null} onOpenChange={(abierto) => !abierto && !enviandoPedido && setPidiendo(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Pedir este documento</DialogTitle>
-            {pidiendo && <DialogDescription>{pidiendo.titulo}</DialogDescription>}
-          </DialogHeader>
-          <RadioGroup value={modalidad} onValueChange={(v) => setModalidad(v as ModalidadPedido)} className="gap-3" aria-label="Cómo lo quieres">
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm hover:bg-muted/50">
-              <RadioGroupItem value="digital" className="mt-0.5" />
-              <span>
-                <span className="font-medium">Copia digital</span>
-                <span className="block text-muted-foreground">Cuando te la entreguen, la descargas desde «Pedidos de documentos».</span>
-              </span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm hover:bg-muted/50">
-              <RadioGroupItem value="fisico" className="mt-0.5" />
-              <span>
-                <span className="font-medium">Papel</span>
-                <span className="block text-muted-foreground">El archivo te entrega el documento físico.</span>
-              </span>
-            </label>
-          </RadioGroup>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPidiendo(null)} disabled={enviandoPedido}>
-              Cancelar
-            </Button>
-            <Button onClick={() => void pedir()} disabled={enviandoPedido}>
-              Pedir documento
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={docImagen !== null} onOpenChange={(open) => { if (!open) setDocImagen(null) }}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
