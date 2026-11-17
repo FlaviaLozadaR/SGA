@@ -59,14 +59,14 @@ describe('estadoDeCola', () => {
 })
 
 describe('permisos', () => {
-  it('cualquier Colaborador sube escaneos; el administrador solo ve el estado', () => {
+  it('cualquier Supervisor sube escaneos; el administrador solo ve el estado', () => {
     expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), digitalizacion)).toBeNull()
     expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), produccion)).toBeNull()
     for (const actor of [admin]) {
-      expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), actor)).toMatch(/Solo un Colaborador/)
-      expect(motivoNoPuedeCorregir(doc('en_calidad', 'limpio'), actor)).toMatch(/Solo un Colaborador/)
-      expect(motivoNoPuedeCancelarLimpieza(doc('en_digitalizacion', 'limpiando'), actor)).toMatch(/Solo un Colaborador/)
-      expect(motivoNoPuedeReintentar(doc('en_digitalizacion', 'con_error'), actor)).toMatch(/Solo un Colaborador/)
+      expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), actor)).toMatch(/Solo un Supervisor/)
+      expect(motivoNoPuedeCorregir(doc('en_calidad', 'limpio'), actor)).toMatch(/Solo un Supervisor/)
+      expect(motivoNoPuedeCancelarLimpieza(doc('en_digitalizacion', 'limpiando'), actor)).toMatch(/Solo un Supervisor/)
+      expect(motivoNoPuedeReintentar(doc('en_digitalizacion', 'con_error'), actor)).toMatch(/Solo un Supervisor/)
     }
   })
 

@@ -92,7 +92,7 @@ export async function cargarBandeja(ctx: ContextoInicio): Promise<ItemBandeja[]>
 }
 
 /**
- * «Mis pendientes» del Colaborador: lo suyo primero (sus solicitudes y documentos por corregir) y, a continuación, lo que espera
+ * «Mis pendientes» del Supervisor: lo suyo primero (sus solicitudes y documentos por corregir) y, a continuación, lo que espera
  * a cualquiera: solicitudes por asignar, cola de digitalización y lotes por aprobar. Todos pueden hacer todo.
  */
 async function bandejaColaborador(ctx: ContextoInicio): Promise<ItemBandeja[]> {

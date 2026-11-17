@@ -79,7 +79,7 @@ describe('las reglas de «Reabrir registro»', () => {
     }
   })
 
-  it('lo hace cualquier Colaborador (el mismo que puede finalizar el registro), no el administrador', () => {
+  it('lo hace cualquier Supervisor (el mismo que puede finalizar el registro), no el administrador', () => {
     const s = solicitud('en_digitalizacion')
     expect(puedeEjecutar('reabrir', s, MARCO)).toBe(true)
     expect(puedeEjecutar('completar', solicitud('en_proceso'), MARCO)).toBe(true)
@@ -105,7 +105,7 @@ describe('reabrir el registro de una solicitud', () => {
     expect((await sv.solicitudes.obtener('s-380')).estado).toBe('completada')
   })
 
-  it('la reabre cualquier Colaborador, no el administrador', async () => {
+  it('la reabre cualquier Supervisor, no el administrador', async () => {
     const sv = nuevosServicios()
     await finalizada(sv)
     await rechaza(sv.solicitudes.reabrirRegistro(SOLICITUD, ADMIN))

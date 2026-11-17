@@ -38,6 +38,8 @@ export function PantallaNuevaSolicitud() {
   const { usuarios, gerencias, tiposDocumentales } = useDatosComunes()
   const navegar = useNavigate()
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
+  const [archivos, setArchivos] = useState<File[]>([])
+  const [errorArchivos, setErrorArchivos] = useState<string | null>(null)
 
   // Todos menos el Usuario la llenan como quien recibe: indican quién solicita y en qué vagón quedan los documentos.
   const esArchivo = rol !== 'usuario'
@@ -51,6 +53,7 @@ export function PantallaNuevaSolicitud() {
     handleSubmit,
     watch,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ValoresSolicitud>({
     resolver: zodResolver(esquema),
@@ -76,19 +79,29 @@ export function PantallaNuevaSolicitud() {
 
   async function crear(valores: ValoresSolicitud) {
     setErrorEnvio(null)
+    // Quien entrega (el Usuario) sube los archivos si es digital, o indica dónde está si es físico.
+    if (!esArchivo && valores.formato === 'digital' && archivos.length === 0) {
+      setErrorArchivos('Carga al menos un archivo: si el documento es digital, se entrega aquí.')
+      return
+    }
+    if (!esArchivo && valores.formato === 'fisico' && !valores.ubicacionTemporal.trim()) {
+      setError('ubicacionTemporal', { message: 'Indica dónde está el documento físico.' })
+      return
+    }
     // Si quien solicita tiene usuario, la solicitud aparecerá en su lista.
     const buscado = normalizarTexto(valores.solicitante)
     const solicitanteId = esArchivo
       ? (usuarios.find((u) => normalizarTexto(u.nombre) === buscado)?.id ?? null)
       : usuario.id
     try {
-      const creada = await servicios.solicitudes.crear(aNuevaSolicitud(valores, solicitanteId), actor)
+      const creada = await servicios.solicitudes.crear(aNuevaSolicitud(valores, solicitanteId, archivos.map((a) => a.name)), actor)
       toast.success(
         estadoInicialPara(rol) === 'enviada'
           ? `Solicitud ${creada.codigoGenerico} enviada a Archivo Central.`
           : `Solicitud ${creada.codigoGenerico} creada y recibida. Ya se puede asignar.`,
       )
-      navegar(rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: creada.id } }))
+      // El Usuario no ve el detalle de una solicitud: vuelve a su lista de entregas.
+            navegar(rutaDe(rol === 'usuario' ? { pantallaId: 'entrega-documental' } : { pantallaId: 'detalle-solicitud', parametros: { id: creada.id } }))
     } catch (error) {
       setErrorEnvio(error)
     }
@@ -113,6 +126,7 @@ export function PantallaNuevaSolicitud() {
                 {(controlCampo) => <Input {...controlCampo} value="Se genera al guardar" disabled readOnly />}
               </Campo>
 
+              {esArchivo ? (
               <Campo
                 etiqueta="Fecha de recepción"
                 obligatorio
@@ -127,6 +141,11 @@ export function PantallaNuevaSolicitud() {
                   />
                 )}
               </Campo>
+              ) : (
+                <Campo etiqueta="Fecha y hora de entrega" ayuda="Se registra sola al enviar.">
+                  {(controlCampo) => <Input {...controlCampo} value="Se registra al enviar" disabled readOnly />}
+                </Campo>
+              )}
 
               <Campo etiqueta="Gerencia" obligatorio error={errors.gerenciaId?.message}>
                 {(controlCampo) => (
@@ -285,10 +304,36 @@ export function PantallaNuevaSolicitud() {
                   )}
                 </Campo>
               )}
-              {!esArchivo && (
-                <Campo etiqueta="Ubicación temporal (vagón)" ayuda="La indicará Archivo Central al recibir los documentos.">
-                  {(controlCampo) => <Input {...controlCampo} value="La define Archivo Central" disabled readOnly />}
+              {!esArchivo && formato === 'fisico' && (
+                <Campo etiqueta="¿Dónde está el documento?" obligatorio ayuda="Indica su ubicación: oficina, piso o persona que lo tiene." error={errors.ubicacionTemporal?.message}>
+                  {(controlCampo) => <Input {...controlCampo} autoComplete="off" {...register('ubicacionTemporal')} />}
                 </Campo>
+              )}
+              {!esArchivo && formato === 'digital' && (
+                <div className="md:col-span-2">
+                  <Campo etiqueta="Archivos del documento" obligatorio ayuda="Carga aquí los archivos digitales. Puedes elegir varios." error={errorArchivos ?? undefined}>
+                    {(controlCampo) => (
+                      <div className="space-y-2">
+                        <Input
+                          {...controlCampo}
+                          type="file"
+                          multiple
+                          onChange={(e) => {
+                            setArchivos(Array.from(e.target.files ?? []))
+                            setErrorArchivos(null)
+                          }}
+                        />
+                        {archivos.length > 0 && (
+                          <ul className="text-sm text-muted-foreground">
+                            {archivos.map((a) => (
+                              <li key={a.name}>{a.name}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </Campo>
+                </div>
               )}
 
               <div className="md:col-span-2">

@@ -239,7 +239,7 @@ describe('el servicio de usuarios', () => {
     expect(await eventosDe(sv, 'u-andrea')).toHaveLength(2)
   })
 
-  it('el rol se cambia entre Colaborador y Administrador, y la persona queda con uno solo', async () => {
+  it('el rol se cambia entre Supervisor y Administrador, y la persona queda con uno solo', async () => {
     const sv = serviciosDePrueba(clonar())
     const daniela = vista.find((u) => u.id === 'u-daniela')!
     const a = await sv.usuariosAdministrados.actualizar('u-daniela', { rol: 'administrador', accesos: daniela.accesos }, PAOLA)

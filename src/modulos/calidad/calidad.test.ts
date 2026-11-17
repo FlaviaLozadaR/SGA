@@ -100,17 +100,17 @@ describe('aprobar', () => {
 })
 
 describe('permisos', () => {
-  it('solo un Colaborador aprueba; el administrador solo ve el estado y nada cambia', async () => {
+  it('solo un Supervisor aprueba; el administrador solo ve el estado y nada cambia', async () => {
     for (const actor of OTROS) {
-      await expect(servicios.calidad.aprobar(a.id, actor)).rejects.toThrow(/Solo un Colaborador/)
+      await expect(servicios.calidad.aprobar(a.id, actor)).rejects.toThrow(/Solo un Supervisor/)
     }
     expect((await documento(a.id)).estado).toBe('en_calidad')
     expect((await eventosDe('documento', a.id)).filter((e) => e.fecha.startsWith('2026-11-0') && e.accion.includes('Aprobó'))).toEqual([])
   })
 
-  it('solo un Colaborador devuelve', async () => {
+  it('solo un Supervisor devuelve', async () => {
     for (const actor of OTROS) {
-      await expect(servicios.calidad.devolver(a.id, { motivo: 'Una página borrosa.', paginaNumero: null }, actor)).rejects.toThrow(/Solo un Colaborador/)
+      await expect(servicios.calidad.devolver(a.id, { motivo: 'Una página borrosa.', paginaNumero: null }, actor)).rejects.toThrow(/Solo un Supervisor/)
     }
     expect((await documento(a.id)).estado).toBe('en_calidad')
     expect((await servicios.observaciones.listar({ filtros: { documentoId: a.id } })).elementos).toHaveLength(0)

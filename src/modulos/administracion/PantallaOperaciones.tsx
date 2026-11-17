@@ -8,7 +8,7 @@ import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { requiereUbicacion, type Solicitud } from '@/modelo'
-import { esOperativo } from '@/modelo/permisos'
+import { esOperativo, puedeAsignarSolicitudes } from '@/modelo/permisos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
@@ -94,7 +94,7 @@ export function PantallaOperaciones() {
           <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
             Operaciones y seguimiento en tiempo real
           </h1>
-          <p className="text-sm text-muted-foreground">Vista general en lista de todas las solicitudes activas por etapa y colaborador responsable.</p>
+          <p className="text-sm text-muted-foreground">Vista general en lista de todas las solicitudes activas por etapa y supervisor responsable.</p>
         </div>
         <div className="relative w-full max-w-xs" role="search">
           <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
@@ -136,7 +136,7 @@ export function PantallaOperaciones() {
                   {visibles.map((f) => {
                     const etapa = ETAPAS.find((e) => e.id === f.etapa)!
                     const Icono = etapa.icono
-                    const reasignable = (ESTADOS_ASIGNABLES_DESDE_OPERACIONES as readonly string[]).includes(f.solicitud.estado)
+                    const reasignable = puedeAsignarSolicitudes(actor.rol, actor.esReemplazo) && (ESTADOS_ASIGNABLES_DESDE_OPERACIONES as readonly string[]).includes(f.solicitud.estado)
                     const tiempo = f.etapa === 'archivo' ? 'Completado' : formatearTranscurrido(f.desde)
                     return (
                       <tr key={f.id} className="border-b last:border-0">

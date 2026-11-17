@@ -2,7 +2,7 @@ import type { Rol } from './comunes'
 import { ROLES_COLABORADORES } from './permisos'
 
 /**
- * Quién puede hacer qué con las cajas, en UNA sola tabla. Los Colaboradores (los roles operativos) gestionan las cajas sin
+ * Quién puede hacer qué con las cajas, en UNA sola tabla. Los Supervisores (los roles operativos) gestionan las cajas sin
  * importar a qué proceso esté asignada cada una (Producción, Digitalización o Archivo Central). Las pantallas, el menú y los
  * servicios leen esta tabla: para cambiar quién puede algo, basta cambiarla aquí.
  */

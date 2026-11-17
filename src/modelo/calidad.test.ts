@@ -31,7 +31,7 @@ describe('quién decide', () => {
   })
 
   it('los demás roles solo ven el estado', () => {
-    for (const actor of otros) expect(motivoNoPuedeDecidir({ estado: 'en_calidad' }, actor)).toMatch(/Solo un Colaborador/)
+    for (const actor of otros) expect(motivoNoPuedeDecidir({ estado: 'en_calidad' }, actor)).toMatch(/Solo un Supervisor/)
   })
 
   it('no se decide sobre lo que no está en calidad, y se dice por qué', () => {

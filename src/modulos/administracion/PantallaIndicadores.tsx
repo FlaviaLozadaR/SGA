@@ -32,7 +32,7 @@ const REPORTES: { id: Reporte; titulo: string; descripcion: string; icono: Lucid
   { id: 'volumen', titulo: 'Volumen documental por gerencia', descripcion: 'Documentos ingresados, digitalizados y archivados según gerencia propietaria y tipo documental.', icono: Building2 },
   { id: 'tiempos', titulo: 'Tiempos de atención por etapa', descripcion: 'Cuántos días pasan entre Ingreso, Procesamiento, Control de Calidad, Digitalización y Archivo.', icono: Clock },
   { id: 'origen', titulo: 'Distribución origen físico vs digital', descripcion: 'Comparativo mensual de entregas digitales directas frente a recolecciones físicas.', icono: BarChart3 },
-  { id: 'carga', titulo: 'Carga operativa por responsable', descripcion: 'Seguimiento de solicitudes y documentos de cada colaborador y auxiliar de archivo.', icono: Users },
+  { id: 'carga', titulo: 'Carga operativa por responsable', descripcion: 'Seguimiento de solicitudes y documentos de cada supervisor y auxiliar de archivo.', icono: Users },
 ]
 
 const VERDE = 'var(--primary)'

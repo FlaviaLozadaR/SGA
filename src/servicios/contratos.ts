@@ -20,6 +20,7 @@ import type {
   OrdenTransporte,
   Pagina,
   Permiso,
+  ModalidadPedido,
   Prestamo,
   Proveedor,
   RegistroError,
@@ -123,6 +124,7 @@ export type NuevaSolicitud = Pick<
   | 'nivelSeguridad'
   | 'ubicacionTemporal'
   | 'observaciones'
+  | 'archivosEntregados'
 >
 
 /**
@@ -135,7 +137,7 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   recibir(ids: readonly Id[], datos: { ubicacionTemporal: string | null }, actor: Actor): Promise<Solicitud[]>
   asignar(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Solicitud[]>
   /**
-   * El Colaborador elige quiénes lo reemplazan ahora para asignar y crear solicitudes (una lista vacía es «nadie»). Solo vale
+   * El Supervisor elige quiénes lo reemplazan ahora para asignar y crear solicitudes (una lista vacía es «nadie»). Solo vale
    * elegir Auxiliares activos de su lista, la que define el administrador. Devuelve los elegidos.
    */
   designarReemplazos(ids: readonly Id[], actor: Actor): Promise<Usuario[]>
@@ -317,7 +319,7 @@ export interface DatosDeUsuarioEditado {
   gerencias?: readonly PermisoDeGerencia[]
   rol: Rol
   activo: boolean
-  /** Solo para un Colaborador: los Auxiliares que lo ayudan. Si no se manda, queda como estaba. */
+  /** Solo para un Supervisor: los Auxiliares que lo ayudan. Si no se manda, queda como estaba. */
   auxiliaresIds?: readonly Id[]
 }
 
@@ -374,6 +376,12 @@ export interface RepositorioPrestamos extends Repositorio<Prestamo> {
   quitar(id: Id, actor: Actor): Promise<void>
   /** Envía a Archivo los documentos de la lista: pasan a «En proceso», con la fecha de hoy. */
   enviar(ids: readonly Id[], actor: Actor): Promise<Prestamo[]>
+  /** Pide un documento publicado, digital o físico. Sale directo a Archivo: queda «En proceso», sin responsable. */
+  solicitar(documentoId: Id, modalidad: ModalidadPedido, actor: Actor): Promise<Prestamo>
+  /** El Supervisor (o su reemplazo) asigna los pedidos en proceso a un Auxiliar o a un Supervisor activo. */
+  asignar(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Prestamo[]>
+  /** Entrega un pedido que ya tiene responsable: pasa a «En mi poder» con la fecha de hoy. Lo entrega su responsable o un Supervisor. */
+  entregar(id: Id, actor: Actor): Promise<Prestamo>
 }
 
 /** Lo que se anota al descargar documentos para una auditoría. */

@@ -92,7 +92,7 @@ describe('agregar un tipo nuevo', () => {
     await rechaza(sv.tiposContenedor.agregar('a;b', MARCO), 'datos_invalidos')
   })
 
-  it('la cambian el Colaborador y el administrador', async () => {
+  it('la cambian el Supervisor y el administrador', async () => {
     const sv = nuevosServicios()
     await sv.tiposContenedor.agregar('Archivador', FINAL)
     await sv.tiposContenedor.reemplazar('Cocido; Archivador; Otro', ADMIN)

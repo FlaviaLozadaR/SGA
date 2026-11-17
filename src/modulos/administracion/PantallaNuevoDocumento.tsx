@@ -315,7 +315,7 @@ export function PantallaNuevoDocumento() {
               <div className="space-y-1.5 border-t pt-5">
                 <Label>Responsable asignado</Label>
                 <div className="flex h-11 items-center rounded-md border bg-muted/40 px-3 text-sm">{responsable}</div>
-                <p className="text-xs text-muted-foreground">Es el responsable de la solicitud. Lo asigna el Colaborador.</p>
+                <p className="text-xs text-muted-foreground">Es el responsable de la solicitud. Lo asigna el Supervisor.</p>
               </div>
 
               <dl className="space-y-1.5 border-t pt-5 text-sm">

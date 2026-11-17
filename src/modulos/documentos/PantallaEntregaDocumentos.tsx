@@ -170,7 +170,7 @@ export function PantallaEntregaDocumentos() {
         </EstadoBloque>
       )}
 
-      {/* Solo un Colaborador registra documentos: «Nuevo documento» abre el registro de una de sus solicitudes. */}
+      {/* Solo un Supervisor registra documentos: «Nuevo documento» abre el registro de una de sus solicitudes. */}
       {esOperativo(rol) && (
         <div className="border-t pt-4">
           <BotonCrearRegistro etiqueta="Nuevo documento" />

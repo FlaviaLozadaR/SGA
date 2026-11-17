@@ -1,6 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Avatar } from '@/components/comunes/Avatar'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -15,7 +16,7 @@ import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 
 /** Permite recorrer la demo como cada rol. No existe en un sistema con inicio de sesión real. */
-export function SelectorPerfil() {
+export function SelectorPerfil({ enBarra = false }: { enBarra?: boolean }) {
   const { usuario, rol, cambiarPerfil } = useSesion()
   const { usuarios } = useDatosComunes()
   const navegar = useNavigate()
@@ -23,15 +24,16 @@ export function SelectorPerfil() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-auto gap-2 py-1 text-left">
-          <span className="min-w-0">
-            <span className="block max-w-44 truncate text-sm font-medium">{usuario.nombre}</span>
+        <Button variant="ghost" className={enBarra ? 'h-auto w-full justify-start gap-2.5 rounded-lg border bg-card px-2.5 py-2 text-left hover:bg-muted' : 'h-auto gap-2 py-1 text-left'}>
+          {enBarra && <Avatar nombre={usuario.nombre} />}
+          <span className="min-w-0 flex-1">
+            <span className={enBarra ? 'block truncate text-sm font-semibold' : 'block max-w-44 truncate text-sm font-medium'}>{usuario.nombre}</span>
             <span className="block text-xs font-normal text-muted-foreground">{ETIQUETAS_ROL[rol]}</span>
           </span>
-          <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-[70svh] w-64 overflow-y-auto">
+      <DropdownMenuContent side={enBarra ? 'top' : 'bottom'} align={enBarra ? 'start' : 'end'} className="max-h-[70svh] w-64 overflow-y-auto">
         <DropdownMenuLabel>Ver la demo como</DropdownMenuLabel>
         {ROLES.map((opcion) => (
           <Fragment key={opcion}>

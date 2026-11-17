@@ -35,7 +35,7 @@ describe('la tabla de permisos', () => {
 })
 
 describe('los roles de antes se convierten', () => {
-  it('Archivo Central pasa a Colaborador, Usuario final a Usuario y los demás roles de antes a Auxiliar', () => {
+  it('Archivo Central pasa a Supervisor, Usuario final a Usuario y los demás roles de antes a Auxiliar', () => {
     expect(convertirRol('archivo_central')).toBe('colaborador')
     expect(convertirRol('usuario_final')).toBe('usuario')
     for (const viejo of ['produccion', 'digitalizacion', 'calidad', 'otro']) expect(convertirRol(viejo), viejo).toBe('auxiliar')

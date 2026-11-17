@@ -92,8 +92,8 @@ describe('aprobar el lote', () => {
     expect((await eventos('lote', LOTE)).filter((e) => e.accion === 'Aprobó el lote')).toHaveLength(1)
   })
 
-  it('solo un Colaborador aprueba el lote y, si otro lo intenta, nada cambia', async () => {
-    for (const actor of OTROS) await expect(servicios.calidad.aprobarLote(LOTE, actor)).rejects.toThrow(/Solo un Colaborador/)
+  it('solo un Supervisor aprueba el lote y, si otro lo intenta, nada cambia', async () => {
+    for (const actor of OTROS) await expect(servicios.calidad.aprobarLote(LOTE, actor)).rejects.toThrow(/Solo un Supervisor/)
     expect((await lote()).estado).toBe('en_calidad')
     for (const d of enCalidad) expect((await servicios.documentos.obtener(d.id)).estado).toBe('en_calidad')
   })

@@ -19,7 +19,7 @@ import type { Actor, EstadoSolicitud, Solicitud } from './solicitud'
 
 export const puedeDecidirCalidad = (actor: Actor) => puede('decidir_calidad', actor.rol)
 
-const SOLO_CALIDAD = 'Solo un Colaborador aprueba o devuelve documentos. Tu rol puede ver el estado.'
+const SOLO_CALIDAD = 'Solo un Supervisor aprueba o devuelve documentos. Tu rol puede ver el estado.'
 
 /** Por qué no se puede decidir sobre este documento, o `null` si se puede. */
 export function motivoNoPuedeDecidir(documento: Pick<Documento, 'estado'>, actor: Actor): string | null {

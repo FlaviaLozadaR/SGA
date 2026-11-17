@@ -34,6 +34,8 @@ export interface Solicitud {
   /** Vagón donde esperan los documentos. */
   ubicacionTemporal: string | null
   observaciones: string | null
+  /** Nombres de los archivos que quien entrega sube cuando el documento es digital. */
+  archivosEntregados?: string[]
   motivoCancelacion: string | null
 }
 
@@ -75,7 +77,7 @@ export function estadoTras(accion: AccionSolicitud, estado: EstadoSolicitud): Es
 export interface Actor {
   usuarioId: Id
   rol: Rol
-  /** Un Auxiliar que el Colaborador designó de reemplazo: puede asignar solicitudes mientras dure. */
+  /** Un Auxiliar que el Supervisor designó de reemplazo: puede asignar solicitudes mientras dure. */
   esReemplazo?: boolean
 }
 
@@ -99,7 +101,7 @@ function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): 
     case 'comenzar_registro':
     case 'completar':
     case 'reabrir':
-      // Cualquier Colaborador puede registrar, cerrar o reabrir el registro, sea o no el responsable asignado.
+      // Cualquier Supervisor puede registrar, cerrar o reabrir el registro, sea o no el responsable asignado.
       return puede('registrar_documentos', actor.rol)
   }
 }

@@ -8,7 +8,7 @@ import { useDatosComunes, useRecargarDatosComunes } from '@/sesion/datos-comunes
 import { useActor } from '@/sesion/sesion'
 
 /**
- * Para el Colaborador: un botón «Reemplazante» que abre una ventana chica para marcar quiénes lo reemplazan ahora. La lista de
+ * Para el Supervisor: un botón «Reemplazante» que abre una ventana chica para marcar quiénes lo reemplazan ahora. La lista de
  * posibles la define el administrador en Configuración › Roles y usuarios.
  */
 export function BotonReemplazante() {

@@ -713,6 +713,18 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                   <Button type="button" size="sm" variant="ghost" onClick={() => setTipoSugerido(null)}>
                     Mantener {tipo?.nombre ?? 'el tipo elegido'}
                   </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setTipoSugerido(null)
+                      setPestana('datos')
+                      enfocarCampo('tipoDocumentalId')
+                    }}
+                  >
+                    Ninguno: elegiré otro tipo
+                  </Button>
                 </div>
               </div>
             )}

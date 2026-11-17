@@ -1,21 +1,25 @@
-import { FileText, Search } from 'lucide-react'
-import { Plus } from 'lucide-react'
+import { Building2, CalendarDays, Check, FileText, Inbox, MapPin, Plus, Search, User, type LucideIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Avatar } from '@/components/comunes/Avatar'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
-import { formatearFecha } from '@/lib/fechas'
+import { ahoraLocalISO, formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
+import { cn } from '@/lib/utils'
+import type { Solicitud } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
-import { ETAPAS, etapaDe } from '../inicio/etapas'
+import { ETAPAS, etapaDe, type Etapa } from '../inicio/etapas'
+import { TrazabilidadEntrega } from './TrazabilidadEntrega'
 
 type Origen = 'todas' | 'digital' | 'fisico'
 const ORIGENES: { id: Origen; etiqueta: string }[] = [
@@ -29,13 +33,15 @@ const ORIGENES: { id: Origen; etiqueta: string }[] = [
  * en la que están. Solo se mira: el administrador no crea ni mueve solicitudes.
  */
 export function PantallaEntregaDocumental() {
-  const { gerencias, tiposDocumentales } = useDatosComunes()
+  const { gerencias, tiposDocumentales, usuarios } = useDatosComunes()
   const { usuario, rol } = useSesion()
   const [parametros] = useSearchParams()
   const esUsuario = rol === 'usuario'
   const estados = (parametros.get('estado') ?? '').split(',').filter(Boolean)
   const [texto, setTexto] = useState('')
   const [origen, setOrigen] = useState<Origen>('todas')
+  // La solicitud abierta en el panel de detalle.
+  const [abierta, setAbierta] = useState<Solicitud | null>(null)
 
   const consulta = useConsulta(async () => {
     const [solicitudes, documentos] = await Promise.all([
@@ -47,6 +53,8 @@ export function PantallaEntregaDocumental() {
 
   const descripcionDe = (tipoIds: readonly string[]) =>
     tipoIds.map((id) => tiposDocumentales.find((t) => t.id === id)?.nombre).filter(Boolean).join(', ') || 'Sin tipo documental'
+
+  const etapaActualId = (s: Solicitud) => etapaDe(s, consulta.datos?.enCalidad ?? new Set<string>())
 
   const visibles = useMemo(() => {
     const buscado = normalizarTexto(texto)
@@ -124,10 +132,29 @@ export function PantallaEntregaDocumental() {
                     const etapa = ETAPAS.find((e) => e.id === etapaDe(s, consulta.datos!.enCalidad))
                     const Icono = etapa?.icono
                     return (
-                      <tr key={s.id} className="border-b last:border-0">
+                      <tr
+                        key={s.id}
+                        className="cursor-pointer border-b last:border-0 hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+                        tabIndex={0}
+                        aria-label={`Ver el detalle de ${s.codigoGenerico}`}
+                        onClick={() => setAbierta(s)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            setAbierta(s)
+                          }
+                        }}
+                      >
                         <td className="px-5 py-3 font-mono text-xs font-semibold text-primary">{s.codigoGenerico}</td>
                         <td className="min-w-56 px-5 py-3">
-                          <span className="block font-medium">{descripcionDe(s.tipoDocumentalIds)}</span>
+                          <span className="flex flex-wrap gap-1">
+                            {s.tipoDocumentalIds.length === 0 && <span className="font-medium">Sin tipo documental</span>}
+                            {s.tipoDocumentalIds.map((id) => (
+                              <span key={id} className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                {tiposDocumentales.find((t) => t.id === id)?.nombre ?? id}
+                              </span>
+                            ))}
+                          </span>
                           <span className="text-xs text-muted-foreground">Solicita: {s.solicitante}</span>
                         </td>
                         <td className="px-5 py-3">
@@ -161,6 +188,118 @@ export function PantallaEntregaDocumental() {
           </section>
         )}
       </EstadoBloque>
+
+      <Sheet open={abierta !== null} onOpenChange={(v) => !v && setAbierta(null)}>
+        <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
+          {abierta && (
+            <>
+              <div className="space-y-2 border-b bg-muted/30 p-6 pr-12">
+                <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">{abierta.codigoGenerico}</span>
+                <SheetTitle className="text-lg leading-snug">{descripcionDe(abierta.tipoDocumentalIds)}</SheetTitle>
+                <SheetDescription className="flex items-center gap-1.5">
+                  <User className="size-3.5" aria-hidden />
+                  Solicita: {abierta.solicitante}
+                </SheetDescription>
+              </div>
+
+              <div className="flex-1 space-y-5 overflow-y-auto p-6">
+                <Recorrido solicitud={abierta} etapaActual={etapaActualId(abierta)} />
+
+                <TrazabilidadEntrega solicitud={abierta} ahora={ahoraLocalISO()} />
+
+                <dl className="divide-y rounded-lg border text-sm">
+                  <DatoDelDetalle icono={abierta.formato === 'digital' ? Inbox : FileText} etiqueta="Origen">
+                    {ETIQUETAS_FORMATO_SOLICITUD[abierta.formato]}
+                  </DatoDelDetalle>
+                  {abierta.formato !== 'digital' && (
+                    <DatoDelDetalle icono={MapPin} etiqueta="Estación de recolección">
+                      {abierta.ubicacionTemporal ?? 'Sin dato'}
+                    </DatoDelDetalle>
+                  )}
+                  <DatoDelDetalle icono={Building2} etiqueta="Gerencia propietaria">
+                    <span className="font-mono text-xs">{rutaGerencia(abierta.gerenciaId, gerencias)}</span>
+                  </DatoDelDetalle>
+                  <DatoDelDetalle icono={User} etiqueta="Responsable tratante">
+                    {(() => {
+                      const nombre = usuarios.find((u) => u.id === abierta.responsableId)?.nombre
+                      return nombre ? (
+                        <span className="inline-flex items-center gap-2">
+                          <Avatar nombre={nombre} className="size-6 text-[10px]" />
+                          {nombre}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">Pendiente de asignar</span>
+                      )
+                    })()}
+                  </DatoDelDetalle>
+                  <DatoDelDetalle icono={CalendarDays} etiqueta="Fecha de registro">
+                    <span className="font-mono text-xs">{formatearFecha(abierta.fechaRecepcion)}</span>
+                  </DatoDelDetalle>
+                </dl>
+              </div>
+
+              <div className="border-t p-6">
+                <Button className="w-full" onClick={() => setAbierta(null)}>
+                  Cerrar detalle
+                </Button>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+    </div>
+  )
+}
+
+function DatoDelDetalle({ icono: Icono, etiqueta, children }: { icono: LucideIcon; etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-4 py-3">
+      <dt className="flex items-center gap-2 text-muted-foreground">
+        <Icono className="size-4" aria-hidden />
+        {etiqueta}
+      </dt>
+      <dd className="text-right font-medium">{children}</dd>
+    </div>
+  )
+}
+
+/** Las cinco etapas en una línea: las pasadas con ✓, la actual resaltada y las que faltan en gris. */
+function Recorrido({ solicitud, etapaActual }: { solicitud: Solicitud; etapaActual: Etapa | null }) {
+  if (etapaActual === null) {
+    return <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">Esta solicitud fue cancelada.</p>
+  }
+  const indice = ETAPAS.findIndex((e) => e.id === etapaActual)
+  const actual = ETAPAS[indice]
+  return (
+    <div className="space-y-3" role="group" aria-label={`Etapa actual de ${solicitud.codigoGenerico}`}>
+      <ol className="flex items-center">
+        {ETAPAS.map((e, i) => {
+          const Icono = e.icono
+          const hecha = i < indice
+          const ahora = i === indice
+          return (
+            <li key={e.id} className="flex flex-1 items-center last:flex-none">
+              <span
+                title={e.titulo}
+                className={cn(
+                  'grid size-8 shrink-0 place-items-center rounded-full border-2 text-xs',
+                  hecha && 'border-primary bg-primary text-primary-foreground',
+                  ahora && 'border-primary bg-primary/10 text-primary ring-4 ring-primary/15',
+                  !hecha && !ahora && 'border-muted bg-muted text-muted-foreground',
+                )}
+              >
+                {hecha ? <Check className="size-4" aria-hidden /> : <Icono className="size-4" aria-hidden />}
+              </span>
+              {i < ETAPAS.length - 1 && <span className={cn('h-0.5 flex-1', hecha ? 'bg-primary' : 'bg-muted')} aria-hidden />}
+            </li>
+          )
+        })}
+      </ol>
+      <div>
+        <p className="text-xs text-muted-foreground">Etapa actual</p>
+        <p className="font-semibold text-primary">{actual?.titulo.slice(4)}</p>
+        <p className="text-xs text-muted-foreground">{actual?.ayuda}</p>
+      </div>
     </div>
   )
 }

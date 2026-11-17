@@ -25,9 +25,9 @@ export interface Usuario {
   roles: Rol[]
   activo: boolean
   accesos: AccesosDeUsuario
-  /** Solo para un Colaborador: los Auxiliares que lo ayudan. Entre ellos elige quién lo reemplaza. Los define el administrador. */
+  /** Solo para un Supervisor: los Auxiliares que lo ayudan. Entre ellos elige quién lo reemplaza. Los define el administrador. */
   auxiliaresIds?: Id[]
-  /** El Colaborador lo eligió como reemplazo ahora: asigna y crea solicitudes. Pueden ser varios a la vez. */
+  /** El Supervisor lo eligió como reemplazo ahora: asigna y crea solicitudes. Pueden ser varios a la vez. */
   reemplazoDeAsignacion?: boolean
 }
 
@@ -45,11 +45,11 @@ export interface UsuarioAdministrado {
   gerenciaPrincipal: string
   gerenciaIds: Id[]
   accesos: AccesosDeUsuario
-  /** Solo para un Colaborador: sus Auxiliares. */
+  /** Solo para un Supervisor: sus Auxiliares. */
   auxiliaresIds: Id[]
-  /** Un Auxiliar que algún Colaborador tiene en su lista. */
+  /** Un Auxiliar que algún Supervisor tiene en su lista. */
   puedeReemplazar: boolean
-  /** Está reemplazando al Colaborador en este momento. */
+  /** Está reemplazando al Supervisor en este momento. */
   reemplazaAhora: boolean
 }
 

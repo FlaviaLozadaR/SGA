@@ -23,11 +23,11 @@ describe('catálogo de pantallas', () => {
     }
   })
 
-  it('hay cuatro roles: Colaborador, Auxiliar, Usuario y Administrador', () => {
+  it('hay cuatro roles: Supervisor, Auxiliar, Usuario y Administrador', () => {
     expect([...ROLES]).toEqual(['colaborador', 'auxiliar', 'usuario', 'administrador'])
   })
 
-  it('el Colaborador ve todo el flujo: solicitudes, registro, digitalización, calidad, cajas y búsqueda', () => {
+  it('el Supervisor ve todo el flujo: solicitudes, registro, digitalización, calidad, cajas y búsqueda', () => {
     const ids = menuParaRol('colaborador').flatMap((g) => g.pantallas.map((p) => p.id))
     expect(ids).toEqual(
       expect.arrayContaining(['inicio', 'nueva-solicitud', 'solicitudes', 'cola-digitalizacion', 'calidad', 'cajas', 'busqueda']),
@@ -36,12 +36,12 @@ describe('catálogo de pantallas', () => {
     expect(ids).not.toContain('registro')
   })
 
-  it('el Colaborador no ve la administración del sistema', () => {
+  it('el Supervisor no ve la administración del sistema', () => {
     const ids = menuParaRol('colaborador').flatMap((g) => g.pantallas.map((p) => p.id))
     for (const id of ['catalogo-campos', 'tipos-documentales', 'seguridad', 'entrega-documentos', 'mis-prestamos', 'administracion']) expect(ids, id).not.toContain(id)
   })
 
-  it('«Nuevo documento» (crear solicitud) solo sale al Auxiliar mientras es el reemplazo del Colaborador', () => {
+  it('«Nuevo documento» (crear solicitud) solo sale al Auxiliar mientras es el reemplazo del Supervisor', () => {
     const ids = (rol: Parameters<typeof menuParaRol>[0], reemplazo: boolean) => menuParaRol(rol, reemplazo).flatMap((g) => g.pantallas.map((p) => p.id))
     expect(ids('colaborador', false)).toContain('nueva-solicitud')
     expect(ids('auxiliar', false)).not.toContain('nueva-solicitud')
@@ -51,9 +51,9 @@ describe('catálogo de pantallas', () => {
     expect(PANTALLAS.find((p) => p.id === 'nueva-solicitud')).toMatchObject({ titulo: 'Nuevo documento', conReemplazo: true })
   })
 
-  it('el Usuario ve solo tres pantallas: Inicio, Entrega documental y Búsqueda', () => {
+  it('el Usuario ve solo cuatro pantallas: Inicio, Entrega documental, Búsqueda y Pedidos de documentos', () => {
     const ids = menuParaRol('usuario').flatMap((g) => g.pantallas.map((p) => p.id))
-    expect(ids.sort()).toEqual(['busqueda', 'entrega-documental', 'inicio'])
+    expect(ids.sort()).toEqual(['busqueda', 'entrega-documental', 'inicio', 'pedidos-documentos'])
     // «Nueva solicitud» existe para él, pero se llega desde «Nueva entrega»: no sale en su menú.
     expect(PANTALLAS.find((p) => p.id === 'nueva-solicitud')!.roles).toContain('usuario')
     expect(idDelMenuActivo(PANTALLAS.find((p) => p.id === 'nueva-solicitud'), 'usuario')).toBe('entrega-documental')
@@ -61,7 +61,7 @@ describe('catálogo de pantallas', () => {
     for (const id of ['detalle-solicitud', 'solicitudes', 'cajas', 'calidad', 'cola-digitalizacion']) expect(PANTALLAS.find((p) => p.id === id)!.roles, id).not.toContain('usuario')
   })
 
-  it('«Registro masivo» está en la sección Registro, para el Colaborador y el Auxiliar', () => {
+  it('«Registro masivo» está en la sección Registro, para el Supervisor y el Auxiliar', () => {
     expect(PANTALLAS.find((p) => p.id === 'registro-masivo')).toMatchObject({ ruta: '/registro-masivo', titulo: 'Registro masivo', seccion: 'Registro' })
     for (const rol of ROLES) {
       const ids = menuParaRol(rol).flatMap((g) => g.pantallas.map((p) => p.id))
@@ -71,11 +71,11 @@ describe('catálogo de pantallas', () => {
 
   it('el administrador solo administra', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).flatMap((g) => g.pantallas.map((p) => p.id))
-    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documentos', 'mis-prestamos', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'indicadores', 'configuracion-sistema'].sort())
+    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documentos', 'mis-prestamos', 'pedidos-documentos', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'indicadores', 'configuracion-sistema'].sort())
   })
 
   it('«Configuración del sistema» va al final del menú del administrador y es la única entrada de configuración', () => {
-    expect(menuParaRol('administrador').map((g) => g.seccion)).toEqual(['General', 'Vista general', 'Documentos', 'Sistema'])
+    expect(menuParaRol('administrador').map((g) => g.seccion)).toEqual(['General', 'Vista general', 'Documentos', 'Consulta', 'Sistema'])
     expect(menuParaRol('administrador').find((g) => g.seccion === 'Vista general')?.pantallas.map((p) => p.id)).toEqual(['entrega-documental', 'nuevo-documento', 'operaciones', 'indicadores'])
     const secciones = menuParaRol('administrador')
     expect(secciones.at(-1)?.pantallas.map((p) => p.id)).toEqual(['configuracion-sistema'])

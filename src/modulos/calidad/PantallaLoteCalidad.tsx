@@ -9,7 +9,7 @@ import { MensajeError } from '@/components/comunes/MensajeError'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
 import { Timeline } from '@/components/comunes/Timeline'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -206,19 +206,14 @@ function VistaLote({ loteId }: { loteId: Id }) {
         descripcion={`${caja ? `Caja ${caja.numero}` : 'Sin caja'}${codigosDeSolicitud.length > 0 ? ` · ${codigosDeSolicitud.join(', ')}` : ''}`}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Resumen etiqueta="Estado del lote" valor={<EstadoBadge etiqueta={ETIQUETAS_ESTADO_LOTE[lote.estado]} tono={lote.estado === 'aprobado' ? 'exito' : 'atencion'} />} />
-        <Resumen
-          etiqueta="Documentos"
-          valor={lote.estado === 'aprobado' ? `${lote.cantidadDocumentos}` : `${porAprobar.length} por aprobar`}
-          ayuda={devueltos.length > 0 ? `${devueltos.length} devueltos, fuera del lote` : `de ${filas.length} en el lote`}
-        />
-        <Resumen etiqueta="Páginas" valor={lote.estado === 'aprobado' ? `${lote.paginas}` : `${paginasPorAprobar}`} ayuda="según el registro" />
-        <Resumen
-          etiqueta="Con avisos de limpieza"
-          valor={`${conAvisos.length}`}
-          ayuda={conAvisos.length > 0 ? 'documentos con páginas dudosas o corregidas a mano' : 'ningún documento'}
-        />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <EstadoBadge etiqueta={ETIQUETAS_ESTADO_LOTE[lote.estado]} tono={lote.estado === 'aprobado' ? 'exito' : 'atencion'} />
+        <span className="tabular-nums">
+          <strong>{lote.estado === 'aprobado' ? lote.cantidadDocumentos : porAprobar.length}</strong> {lote.estado === 'aprobado' ? 'documentos' : 'por aprobar'}
+        </span>
+        <span className="tabular-nums text-muted-foreground">{lote.estado === 'aprobado' ? lote.paginas : paginasPorAprobar} páginas</span>
+        {conAvisos.length > 0 && <span className="font-medium text-amber-700">{conAvisos.length} con avisos de limpieza</span>}
+        {devueltos.length > 0 && <span className="text-muted-foreground">{devueltos.length} devueltos, fuera del lote</span>}
       </div>
 
       {lote.estado === 'aprobado' ? (
@@ -229,49 +224,33 @@ function VistaLote({ loteId }: { loteId: Id }) {
           </p>
         </div>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Una sola decisión para todo el lote</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {!puedeAprobar && (
-              <p className="text-sm text-muted-foreground" role="status">
-                {impedimento}
-              </p>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
+            <Button size="lg" disabled={!puedeAprobar || ocupado} onClick={abrirDialogo}>
+              <CheckCircle2 aria-hidden />
+              Aprobar y publicar todo
+            </Button>
+            {primeroARevisar ? (
+              <Button asChild size="lg" variant="outline" disabled={!puedeAprobar}>
+                <Link to={rutaRevision(primeroARevisar.id, loteId)}>
+                  <ListChecks aria-hidden />
+                  {conAvisos.length > 0 ? 'Revisar los que traen avisos' : 'Revisar uno por uno'}
+                </Link>
+              </Button>
+            ) : (
+              <Button size="lg" variant="outline" disabled>
+                <ListChecks aria-hidden />
+                Sin documentos por revisar
+              </Button>
             )}
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="space-y-2 rounded-lg border p-4">
-                <p className="font-medium">Aprobar el lote</p>
-                <p className="text-sm text-muted-foreground">
-                  Publica de una vez los {porAprobar.length} documentos en calidad. Los devueltos quedan fuera del lote.
-                </p>
-                <Button disabled={!puedeAprobar || ocupado} onClick={abrirDialogo}>
-                  <CheckCircle2 aria-hidden />
-                  Aprobar lote
-                </Button>
-              </div>
-              <div className="space-y-2 rounded-lg border p-4">
-                <p className="font-medium">Revisar documento por documento</p>
-                <p className="text-sm text-muted-foreground">
-                  Abre cada documento para ver sus páginas y devolver los que lo necesiten, con el motivo. Los devueltos salen del lote; el resto se puede aprobar.
-                </p>
-                {primeroARevisar ? (
-                  <Button asChild variant="outline" disabled={!puedeAprobar}>
-                    <Link to={rutaRevision(primeroARevisar.id, loteId)}>
-                      <ListChecks aria-hidden />
-                      {conAvisos.length > 0 ? 'Empezar por los que traen avisos' : 'Empezar la revisión'}
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button variant="outline" disabled>
-                    <ListChecks aria-hidden />
-                    Sin documentos por revisar
-                  </Button>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            <p className="min-w-60 flex-1 text-sm text-muted-foreground">Para devolver un documento, ábrelo con «Revisar» en la lista de abajo.</p>
+          </div>
+          {!puedeAprobar && (
+            <p className="text-sm text-muted-foreground" role="status">
+              {impedimento}
+            </p>
+          )}
+        </div>
       )}
 
       <Card>
@@ -293,11 +272,9 @@ function VistaLote({ loteId }: { loteId: Id }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Historial del lote</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <details className="rounded-xl border bg-card">
+        <summary className="cursor-pointer px-5 py-4 text-sm font-semibold">Historial del lote ({historial.length})</summary>
+        <div className="px-5 pb-5">
           {historial.length === 0 ? (
             <p className="text-sm text-muted-foreground">Este lote todavía no tiene eventos.</p>
           ) : (
@@ -314,8 +291,8 @@ function VistaLote({ loteId }: { loteId: Id }) {
                 }))}
             />
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </details>
 
       {/* Confirmación de la aprobación del lote */}
       <Dialog open={dialogo} onOpenChange={(abierto) => !ocupado && setDialogo(abierto)}>
@@ -371,17 +348,5 @@ function VistaLote({ loteId }: { loteId: Id }) {
         </DialogContent>
       </Dialog>
     </div>
-  )
-}
-
-function Resumen({ etiqueta, valor, ayuda }: { etiqueta: string; valor: React.ReactNode; ayuda?: string }) {
-  return (
-    <Card className="gap-1 py-4">
-      <CardContent className="space-y-1 px-4">
-        <p className="text-xs text-muted-foreground">{etiqueta}</p>
-        <p className="text-xl font-semibold tabular-nums">{valor}</p>
-        {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
-      </CardContent>
-    </Card>
   )
 }

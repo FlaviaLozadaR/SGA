@@ -64,7 +64,7 @@ export class Almacen {
         Object.assign(this.datosActuales, { [nombre]: tablas[nombre] })
         this.modificadas.add(nombre)
       }
-      // Los usuarios guardados con los roles de antes pasan a Colaborador o Administrador, sin subir la versión de los datos.
+      // Los usuarios guardados con los roles de antes pasan a Supervisor o Administrador, sin subir la versión de los datos.
       // Ya no existe el formato «mixto»: lo guardado con él pasa a «físico».
       if (tablas.solicitudes) {
         this.datosActuales.solicitudes = tablas.solicitudes.map((s) => ((s.formato as string) === 'mixto' ? { ...s, formato: 'fisico' as const } : s))

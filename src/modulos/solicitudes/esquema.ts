@@ -41,7 +41,7 @@ export function crearEsquemaSolicitud({ hoy }: OpcionesEsquema) {
 export type ValoresSolicitud = z.infer<ReturnType<typeof crearEsquemaSolicitud>>
 
 /** Convierte lo que escribió la persona a lo que recibe el repositorio. */
-export function aNuevaSolicitud(valores: ValoresSolicitud, solicitanteId: Id | null): NuevaSolicitud {
+export function aNuevaSolicitud(valores: ValoresSolicitud, solicitanteId: Id | null, archivos: string[] = []): NuevaSolicitud {
   return {
     fechaRecepcion: interpretarFecha(valores.fechaRecepcion) as string,
     gerenciaId: valores.gerenciaId,
@@ -53,5 +53,6 @@ export function aNuevaSolicitud(valores: ValoresSolicitud, solicitanteId: Id | n
     nivelSeguridad: valores.nivelSeguridad,
     ubicacionTemporal: requiereUbicacion(valores.formato) && valores.ubicacionTemporal ? valores.ubicacionTemporal : null,
     observaciones: valores.observaciones.trim() || null,
+    archivosEntregados: valores.formato === 'digital' ? archivos : [],
   }
 }

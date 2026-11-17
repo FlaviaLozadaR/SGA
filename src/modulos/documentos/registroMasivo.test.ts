@@ -257,6 +257,6 @@ describe('subir las filas válidas', () => {
     expect(creado).toMatchObject({ estado: 'borrador', gestorId: 'u-paola' })
     const eventos = await listarTodo(sv.historial, { filtros: { entidad: 'documento', entidadId: creado.id } })
     expect(eventos.some((e) => e.usuarioId === 'u-paola')).toBe(true)
-    await expect(sv.documentos.guardar(fila, { usuarioId: 'u-oscar', rol: 'usuario' })).rejects.toThrow(/Colaborador/)
+    await expect(sv.documentos.guardar(fila, { usuarioId: 'u-oscar', rol: 'usuario' })).rejects.toThrow(/Supervisor/)
   })
 })

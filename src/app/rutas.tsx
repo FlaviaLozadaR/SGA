@@ -16,6 +16,7 @@ import { PantallaEntregaDocumental } from '@/modulos/administracion/PantallaEntr
 import { PantallaRegistroMasivo } from '@/modulos/documentos/PantallaRegistroMasivo'
 import { PantallaEntregaDocumentos } from '@/modulos/documentos/PantallaEntregaDocumentos'
 import { PantallaMisPrestamos } from '@/modulos/prestamos/PantallaMisPrestamos'
+import { PantallaPedidos } from '@/modulos/prestamos/PantallaPedidos'
 import { PantallaSeguridad } from '@/modulos/administracion/PantallaSeguridad'
 import { PantallaTiposDocumentales } from '@/modulos/administracion/PantallaTiposDocumentales'
 import { PantallaCajas } from '@/modulos/cajas/PantallaCajas'
@@ -69,6 +70,7 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   indicadores: PantallaIndicadores,
   'configuracion-sistema': PantallaConfiguracionSistema,
   'mis-prestamos': PantallaMisPrestamos,
+  'pedidos-documentos': PantallaPedidos,
   busqueda: PantallaBusqueda,
   inicio: PantallaInicio,
   'nueva-solicitud': PantallaNuevaSolicitud,
@@ -95,7 +97,7 @@ function GuardaRol({ pantalla }: { pantalla: Pantalla }) {
     return (
       <AvisoConRegreso
         titulo="Esta pantalla no está disponible ahora"
-        descripcion={`${pantalla.titulo} es del Colaborador. Un Auxiliar solo puede usarla cuando el Colaborador lo designa como su reemplazo.`}
+        descripcion={`${pantalla.titulo} es del Supervisor. Un Auxiliar solo puede usarla cuando el Supervisor lo designa como su reemplazo.`}
       />
     )
   }

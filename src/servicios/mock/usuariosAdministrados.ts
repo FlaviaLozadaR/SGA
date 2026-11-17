@@ -147,7 +147,7 @@ export function crearRepositorioUsuariosAdministrados(almacen: Almacen, ahora: (
             ? [...filasNuevas].map(claveDe).sort().join(',') !== [...filasActuales].map(claveDe).sort().join(',')
             : datos.gerenciaPrincipalId !== antes.gerenciaPrincipalId
           const cambiaEstado = datos.activo !== antes.activo
-          // Solo un Colaborador tiene Auxiliares; si deja de serlo, se vacía su lista.
+          // Solo un Supervisor tiene Auxiliares; si deja de serlo, se vacía su lista.
           const auxiliaresAntes = crudo.auxiliaresIds ?? []
           const auxiliares = datos.rol === 'colaborador' ? [...new Set(datos.auxiliaresIds ?? auxiliaresAntes)] : []
           const cambiaAuxiliares = [...auxiliares].sort().join(',') !== [...auxiliaresAntes].sort().join(',')
@@ -163,7 +163,7 @@ export function crearRepositorioUsuariosAdministrados(almacen: Almacen, ahora: (
           if (cambiaRol && id === actor.usuarioId && antes.rol === 'administrador') throw accionNoPermitida('No puedes quitarte tu propio rol de administrador.')
           for (const aid of auxiliares) {
             const aux = almacen.datos.usuarios.find((x) => x.id === aid)
-            if (!aux || !aux.roles.includes('auxiliar') || aid === id) throw datosInvalidos('Los auxiliares del Colaborador deben ser usuarios con rol Auxiliar.')
+            if (!aux || !aux.roles.includes('auxiliar') || aid === id) throw datosInvalidos('Los auxiliares del Supervisor deben ser usuarios con rol Auxiliar.')
             if (!auxiliaresAntes.includes(aid) && !aux.activo) throw datosInvalidos(`${aux.nombre} está inhabilitado y no puede ser auxiliar.`)
           }
           if (filasNuevas) {
@@ -183,7 +183,7 @@ export function crearRepositorioUsuariosAdministrados(almacen: Almacen, ahora: (
 
           const roles = [datos.rol, ...crudo.roles.slice(1).filter((r) => r !== datos.rol)]
           guardarUsuario({ ...crudo, llave, nombre, roles, activo: datos.activo, auxiliaresIds: auxiliares, ...(cambiaGerencia ? { area: gerencia.nombre } : {}) })
-          // Quien ya no está en la lista de ningún Colaborador (o está inhabilitado) deja de reemplazar.
+          // Quien ya no está en la lista de ningún Supervisor (o está inhabilitado) deja de reemplazar.
           const autorizados = new Set(almacen.datos.usuarios.filter((c) => c.activo && c.roles.includes('colaborador')).flatMap((c) => c.auxiliaresIds ?? []))
           almacen.datos.usuarios = almacen.datos.usuarios.map((u) =>
             u.reemplazoDeAsignacion === true && !(u.activo && u.roles.includes('auxiliar') && autorizados.has(u.id)) ? { ...u, reemplazoDeAsignacion: false } : u,
@@ -211,7 +211,7 @@ export function crearRepositorioUsuariosAdministrados(almacen: Almacen, ahora: (
           }
           if (cambiaAuxiliares) {
             const nombres = (ids: readonly Id[]) => ids.map((x) => almacen.datos.usuarios.find((u) => u.id === x)?.nombre ?? x).join(', ') || 'Ninguno'
-            auditor('usuario', id, actor, { accion: 'Cambió los auxiliares del Colaborador', valorAnterior: nombres(auxiliaresAntes), valorNuevo: nombres(auxiliares) })
+            auditor('usuario', id, actor, { accion: 'Cambió los auxiliares del Supervisor', valorAnterior: nombres(auxiliaresAntes), valorNuevo: nombres(auxiliares) })
           }
           if (cambiaEstado) {
             auditor('usuario', id, actor, {

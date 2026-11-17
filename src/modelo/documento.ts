@@ -130,7 +130,7 @@ export function transicionDeRegistroValida(estado: EstadoDocumento): boolean {
 
 export function motivoNoPuedeRegistrarEn(solicitud: Solicitud, actor: Actor): string | null {
   if (!puede('crear_documentos', actor.rol)) {
-    return 'Solo un Colaborador, un Auxiliar o el Administrador puede crear documentos.'
+    return 'Solo un Supervisor, un Auxiliar o el Administrador puede crear documentos.'
   }
   if (!(ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS as readonly string[]).includes(solicitud.estado)) {
     return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada' ? 'cerrada al registro' : 'a la espera de que se le asigne un responsable'}: ya no admite documentos nuevos.`

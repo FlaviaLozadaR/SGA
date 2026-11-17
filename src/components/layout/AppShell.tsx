@@ -10,7 +10,6 @@ import { NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { BarraLateral } from './BarraLateral'
 import { BotonRestablecer, tomarAvisoPendiente } from './BotonRestablecer'
-import { SelectorPerfil } from './SelectorPerfil'
 
 export function AppShell() {
   const [menuAbierto, setMenuAbierto] = useState(false)
@@ -63,7 +62,6 @@ export function AppShell() {
               Mockup · datos de ejemplo
             </Badge>
             <BotonRestablecer />
-            <SelectorPerfil />
           </div>
         </header>
 

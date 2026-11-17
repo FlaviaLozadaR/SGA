@@ -1,4 +1,7 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { ETIQUETAS_ROL, ROLES } from '@/modelo'
+import { useDatosComunes } from '@/sesion/datos-comunes'
+import { SelectorPerfil } from './SelectorPerfil'
 import { cn } from '@/lib/utils'
 import { ICONO_MARCA, idDelMenuActivo, menuParaRol, NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
@@ -10,7 +13,9 @@ interface Props {
 }
 
 export function BarraLateral({ alNavegar }: Props) {
-  const { rol } = useSesion()
+  const { rol, cambiarPerfil } = useSesion()
+  const { usuarios } = useDatosComunes()
+  const navegar = useNavigate()
   const { esReemplazo } = useActor()
   const IconoMarca = ICONO_MARCA
   // En una pantalla anidada (el detalle de una solicitud, por ejemplo) se marca la opción del menú a la que pertenece.
@@ -58,6 +63,41 @@ export function BarraLateral({ alNavegar }: Props) {
           </div>
         ))}
       </nav>
+
+      {/* Quién está usando la demo: se cambia de persona o de rol aquí, abajo. No existiría con un inicio de sesión real. */}
+      <div className="shrink-0 space-y-3 border-t bg-muted/30 p-3">
+        <SelectorPerfil enBarra />
+        <div>
+          <p className="px-1 pb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Cambiar de rol</p>
+          <div role="group" aria-label="Cambiar de rol" className="grid grid-cols-2 gap-1.5">
+            {ROLES.map((opcion) => {
+              const actual = opcion === rol
+              return (
+                <button
+                  key={opcion}
+                  type="button"
+                  aria-pressed={actual}
+                  onClick={() => {
+                    if (actual) return
+                    // Se entra como la primera persona activa con ese rol.
+                    const persona = usuarios.find((u) => u.activo && u.roles.includes(opcion))
+                    if (!persona) return
+                    cambiarPerfil(persona.id, opcion)
+                    navegar('/')
+                    alNavegar?.()
+                  }}
+                  className={cn(
+                    'rounded-md border px-2 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    actual ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  {ETIQUETAS_ROL[opcion]}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

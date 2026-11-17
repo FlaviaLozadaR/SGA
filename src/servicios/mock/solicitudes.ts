@@ -88,7 +88,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
           // El permiso de reemplazo se lee de los datos, no de lo que mande quien llama.
           const esReemplazo = almacen.datos.usuarios.find((u) => u.id === actor.usuarioId)?.reemplazoDeAsignacion === true
           const estado = estadoInicialPara(actor.rol, esReemplazo)
-          if (!estado) throw accionNoPermitida('Solo el Colaborador, el administrador o quien lo reemplaza puede crear solicitudes.')
+          if (!estado) throw accionNoPermitida('Solo el Supervisor, el administrador o quien lo reemplaza puede crear solicitudes.')
           if (!almacen.datos.gerencias.some((g) => g.id === nueva.gerenciaId)) {
             throw datosInvalidos('La gerencia indicada no existe.')
           }
@@ -152,7 +152,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
     designarReemplazos(ids, actor) {
       return demora(() =>
         almacen.transaccion(['usuarios', 'historial'], () => {
-          if (actor.rol !== 'colaborador') throw accionNoPermitida('Solo el Colaborador elige a quienes lo reemplazan para asignar solicitudes.')
+          if (actor.rol !== 'colaborador') throw accionNoPermitida('Solo el Supervisor elige a quienes lo reemplazan para asignar solicitudes.')
           const pedidos = [...new Set(ids)]
           const suyos = almacen.datos.usuarios.find((x) => x.id === actor.usuarioId)?.auxiliaresIds ?? []
           for (const id of pedidos) {
@@ -161,7 +161,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
               throw datosInvalidos('Solo puedes elegir a un Auxiliar activo de tu lista de auxiliares. El administrador la define al editar tu usuario.')
             }
           }
-          // Solo se toca a sus Auxiliares: los de otro Colaborador quedan como están.
+          // Solo se toca a sus Auxiliares: los de otro Supervisor quedan como están.
           const antes = new Set(almacen.datos.usuarios.filter((u) => suyos.includes(u.id) && u.reemplazoDeAsignacion === true).map((u) => u.id))
           almacen.datos.usuarios = almacen.datos.usuarios.map((u) => (suyos.includes(u.id) ? { ...u, reemplazoDeAsignacion: pedidos.includes(u.id) } : u))
           for (const id of pedidos) {

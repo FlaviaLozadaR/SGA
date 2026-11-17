@@ -10,10 +10,10 @@ import { SelectorSolicitud } from '@/components/comunes/SelectorSolicitud'
 import { TablaDatos, type ColumnaTabla } from '@/components/comunes/TablaDatos'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
+import { cn } from '@/lib/utils'
 import { formatearFecha } from '@/lib/fechas'
 import { ETIQUETAS_ESTADO_DOCUMENTO } from '@/lib/etiquetas'
 import { idsConSubareas } from '@/lib/gerencias'
@@ -35,6 +35,16 @@ import {
   type FilaLote,
   type FiltrosCalidad,
 } from './filas'
+
+type VistaCalidad = 'todos' | 'lotes' | 'avisos' | 'devueltos' | 'sueltos'
+
+const AYUDA_DE_VISTA: Record<VistaCalidad, string> = {
+  todos: 'Todo lo que espera a Calidad: primero los lotes por aprobar y, más abajo, los documentos devueltos o sueltos. Usa los botones para ver solo una parte.',
+  lotes: 'Cada lote se aprueba de una vez. Ábrelo para publicarlo completo o devolver los documentos que lo necesiten.',
+  avisos: 'Lotes con documentos que la limpieza marcó como dudosos o corregidos a mano. Conviene revisarlos primero.',
+  devueltos: 'Documentos que Calidad devolvió: salieron de su lote y esperan la corrección de Digitalización.',
+  sueltos: 'Documentos en calidad que no están en un lote por aprobar. Se deciden de uno en uno.',
+}
 
 const rutaRevision = (id: string) => rutaDe({ pantallaId: 'revision-calidad', parametros: { id } })
 const rutaLote = (id: string) => rutaDe({ pantallaId: 'lote-calidad', parametros: { id } })
@@ -77,7 +87,7 @@ export function PantallaCalidad() {
     gerenciaIds: parametros.get('gerencia') ? idsConSubareas(parametros.get('gerencia') as string, gerencias) : null,
     solicitudId: solicitudElegida?.id ?? null,
     cajaId: parametros.get('caja'),
-    soloConAvisos: parametros.get('avisos') === 'si',
+    soloConAvisos: false,
   }
   const lotesVisibles = useMemo(
     () => filtrarFilasLote(filasLote, filtros),
@@ -87,7 +97,21 @@ export function PantallaCalidad() {
     () => filtrarFilasCalidad(filasDocumento, filtros),
     [filasDocumento, filtros.gerenciaIds, filtros.solicitudId, filtros.cajaId, filtros.soloConAvisos], // eslint-disable-line react-hooks/exhaustive-deps
   )
-  const hayFiltros = Boolean(filtros.gerenciaIds || filtros.solicitudId || filtros.cajaId || filtros.soloConAvisos)
+  const hayFiltros = Boolean(filtros.gerenciaIds || filtros.solicitudId || filtros.cajaId)
+
+  // Qué se ve: una sola lista a la vez, elegida con los botones de arriba.
+  const lotesConAvisos = useMemo(() => lotesVisibles.filter((f) => f.conAvisos > 0), [lotesVisibles])
+  const devueltos = useMemo(() => documentosVisibles.filter((f) => f.estado !== 'en_calidad'), [documentosVisibles])
+  const sueltos = useMemo(() => documentosVisibles.filter((f) => f.estado === 'en_calidad'), [documentosVisibles])
+  const pedida = parametros.get('vista')
+  const vista: VistaCalidad = pedida === 'lotes' || pedida === 'avisos' || pedida === 'devueltos' || pedida === 'sueltos' ? pedida : 'todos'
+  const botones: { id: VistaCalidad; etiqueta: string; cuenta: number }[] = [
+    { id: 'todos', etiqueta: 'Todos', cuenta: lotesVisibles.length + documentosVisibles.length },
+    { id: 'lotes', etiqueta: 'Lotes por aprobar', cuenta: lotesVisibles.length },
+    { id: 'avisos', etiqueta: 'Lotes con avisos', cuenta: lotesConAvisos.length },
+    { id: 'devueltos', etiqueta: 'Devueltos', cuenta: devueltos.length },
+    { id: 'sueltos', etiqueta: 'Documentos sueltos', cuenta: sueltos.length },
+  ]
 
   const solicitudesDeLaCola = useMemo(() => {
     const ids = new Set([...filasLote.flatMap((f) => f.solicitudIds), ...filasDocumento.map((f) => f.solicitudId)])
@@ -263,12 +287,12 @@ export function PantallaCalidad() {
     <div className="space-y-6">
       <EncabezadoPagina
         titulo="Control de calidad"
-        descripcion="Cada lote tiene una sola aprobación: se publica completo, o se abre para revisar documento por documento y devolver los que lo necesiten."
+        descripcion="Elige qué quieres ver con los botones y filtra por gerencia, solicitud o caja."
       />
 
       {!puedeDecidir && (
         <p className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-          Aquí ves cómo va cada lote y cada documento. Solo un Colaborador aprueba o devuelve.
+          Aquí ves cómo va cada lote y cada documento. Solo un Supervisor aprueba o devuelve.
         </p>
       )}
 
@@ -312,16 +336,6 @@ export function PantallaCalidad() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="calidad-avisos"
-              checked={filtros.soloConAvisos}
-              onCheckedChange={(marcado) => fijar('avisos', marcado === true ? 'si' : null)}
-            />
-            <Label htmlFor="calidad-avisos" className="font-normal">
-              Solo los que tienen avisos de limpieza (páginas dudosas o corregidas a mano)
-            </Label>
-          </div>
         </CardContent>
       </Card>
 
@@ -338,41 +352,53 @@ export function PantallaCalidad() {
         </div>
       ) : (
         <>
-          <section aria-labelledby="calidad-lotes" className="space-y-3">
-            <h2 id="calidad-lotes" className="text-base font-semibold">
-              Lotes pendientes de aprobar
-            </h2>
-            <Card>
-              <CardContent>
+          <div role="tablist" aria-label="Qué ver" className="flex flex-wrap gap-2">
+            {botones.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                role="tab"
+                aria-selected={vista === b.id}
+                onClick={() => fijar('vista', b.id === 'todos' ? null : b.id)}
+                className={cn(
+                  'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+                  vista === b.id ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
+                )}
+              >
+                {b.etiqueta} <span className={cn('ml-1 tabular-nums', vista === b.id ? 'opacity-90' : 'text-muted-foreground')}>({b.cuenta})</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">{AYUDA_DE_VISTA[vista]}</p>
+
+          {vista === 'todos' ? (
+            <div className="space-y-6">
+              <section aria-label="Lotes por aprobar" className="space-y-2">
+                <h2 className="text-base font-semibold">Lotes por aprobar</h2>
+                <Card>
+                  <CardContent>
                 <TablaDatos
-                  titulo="Lotes pendientes de aprobar"
-                  datos={lotesVisibles}
+                  key={vista}
+                  titulo={(vista as VistaCalidad) === 'avisos' ? 'Lotes con avisos' : 'Lotes por aprobar'}
+                  datos={(vista as VistaCalidad) === 'avisos' ? lotesConAvisos : lotesVisibles}
                   columnas={columnasLote}
                   idFila={(f) => f.id}
                   tamanoPagina={10}
                   busqueda={{ etiqueta: 'Buscar lotes', placeholder: 'Lote, caja, solicitud o un documento del lote…', textoDe: textoLote }}
                   unidad={{ singular: 'lote', plural: 'lotes', ninguno: 'Ningún lote' }}
-                  mensajeVacio={hayFiltros ? 'Ningún lote coincide con los filtros elegidos.' : 'No hay lotes esperando a Calidad.'}
+                  mensajeVacio={hayFiltros ? 'Ningún lote coincide con los filtros elegidos.' : (vista as VistaCalidad) === 'avisos' ? 'Ningún lote tiene avisos.' : 'No hay lotes esperando a Calidad.'}
                 />
-              </CardContent>
-            </Card>
-          </section>
-
-          <section aria-labelledby="calidad-documentos" className="space-y-3">
-            <div className="space-y-1">
-              <h2 id="calidad-documentos" className="text-base font-semibold">
-                Documentos devueltos o sueltos
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Los devueltos salieron de su lote y esperan la corrección de Digitalización. Los sueltos están en calidad sin pertenecer a un lote por
-                aprobar, y se deciden de uno en uno.
-              </p>
-            </div>
-            <Card>
-              <CardContent>
+                  </CardContent>
+                </Card>
+              </section>
+              <section aria-label="Documentos devueltos o sueltos" className="space-y-2">
+                <h2 className="text-base font-semibold">Documentos devueltos o sueltos</h2>
+                <Card>
+                  <CardContent>
                 <TablaDatos
-                  titulo="Documentos devueltos o sueltos"
-                  datos={documentosVisibles}
+                  key={vista}
+                  titulo={(vista as VistaCalidad) === 'devueltos' ? 'Documentos devueltos' : (vista as VistaCalidad) === 'sueltos' ? 'Documentos sueltos' : 'Documentos devueltos o sueltos'}
+                  datos={(vista as VistaCalidad) === 'devueltos' ? devueltos : (vista as VistaCalidad) === 'sueltos' ? sueltos : documentosVisibles}
                   columnas={columnasDocumento}
                   idFila={(f) => f.id}
                   tamanoPagina={10}
@@ -380,9 +406,41 @@ export function PantallaCalidad() {
                   unidad={{ singular: 'documento', plural: 'documentos', ninguno: 'Ningún documento' }}
                   mensajeVacio={hayFiltros ? 'Ningún documento coincide con los filtros elegidos.' : 'No hay documentos devueltos ni sueltos.'}
                 />
+                  </CardContent>
+                </Card>
+              </section>
+            </div>
+          ) : (
+            <Card>
+              <CardContent>
+                {(vista as VistaCalidad) === 'lotes' || (vista as VistaCalidad) === 'avisos' ? (
+                <TablaDatos
+                  key={vista}
+                  titulo={(vista as VistaCalidad) === 'avisos' ? 'Lotes con avisos' : 'Lotes por aprobar'}
+                  datos={(vista as VistaCalidad) === 'avisos' ? lotesConAvisos : lotesVisibles}
+                  columnas={columnasLote}
+                  idFila={(f) => f.id}
+                  tamanoPagina={10}
+                  busqueda={{ etiqueta: 'Buscar lotes', placeholder: 'Lote, caja, solicitud o un documento del lote…', textoDe: textoLote }}
+                  unidad={{ singular: 'lote', plural: 'lotes', ninguno: 'Ningún lote' }}
+                  mensajeVacio={hayFiltros ? 'Ningún lote coincide con los filtros elegidos.' : (vista as VistaCalidad) === 'avisos' ? 'Ningún lote tiene avisos.' : 'No hay lotes esperando a Calidad.'}
+                />
+                ) : (
+                <TablaDatos
+                  key={vista}
+                  titulo={(vista as VistaCalidad) === 'devueltos' ? 'Documentos devueltos' : (vista as VistaCalidad) === 'sueltos' ? 'Documentos sueltos' : 'Documentos devueltos o sueltos'}
+                  datos={(vista as VistaCalidad) === 'devueltos' ? devueltos : (vista as VistaCalidad) === 'sueltos' ? sueltos : documentosVisibles}
+                  columnas={columnasDocumento}
+                  idFila={(f) => f.id}
+                  tamanoPagina={10}
+                  busqueda={{ etiqueta: 'Buscar documentos', placeholder: 'Código, título, pedido, solicitud, caja…', textoDe: textoDocumento }}
+                  unidad={{ singular: 'documento', plural: 'documentos', ninguno: 'Ningún documento' }}
+                  mensajeVacio={hayFiltros ? 'Ningún documento coincide con los filtros elegidos.' : 'No hay documentos devueltos ni sueltos.'}
+                />
+                )}
               </CardContent>
             </Card>
-          </section>
+          )}
         </>
       )}
     </div>

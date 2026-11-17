@@ -62,7 +62,7 @@ const ESTADOS_QUE_ADMITEN_CORRECCION: readonly EstadoDocumento[] = ['en_digitali
 
 export const puedeOperarDigitalizacion = (actor: Actor) => puede('digitalizar', actor.rol)
 
-const SOLO_DIGITALIZACION = 'Solo un Colaborador sube escaneos y corrige páginas. Tu rol puede ver el estado.'
+const SOLO_DIGITALIZACION = 'Solo un Supervisor sube escaneos y corrige páginas. Tu rol puede ver el estado.'
 
 export function motivoNoPuedeSubirEscaneo(documento: Pick<Documento, 'estado' | 'limpieza'>, actor: Actor): string | null {
   if (!puedeOperarDigitalizacion(actor)) return SOLO_DIGITALIZACION

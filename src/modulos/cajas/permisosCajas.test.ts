@@ -16,7 +16,7 @@ import { menuParaRol, PANTALLAS } from '@/navegacion/pantallas'
 import { ErrorServicio } from '@/servicios/errores'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 
-/** Los Colaboradores ven, crean, modifican y cierran cajas sin importar el proceso (Producción, Digitalización o Archivo Central). La aprobación de la caja es solo automática. */
+/** Los Supervisores ven, crean, modifican y cierran cajas sin importar el proceso (Producción, Digitalización o Archivo Central). La aprobación de la caja es solo automática. */
 
 const actorDe = (rol: Rol, usuarioId: string): Actor => ({ usuarioId, rol })
 const PRODUCCION = actorDe('colaborador', 'u-marco')
@@ -81,7 +81,7 @@ const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
 }
 
 describe('la tabla de permisos de cajas', () => {
-  it('tiene una fila por acción y todas son de los Colaboradores', () => {
+  it('tiene una fila por acción y todas son de los Supervisores', () => {
     expect(Object.keys(PERMISOS_DE_CAJAS).sort()).toEqual([...ACCIONES_DE_CAJAS].sort())
     for (const accion of ACCIONES_DE_CAJAS) expect([...PERMISOS_DE_CAJAS[accion]].sort(), accion).toEqual([...ROLES_COLABORADORES].sort())
   })
@@ -93,7 +93,7 @@ describe('la tabla de permisos de cajas', () => {
     }
   })
 
-  it('el Colaborador ve «Cajas y contenedores», su detalle y la pantalla Etiqueta; el administrador no', () => {
+  it('el Supervisor ve «Cajas y contenedores», su detalle y la pantalla Etiqueta; el administrador no', () => {
     for (const rol of ROLES) {
       const ven = menuParaRol(rol).flatMap((g) => g.pantallas.map((p) => p.id))
       const colaborador = ROLES_COLABORADORES.includes(rol)
@@ -107,7 +107,7 @@ describe('la tabla de permisos de cajas', () => {
 })
 
 describe('crear, modificar y cerrar cajas', () => {
-  it('lo puede hacer cualquier Colaborador, no el administrador', async () => {
+  it('lo puede hacer cualquier Supervisor, no el administrador', async () => {
     const sv = nuevosServicios()
     for (const actor of COLABORADORES) {
       const caja = await sv.cajas.crear(CAJA, actor)
@@ -133,7 +133,7 @@ describe('crear, modificar y cerrar cajas', () => {
     await rechaza(sv.cajas.crear({ ...CAJA, ubicacion: '  ' }, PRODUCCION), 'datos_invalidos')
   })
 
-  it('un Colaborador de cualquier proceso cierra una caja temporal pasando sus documentos a una definitiva', async () => {
+  it('un Supervisor de cualquier proceso cierra una caja temporal pasando sus documentos a una definitiva', async () => {
     const sv = nuevosServicios()
     const origen = await sv.cajas.crear(CAJA, PRODUCCION)
     const destino = await sv.cajas.crear({ ...CAJA, tipo: 'definitiva' }, PRODUCCION)

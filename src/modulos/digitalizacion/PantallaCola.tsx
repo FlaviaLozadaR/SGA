@@ -413,7 +413,7 @@ export function PantallaCola() {
         </div>
       ) : (
         <p className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-          Aquí ves cómo va cada documento. Solo un Colaborador sube escaneos, los cancela o los corrige.
+          Aquí ves cómo va cada documento. Solo un Supervisor sube escaneos, los cancela o los corrige.
         </p>
       )}
       <input

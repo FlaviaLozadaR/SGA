@@ -55,7 +55,7 @@ export interface Pantalla {
   fueraDelMenu?: boolean
   /** Roles para los que la pantalla existe pero no sale en el menú: se llega desde otra pantalla. */
   ocultaEnMenu?: readonly Rol[]
-  /** Para el Auxiliar solo existe mientras el Colaborador lo tenga designado de reemplazo. */
+  /** Para el Auxiliar solo existe mientras el Supervisor lo tenga designado de reemplazo. */
   conReemplazo?: boolean
   /**
    * Para una pantalla fuera del menú: el id de la opción del menú que se marca como activa mientras se está aquí
@@ -215,6 +215,9 @@ export const PANTALLAS: readonly Pantalla[] = [
     roles: ROLES_COLABORADORES,
     seccion: 'Digitalización',
     icono: Sparkles,
+    // Se entra desde cada documento de la Cola de digitalización, no desde el menú.
+    fueraDelMenu: true,
+    activaEn: 'cola-digitalizacion',
     anchoCompleto: true,
     parte: 6,
   },
@@ -277,6 +280,17 @@ export const PANTALLAS: readonly Pantalla[] = [
     seccion: 'Consulta',
     icono: Search,
     parte: 8,
+  },
+  {
+    id: 'pedidos-documentos',
+    numero: 27,
+    ruta: '/pedidos-documentos',
+    titulo: 'Pedidos de documentos',
+    descripcion: 'Documentos que se piden al archivo, digitales o físicos: se asignan, se preparan y se entregan.',
+    roles: [...ROLES],
+    seccion: 'Consulta',
+    icono: PackageCheck,
+    parte: 10,
   },
   {
     id: 'retencion',
@@ -403,7 +417,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     ruta: '/vista-general/entrega-documental',
     titulo: 'Entrega documental',
     descripcion: 'Historial de entregas digitales y solicitudes de recolección física, con su etapa actual.',
-    roles: ['administrador', 'usuario'],
+    roles: [...ROLES],
     seccion: 'Vista general',
     icono: Inbox,
     anchoCompleto: true,
@@ -414,7 +428,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     numero: 5,
     ruta: '/vista-general/nuevo-documento',
     titulo: 'Nuevo documento',
-    descripcion: 'Agrupa los documentos que llegan juntos bajo un solo código, que el sistema genera. Es la misma pantalla del Colaborador.',
+    descripcion: 'Agrupa los documentos que llegan juntos bajo un solo código, que el sistema genera. Es la misma pantalla del Supervisor.',
     roles: ['administrador'],
     seccion: 'Vista general',
     icono: FilePlus2,
@@ -426,7 +440,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     ruta: '/vista-general/operaciones',
     titulo: 'Operaciones',
     descripcion: 'Todas las solicitudes activas por etapa, con su responsable y cuánto llevan así. El responsable se puede cambiar desde aquí.',
-    roles: ['administrador'],
+    roles: ['administrador', 'colaborador', 'auxiliar'],
     seccion: 'Vista general',
     icono: Layers,
     anchoCompleto: true,
@@ -439,7 +453,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     titulo: 'Reportes e indicadores de gestión',
     tituloMenu: 'Indicadores',
     descripcion: 'Volumen documental por gerencia, tiempos por etapa, origen físico vs digital y carga por responsable. Se descargan en Excel o CSV.',
-    roles: ['administrador'],
+    roles: ['administrador', 'colaborador'],
     seccion: 'Vista general',
     icono: BarChart3,
     anchoCompleto: true,

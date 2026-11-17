@@ -69,7 +69,7 @@ interface Edicion {
   filas: FilaDePermiso[]
   rol: Rol
   activo: boolean
-  /** Solo con rol Colaborador: los Auxiliares que lo ayudan. */
+  /** Solo con rol Supervisor: los Auxiliares que lo ayudan. */
   auxiliaresIds: Id[]
 }
 
@@ -555,7 +555,7 @@ function DialogoUsuario({ alta, edicion, usuario, usuarios, gerencias, misGerenc
               {edicion.rol === 'colaborador' && (
                 <fieldset className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
                   <legend className="px-1 font-medium">Auxiliares que lo ayudan</legend>
-                  <p className="text-muted-foreground">Entre ellos, el Colaborador elige desde su Inicio quién lo reemplaza para asignar y crear solicitudes mientras no esté.</p>
+                  <p className="text-muted-foreground">Entre ellos, el Supervisor elige desde su Inicio quién lo reemplaza para asignar y crear solicitudes mientras no esté.</p>
                   <SelectorDePersonas
                     personas={usuarios.filter((u) => u.rol === 'auxiliar' && (u.activo || edicion.auxiliaresIds.includes(u.id))).map((u) => ({ id: u.id, nombre: u.activo ? u.nombre : `${u.nombre} (inhabilitado)`, detalle: u.llave }))}
                     elegidas={edicion.auxiliaresIds}
@@ -631,7 +631,7 @@ function FilaDeUsuario({ usuario, codigosDeGerencias, nombresDeAuxiliares, motiv
         {ETIQUETAS_ROL[usuario.rol]}
         {usuario.rol === 'colaborador' && usuario.auxiliaresIds.length > 0 && <span className="block text-xs text-muted-foreground">Auxiliares: {nombresDeAuxiliares}</span>}
         {usuario.rol === 'auxiliar' && usuario.puedeReemplazar && (
-          <Badge variant={usuario.reemplazaAhora ? 'default' : 'secondary'} className="ml-2" title="Puede reemplazar al Colaborador">
+          <Badge variant={usuario.reemplazaAhora ? 'default' : 'secondary'} className="ml-2" title="Puede reemplazar al Supervisor">
             {usuario.reemplazaAhora ? 'Reemplazando' : 'Reemplazo'}
           </Badge>
         )}

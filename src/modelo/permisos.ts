@@ -1,7 +1,7 @@
 import type { Rol } from './comunes'
 
 /**
- * Quién puede hacer qué, en UNA sola tabla. El Colaborador puede hacer y ver todo el flujo; el Administrador solo administra
+ * Quién puede hacer qué, en UNA sola tabla. El Supervisor puede hacer y ver todo el flujo; el Administrador solo administra
  * el sistema (configuración, usuarios), no hace trabajo operativo. Las pantallas, el menú y los servicios leen esta
  * tabla: para cambiar quién puede algo, basta cambiarla aquí.
  */
@@ -28,7 +28,7 @@ const ADMINISTRADOR: readonly Rol[] = ['administrador']
 
 export const PERMISOS: Record<Accion, readonly Rol[]> = {
   recibir_solicitud: COLABORADOR,
-  /** Asignan el Colaborador y el Administrador; un Auxiliar puede hacerlo si el Colaborador lo designó de reemplazo (ver `puedeAsignarSolicitudes`). */
+  /** Asignan el Supervisor y el Administrador; un Auxiliar puede hacerlo si el Supervisor lo designó de reemplazo (ver `puedeAsignarSolicitudes`). */
   asignar_responsable: [...SOLO_COLABORADOR, ...ADMINISTRADOR],
   registrar_documentos: COLABORADOR,
   /** Crear y editar los documentos de una solicitud. El Administrador también puede; el resto del registro es de quien trabaja el flujo. */
@@ -39,7 +39,7 @@ export const PERMISOS: Record<Accion, readonly Rol[]> = {
   gestionar_contenedores: COLABORADOR,
   /** El Usuario también consulta el archivo. */
   buscar: [...COLABORADOR, ...USUARIO],
-  /** Crear una solicitud que queda «enviada» hasta que un Colaborador la recibe. */
+  /** Crear una solicitud que queda «enviada» hasta que un Supervisor la recibe. */
   pedir_documentos: USUARIO,
   pedir_prestamo: COLABORADOR,
   administrar: ADMINISTRADOR,
@@ -47,14 +47,14 @@ export const PERMISOS: Record<Accion, readonly Rol[]> = {
 
 export const puede = (accion: Accion, rol: Rol): boolean => PERMISOS[accion].includes(rol)
 
-/** Los roles que hacen el trabajo del flujo (Colaborador y Auxiliares). Son los que pueden ser responsables de una solicitud. */
+/** Los roles que hacen el trabajo del flujo (Supervisor y Auxiliares). Son los que pueden ser responsables de una solicitud. */
 export const ROLES_COLABORADORES: readonly Rol[] = COLABORADOR
 
 /** ¿Este rol hace el trabajo del flujo? */
 export const esOperativo = (rol: Rol): boolean => ROLES_COLABORADORES.includes(rol)
 
 /**
- * Crea solicitudes («Nuevo documento») el Colaborador, el Administrador y, mientras dure, el Auxiliar que el Colaborador designó
+ * Crea solicitudes («Nuevo documento») el Supervisor, el Administrador y, mientras dure, el Auxiliar que el Supervisor designó
  * de reemplazo. Sin reemplazo, un Auxiliar no puede. El Usuario pide documentos por su propia vía («Nueva entrega»).
  */
 export const puedeCrearSolicitud = (rol: Rol, esReemplazo = false): boolean => rol === 'colaborador' || rol === 'administrador' || (rol === 'auxiliar' && esReemplazo)
@@ -62,11 +62,11 @@ export const puedeCrearSolicitud = (rol: Rol, esReemplazo = false): boolean => r
 /** Recibe solicitudes (y cambia su vagón) quien trabaja el flujo y el Administrador. */
 export const puedeRecibirSolicitudes = (rol: Rol): boolean => puede('recibir_solicitud', rol) || rol === 'administrador'
 
-/** Asigna solicitudes el Colaborador y, mientras dure, el Auxiliar que el Colaborador designó de reemplazo. */
+/** Asigna solicitudes el Supervisor y, mientras dure, el Auxiliar que el Supervisor designó de reemplazo. */
 export const puedeAsignarSolicitudes = (rol: Rol, esReemplazo = false): boolean => puede('asignar_responsable', rol) || (rol === 'auxiliar' && esReemplazo)
 
 /**
- * Convierte un rol guardado con los nombres de antes al rol de hoy: Archivo Central pasa a Colaborador, Usuario final pasa a
+ * Convierte un rol guardado con los nombres de antes al rol de hoy: Archivo Central pasa a Supervisor, Usuario final pasa a
  * Usuario y Producción, Digitalización y Control de calidad pasan a Auxiliar. Lo desconocido pasa a Auxiliar, que no asigna ni administra.
  */
 export function convertirRol(rol: string): Rol {

@@ -120,13 +120,13 @@ describe('permisos', () => {
   })
   const borrador = originales.documentos.find((d) => d.estado === 'borrador')!
 
-  it('cualquier Colaborador, Auxiliar o el administrador crea documentos, en una solicitud asignada o en proceso; el Usuario no', () => {
+  it('cualquier Supervisor, Auxiliar o el administrador crea documentos, en una solicitud asignada o en proceso; el Usuario no', () => {
     expect(motivoNoPermitidoDocumento(null, solicitud({}), DANIELA)).toBeNull()
     expect(motivoNoPermitidoDocumento(null, solicitud({ estado: 'en_proceso' }), DANIELA)).toBeNull()
     expect(motivoNoPermitidoDocumento(null, solicitud({}), MARCO)).toBeNull()
     expect(motivoNoPermitidoDocumento(null, solicitud({}), ARCHIVO)).toBeNull()
     expect(motivoNoPermitidoDocumento(null, solicitud({}), { usuarioId: 'u-paola', rol: 'administrador' })).toBeNull()
-    expect(motivoNoPermitidoDocumento(null, solicitud({}), { usuarioId: 'u-oscar', rol: 'usuario' })).toMatch(/Colaborador/)
+    expect(motivoNoPermitidoDocumento(null, solicitud({}), { usuarioId: 'u-oscar', rol: 'usuario' })).toMatch(/Supervisor/)
   })
 
   it.each(['recibida', 'enviada', 'cancelada', 'completada'] as const)('una solicitud %s no admite documentos', (estado) => {

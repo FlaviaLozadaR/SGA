@@ -74,7 +74,7 @@ describe('contadores del flujo en el Inicio', () => {
   })
 })
 
-describe('contadores de trabajo del Colaborador (ya no se ven en el Inicio, pero se calculan)', () => {
+describe('contadores de trabajo del Supervisor (ya no se ven en el Inicio, pero se calculan)', () => {
   it('son cinco, uno por etapa, y se calculan de los datos', async () => {
     const id = 'u-daniela'
     expect(valores(await cargarContadoresDeTrabajo(contexto('auxiliar', id)))).toEqual({
@@ -86,7 +86,7 @@ describe('contadores de trabajo del Colaborador (ya no se ven en el Inicio, pero
     })
   })
 
-  it('lo propio cuenta por persona: cada Colaborador ve lo que tiene asignado', async () => {
+  it('lo propio cuenta por persona: cada Supervisor ve lo que tiene asignado', async () => {
     for (const id of ['u-daniela', 'u-marco']) {
       const c = valores(await cargarContadoresDeTrabajo(contexto('auxiliar', id)))
       expect(c['mis-solicitudes']).toBe(datos.solicitudes.filter((s) => s.responsableId === id && ['asignada', 'en_proceso'].includes(s.estado)).length)
@@ -294,7 +294,7 @@ describe('fecha de la cola de trabajo de un documento devuelto', () => {
 })
 
 describe('actividad por rol', () => {
-  it('el Colaborador ve la bitácora completa, del más reciente al más antiguo', async () => {
+  it('el Supervisor ve la bitácora completa, del más reciente al más antiguo', async () => {
     const eventos = await eventosDelRol(contexto('auxiliar'), 8)
     expect(eventos.length).toBeGreaterThan(0)
     const fechaMaxima = datos.historial.map((e) => e.fecha).sort().at(-1)
@@ -342,7 +342,7 @@ describe('gráfico semanal', () => {
     expect(puntos).toEqual([{ semana: '2026-11-02', valor: 42 }])
   })
 
-  it('existe para el Colaborador y los Auxiliares, no para el Usuario ni el administrador', async () => {
+  it('existe para el Supervisor y los Auxiliares, no para el Usuario ni el administrador', async () => {
     for (const rol of ROLES) {
       const operativo = rol === 'colaborador' || rol === 'auxiliar'
       expect(tieneGrafico(rol), rol).toBe(operativo)

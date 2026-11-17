@@ -70,7 +70,7 @@ describe('valores permitidos', () => {
     for (const rol of ROLES) expect(datos.usuarios.some((u) => u.roles.includes(rol))).toBe(true)
   })
 
-  it('cada persona tiene un solo rol: Colaborador, Auxiliar, Usuario o Administrador', () => {
+  it('cada persona tiene un solo rol: Supervisor, Auxiliar, Usuario o Administrador', () => {
     for (const u of datos.usuarios) expect(u.roles, u.id).toHaveLength(1)
     expect(new Set(datos.usuarios.flatMap((u) => u.roles))).toEqual(new Set(['colaborador', 'auxiliar', 'usuario', 'administrador']))
   })

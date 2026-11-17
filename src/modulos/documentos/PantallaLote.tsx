@@ -24,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { rutaGerencia, tipoAplicaAGerencia } from '@/lib/gerencias'
 import { cn } from '@/lib/utils'
-import { leerContenedor, motivoNoPuedeRegistrarEn, type Solicitud } from '@/modelo'
+import { motivoNoPuedeRegistrarEn, type Solicitud } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { ErrorServicio, listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -37,7 +37,7 @@ import {
   type EstadoLoteNavegacion,
   type ItemLote,
 } from './lote-tipos'
-import { contenedorDelLote, registradosDeLaSolicitud, textoEnLote, textoEnSolicitud } from './resumenLote'
+import { registradosDeLaSolicitud, textoEnLote, textoEnSolicitud } from './resumenLote'
 import { ajustesGuardados, useLoteOcr } from './useLoteOcr'
 
 // ---------- Pantalla principal ----------
@@ -293,7 +293,6 @@ function ContenidoLote({ solicitud, cajas, ajustesIniciales, rutaGerenciaTexto, 
 function FaseCarga({
   items,
   ajustes,
-  cajas,
   tiposDocumentales,
   gerencias,
   alAgregarArchivos,
@@ -316,17 +315,6 @@ function FaseCarga({
 }) {
   const entradaArchivo = useRef<HTMLInputElement>(null)
   const [arrastrando, setArrastrando] = useState(false)
-  // El contenedor se arma como en Crear documento: el tipo (Carpeta, Anillado…) y su número, juntos.
-  const { configuracion } = useDatosComunes()
-  const inicial = leerContenedor(ajustes.contenedor)
-  const [tipoContenedor, setTipoContenedor] = useState(inicial.numero ? inicial.tipo : (configuracion.tiposContenedor[0] ?? ''))
-  const [numeroContenedor, setNumeroContenedor] = useState(inicial.numero)
-  const cambiarContenedor = (tipo: string, numero: string) => {
-    setTipoContenedor(tipo)
-    setNumeroContenedor(numero)
-    alCambiarAjustes({ ...ajustes, contenedor: contenedorDelLote(tipo, numero) })
-  }
-
   const elegirArchivos = (nuevos: FileList | null) => {
     if (!nuevos || nuevos.length === 0) return
     alAgregarArchivos(Array.from(nuevos))
@@ -344,11 +332,6 @@ function FaseCarga({
         !ajustes.gerenciaId || tipoAplicaAGerencia(t.gerenciaIds, ajustes.gerenciaId, gerencias),
       ),
     [tiposDocumentales, ajustes.gerenciaId, gerencias],
-  )
-
-  const cajasDisponibles = useMemo(
-    () => cajas.filter((c) => c.estado === 'abierta' && (!ajustes.gerenciaId || c.gerenciaId === ajustes.gerenciaId)),
-    [cajas, ajustes.gerenciaId],
   )
 
   return (
@@ -437,59 +420,6 @@ function FaseCarga({
               </select>
             </div>
 
-            <div className="space-y-1">
-              <label htmlFor="ajuste-caja" className="text-sm font-medium">
-                Caja (opcional)
-              </label>
-              <select
-                id="ajuste-caja"
-                value={ajustes.cajaId ?? ''}
-                onChange={(e) => alCambiarAjustes({ ...ajustes, cajaId: e.target.value || null })}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              >
-                <option value="">Sin especificar</option>
-                {cajasDisponibles.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.numero} · {c.tipo === 'temporal' ? 'Temporal' : 'Definitiva'}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {ajustes.cajaId && (
-              <>
-                <div className="space-y-1">
-                  <label htmlFor="ajuste-tipo-contenedor" className="text-sm font-medium">
-                    Tipo de contenedor
-                  </label>
-                  <select
-                    id="ajuste-tipo-contenedor"
-                    value={tipoContenedor}
-                    onChange={(e) => cambiarContenedor(e.target.value, numeroContenedor)}
-                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                  >
-                    {configuracion.tiposContenedor.map((tipo) => (
-                      <option key={tipo} value={tipo}>
-                        {tipo}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="ajuste-contenedor" className="text-sm font-medium">
-                    Número del contenedor (opcional)
-                  </label>
-                  <input
-                    id="ajuste-contenedor"
-                    type="text"
-                    value={numeroContenedor}
-                    onChange={(e) => cambiarContenedor(tipoContenedor, e.target.value)}
-                    placeholder="Ej.: 01"
-                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-              </>
-            )}
           </div>
         </CardContent>
       </Card>

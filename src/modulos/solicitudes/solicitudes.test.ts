@@ -120,7 +120,7 @@ describe('reglas de estado', () => {
     }
   })
 
-  it('el Colaborador y el administrador la crean ya recibida; el Auxiliar solo si es el reemplazo; el Usuario la crea enviada', () => {
+  it('el Supervisor y el administrador la crean ya recibida; el Auxiliar solo si es el reemplazo; el Usuario la crea enviada', () => {
     expect(estadoInicialPara('colaborador')).toBe('recibida')
     expect(estadoInicialPara('auxiliar')).toBeNull()
     expect(estadoInicialPara('auxiliar', true)).toBe('recibida')
@@ -130,7 +130,7 @@ describe('reglas de estado', () => {
 })
 
 describe('permisos por rol', () => {
-  it('todos reciben y cancelan, pero solo el Colaborador asigna (y el administrador); el administrador recibe y asigna, pero no cancela', () => {
+  it('todos reciben y cancelan, pero solo el Supervisor asigna (y el administrador); el administrador recibe y asigna, pero no cancela', () => {
     const enviada = solicitudEn('enviada')
     for (const actor of [ARCHIVO, PRODUCCION, USUARIO_FINAL, OTRA_PRODUCCION]) {
       expect(puedeEjecutar('recibir', enviada, actor)).toBe(true)
@@ -144,7 +144,7 @@ describe('permisos por rol', () => {
     expect(puedeEjecutar('asignar', solicitudEn('recibida'), ADMIN)).toBe(true)
   })
 
-  it('cualquier Colaborador comienza, finaliza y reabre el registro, sea o no el responsable', () => {
+  it('cualquier Supervisor comienza, finaliza y reabre el registro, sea o no el responsable', () => {
     const asignada = solicitudEn('asignada', { responsableId: PRODUCCION.usuarioId })
     const enProceso = solicitudEn('en_proceso', { responsableId: PRODUCCION.usuarioId })
     for (const actor of [PRODUCCION, OTRA_PRODUCCION, ARCHIVO]) {
@@ -178,7 +178,7 @@ describe('permisos por rol', () => {
     expect(motivoNoPermitido('cancelar', solicitudEn('recibida'), ADMIN)).toMatch(/Tu rol/)
   })
 
-  it('todos los Colaboradores y el administrador ven todas las solicitudes; el Usuario solo las suyas', () => {
+  it('todos los Supervisores y el administrador ven todas las solicitudes; el Usuario solo las suyas', () => {
     const ajena = solicitudEn('asignada', { responsableId: 'u-daniela', solicitanteId: 'u-oscar' })
     for (const actor of [ARCHIVO, OTRA_PRODUCCION, PRODUCCION, OTRO_USUARIO, USUARIO_FINAL]) {
       expect(puedeVerSolicitud(ajena, actor)).toBe(true)
@@ -206,7 +206,7 @@ describe('el Usuario', () => {
   const OSCAR: Actor = { usuarioId: 'u-oscar', rol: 'usuario' }
   const ANDREA_U: Actor = { usuarioId: 'u-andrea', rol: 'usuario' }
 
-  it('crea solicitudes que nacen «enviadas», y un Colaborador las recibe', async () => {
+  it('crea solicitudes que nacen «enviadas», y un Supervisor las recibe', async () => {
     expect(estadoInicialPara('usuario')).toBe('enviada')
     const servicios = crearServicios()
     const creada = await servicios.solicitudes.crear({ ...NUEVA, solicitanteId: 'u-oscar', solicitante: 'Óscar' }, OSCAR)
@@ -240,7 +240,7 @@ describe('crear solicitudes depende del reemplazo', () => {
     expect((await servicios.solicitudes.crear(NUEVA, PRODUCCION)).estado).toBe('recibida')
     // Otro Auxiliar sigue sin poder.
     await expect(servicios.solicitudes.crear(NUEVA, OTRA_PRODUCCION)).rejects.toThrow(/reemplaza/)
-    // Al quitar el reemplazo, vuelve a ser solo del Colaborador.
+    // Al quitar el reemplazo, vuelve a ser solo del Supervisor.
     await servicios.solicitudes.designarReemplazos([], ARCHIVO)
     await expect(servicios.solicitudes.crear(NUEVA, PRODUCCION)).rejects.toThrow(/reemplaza/)
   })
@@ -252,11 +252,11 @@ describe('crear solicitudes depende del reemplazo', () => {
 })
 
 describe('el reemplazo para asignar solicitudes', () => {
-  it('solo el Colaborador elige, y solo entre Auxiliares activos que el administrador autorizó', async () => {
+  it('solo el Supervisor elige, y solo entre Auxiliares activos que el administrador autorizó', async () => {
     const servicios = crearServicios()
     const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
     await expect(servicios.solicitudes.asignar([recibida.id], 'u-daniela', PRODUCCION)).rejects.toThrow(/Tu rol/)
-    await expect(servicios.solicitudes.designarReemplazos(['u-marco'], PRODUCCION)).rejects.toThrow(/Solo el Colaborador/)
+    await expect(servicios.solicitudes.designarReemplazos(['u-marco'], PRODUCCION)).rejects.toThrow(/Solo el Supervisor/)
     await expect(servicios.solicitudes.designarReemplazos(['u-paola'], ARCHIVO)).rejects.toThrow(/lista de auxiliares/)
 
     const [reemplazo] = await servicios.solicitudes.designarReemplazos(['u-marco'], ARCHIVO)
@@ -285,7 +285,7 @@ describe('el reemplazo para asignar solicitudes', () => {
     ])
   })
 
-  it('si el administrador lo saca de la lista del Colaborador o lo inhabilita, deja de reemplazar', async () => {
+  it('si el administrador lo saca de la lista del Supervisor o lo inhabilita, deja de reemplazar', async () => {
     const servicios = crearServicios()
     await servicios.solicitudes.designarReemplazos(['u-marco', 'u-ruben'], ARCHIVO)
     const jc = await servicios.usuariosAdministrados.obtener('u-lucia')
@@ -324,7 +324,7 @@ describe('crear', () => {
     expect(segunda.id).not.toBe(primera.id)
   })
 
-  it('cualquier Colaborador la deja ya recibida', async () => {
+  it('cualquier Supervisor la deja ya recibida', async () => {
     const servicios = crearServicios()
     expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
     expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
@@ -350,7 +350,7 @@ describe('crear', () => {
     }
   })
 
-  it('el Colaborador debe indicar el vagón de lo físico, pero no de lo digital', async () => {
+  it('el Supervisor debe indicar el vagón de lo físico, pero no de lo digital', async () => {
     const servicios = crearServicios()
     expect((await rechazo(servicios.solicitudes.crear({ ...NUEVA, ubicacionTemporal: null }, ARCHIVO)))?.codigo).toBe('datos_invalidos')
     const digital = await servicios.solicitudes.crear({ ...NUEVA, formato: 'digital', ubicacionTemporal: null }, ARCHIVO)
@@ -387,7 +387,7 @@ describe('rechazos en el repositorio', () => {
     expect(await listarTodo(servicios.historial)).toHaveLength(datos.historial.length)
   })
 
-  it('solo asigna a Colaboradores activos', async () => {
+  it('solo asigna a Supervisores activos', async () => {
     const servicios = crearServicios()
     const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
     for (const persona of ['u-paola', 'no-existe']) {
@@ -600,7 +600,7 @@ describe('el Inicio coincide con las listas después de cada cambio', () => {
   const porAsignarArchivo = async (servicios: ReturnType<typeof crearServicios>) =>
     (await cargarBandeja(contexto(servicios, ARCHIVO))).filter((item) => item.tipo === 'Solicitud').length
 
-  it('crear una solicitud la suma a los pendientes por asignar de los Colaboradores', async () => {
+  it('crear una solicitud la suma a los pendientes por asignar de los Supervisores', async () => {
     const servicios = crearServicios()
     const archivoAntes = await porAsignarArchivo(servicios)
     const creada = await servicios.solicitudes.crear(NUEVA, ARCHIVO)
@@ -728,6 +728,7 @@ describe('formulario', () => {
       nivelSeguridad: 'corporativa',
       ubicacionTemporal: 'Vagón 1',
       observaciones: null,
+      archivosEntregados: [],
     })
   })
 
