@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { FileText, Inbox, UploadCloud } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
@@ -9,41 +10,37 @@ import { MensajeError } from '@/components/comunes/MensajeError'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
-import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
 import { Input } from '@/components/ui/input'
-import { GrupoOpciones } from '@/components/comunes/GrupoOpciones'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { ETIQUETAS_FORMATO_SOLICITUD, ETIQUETAS_SEGURIDAD } from '@/lib/etiquetas'
+import { ETIQUETAS_PRIORIDAD } from '@/lib/etiquetas'
 import { fechaLocalHoy, formatearFecha } from '@/lib/fechas'
-import { tipoAplicaAGerencia } from '@/lib/gerencias'
-import { normalizarTexto } from '@/lib/texto'
-import { estadoInicialPara, FORMATOS_SOLICITUD, NIVELES_SEGURIDAD, requiereUbicacion } from '@/modelo'
+import { cn } from '@/lib/utils'
+import { estadoInicialPara, PRIORIDADES_SOLICITUD } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor, useSesion } from '@/sesion/sesion'
 import { aNuevaSolicitud, crearEsquemaSolicitud, MAXIMO_OBSERVACIONES, type ValoresSolicitud } from './esquema'
-import { SelectorVagon } from './SelectorVagon'
 
-const OPCIONES_FORMATO_SOLICITUD = FORMATOS_SOLICITUD.map((f) => ({
-  valor: f,
-  etiqueta: ETIQUETAS_FORMATO_SOLICITUD[f],
-}))
+const TIPOS_DE_ENTREGA = [
+  { valor: 'digital', etiqueta: 'Entrega digital', icono: Inbox },
+  { valor: 'fisico', etiqueta: 'Entrega física', icono: FileText },
+] as const
+
+/** Solo se aceptan PDF. */
+const esPdf = (archivo: File) => archivo.name.toLowerCase().endsWith('.pdf') || archivo.type === 'application/pdf'
 
 export function PantallaNuevaSolicitud() {
   const { usuario, rol } = useSesion()
   const actor = useActor()
-  const { usuarios, gerencias, tiposDocumentales } = useDatosComunes()
+  const { gerencias } = useDatosComunes()
   const navegar = useNavigate()
   const [errorEnvio, setErrorEnvio] = useState<unknown>(null)
   const [archivos, setArchivos] = useState<File[]>([])
   const [errorArchivos, setErrorArchivos] = useState<string | null>(null)
+  const [arrastrando, setArrastrando] = useState(false)
 
-  // Todos menos el Usuario la llenan como quien recibe: indican quién solicita y en qué vagón quedan los documentos.
-  const esArchivo = rol !== 'usuario'
-  // La fecha de recepción por defecto, y el límite de «no puede ser futura», son las de hoy de verdad.
   const hoy = useMemo(() => fechaLocalHoy(), [])
   const esquema = useMemo(() => crearEsquemaSolicitud({ hoy }), [hoy])
 
@@ -52,56 +49,66 @@ export function PantallaNuevaSolicitud() {
     control,
     handleSubmit,
     watch,
-    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<ValoresSolicitud>({
     resolver: zodResolver(esquema),
+    // La fecha de recepción, el solicitante y el nivel de seguridad no se piden: se completan solos.
     defaultValues: {
       fechaRecepcion: formatearFecha(hoy),
       gerenciaId: '',
-      solicitante: esArchivo ? '' : usuario.nombre,
+      solicitante: usuario.nombre,
       tipoDocumentalIds: [],
       cantidadDocumentos: '',
-      formato: 'fisico',
+      formato: 'digital',
       nivelSeguridad: 'corporativa',
+      prioridad: 'estandar',
       ubicacionTemporal: '',
       observaciones: '',
     },
   })
 
-  const gerenciaId = watch('gerenciaId')
   const formato = watch('formato')
-  const tiposDisponibles = useMemo(
-    () => (gerenciaId ? tiposDocumentales.filter((t) => tipoAplicaAGerencia(t.gerenciaIds, gerenciaId, gerencias)) : []),
-    [gerenciaId, tiposDocumentales, gerencias],
-  )
+
+  function agregarArchivos(nuevos: File[]) {
+    if (nuevos.length === 0) return
+    const pdf = nuevos.filter(esPdf)
+    setErrorArchivos(pdf.length < nuevos.length ? 'Solo se admiten archivos PDF. Convierte los demás a PDF antes de subirlos.' : null)
+    setArchivos((previos) => [...previos, ...pdf.filter((n) => !previos.some((p) => p.name === n.name))])
+  }
 
   async function crear(valores: ValoresSolicitud) {
     setErrorEnvio(null)
-    // Quien entrega (el Usuario) sube los archivos si es digital, o indica dónde está si es físico.
-    if (!esArchivo && valores.formato === 'digital' && archivos.length === 0) {
-      setErrorArchivos('Carga al menos un archivo: si el documento es digital, se entrega aquí.')
+    if (valores.formato === 'digital' && archivos.length === 0) {
+      setErrorArchivos('Carga al menos un archivo PDF: si la entrega es digital, se hace aquí.')
       return
     }
-    if (!esArchivo && valores.formato === 'fisico' && !valores.ubicacionTemporal.trim()) {
-      setError('ubicacionTemporal', { message: 'Indica dónde está el documento físico.' })
-      return
+    if (valores.formato === 'fisico') {
+      if (!valores.ubicacionTemporal.trim()) {
+        setError('ubicacionTemporal', { message: 'Indica la estación de trabajo o ubicación de los documentos.' })
+        return
+      }
+      if (!valores.cantidadDocumentos.trim()) {
+        setError('cantidadDocumentos', { message: 'Indica cuántos documentos entregas.' })
+        return
+      }
     }
-    // Si quien solicita tiene usuario, la solicitud aparecerá en su lista.
-    const buscado = normalizarTexto(valores.solicitante)
-    const solicitanteId = esArchivo
-      ? (usuarios.find((u) => normalizarTexto(u.nombre) === buscado)?.id ?? null)
-      : usuario.id
+    // En una entrega digital cada archivo es un documento. La fecha de recepción es siempre la de este momento.
+    const completos: ValoresSolicitud = {
+      ...valores,
+      fechaRecepcion: formatearFecha(fechaLocalHoy()),
+      ubicacionTemporal: valores.formato === 'fisico' ? valores.ubicacionTemporal : '',
+      cantidadDocumentos: valores.formato === 'digital' ? String(archivos.length) : valores.cantidadDocumentos,
+    }
     try {
-      const creada = await servicios.solicitudes.crear(aNuevaSolicitud(valores, solicitanteId, archivos.map((a) => a.name)), actor)
+      const creada = await servicios.solicitudes.crear(aNuevaSolicitud(completos, usuario.id, archivos.map((a) => a.name)), actor)
       toast.success(
         estadoInicialPara(rol) === 'enviada'
           ? `Solicitud ${creada.codigoGenerico} enviada a Archivo Central.`
           : `Solicitud ${creada.codigoGenerico} creada y recibida. Ya se puede asignar.`,
       )
       // El Usuario no ve el detalle de una solicitud: vuelve a su lista de entregas.
-            navegar(rutaDe(rol === 'usuario' ? { pantallaId: 'entrega-documental' } : { pantallaId: 'detalle-solicitud', parametros: { id: creada.id } }))
+      navegar(rutaDe(rol === 'usuario' ? { pantallaId: 'entrega-documental' } : { pantallaId: 'detalle-solicitud', parametros: { id: creada.id } }))
     } catch (error) {
       setErrorEnvio(error)
     }
@@ -109,160 +116,69 @@ export function PantallaNuevaSolicitud() {
 
   return (
     <div className="space-y-6">
-      <EncabezadoPagina
-        titulo={esArchivo ? 'Nuevo documento' : 'Nueva solicitud'}
-        descripcion={
-          esArchivo
-            ? 'Agrupa los documentos que llegan juntos. El código se genera solo y la solicitud queda recibida.'
-            : 'Agrupa los documentos que vas a entregar. El código se genera solo y la solicitud se envía a Archivo Central.'
-        }
-      />
+      <EncabezadoPagina titulo="Nueva entrega" descripcion="Elige cómo llegan los documentos. El código y la fecha se generan solos al registrar." />
 
       <Card>
         <CardContent>
           <form onSubmit={handleSubmit(crear)} noValidate className="space-y-6">
             <div className="grid gap-5 md:grid-cols-2">
-              <Campo etiqueta="Código de la solicitud" ayuda="Lo asigna el sistema al guardar.">
-                {(controlCampo) => <Input {...controlCampo} value="Se genera al guardar" disabled readOnly />}
-              </Campo>
-
-              {esArchivo ? (
-              <Campo
-                etiqueta="Fecha de recepción"
-                obligatorio
-                ayuda="Día/mes/año."
-                error={errors.fechaRecepcion?.message}
-              >
-                {(controlCampo) => (
-                  <Controller
-                    control={control}
-                    name="fechaRecepcion"
-                    render={({ field }) => <CampoFechaTexto {...controlCampo} name={field.name} ref={field.ref} onBlur={field.onBlur} value={field.value} onChange={field.onChange} />}
-                  />
-                )}
-              </Campo>
-              ) : (
-                <Campo etiqueta="Fecha y hora de entrega" ayuda="Se registra sola al enviar.">
-                  {(controlCampo) => <Input {...controlCampo} value="Se registra al enviar" disabled readOnly />}
+              <div className="md:col-span-2">
+                <Campo etiqueta="Tipo de entrega" comoGrupo error={errors.formato?.message}>
+                  {({ id, ...controlCampo }) => (
+                    <Controller
+                      control={control}
+                      name="formato"
+                      render={({ field }) => (
+                        <div role="radiogroup" aria-labelledby={id} {...controlCampo} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                          {TIPOS_DE_ENTREGA.map(({ valor, etiqueta, icono: Icono }) => (
+                            <button
+                              key={valor}
+                              type="button"
+                              role="radio"
+                              aria-checked={field.value === valor}
+                              onClick={() => field.onChange(valor)}
+                              className={cn(
+                                'flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                field.value === valor ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                              )}
+                            >
+                              <Icono className="size-4" aria-hidden />
+                              {etiqueta}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    />
+                  )}
                 </Campo>
-              )}
+              </div>
 
-              <Campo etiqueta="Gerencia" obligatorio error={errors.gerenciaId?.message}>
+              <Campo etiqueta="Gerencia propietaria" obligatorio error={errors.gerenciaId?.message}>
                 {(controlCampo) => (
                   <Controller
                     control={control}
                     name="gerenciaId"
                     render={({ field }) => (
-                      <SelectorGerencia
-                        {...controlCampo}
-                        gerencias={gerencias}
-                        valor={field.value || null}
-                        alCambiar={(id) => {
-                          field.onChange(id ?? '')
-                          // Los tipos dependen de la gerencia: se conservan solo los que siguen aplicando.
-                          const elegidos = watch('tipoDocumentalIds').filter((tipoId) => {
-                            const tipo = tiposDocumentales.find((t) => t.id === tipoId)
-                            return id && tipo && tipoAplicaAGerencia(tipo.gerenciaIds, id, gerencias)
-                          })
-                          setValue('tipoDocumentalIds', elegidos)
-                        }}
-                      />
+                      <SelectorGerencia {...controlCampo} gerencias={gerencias} valor={field.value || null} alCambiar={(id) => field.onChange(id ?? '')} />
                     )}
                   />
                 )}
               </Campo>
 
-              <Campo
-                etiqueta="Solicitante"
-                obligatorio
-                ayuda={esArchivo ? 'Si tiene usuario, verá la solicitud en su lista.' : undefined}
-                error={errors.solicitante?.message}
-              >
-                {(controlCampo) => (
-                  <>
-                    <Input
-                      {...controlCampo}
-                      {...register('solicitante')}
-                      readOnly={!esArchivo}
-                      list={esArchivo ? 'personas-solicitantes' : undefined}
-                      autoComplete="off"
-                    />
-                    {esArchivo && (
-                      <datalist id="personas-solicitantes">
-                        {usuarios
-                          .filter((u) => u.activo)
-                          .map((u) => (
-                            <option key={u.id} value={u.nombre} />
-                          ))}
-                      </datalist>
-                    )}
-                  </>
-                )}
-              </Campo>
-
-              <div className="md:col-span-2">
-                <Campo
-                  etiqueta="Tipos documentales esperados"
-                  obligatorio
-                  comoGrupo
-                  ayuda={gerenciaId ? 'Puedes elegir varios.' : undefined}
-                  error={errors.tipoDocumentalIds?.message}
-                >
-                  {({ id, ...controlCampo }) => (
-                    <div role="group" aria-labelledby={id} {...controlCampo}>
-                      {!gerenciaId && <p className="text-sm text-muted-foreground">Primero elige la gerencia.</p>}
-                      {gerenciaId && tiposDisponibles.length === 0 && (
-                        <p className="text-sm text-muted-foreground">Esta gerencia no tiene tipos documentales.</p>
-                      )}
-                      <Controller
-                        control={control}
-                        name="tipoDocumentalIds"
-                        render={({ field }) => (
-                          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                            {tiposDisponibles.map((tipo) => (
-                              <label key={tipo.id} className="flex items-center gap-2 text-sm">
-                                <Checkbox
-                                  checked={field.value.includes(tipo.id)}
-                                  onCheckedChange={(marcada) =>
-                                    field.onChange(
-                                      marcada === true
-                                        ? [...field.value, tipo.id]
-                                        : field.value.filter((elegido) => elegido !== tipo.id),
-                                    )
-                                  }
-                                />
-                                {tipo.nombre}
-                              </label>
-                            ))}
-                          </div>
-                        )}
-                      />
-                    </div>
-                  )}
-                </Campo>
-              </div>
-
-              <Campo
-                etiqueta="Cantidad aproximada de documentos"
-                error={errors.cantidadDocumentos?.message}
-              >
-                {(controlCampo) => <Input {...controlCampo} inputMode="numeric" {...register('cantidadDocumentos')} />}
-              </Campo>
-
-              <Campo etiqueta="Nivel de seguridad predominante" error={errors.nivelSeguridad?.message}>
+              <Campo etiqueta="Prioridad de atención" error={errors.prioridad?.message}>
                 {(controlCampo) => (
                   <Controller
                     control={control}
-                    name="nivelSeguridad"
+                    name="prioridad"
                     render={({ field }) => (
                       <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger className="w-full" {...controlCampo}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {NIVELES_SEGURIDAD.map((nivel) => (
-                            <SelectItem key={nivel} value={nivel}>
-                              {ETIQUETAS_SEGURIDAD[nivel]}
+                          {PRIORIDADES_SOLICITUD.map((prioridad) => (
+                            <SelectItem key={prioridad} value={prioridad}>
+                              {ETIQUETAS_PRIORIDAD[prioridad]}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -272,61 +188,70 @@ export function PantallaNuevaSolicitud() {
                 )}
               </Campo>
 
-              <Campo etiqueta="Formato" comoGrupo error={errors.formato?.message}>
-                {({ id, ...controlCampo }) => (
-                  <Controller
-                    control={control}
-                    name="formato"
-                    render={({ field }) => (
-                      <GrupoOpciones
-                        aria-labelledby={id}
-                        {...controlCampo}
-                        opciones={OPCIONES_FORMATO_SOLICITUD}
-                        valor={field.value}
-                        alCambiar={field.onChange}
-                        className="flex flex-wrap gap-5"
-                      />
-                    )}
-                  />
-                )}
-              </Campo>
-
-              {esArchivo && requiereUbicacion(formato) && (
-                <Campo etiqueta="Ubicación temporal (vagón)" error={errors.ubicacionTemporal?.message}>
+              <div className="md:col-span-2">
+                <Campo etiqueta="Descripción breve de la documentación" ayuda={`Opcional. Hasta ${MAXIMO_OBSERVACIONES} caracteres.`} error={errors.observaciones?.message}>
                   {(controlCampo) => (
-                    <Controller
-                      control={control}
-                      name="ubicacionTemporal"
-                      render={({ field }) => (
-                        <SelectorVagon valor={field.value} alCambiar={field.onChange} control={controlCampo} />
-                      )}
+                    <Textarea
+                      {...controlCampo}
+                      rows={3}
+                      placeholder={formato === 'digital' ? 'Ej. Expediente completo de cierre de obra civil Bloque Norte…' : 'Ej. 2 archivadores de palanca con contratos originales firmados…'}
+                      {...register('observaciones')}
                     />
                   )}
                 </Campo>
-              )}
-              {!esArchivo && formato === 'fisico' && (
-                <Campo etiqueta="¿Dónde está el documento?" obligatorio ayuda="Indica su ubicación: oficina, piso o persona que lo tiene." error={errors.ubicacionTemporal?.message}>
-                  {(controlCampo) => <Input {...controlCampo} autoComplete="off" {...register('ubicacionTemporal')} />}
-                </Campo>
-              )}
-              {!esArchivo && formato === 'digital' && (
+              </div>
+
+              {formato === 'digital' && (
                 <div className="md:col-span-2">
-                  <Campo etiqueta="Archivos del documento" obligatorio ayuda="Carga aquí los archivos digitales. Puedes elegir varios." error={errorArchivos ?? undefined}>
+                  <Campo etiqueta="Carga de archivos digitales" obligatorio ayuda="Solo se admiten archivos PDF." error={errorArchivos ?? undefined}>
                     {(controlCampo) => (
-                      <div className="space-y-2">
-                        <Input
+                      <div className="space-y-3">
+                        <label
+                          htmlFor={controlCampo.id}
+                          onDragOver={(e) => {
+                            e.preventDefault()
+                            setArrastrando(true)
+                          }}
+                          onDragLeave={() => setArrastrando(false)}
+                          onDrop={(e) => {
+                            e.preventDefault()
+                            setArrastrando(false)
+                            agregarArchivos(Array.from(e.dataTransfer.files))
+                          }}
+                          className={cn(
+                            'flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition-colors',
+                            arrastrando ? 'border-primary bg-primary/5' : 'border-primary/40 hover:border-primary hover:bg-primary/5',
+                          )}
+                        >
+                          <UploadCloud className="size-7 text-primary" aria-hidden />
+                          <span className="text-sm font-medium">Arrastra los archivos aquí o selecciónalos desde tu equipo</span>
+                          <span className="text-xs text-muted-foreground">Formato admitido: PDF</span>
+                        </label>
+                        <input
                           {...controlCampo}
                           type="file"
                           multiple
+                          accept=".pdf,application/pdf"
+                          className="sr-only"
                           onChange={(e) => {
-                            setArchivos(Array.from(e.target.files ?? []))
-                            setErrorArchivos(null)
+                            agregarArchivos(Array.from(e.target.files ?? []))
+                            e.target.value = ''
                           }}
                         />
                         {archivos.length > 0 && (
-                          <ul className="text-sm text-muted-foreground">
+                          <ul className="divide-y rounded-lg border text-sm" aria-label="Archivos elegidos">
                             {archivos.map((a) => (
-                              <li key={a.name}>{a.name}</li>
+                              <li key={a.name} className="flex items-center gap-3 px-3 py-2">
+                                <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                                <button
+                                  type="button"
+                                  className="shrink-0 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                                  onClick={() => setArchivos((previos) => previos.filter((p) => p.name !== a.name))}
+                                >
+                                  Quitar<span className="sr-only"> {a.name}</span>
+                                </button>
+                              </li>
                             ))}
                           </ul>
                         )}
@@ -336,25 +261,29 @@ export function PantallaNuevaSolicitud() {
                 </div>
               )}
 
-              <div className="md:col-span-2">
-                <Campo
-                  etiqueta="Observaciones"
-                  ayuda={`Opcional. Hasta ${MAXIMO_OBSERVACIONES} caracteres.`}
-                  error={errors.observaciones?.message}
-                >
-                  {(controlCampo) => <Textarea {...controlCampo} rows={3} {...register('observaciones')} />}
-                </Campo>
-              </div>
+              {formato === 'fisico' && (
+                <>
+                  <p className="rounded-lg bg-primary/5 px-3 py-2.5 text-sm text-muted-foreground md:col-span-2">
+                    Indica la estación de trabajo exacta. Un colaborador de Archivo pasará a recolectar la documentación física para su procesamiento y digitalización.
+                  </p>
+                  <Campo etiqueta="Estación de trabajo / ubicación" obligatorio error={errors.ubicacionTemporal?.message}>
+                    {(controlCampo) => <Input {...controlCampo} autoComplete="off" placeholder="Ej. Edif. Central · Piso 3 · Estación 14" {...register('ubicacionTemporal')} />}
+                  </Campo>
+                  <Campo etiqueta="Cantidad de documentos" obligatorio error={errors.cantidadDocumentos?.message}>
+                    {(controlCampo) => <Input {...controlCampo} inputMode="numeric" {...register('cantidadDocumentos')} />}
+                  </Campo>
+                </>
+              )}
             </div>
 
             {errorEnvio !== null && <MensajeError error={errorEnvio} />}
 
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2 border-t pt-5">
               <Button asChild variant="outline">
-                <Link to="/">Volver sin guardar</Link>
+                <Link to="/">Cancelar</Link>
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Guardando…' : esArchivo ? 'Crear solicitud' : 'Enviar solicitud'}
+                {isSubmitting ? 'Guardando…' : 'Registrar'}
               </Button>
             </div>
           </form>

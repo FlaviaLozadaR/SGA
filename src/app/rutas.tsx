@@ -31,6 +31,7 @@ import { PantallaRegistro } from '@/modulos/documentos/PantallaRegistro'
 import { PantallaBusqueda } from '@/modulos/busqueda/PantallaBusqueda'
 import { PantallaInicio } from '@/modulos/inicio/PantallaInicio'
 import { PantallaDetalleSolicitud } from '@/modulos/solicitudes/PantallaDetalleSolicitud'
+import { PantallaNuevoDocumento } from '@/modulos/administracion/PantallaNuevoDocumento'
 import { PantallaNuevaSolicitud } from '@/modulos/solicitudes/PantallaNuevaSolicitud'
 import { PantallaSolicitudes } from '@/modulos/solicitudes/PantallaSolicitudes'
 import { PANTALLAS, type Pantalla } from '@/navegacion/pantallas'
@@ -63,7 +64,7 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'registro-masivo': PantallaRegistroMasivo,
   'entrega-documental': PantallaEntregaDocumental,
   'busqueda-repositorio': PantallaBusquedaRepositorio,
-  'nuevo-documento': PantallaNuevaSolicitud,
+  'nuevo-documento': PantallaNuevoDocumento,
   operaciones: PantallaOperaciones,
   indicadores: PantallaIndicadores,
   'configuracion-sistema': PantallaConfiguracionSistema,

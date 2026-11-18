@@ -65,7 +65,7 @@ export type EtapaMedida = 'ingreso' | 'procesamiento' | 'digitalizacion' | 'cali
 /** Qué mide cada etapa, entre qué dos hitos del historial. */
 export const MEDIDAS_DE_ETAPA: { id: EtapaMedida; etapa: string; desde: string; hasta: string }[] = [
   { id: 'ingreso', etapa: 'Ingreso', desde: 'la recepción de la solicitud', hasta: 'su asignación a un responsable' },
-  { id: 'procesamiento', etapa: 'Procesamiento', desde: 'la asignación de la solicitud', hasta: 'el registro del documento' },
+  { id: 'procesamiento', etapa: 'Producción', desde: 'la asignación de la solicitud', hasta: 'el registro del documento' },
   { id: 'digitalizacion', etapa: 'Digitalización', desde: 'el registro del documento', hasta: 'su envío a Calidad' },
   { id: 'calidad', etapa: 'Control de Calidad', desde: 'el envío a Calidad', hasta: 'la aprobación (publicación)' },
 ]

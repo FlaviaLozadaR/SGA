@@ -343,7 +343,6 @@ describe('crear', () => {
     const servicios = crearServicios()
     for (const invalida of [
       { ...NUEVA, gerenciaId: 'no-existe' },
-      { ...NUEVA, tipoDocumentalIds: [] },
       { ...NUEVA, cantidadDocumentos: 0 },
     ]) {
       expect((await rechazo(servicios.solicitudes.crear(invalida, ARCHIVO)))?.codigo).toBe('datos_invalidos')
@@ -707,6 +706,7 @@ describe('formulario', () => {
     cantidadDocumentos: '12',
     formato: 'fisico',
     nivelSeguridad: 'corporativa',
+    prioridad: 'estandar',
     ubicacionTemporal: 'Vagón 1',
     observaciones: '',
   }
@@ -729,6 +729,7 @@ describe('formulario', () => {
       ubicacionTemporal: 'Vagón 1',
       observaciones: null,
       archivosEntregados: [],
+      prioridad: 'estandar',
     })
   })
 
@@ -744,13 +745,16 @@ describe('formulario', () => {
     [{ fechaRecepcion: '06/11/2026' }, /no puede ser futura/],
     [{ gerenciaId: '' }, /Elige la gerencia/],
     [{ solicitante: 'Al' }, /al menos 3 letras/],
-    [{ tipoDocumentalIds: [] }, /al menos un tipo/],
     [{ cantidadDocumentos: '1.5' }, /números enteros/],
     [{ cantidadDocumentos: '0' }, /al menos 1/],
     [{ cantidadDocumentos: '5001' }, /hasta 5000/],
     [{ observaciones: 'x'.repeat(501) }, /hasta 500/],
   ] as [Partial<ValoresSolicitud>, RegExp][])('rechaza %j con un mensaje claro', (valores, esperado) => {
     expect(mensajes(valores).join(' ')).toMatch(esperado)
+  })
+
+  it('los tipos documentales no se piden: se definen al registrar cada documento', () => {
+    expect(mensajes({ tipoDocumentalIds: [] })).toEqual([])
   })
 
   it('al guardar, lo digital no conserva un vagón elegido antes', () => {

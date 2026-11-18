@@ -7,7 +7,7 @@ export type Etapa = 'ingreso' | 'procesamiento' | 'calidad' | 'digitalizacion' |
 
 export const ETAPAS: { id: Etapa; titulo: string; ayuda: string; icono: LucideIcon; barra: string }[] = [
   { id: 'ingreso', titulo: '01. Ingreso', ayuda: 'Solicitud registrada o recolección pendiente', icono: Inbox, barra: 'bg-sky-600' },
-  { id: 'procesamiento', titulo: '02. Procesamiento', ayuda: 'Clasificación y carga de metadatos', icono: Layers, barra: 'bg-teal-500' },
+  { id: 'procesamiento', titulo: '02. Producción', ayuda: 'Clasificación y carga de metadatos', icono: Layers, barra: 'bg-teal-500' },
   { id: 'calidad', titulo: '03. Control de Calidad', ayuda: 'Verificación de campos y legibilidad', icono: ClipboardCheck, barra: 'bg-amber-500' },
   { id: 'digitalizacion', titulo: '04. Digitalización', ayuda: 'Escaneo e indexación OCR de soporte físico', icono: ScanLine, barra: 'bg-sky-500' },
   { id: 'archivo', titulo: '05. Archivo', ayuda: 'Resguardo definitivo y disponible para consulta', icono: Archive, barra: 'bg-primary' },
@@ -66,7 +66,7 @@ export function archivadosDelMes(lotes: readonly Lote[], documentos: readonly Do
 export function textosDelFlujo(resumen: ResumenDeEtapas, archivados: ReturnType<typeof archivadosDelMes>) {
   return {
     ingreso: `${resumen.fisicas} físicas por recoger · ${resumen.digitales} digitales`,
-    procesoYControl: 'Procesamiento y revisión QA',
+    procesoYControl: 'Producción y revisión QA',
     digitalizacion: 'Lote físico en escaneo OCR',
     archivados: archivados.porcentaje === null ? 'Sin documentos archivados este mes' : `${archivados.porcentaje}% con código de trazabilidad`,
   }

@@ -13,6 +13,9 @@ export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number]
 export const FORMATOS_SOLICITUD = ['fisico', 'digital'] as const
 export type FormatoSolicitud = (typeof FORMATOS_SOLICITUD)[number]
 
+export const PRIORIDADES_SOLICITUD = ['estandar', 'prioritaria'] as const
+export type PrioridadSolicitud = (typeof PRIORIDADES_SOLICITUD)[number]
+
 /** Agrupa los documentos que llegan juntos, con un código genérico. */
 export interface Solicitud {
   id: Id
@@ -34,6 +37,8 @@ export interface Solicitud {
   /** Vagón donde esperan los documentos. */
   ubicacionTemporal: string | null
   observaciones: string | null
+  /** Qué tan rápido se debe atender: estándar (24 h) o prioritaria (el mismo día). Las anteriores no la traen: eran estándar. */
+  prioridad?: PrioridadSolicitud
   /** Nombres de los archivos que quien entrega sube cuando el documento es digital. */
   archivosEntregados?: string[]
   motivoCancelacion: string | null

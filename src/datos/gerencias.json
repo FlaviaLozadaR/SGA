@@ -75,5 +75,222 @@
     "nombre": "Suministros y contrataciones",
     "padreId": "g-peb",
     "nivel": 2
+  },
+  {
+    "id": "g-peb-ca",
+    "codigo": "CA",
+    "nombre": "CA",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-peb-ccgg",
+    "codigo": "CCGG",
+    "nombre": "CCGG",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-peb-corp-cbs",
+    "codigo": "CBS",
+    "nombre": "CBS",
+    "padreId": "g-corp",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-corp-cbs-ccbs",
+    "codigo": "CCBS",
+    "nombre": "CCBS",
+    "padreId": "g-peb-corp-cbs",
+    "nivel": 4
+  },
+  {
+    "id": "g-peb-corp-cbs-clp",
+    "codigo": "CLP",
+    "nombre": "CLP",
+    "padreId": "g-peb-corp-cbs",
+    "nivel": 4
+  },
+  {
+    "id": "g-peb-corp-rh",
+    "codigo": "RH",
+    "nombre": "RH",
+    "padreId": "g-corp",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-corp-tic",
+    "codigo": "TIC",
+    "nombre": "TIC",
+    "padreId": "g-corp",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-fi",
+    "codigo": "FI",
+    "nombre": "FI",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-peb-fi-cep",
+    "codigo": "CEP",
+    "nombre": "CEP",
+    "padreId": "g-peb-fi",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-fi-contrib",
+    "codigo": "CONTRIB",
+    "nombre": "CONTRIB",
+    "padreId": "g-peb-fi",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-fi-contrib-cont",
+    "codigo": "CONT",
+    "nombre": "CONT",
+    "padreId": "g-peb-fi-contrib",
+    "nivel": 4
+  },
+  {
+    "id": "g-peb-fi-ctes",
+    "codigo": "CTES",
+    "nombre": "CTES",
+    "padreId": "g-peb-fi",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-fi-pdr",
+    "codigo": "PDR",
+    "nombre": "PDR",
+    "padreId": "g-peb-fi",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-ip",
+    "codigo": "IP",
+    "nombre": "IP",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-peb-ip-cgp",
+    "codigo": "CGP",
+    "nombre": "CGP",
+    "padreId": "g-peb-ip",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-ip-cioc",
+    "codigo": "CIOC",
+    "nombre": "CIOC",
+    "padreId": "g-peb-ip",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-ip-cpexp",
+    "codigo": "CPEXP",
+    "nombre": "CPEXP",
+    "padreId": "g-peb-ip",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-ip-csp",
+    "codigo": "CSP",
+    "nombre": "CSP",
+    "padreId": "g-peb-ip",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-jur",
+    "codigo": "JUR",
+    "nombre": "JUR",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-peb-pro",
+    "codigo": "PRO",
+    "nombre": "PRO",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-peb-pro-er",
+    "codigo": "ER",
+    "nombre": "ER",
+    "padreId": "g-peb-pro",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-pro-omcc",
+    "codigo": "OMCC",
+    "nombre": "OMCC",
+    "padreId": "g-peb-pro",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-pro-omsal",
+    "codigo": "OMSAL",
+    "nombre": "OMSAL",
+    "padreId": "g-peb-pro",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-pro-omsan",
+    "codigo": "OMSAN",
+    "nombre": "OMSAN",
+    "padreId": "g-peb-pro",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-pro-sop",
+    "codigo": "SOP",
+    "nombre": "SOP",
+    "padreId": "g-peb-pro",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-ri",
+    "codigo": "RI",
+    "nombre": "RI",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-peb-ri-ccrs",
+    "codigo": "CCRS",
+    "nombre": "CCRS",
+    "padreId": "g-peb-ri",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-ri-crsy",
+    "codigo": "CRSY",
+    "nombre": "CRSY",
+    "padreId": "g-peb-ri",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-sms",
+    "codigo": "SMS",
+    "nombre": "SMS",
+    "padreId": "g-peb",
+    "nivel": 2
+  },
+  {
+    "id": "g-peb-sms-cms",
+    "codigo": "CMS",
+    "nombre": "CMS",
+    "padreId": "g-peb-sms",
+    "nivel": 3
+  },
+  {
+    "id": "g-peb-sms-cs",
+    "codigo": "CS",
+    "nombre": "CS",
+    "padreId": "g-peb-sms",
+    "nivel": 3
   }
 ]

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import { ESTADOS_DOCUMENTO, ROLES } from '@/modelo'
-import { menuParaRol, ORDEN_SECCIONES, PANTALLAS } from '@/navegacion/pantallas'
+import { menuParaRol, PANTALLAS } from '@/navegacion/pantallas'
 import {
   ESTADOS_DE_DOCUMENTO_DE_ENTREGA,
   ESTADOS_DE_ENTREGA,
@@ -93,22 +93,10 @@ describe('la lista en pantalla', () => {
   })
 })
 
-describe('«Entrega de documentos» en el menú', () => {
-  it('es una sección nueva, «Documentos», justo debajo de Configuración', () => {
-    expect(ORDEN_SECCIONES.indexOf('Documentos')).toBe(ORDEN_SECCIONES.indexOf('Configuración') + 1)
+describe('«Entrega de documentos»', () => {
+  it('sigue existiendo, solo para el administrador, pero ya no sale en ningún menú', () => {
     const p = PANTALLAS.find((x) => x.id === 'entrega-documentos')!
-    expect(p).toMatchObject({ ruta: '/documentos/entrega', titulo: 'Entrega de documentos', seccion: 'Documentos' })
-  })
-
-  it('la sección «Documentos» es solo del administrador', () => {
-    for (const rol of ROLES) {
-      const ven = menuParaRol(rol).flatMap((g) => g.pantallas.map((x) => x.id))
-      expect(ven.includes('entrega-documentos'), rol).toBe(rol === 'administrador')
-    }
-    for (const rol of ROLES.filter((r) => r !== 'administrador')) expect(menuParaRol(rol).map((g) => g.seccion), rol).not.toContain('Documentos')
-    // En el administrador va después de «Vista general» y antes de «Sistema».
-    const delAdmin = menuParaRol('administrador').map((g) => g.seccion)
-    expect(delAdmin.indexOf('Documentos')).toBeGreaterThan(delAdmin.indexOf('Vista general'))
-    expect(delAdmin.indexOf('Documentos')).toBeLessThan(delAdmin.indexOf('Sistema'))
+    expect(p).toMatchObject({ ruta: '/documentos/entrega', titulo: 'Entrega de documentos', roles: ['administrador'] })
+    for (const rol of ROLES) expect(menuParaRol(rol).map((x) => x.id), rol).not.toContain('entrega-documentos')
   })
 })

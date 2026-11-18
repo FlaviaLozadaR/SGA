@@ -95,7 +95,7 @@ describe('la tabla de permisos de cajas', () => {
 
   it('el Supervisor ve «Cajas y contenedores», su detalle y la pantalla Etiqueta; el administrador no', () => {
     for (const rol of ROLES) {
-      const ven = menuParaRol(rol).flatMap((g) => g.pantallas.map((p) => p.id))
+      const ven = menuParaRol(rol).map((p) => p.id)
       const colaborador = ROLES_COLABORADORES.includes(rol)
       expect(ven.includes('cajas'), rol).toBe(colaborador)
       expect(ven.includes('etiqueta'), rol).toBe(colaborador)

@@ -35,7 +35,7 @@ export function BienvenidaDelInicio({ nombre, rol, descripcion, acciones, conAcc
             <Button asChild variant="outline">
               <Link to={rutaDe({ pantallaId: 'nueva-solicitud' })}>
                 <Plus aria-hidden />
-                Nuevo documento
+                Nueva entrega
               </Link>
             </Button>
           )}

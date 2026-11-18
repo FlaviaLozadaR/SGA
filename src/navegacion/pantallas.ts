@@ -94,13 +94,13 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'nueva-solicitud',
     numero: 2,
     ruta: '/solicitudes/nueva',
-    titulo: 'Nuevo documento',
-    descripcion: 'Agrupa los documentos que llegan juntos bajo un solo código, que el sistema genera.',
+    titulo: 'Nueva entrega',
+    descripcion: 'Registra una entrega digital (con sus PDF) o física (con su ubicación). El código y la fecha los genera el sistema.',
     roles: [...ROLES_COLABORADORES, 'usuario', 'administrador'],
-    // El Usuario llega desde «Nueva entrega» y el Administrador desde su opción «Nuevo documento».
-    ocultaEnMenu: ['usuario', 'administrador'],
+    // Se llega desde el botón «Nueva entrega» de Entrega documental, de Solicitudes y del Inicio.
+    fueraDelMenu: true,
     conReemplazo: true,
-    activaEn: { usuario: 'entrega-documental', administrador: 'nuevo-documento' },
+    activaEn: 'entrega-documental',
     seccion: 'Solicitudes',
     icono: FilePlus2,
     parte: 3,
@@ -404,8 +404,8 @@ export const PANTALLAS: readonly Pantalla[] = [
     numero: 5,
     ruta: '/vista-general/nuevo-documento',
     titulo: 'Nuevo documento',
-    descripcion: 'Agrupa los documentos que llegan juntos bajo un solo código, que el sistema genera. Es la misma pantalla del Supervisor.',
-    roles: ['administrador'],
+    descripcion: 'Cataloga un documento de una solicitud: se elige el tipo documental y se llenan sus campos de búsqueda.',
+    roles: [...ROLES_COLABORADORES, 'administrador'],
     seccion: 'Vista general',
     icono: FilePlus2,
     parte: 9,
@@ -461,9 +461,48 @@ export const PANTALLAS: readonly Pantalla[] = [
   },
 ]
 
-export interface SeccionConPantallas {
-  seccion: SeccionMenu
-  pantallas: Pantalla[]
+/** Una opción del menú: la pantalla, el paso del proceso al que pertenece (si lo tiene) y si va separada al final. */
+export interface ItemMenu extends Pantalla {
+  /** 1 Entrega · 2 Registro · 3 Digitalización · 4 Calidad · 5 Publicado. */
+  paso?: 1 | 2 | 3 | 4 | 5
+  separada?: boolean
+}
+
+type EntradaMenu = { id: string; paso?: ItemMenu['paso']; separada?: boolean }
+
+/**
+ * El menú de cada rol, en una sola lista ordenada como avanza el trabajo (sin secciones). Lo que no está aquí no sale en el menú de
+ * ese rol, aunque pueda abrirse desde otra pantalla. El acceso a cada pantalla sigue dependiendo de `roles`.
+ */
+const MENU_DEL_FLUJO: EntradaMenu[] = [
+  { id: 'inicio' },
+  { id: 'entrega-documental' },
+  { id: 'solicitudes', paso: 1 },
+  { id: 'nuevo-documento', paso: 2 },
+  { id: 'registro-masivo', paso: 2 },
+  { id: 'cajas', paso: 2 },
+  { id: 'etiqueta', paso: 2 },
+  { id: 'cola-digitalizacion', paso: 3 },
+  { id: 'subida', paso: 3 },
+  { id: 'calidad', paso: 4 },
+  { id: 'busqueda', paso: 5 },
+  { id: 'operaciones' },
+  { id: 'indicadores' },
+]
+
+const MENU_POR_ROL: Record<Rol, EntradaMenu[]> = {
+  usuario: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda' }],
+  colaborador: MENU_DEL_FLUJO,
+  auxiliar: MENU_DEL_FLUJO,
+  administrador: [
+    { id: 'inicio' },
+    { id: 'nuevo-documento' },
+    { id: 'entrega-documental' },
+    { id: 'operaciones' },
+    { id: 'busqueda-repositorio' },
+    { id: 'indicadores' },
+    { id: 'configuracion-sistema', separada: true },
+  ],
 }
 
 /** El id de la opción del menú que se marca como activa en esta pantalla, para este rol. */
@@ -475,13 +514,13 @@ export function idDelMenuActivo(pantalla: Pantalla | undefined, rol: Rol): strin
   return typeof activaEn === 'string' ? activaEn : activaEn?.[rol]
 }
 
-export function menuParaRol(rol: Rol, esReemplazo = false): SeccionConPantallas[] {
-  return ORDEN_SECCIONES.map((seccion) => ({
-    seccion,
-    pantallas: PANTALLAS.filter(
-      (pantalla) => !pantalla.fueraDelMenu && !pantalla.ocultaEnMenu?.includes(rol) && !(pantalla.conReemplazo && rol === 'auxiliar' && !esReemplazo) && pantalla.seccion === seccion && pantalla.roles.includes(rol),
-    ),
-  })).filter((grupo) => grupo.pantallas.length > 0)
+export function menuParaRol(rol: Rol, esReemplazo = false): ItemMenu[] {
+  return MENU_POR_ROL[rol].flatMap(({ id, paso, separada }): ItemMenu[] => {
+    const pantalla = PANTALLAS.find((p) => p.id === id)
+    if (!pantalla || pantalla.fueraDelMenu || pantalla.ocultaEnMenu?.includes(rol) || !pantalla.roles.includes(rol)) return []
+    if (pantalla.conReemplazo && rol === 'auxiliar' && !esReemplazo) return []
+    return [{ ...pantalla, paso, separada }]
+  })
 }
 
 export const ICONO_MARCA = Archive

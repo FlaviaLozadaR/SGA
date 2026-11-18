@@ -92,7 +92,6 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
           if (!almacen.datos.gerencias.some((g) => g.id === nueva.gerenciaId)) {
             throw datosInvalidos('La gerencia indicada no existe.')
           }
-          if (nueva.tipoDocumentalIds.length === 0) throw datosInvalidos('Elige al menos un tipo documental.')
           if (!Number.isInteger(nueva.cantidadDocumentos) || nueva.cantidadDocumentos < 1) {
             throw datosInvalidos('La cantidad de documentos debe ser un número entero mayor que cero.')
           }

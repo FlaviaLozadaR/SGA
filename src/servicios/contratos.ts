@@ -123,6 +123,7 @@ export type NuevaSolicitud = Pick<
   | 'ubicacionTemporal'
   | 'observaciones'
   | 'archivosEntregados'
+  | 'prioridad'
 >
 
 /**

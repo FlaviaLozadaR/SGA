@@ -150,7 +150,8 @@ export function PantallaEntregaDocumental() {
                         <td className="px-5 py-3 font-mono text-xs font-semibold text-primary">{s.codigoGenerico}</td>
                         <td className="min-w-56 px-5 py-3">
                           <span className="flex flex-wrap gap-1">
-                            {s.tipoDocumentalIds.length === 0 && <span className="font-medium">Sin tipo documental</span>}
+                            {s.tipoDocumentalIds.length === 0 && <span className="font-medium">{s.observaciones || 'Sin descripción'}</span>}
+                            {s.prioridad === 'prioritaria' && <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Prioritaria</span>}
                             {s.tipoDocumentalIds.map((id) => (
                               <span key={id} className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                                 {tiposDocumentales.find((t) => t.id === id)?.nombre ?? id}
@@ -197,7 +198,7 @@ export function PantallaEntregaDocumental() {
             <>
               <div className="space-y-2 border-b bg-muted/30 p-6 pr-12">
                 <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">{abierta.codigoGenerico}</span>
-                <SheetTitle className="text-lg leading-snug">{descripcionDe(abierta.tipoDocumentalIds)}</SheetTitle>
+                <SheetTitle className="text-lg leading-snug">{abierta.tipoDocumentalIds.length > 0 ? descripcionDe(abierta.tipoDocumentalIds) : abierta.observaciones || 'Entrega sin descripción'}</SheetTitle>
                 <SheetDescription className="flex items-center gap-1.5">
                   <User className="size-3.5" aria-hidden />
                   Solicita: {abierta.solicitante}

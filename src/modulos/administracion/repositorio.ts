@@ -6,7 +6,7 @@ import type { Etapa } from '../inicio/etapas'
 
 /**
  * En qué etapa del flujo está un documento. Un documento ya existe cuando se registra, así que su recorrido empieza en
- * Procesamiento. Los anulados no están en ninguna etapa: no salen en la búsqueda.
+ * Producción. Los anulados no están en ninguna etapa: no salen en la búsqueda.
  */
 export const ETAPA_DE_DOCUMENTO: Record<EstadoDocumento, Etapa | null> = {
   borrador: 'procesamiento',

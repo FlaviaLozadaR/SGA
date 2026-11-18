@@ -176,7 +176,7 @@ export function PantallaSolicitudes() {
             <Button asChild>
               <Link to={rutaDe({ pantallaId: 'nueva-solicitud' })}>
                 <Plus aria-hidden />
-                Nuevo documento
+                Nueva entrega
               </Link>
             </Button>
           )

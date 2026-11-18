@@ -14,6 +14,7 @@ const conFecha = (fechaRecepcion: string) => ({
   cantidadDocumentos: '10',
   formato: 'fisico' as const,
   nivelSeguridad: 'corporativa' as const,
+  prioridad: 'estandar' as const,
   ubicacionTemporal: 'Vagón 3',
   observaciones: '',
 })

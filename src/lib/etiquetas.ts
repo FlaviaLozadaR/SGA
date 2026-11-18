@@ -6,6 +6,7 @@ import type {
   EstadoLote,
   EstadoOrdenTransporte,
   EstadoSolicitud,
+  PrioridadSolicitud,
   FormatoSolicitud,
   NivelSeguridad,
 } from '@/modelo'
@@ -73,6 +74,11 @@ export const ETIQUETAS_ESTADO_ORDEN: Record<EstadoOrdenTransporte, string> = {
   transferida: 'Transferida',
   anulada: 'Anulada',
   verificada: 'Verificada',
+}
+
+export const ETIQUETAS_PRIORIDAD: Record<PrioridadSolicitud, string> = {
+  estandar: 'Estándar (24h)',
+  prioritaria: 'Prioritaria (Mismo día)',
 }
 
 export const ETIQUETAS_SEGURIDAD: Record<NivelSeguridad, string> = {

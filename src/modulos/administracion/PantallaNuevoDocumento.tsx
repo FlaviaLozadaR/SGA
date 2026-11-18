@@ -30,8 +30,8 @@ const NOMBRE_DEL_CONTROL: Record<ColumnaMasiva['control'], string> = {
   proveedor: 'Proveedor',
 }
 
-/** Las etapas que puede tener un documento, en el orden del flujo. Un documento nuevo empieza en Procesamiento. */
-const ETAPAS_DEL_DOCUMENTO = ['Procesamiento', 'Control de Calidad', 'Digitalización', 'Archivo'] as const
+/** Las etapas que puede tener un documento, en el orden del flujo. Un documento nuevo empieza en Producción. */
+const ETAPAS_DEL_DOCUMENTO = ['Producción', 'Control de Calidad', 'Digitalización', 'Archivo'] as const
 
 const CAMPO = 'h-11 w-full bg-background'
 
@@ -297,7 +297,7 @@ export function PantallaNuevoDocumento() {
             <aside className="h-fit space-y-5 rounded-xl border bg-card p-6" aria-label="Estado en el flujo">
               <div>
                 <h2 className="text-sm font-semibold">4. Estado en el flujo</h2>
-                <p className="text-xs text-muted-foreground">La etapa se actualiza sola con el avance del documento. Uno nuevo empieza en Procesamiento.</p>
+                <p className="text-xs text-muted-foreground">La etapa se actualiza sola con el avance del documento. Uno nuevo empieza en Producción.</p>
               </div>
               <ul className="space-y-2">
                 {ETAPAS_DEL_DOCUMENTO.map((etapa, i) => (
