@@ -13,11 +13,11 @@ import { ahoraLocalISO, formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { cn } from '@/lib/utils'
-import type { Solicitud } from '@/modelo'
+import { puedeCrearSolicitud, type Solicitud } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { useSesion } from '@/sesion/sesion'
+import { useActor, useSesion } from '@/sesion/sesion'
 import { ETAPAS, etapaDe, type Etapa } from '../inicio/etapas'
 import { TrazabilidadEntrega } from './TrazabilidadEntrega'
 
@@ -37,6 +37,8 @@ export function PantallaEntregaDocumental() {
   const { usuario, rol } = useSesion()
   const [parametros] = useSearchParams()
   const esUsuario = rol === 'usuario'
+  const { esReemplazo } = useActor()
+  const puedeNuevaEntrega = esUsuario || puedeCrearSolicitud(rol, esReemplazo)
   const estados = (parametros.get('estado') ?? '').split(',').filter(Boolean)
   const [texto, setTexto] = useState('')
   const [origen, setOrigen] = useState<Origen>('todas')
@@ -79,7 +81,7 @@ export function PantallaEntregaDocumental() {
             {esUsuario ? 'Tus entregas digitales y solicitudes de recolección física.' : 'Historial completo de entregas digitales y solicitudes de recolección física registradas.'}
           </p>
         </div>
-        {esUsuario && (
+        {puedeNuevaEntrega && (
           <Button asChild>
             <Link to={rutaDe({ pantallaId: 'nueva-solicitud' })}>
               <Plus aria-hidden />
