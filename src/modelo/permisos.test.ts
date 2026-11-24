@@ -5,8 +5,8 @@ import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { ACCIONES, convertirRol, convertirRoles, esOperativo, PERMISOS, puede, puedeAsignarSolicitudes, ROLES } from './index'
 
 describe('la tabla de permisos', () => {
-  it('hay cuatro roles y cada acción tiene su fila', () => {
-    expect([...ROLES]).toEqual(['colaborador', 'auxiliar', 'usuario', 'administrador'])
+  it('hay cinco roles y cada acción tiene su fila', () => {
+    expect([...ROLES]).toEqual(['colaborador', 'auxiliar', 'gestor', 'usuario', 'administrador'])
     expect(Object.keys(PERMISOS).sort()).toEqual([...ACCIONES].sort())
   })
 
@@ -39,7 +39,7 @@ describe('los roles de antes se convierten', () => {
     expect(convertirRol('archivo_central')).toBe('colaborador')
     expect(convertirRol('usuario_final')).toBe('usuario')
     for (const viejo of ['produccion', 'digitalizacion', 'calidad', 'otro']) expect(convertirRol(viejo), viejo).toBe('auxiliar')
-    for (const actual of ['colaborador', 'auxiliar', 'usuario', 'administrador']) expect(convertirRol(actual)).toBe(actual)
+    for (const actual of ['colaborador', 'auxiliar', 'gestor', 'usuario', 'administrador']) expect(convertirRol(actual)).toBe(actual)
   })
 
   it('una persona con varios roles queda con uno solo', () => {

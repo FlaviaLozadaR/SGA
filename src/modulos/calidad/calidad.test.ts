@@ -21,7 +21,7 @@ function escenario() {
   const datos = clonar()
   const [a, b] = datos.documentos.filter((d) => d.estado === 'en_calidad') as [Documento, Documento]
   const caja: Caja = { ...datos.cajas[0]!, id: 'cx-prueba', numero: '013999999', estado: 'en_calidad', tipo: 'temporal' }
-  const solicitud: Solicitud = { ...datos.solicitudes[0]!, id: 's-prueba', codigoGenerico: 'SOL-2026-9999', estado: 'en_digitalizacion' }
+  const solicitud: Solicitud = { ...datos.solicitudes[0]!, id: 's-prueba', codigoGenerico: '2026-9999', estado: 'en_digitalizacion' }
   datos.cajas.push(caja)
   datos.solicitudes.push(solicitud)
   for (const d of [a, b]) Object.assign(d, { cajaId: caja.id, solicitudId: solicitud.id })

@@ -3,7 +3,7 @@ import type { Caja, Documento, Pagina, Solicitud } from '@/modelo'
 import type { ProgresoDeDocumento } from './cola'
 import { construirFilas, contarPorEstado, filtrarFilas, filtrarSinEstado, SIN_FILTROS, textoBusquedaFila } from './filas'
 
-const solicitudes = [{ id: 's-1', codigoGenerico: 'SOL-2026-0401' }, { id: 's-2', codigoGenerico: 'SOL-2026-0402' }] as Solicitud[]
+const solicitudes = [{ id: 's-1', codigoGenerico: '2026-0141' }, { id: 's-2', codigoGenerico: '2026-0140' }] as Solicitud[]
 const cajas = [{ id: 'cx-1', numero: '013000515' }, { id: 'cx-2', numero: '013000516' }] as Caja[]
 
 function doc(id: string, estado: Documento['estado'], cambios: Partial<Documento> = {}): Documento {
@@ -44,7 +44,7 @@ describe('construirFilas', () => {
 
   it('trae solicitud, caja y el estado en la cola', () => {
     const [fila] = construir([doc('d-01', 'por_digitalizar')])
-    expect(fila).toMatchObject({ solicitudCodigo: 'SOL-2026-0401', cajaNumero: '013000515', estado: 'por_digitalizar', conteo: null, motivo: null })
+    expect(fila).toMatchObject({ solicitudCodigo: '2026-0141', cajaNumero: '013000515', estado: 'por_digitalizar', conteo: null, motivo: null })
   })
 
   it('un documento limpiando con trabajo en marcha muestra su avance', () => {
@@ -138,7 +138,7 @@ describe('búsqueda', () => {
   it('se puede encontrar por código, título, pedido, solicitud, caja, contenedor o gerencia', () => {
     const [fila] = construir([doc('d-01', 'por_digitalizar')])
     const texto = normalizarSimple(textoBusquedaFila(fila!, () => 'Producción de campo'))
-    for (const trozo of ['014230101', 'documento d-01', '4500123456', 'sol-2026-0401', '013000515', 'carpeta 01', 'produccion de campo']) {
+    for (const trozo of ['014230101', 'documento d-01', '4500123456', '2026-0141', '013000515', 'carpeta 01', 'produccion de campo']) {
       expect(texto).toContain(trozo)
     }
   })

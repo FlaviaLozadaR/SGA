@@ -1,62 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import { CATALOGOS_DE_CAMPOS, TIPOS_DE_DATO } from '@/modelo'
-import { descriptoresDelTipo } from '@/modulos/documentos/campos'
 import { usoDeCampos, vistaDeCampos } from '@/modulos/administracion/usoDeCampos'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
-import previos from './descriptores-previos.json'
 import { idDeCatalogo } from './catalogo'
-
-/**
- * `descriptores-previos.json` es la «foto» de los 27 tipos tomada con el modelo anterior (antes de unificar los campos con
- * los catálogos): metadatos del tipo, datos fijos, marca «G» y los campos tal como los arma el formulario. El modelo
- * nuevo debe producir exactamente lo mismo.
- */
-/** El tipo al que se le agregaron los campos del dibujo del cliente (Monto, HES, Boletín…). */
-const ID_AMPLIADO = 'td-pago-a-proveedores-contratacion-directa'
-
-describe('migración al modelo unificado: los 27 tipos no cambian', () => {
-  it('se compararon 27 tipos y 171 campos del formulario', () => {
-    expect(previos).toHaveLength(27)
-    expect(previos.reduce((n, t) => n + t.descriptores.length, 0)).toBe(171)
-    expect(datos.tiposDocumentales).toHaveLength(27)
-  })
-
-  it.each(previos.map((t) => [t.nombre, t] as const))('%s: mismos campos, etiquetas, obligatoriedad, valores por defecto y listas', (_nombre, previo) => {
-    const tipo = datos.tiposDocumentales.find((t) => t.id === previo.id)!
-    expect(tipo).toBeDefined()
-    // Este tipo ya tiene los campos del dibujo del cliente además de los 4 de antes: los de antes siguen primero y sin cambios.
-    const descriptores = descriptoresDelTipo(tipo, datos.campos)
-    const ampliado = tipo.id === ID_AMPLIADO
-    expect(ampliado ? descriptores.slice(0, previo.descriptores.length) : descriptores).toEqual(previo.descriptores)
-    expect({
-      nombre: tipo.nombre,
-      clase: tipo.clase,
-      gerenciaIds: tipo.gerenciaIds,
-      plantillaOcr: tipo.plantillaOcr ?? null,
-      comentario: tipo.comentario ?? null,
-      camposBase: ampliado ? tipo.camposBase.slice(0, previo.camposBase.length) : tipo.camposBase,
-    }).toEqual({
-      nombre: previo.nombre,
-      clase: previo.clase,
-      gerenciaIds: previo.gerenciaIds,
-      plantillaOcr: previo.plantillaOcr,
-      comentario: previo.comentario,
-      camposBase: previo.camposBase,
-    })
-    // La marca «G» se conserva sin interpretarla.
-    expect(tipo.campos.map((c) => [c.campoId, c.cargaMasiva]).slice(0, previo.cargaMasiva.length)).toEqual(previo.cargaMasiva)
-  })
-
-  it('los 10 tipos provisionales conservan sus 4 campos', () => {
-    const provisionales = datos.tiposDocumentales.filter((t) => t.comentario?.includes('PENDIENTE'))
-    expect(provisionales).toHaveLength(10)
-    for (const tipo of provisionales) {
-      const etiquetas = descriptoresDelTipo(tipo, datos.campos).map((d) => d.etiqueta)
-      expect(tipo.id === ID_AMPLIADO ? etiquetas.slice(0, 4) : etiquetas).toEqual(['Nivel PTD', 'Fecha de Inicio', 'Fecha Fin', 'RefGestión'])
-    }
-  })
-})
 
 describe('modelo unificado: catálogos, campos y tipos', () => {
   const catalogoDe = (id: string) => datos.catalogos.find((c) => c.id === id)?.nombre
@@ -78,7 +25,7 @@ describe('modelo unificado: catálogos, campos y tipos', () => {
     const claves = datos.campos.map((c) => `${c.catalogoId}|${c.nombre.toLowerCase()}`)
     expect(new Set(claves).size).toBe(claves.length)
     const matriculas = datos.campos.filter((c) => c.nombre === 'Matrícula').map((c) => catalogoDe(c.catalogoId))
-    expect(matriculas.sort()).toEqual(['CSMS Salud', 'Recursos Humanos'])
+    expect(matriculas.sort()).toEqual(['CSMS Salud'])
   })
 
   it('Fecha de Inicio y Fecha Fin están en «Fecha»; RefGestión y Nivel PTD, en «Genérico»', () => {
@@ -90,12 +37,11 @@ describe('modelo unificado: catálogos, campos y tipos', () => {
     expect(datos.campos.find((c) => c.base === 'fechaInicio')?.id).toBe(datos.campos.find((c) => c.nombre === 'Fecha de Inicio')?.id)
   })
 
-  it('las listas reutilizables (Nivel PTD, Tipo de Proceso) son campos de tipo L con su valor por defecto', () => {
+  it('las listas reutilizables (Nivel PTD, Tipo de Proceso) son campos de tipo L con sus opciones', () => {
     const nivel = datos.campos.find((c) => c.id === 'c-nivel-ptd')!
-    expect(nivel).toMatchObject({ tipoDato: 'L', opciones: ['Documento', 'Serie'], porDefecto: 'Documento' })
+    expect(nivel).toMatchObject({ tipoDato: 'L', opciones: ['Nivel 1 — Público Interno', 'Nivel 2 — Restringido', 'Nivel 3 — Confidencial'] })
     const proceso = datos.campos.find((c) => c.id === 'c-tipo-de-proceso')!
-    expect(proceso).toMatchObject({ tipoDato: 'L', porDefecto: 'Entrada' })
-    expect(proceso.opciones).toContain('InterEdificio')
+    expect(proceso).toMatchObject({ tipoDato: 'L', opciones: ['Licitación Pública', 'Contratación Directa', 'Concurso de Precios', 'Adenda'] })
   })
 
   it('los cinco datos fijos del documento son campos del catálogo', () => {

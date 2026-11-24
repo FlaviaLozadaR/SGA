@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Campo } from '@/components/comunes/Campo'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { MensajeError } from '@/components/comunes/MensajeError'
-import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
+import { SelectorGerenciaLista } from '@/components/comunes/SelectorGerenciaLista'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ETIQUETAS_PRIORIDAD } from '@/lib/etiquetas'
 import { fechaLocalHoy, formatearFecha } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
-import { estadoInicialPara, PRIORIDADES_SOLICITUD } from '@/modelo'
+import { esSolicitante, estadoInicialPara, PRIORIDADES_SOLICITUD } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -108,7 +108,7 @@ export function PantallaNuevaSolicitud() {
           : `Solicitud ${creada.codigoGenerico} creada y recibida. Ya se puede asignar.`,
       )
       // El Usuario no ve el detalle de una solicitud: vuelve a su lista de entregas.
-      navegar(rutaDe(rol === 'usuario' ? { pantallaId: 'entrega-documental' } : { pantallaId: 'detalle-solicitud', parametros: { id: creada.id } }))
+      navegar(rutaDe(esSolicitante(rol) ? { pantallaId: 'entrega-documental' } : { pantallaId: 'detalle-solicitud', parametros: { id: creada.id } }))
     } catch (error) {
       setErrorEnvio(error)
     }
@@ -159,7 +159,7 @@ export function PantallaNuevaSolicitud() {
                     control={control}
                     name="gerenciaId"
                     render={({ field }) => (
-                      <SelectorGerencia {...controlCampo} gerencias={gerencias} valor={field.value || null} alCambiar={(id) => field.onChange(id ?? '')} />
+                      <SelectorGerenciaLista {...controlCampo} gerencias={gerencias} valor={field.value || null} alCambiar={(id) => field.onChange(id)} />
                     )}
                   />
                 )}

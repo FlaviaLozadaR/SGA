@@ -24,6 +24,7 @@ beforeEach(() => {
 const PERFIL_POR_ROL: Record<Rol, string> = {
   colaborador: 'u-lucia',
   auxiliar: 'u-daniela',
+  gestor: 'u-alejandra',
   usuario: 'u-oscar',
   administrador: 'u-paola',
 }
@@ -56,6 +57,25 @@ describe('destinos de las etapas en Inicio', () => {
       pantallaId: 'entrega-documental',
       filtros: { etapa: 'recoleccion' },
     })
+  })
+})
+
+describe('el Gestor ve su Gerencia', () => {
+  it('lleva cada etapa a Entrega documental, como el Usuario', () => {
+    expect(destinoDeEtapa('ingreso', 'gestor')).toEqual({ pantallaId: 'entrega-documental', filtros: { etapa: 'ingreso' } })
+  })
+
+  it('sus números cuentan las entregas de toda su Gerencia, no solo las que pidió él', async () => {
+    const c = await cargarContadores(contexto('gestor'))
+    expect(c.map((x) => x.id)).toEqual(['gerencia-entregas', 'gerencia-en-proceso', 'gerencia-archivados', 'gerencia-tiempo'])
+    const deLaGerencia = datos.solicitudes.filter((s) => s.gerenciaId === 'g-peb-pro-omsan' && s.estado !== 'cancelada')
+    expect(deLaGerencia.length).toBeGreaterThan(0)
+    expect(valores(c)['gerencia-entregas']).toBe(deLaGerencia.length)
+    expect(datos.solicitudes.some((s) => s.gerenciaId === 'g-peb-pro-omsan' && s.solicitanteId !== 'u-alejandra')).toBe(true)
+  })
+
+  it('no tiene pendientes de trabajo', async () => {
+    expect(await cargarBandeja(contexto('gestor'))).toEqual([])
   })
 })
 

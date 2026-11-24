@@ -6,6 +6,7 @@ import {
   ClipboardList,
   FilePlus2,
   FileSearch,
+  FileText,
   Files,
   Home,
   ListTree,
@@ -96,7 +97,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     ruta: '/solicitudes/nueva',
     titulo: 'Nueva entrega',
     descripcion: 'Registra una entrega digital (con sus PDF) o física (con su ubicación). El código y la fecha los genera el sistema.',
-    roles: [...ROLES_COLABORADORES, 'usuario', 'administrador'],
+    roles: [...ROLES_COLABORADORES, 'gestor', 'usuario', 'administrador'],
     // Se llega desde el botón «Nueva entrega» de Entrega documental, de Solicitudes y del Inicio.
     fueraDelMenu: true,
     conReemplazo: true,
@@ -275,7 +276,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     ruta: '/busqueda',
     titulo: 'Búsqueda',
     descripcion: 'Un solo cuadro de texto, filtros y contador de documentos por filtro.',
-    roles: [...ROLES_COLABORADORES, 'usuario'],
+    roles: [...ROLES_COLABORADORES, 'gestor', 'usuario'],
     seccion: 'Consulta',
     icono: Search,
     parte: 8,
@@ -378,13 +379,12 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'busqueda-repositorio',
     numero: 25,
     ruta: '/documentos/busqueda',
-    titulo: 'Búsqueda en repositorio',
+    titulo: 'Búsqueda',
     tituloMenu: 'Búsqueda',
     descripcion: 'Documentos archivados o en proceso, por código de documento, código de solicitud, gerencia o tipo documental.',
     roles: ['administrador'],
     seccion: 'Documentos',
     icono: Search,
-    anchoCompleto: true,
     parte: 9,
   },
   {
@@ -397,6 +397,19 @@ export const PANTALLAS: readonly Pantalla[] = [
     seccion: 'Vista general',
     icono: Inbox,
     anchoCompleto: true,
+    parte: 9,
+  },
+  {
+    id: 'detalle-documento-entrega',
+    numero: 25,
+    ruta: '/vista-general/entrega-documental/documentos/:documentoId',
+    titulo: 'Entrega Documental',
+    descripcion: 'Consulta de solo lectura de un documento vinculado a una entrega.',
+    roles: ROLES,
+    fueraDelMenu: true,
+    activaEn: 'entrega-documental',
+    seccion: 'Vista general',
+    icono: FileText,
     parte: 9,
   },
   {
@@ -491,6 +504,7 @@ const MENU_DEL_FLUJO: EntradaMenu[] = [
 ]
 
 const MENU_POR_ROL: Record<Rol, EntradaMenu[]> = {
+  gestor: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda' }],
   usuario: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda' }],
   colaborador: MENU_DEL_FLUJO,
   auxiliar: MENU_DEL_FLUJO,

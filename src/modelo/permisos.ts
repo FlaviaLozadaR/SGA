@@ -23,6 +23,7 @@ export type Accion = (typeof ACCIONES)[number]
 const COLABORADOR: readonly Rol[] = ['colaborador', 'auxiliar']
 const SOLO_COLABORADOR: readonly Rol[] = ['colaborador']
 const USUARIO: readonly Rol[] = ['usuario']
+const GESTOR: readonly Rol[] = ['gestor']
 const ADMINISTRADOR: readonly Rol[] = ['administrador']
 
 export const PERMISOS: Record<Accion, readonly Rol[]> = {
@@ -36,12 +37,15 @@ export const PERMISOS: Record<Accion, readonly Rol[]> = {
   decidir_calidad: COLABORADOR,
   gestionar_cajas: COLABORADOR,
   gestionar_contenedores: COLABORADOR,
-  /** El Usuario también consulta el archivo. */
-  buscar: [...COLABORADOR, ...USUARIO],
+  /** El Usuario y el Gestor también consultan el archivo. */
+  buscar: [...COLABORADOR, ...USUARIO, ...GESTOR],
   /** Crear una solicitud que queda «enviada» hasta que un Supervisor la recibe. */
-  pedir_documentos: USUARIO,
+  pedir_documentos: [...USUARIO, ...GESTOR],
   administrar: ADMINISTRADOR,
 }
+
+/** Los roles que piden documentos y consultan el archivo sin trabajar el flujo: el Usuario y el Gestor. */
+export const esSolicitante = (rol: Rol): boolean => rol === 'usuario' || rol === 'gestor'
 
 export const puede = (accion: Accion, rol: Rol): boolean => PERMISOS[accion].includes(rol)
 
@@ -68,7 +72,7 @@ export const puedeAsignarSolicitudes = (rol: Rol, esReemplazo = false): boolean 
  * Usuario y Producción, Digitalización y Control de calidad pasan a Auxiliar. Lo desconocido pasa a Auxiliar, que no asigna ni administra.
  */
 export function convertirRol(rol: string): Rol {
-  if (rol === 'administrador' || rol === 'colaborador' || rol === 'auxiliar' || rol === 'usuario') return rol
+  if (rol === 'administrador' || rol === 'colaborador' || rol === 'auxiliar' || rol === 'usuario' || rol === 'gestor') return rol
   if (rol === 'usuario_final') return 'usuario'
   return rol === 'archivo_central' ? 'colaborador' : 'auxiliar'
 }

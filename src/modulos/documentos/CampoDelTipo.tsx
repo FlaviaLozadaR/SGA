@@ -1,11 +1,11 @@
 import { CheckCircle2 } from 'lucide-react'
 import { Controller, get, useFormContext, type Path } from 'react-hook-form'
 import { Campo } from '@/components/comunes/Campo'
+import { CasillaDestacada } from '@/components/comunes/CasillaDestacada'
 import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
 import { EstadoBadge } from '@/components/comunes/EstadoBadge'
 import { SelectorProveedor } from '@/components/comunes/SelectorProveedor'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { ClaveCampo, Proveedor } from '@/modelo'
@@ -84,14 +84,7 @@ export function CampoDelTipo({ descriptor, sugerencia, confirmada, proveedores, 
                   control={control}
                   name={nombre}
                   render={({ field }) => (
-                    <label className="flex items-center gap-2 text-sm">
-                      <Checkbox
-                        data-clave={clave}
-                        checked={field.value === 'true'}
-                        onCheckedChange={(marcada) => field.onChange(marcada === true ? 'true' : 'false')}
-                      />
-                      Sí
-                    </label>
+                    <CasillaDestacada {...comunes} marcada={field.value === 'true'} alCambiar={(marcada) => field.onChange(marcada ? 'true' : 'false')} conError={Boolean(mensaje)} />
                   )}
                 />
               )
@@ -104,7 +97,7 @@ export function CampoDelTipo({ descriptor, sugerencia, confirmada, proveedores, 
                 />
               )
             case 'numero':
-              return <Input {...comunes} inputMode="decimal" {...register(nombre)} />
+              return <Input {...comunes} type="number" step="any" min={0} autoComplete="off" {...register(nombre)} />
             default:
               return <Input {...comunes} autoComplete="off" {...register(nombre)} />
           }

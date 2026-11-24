@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type ClipboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { SelectorDeSubtipo, SelectorDeTipo, useSelectoresDeTipo } from '@/components/comunes/SelectoresDeTipo'
 import { MensajeError } from '@/components/comunes/MensajeError'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -64,10 +65,11 @@ export function PantallaRegistroMasivo() {
   const tiposDisponibles = useMemo(() => {
     if (!solicitud) return []
     const aplican = tiposDocumentales.filter((t) => tipoAplicaAGerencia(t.gerenciaIds, solicitud.gerenciaId, gerencias))
-    // Primero los tipos que la propia solicitud declaró.
-    return [...aplican].sort((a, b) => Number(solicitud.tipoDocumentalIds.includes(b.id)) - Number(solicitud.tipoDocumentalIds.includes(a.id)))
+    // Siempre en el orden del SGA, sin subir primero los que pidió la solicitud.
+    return aplican
   }, [solicitud, tiposDocumentales, gerencias])
   const tipo = tiposDisponibles.find((t) => t.id === tipoId)
+  const selectoresDeTipo = useSelectoresDeTipo(tiposDisponibles, tipoId, (id) => elegirTipo(id))
 
   const columnas = useMemo(() => columnasDelTipo(tipo, campos), [tipo, campos])
   const tabla = filas.length > 0 ? filas : tablaVacia(columnas.length)
@@ -183,7 +185,7 @@ export function PantallaRegistroMasivo() {
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-40 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
           <>
-            <section className="grid gap-5 rounded-xl border bg-card p-5 sm:grid-cols-2" aria-label="Qué se va a registrar">
+            <section className="grid gap-5 rounded-xl border bg-card p-5 sm:grid-cols-3" aria-label="Qué se va a registrar">
               <div className="space-y-2">
                 <Label htmlFor="masivo-solicitud" className="flex items-center gap-2">
                   <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
@@ -209,18 +211,14 @@ export function PantallaRegistroMasivo() {
                   <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">2</span>
                   Tipo documental
                 </Label>
-                <Select value={tipoId} onValueChange={elegirTipo} disabled={!solicitud}>
-                  <SelectTrigger id="masivo-tipo" className="h-11 w-full bg-background">
-                    <SelectValue placeholder={solicitud ? 'Elige el tipo' : 'Primero elige la solicitud'} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {tiposDisponibles.map((t) => (
-                      <SelectItem key={t.id} value={t.id}>
-                        {t.nombre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SelectorDeTipo selectores={selectoresDeTipo} id="masivo-tipo" className="h-11 w-full bg-background" deshabilitado={!solicitud} textoVacio={solicitud ? 'Elige el tipo' : 'Primero elige la solicitud'} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="masivo-subtipo" className="flex items-center gap-2">
+                  <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">3</span>
+                  Subtipo documental
+                </Label>
+                <SelectorDeSubtipo selectores={selectoresDeTipo} id="masivo-subtipo" className="h-11 w-full bg-background" deshabilitado={!solicitud} />
                 <p className="text-xs text-muted-foreground">Decide qué columnas tiene la tabla.</p>
               </div>
             </section>

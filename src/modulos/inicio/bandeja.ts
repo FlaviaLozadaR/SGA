@@ -87,7 +87,7 @@ async function numerosDeCaja(ctx: ContextoInicio, lotes: readonly Lote[]) {
 
 export async function cargarBandeja(ctx: ContextoInicio): Promise<ItemBandeja[]> {
   // El Usuario no tiene pendientes de trabajo: sus solicitudes se ven en «Entrega documental».
-  if (ctx.rol === 'usuario') return []
+  if (ctx.rol === 'usuario' || ctx.rol === 'gestor') return []
   return ctx.rol === 'administrador' ? bandejaAdministrador(ctx) : bandejaColaborador(ctx)
 }
 

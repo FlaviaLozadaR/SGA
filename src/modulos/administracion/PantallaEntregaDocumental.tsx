@@ -1,5 +1,5 @@
-import { Building2, CalendarDays, Check, FileText, Inbox, MapPin, Plus, Search, User, type LucideIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ArrowRight, Building2, CalendarDays, Check, ChevronDown, FileText, History, Inbox, MapPin, Plus, Search, User, type LucideIcon } from 'lucide-react'
+import { Fragment, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Avatar } from '@/components/comunes/Avatar'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -13,12 +13,14 @@ import { ahoraLocalISO, formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { cn } from '@/lib/utils'
-import { puedeCrearSolicitud, type Solicitud } from '@/modelo'
+import { puedeCrearSolicitud, type Documento, type Solicitud } from '@/modelo'
+import { cargarVistaDeLaGerencia } from '@/modulos/inicio/gerenciaDelGestor'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor, useSesion } from '@/sesion/sesion'
 import { ETAPAS, etapaDe, type Etapa } from '../inicio/etapas'
+import { PanelLogEntrega } from './PanelLogEntrega'
 import { TrazabilidadEntrega } from './TrazabilidadEntrega'
 
 type Origen = 'todas' | 'digital' | 'fisico'
@@ -27,6 +29,8 @@ const ORIGENES: { id: Origen; etiqueta: string }[] = [
   { id: 'digital', etiqueta: 'Digital' },
   { id: 'fisico', etiqueta: 'Físico' },
 ]
+
+const codigoVisible = (codigo: string) => codigo.replace(/^SOL-/, '')
 
 /**
  * «Entrega documental» del administrador: el historial de todas las solicitudes generadas, con su origen, su gerencia y la etapa
@@ -37,25 +41,40 @@ export function PantallaEntregaDocumental() {
   const { usuario, rol } = useSesion()
   const [parametros] = useSearchParams()
   const esUsuario = rol === 'usuario'
+  const esGestor = rol === 'gestor'
   const { esReemplazo } = useActor()
-  const puedeNuevaEntrega = esUsuario || puedeCrearSolicitud(rol, esReemplazo)
+  const puedeNuevaEntrega = esUsuario || esGestor || puedeCrearSolicitud(rol, esReemplazo)
   const estados = (parametros.get('estado') ?? '').split(',').filter(Boolean)
   const etapaSolicitada = parametros.get('etapa')
   const [texto, setTexto] = useState('')
   const [origen, setOrigen] = useState<Origen>('todas')
   // La solicitud abierta en el panel de detalle.
   const [abierta, setAbierta] = useState<Solicitud | null>(null)
+  const [solicitudExpandida, setSolicitudExpandida] = useState<string | null>(null)
+  const [logAbierto, setLogAbierto] = useState<{ solicitud: Solicitud; documento: Documento } | null>(null)
 
   const consulta = useConsulta(async () => {
+    // El Gestor ve las entregas de toda su Gerencia, no solo las que pidió él.
+    if (esGestor) {
+      const vista = await cargarVistaDeLaGerencia(servicios, usuario)
+      return { solicitudes: vista.solicitudes, documentos: vista.documentos, enCalidad: new Set(vista.documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)) }
+    }
     const [solicitudes, documentos] = await Promise.all([
       listarTodo(servicios.solicitudes, { orden: { campo: 'fechaRecepcion', direccion: 'desc' }, ...(esUsuario ? { filtros: { solicitanteId: usuario.id } } : {}) }),
       listarTodo(servicios.documentos),
     ])
-    return { solicitudes, enCalidad: new Set(documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)) }
+    return { solicitudes, documentos, enCalidad: new Set(documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)) }
   }, `entrega-documental:${rol}:${usuario.id}`)
 
   const descripcionDe = (tipoIds: readonly string[]) =>
     tipoIds.map((id) => tiposDocumentales.find((t) => t.id === id)?.nombre).filter(Boolean).join(', ') || 'Sin tipo documental'
+
+  const documentosDe = (solicitudId: string) => consulta.datos?.documentos.filter((d) => d.solicitudId === solicitudId) ?? []
+  const descripcionEntrega = (solicitud: Solicitud) => {
+    const documentos = documentosDe(solicitud.id)
+    if (documentos.length > 0) return `${documentos[0]!.titulo}${documentos.length > 1 ? ` + ${documentos.length - 1} documentos` : ''}`
+    return solicitud.observaciones || descripcionDe(solicitud.tipoDocumentalIds)
+  }
 
   const etapaActualId = (s: Solicitud) => etapaDe(s, consulta.datos?.enCalidad ?? new Set<string>())
 
@@ -67,24 +86,24 @@ export function PantallaEntregaDocumental() {
       if (origen === 'digital' && s.formato !== 'digital') return false
       if (origen === 'fisico' && s.formato === 'digital') return false
       if (!buscado) return true
-      return normalizarTexto([s.codigoGenerico, s.solicitante, s.ubicacionTemporal ?? '', rutaGerencia(s.gerenciaId, gerencias), descripcionDe(s.tipoDocumentalIds)].join(' ')).includes(buscado)
+      return normalizarTexto([s.codigoGenerico, s.solicitante, s.ubicacionTemporal ?? '', rutaGerencia(s.gerenciaId, gerencias), descripcionEntrega(s), descripcionDe(s.tipoDocumentalIds)].join(' ')).includes(buscado)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consulta.datos, texto, origen, gerencias, tiposDocumentales, parametros, etapaSolicitada])
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
+          <h1 tabIndex={-1} className="text-xl leading-7 font-semibold tracking-tight outline-none">
             Solicitudes generadas
           </h1>
           <p className="text-sm text-muted-foreground">
-            {esUsuario ? 'Tus entregas digitales y solicitudes de recolección física.' : 'Historial completo de entregas digitales y solicitudes de recolección física registradas.'}
+            {esGestor ? 'Las entregas digitales y solicitudes de recolección física de tu Gerencia.' : esUsuario ? 'Tus entregas digitales y solicitudes de recolección física.' : 'Historial completo de entregas digitales y solicitudes de recolección física registradas.'}
           </p>
         </div>
         {puedeNuevaEntrega && (
-          <Button asChild>
+          <Button size="sm" className="text-sm" asChild>
             <Link to={rutaDe({ pantallaId: 'nueva-solicitud' })}>
               <Plus aria-hidden />
               Nueva entrega
@@ -93,12 +112,12 @@ export function PantallaEntregaDocumental() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-        <div className="relative w-full max-w-md" role="search">
-          <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
-          <Input type="search" className="pl-8" aria-label="Buscar solicitudes" placeholder="Buscar por código, descripción, gerencia o estación…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3">
+        <div className="relative w-full max-w-[22.5rem]" role="search">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" className="h-10 pl-9 text-sm" aria-label="Buscar solicitudes" placeholder="Buscar por código (ej. 2026-0148), descripción, gerencia o estación…" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </div>
-        <div role="tablist" aria-label="Origen" className="flex gap-1 rounded-lg bg-muted p-1">
+        <div role="tablist" aria-label="Origen" className="flex gap-1 rounded-lg bg-muted p-1 text-sm">
           {ORIGENES.map(({ id, etiqueta }) => (
             <button
               key={id}
@@ -106,7 +125,7 @@ export function PantallaEntregaDocumental() {
               role="tab"
               aria-selected={origen === id}
               onClick={() => setOrigen(id)}
-              className={`rounded-md px-4 py-1.5 text-sm font-medium ${origen === id ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`rounded-md px-3 py-1.5 font-medium ${origen === id ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
             >
               {etiqueta}
             </button>
@@ -117,15 +136,15 @@ export function PantallaEntregaDocumental() {
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-64 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
           <section className="rounded-xl border bg-card" aria-label="Solicitudes generadas">
-            <p className="px-5 py-3 text-sm text-muted-foreground">
+            <p className="px-5 py-2.5 text-xs text-muted-foreground">
               Solicitudes mostradas: <strong className="text-foreground">{visibles.length}</strong>
             </p>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm leading-snug">
                 <thead>
                   <tr className="border-y bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
-                    {['Código solicitud', 'Descripción de la entrega', 'Origen / estación', 'Gerencia propietaria', 'Etapa actual', 'Fecha de registro'].map((t) => (
-                      <th key={t} scope="col" className="px-5 py-2.5">
+                    {['Código Solicitud', 'Descripción de Entrega', 'Origen', 'Gerencia Propietaria', 'Etapa Actual', 'Fecha de Registro', 'Documentos'].map((t) => (
+                      <th key={t} scope="col" className="whitespace-nowrap px-5 py-2.5">
                         {t}
                       </th>
                     ))}
@@ -133,56 +152,134 @@ export function PantallaEntregaDocumental() {
                 </thead>
                 <tbody>
                   {visibles.map((s) => {
+                    const documentos = documentosDe(s.id)
+                    const expandida = solicitudExpandida === s.id
                     const etapa = ETAPAS.find((e) => e.id === etapaDe(s, consulta.datos!.enCalidad))
                     const Icono = etapa?.icono
                     return (
-                      <tr
-                        key={s.id}
-                        className="cursor-pointer border-b last:border-0 hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
-                        tabIndex={0}
-                        aria-label={`Ver el detalle de ${s.codigoGenerico}`}
-                        onClick={() => setAbierta(s)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault()
-                            setAbierta(s)
-                          }
-                        }}
-                      >
-                        <td className="px-5 py-3 font-mono text-xs font-semibold text-primary">{s.codigoGenerico}</td>
-                        <td className="min-w-56 px-5 py-3">
-                          <span className="flex flex-wrap gap-1">
-                            {s.tipoDocumentalIds.length === 0 && <span className="font-medium">{s.observaciones || 'Sin descripción'}</span>}
-                            {s.prioridad === 'prioritaria' && <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Prioritaria</span>}
-                            {s.tipoDocumentalIds.map((id) => (
-                              <span key={id} className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                                {tiposDocumentales.find((t) => t.id === id)?.nombre ?? id}
-                              </span>
-                            ))}
-                          </span>
-                          <span className="text-xs text-muted-foreground">Solicita: {s.solicitante}</span>
-                        </td>
-                        <td className="px-5 py-3">
-                          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                            <FileText className="size-4" aria-hidden />
-                            {ETIQUETAS_FORMATO_SOLICITUD[s.formato]}
-                          </span>
-                          {s.ubicacionTemporal && <span className="block text-xs text-muted-foreground">{s.ubicacionTemporal}</span>}
-                        </td>
-                        <td className="px-5 py-3 font-mono text-xs">{rutaGerencia(s.gerenciaId, gerencias)}</td>
-                        <td className="px-5 py-3">
-                          <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-                            {Icono && <Icono className="size-4" aria-hidden />}
-                            {etapa ? etapa.titulo.slice(4) : 'Cancelada'}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3 whitespace-nowrap text-right font-mono text-xs text-muted-foreground">{formatearFecha(s.fechaRecepcion)}</td>
-                      </tr>
+                      <Fragment key={s.id}>
+                        <tr
+                          className="cursor-pointer border-b hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+                          tabIndex={0}
+                          aria-label={`Ver el detalle de ${codigoVisible(s.codigoGenerico)}`}
+                          aria-controls={`documentos-${s.id}`}
+                          onClick={() => setAbierta(s)}
+                          onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault()
+                              setAbierta(s)
+                            }
+                          }}
+                        >
+                          <td className="whitespace-nowrap px-5 py-3 font-mono text-sm font-semibold text-primary">{codigoVisible(s.codigoGenerico)}</td>
+                          <td className="min-w-56 px-5 py-3">
+                            <span className="block font-medium">{descripcionEntrega(s)}</span>
+                            <span className="text-xs text-muted-foreground">Solicita: {s.solicitante}</span>
+                            {s.prioridad === 'prioritaria' && <span className="ml-2 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Prioritaria</span>}
+                          </td>
+                          <td className="px-5 py-3">
+                            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                              <FileText className="size-3" aria-hidden />
+                              {ETIQUETAS_FORMATO_SOLICITUD[s.formato]}
+                            </span>
+                            {s.ubicacionTemporal && <span className="block text-xs text-muted-foreground">{s.ubicacionTemporal}</span>}
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-3 font-mono text-xs">{rutaGerencia(s.gerenciaId, gerencias)}</td>
+                          <td className="whitespace-nowrap px-5 py-3">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+                              {Icono && <Icono className="size-3" aria-hidden />}
+                              {etapa ? etapa.titulo.slice(4) : 'Cancelada'}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-xs text-muted-foreground">{formatearFecha(s.fechaRecepcion)}</td>
+                          <td className="whitespace-nowrap px-5 py-3 text-right">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-8 px-3 text-xs"
+                              aria-expanded={expandida}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setSolicitudExpandida(expandida ? null : s.id)
+                              }}
+                            >
+                              Documentos ({documentos.length})
+                              <ChevronDown className={`size-3 transition-transform ${expandida ? 'rotate-180' : ''}`} aria-hidden />
+                            </Button>
+                          </td>
+                        </tr>
+                        {expandida && (
+                          <tr id={`documentos-${s.id}`} key={`${s.id}-documentos`} className="border-b bg-muted/20">
+                            <td colSpan={7} className="px-5 py-3">
+                              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-xs font-semibold">
+                                  Documentos vinculados a la solicitud <span className="font-mono text-primary">{codigoVisible(s.codigoGenerico)}</span>
+                                </p>
+                                <span className="text-xs text-muted-foreground">Detalle y trazabilidad de cada documento</span>
+                              </div>
+                              <div className="overflow-x-auto rounded-lg border bg-card">
+                                <table className="w-full text-sm">
+                                  <thead>
+                                    <tr className="border-b bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
+                                      {['Código Documento', 'Tipo Documental', 'Descripción', 'Acciones'].map((titulo) => (
+                                        <th key={titulo} scope="col" className="whitespace-nowrap px-3 py-2">
+                                          {titulo}
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {documentos.map((documento) => {
+                                      const tipo = tiposDocumentales.find((t) => t.id === documento.tipoDocumentalId)
+                                      const nombreTipo = tipo?.grupo && tipo.subtipo ? `${tipo.grupo} · ${tipo.subtipo}` : tipo?.nombre ?? documento.tipoDocumentalId
+                                      return (
+                                        <tr key={documento.id} className="border-b last:border-0">
+                                          <td className="whitespace-nowrap px-3 py-2 font-mono text-xs font-medium text-primary">{documento.codigoDocumento ?? documento.codigoBarras}</td>
+                                          <td className="px-3 py-2 text-xs">{nombreTipo}</td>
+                                          <td className="min-w-48 px-3 py-2 text-xs">{documento.titulo}</td>
+                                          <td className="whitespace-nowrap px-3 py-2 text-right">
+                                            <div className="flex justify-end gap-1">
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="xs"
+                                                onClick={() => setLogAbierto({ solicitud: s, documento })}
+                                              >
+                                                <History className="size-3" aria-hidden />
+                                                Ver log
+                                              </Button>
+                                              <Button asChild variant="link" size="xs">
+                                                <Link to={rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: documento.id } })}>
+                                                  Documento
+                                                  <ArrowRight className="size-3" aria-hidden />
+                                                </Link>
+                                              </Button>
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      )
+                                    })}
+                                    {documentos.length === 0 && (
+                                      <tr>
+                                        <td colSpan={4} className="px-3 py-6 text-center text-xs text-muted-foreground">
+                                          Esta solicitud todavía no tiene documentos vinculados.
+                                        </td>
+                                      </tr>
+                                    )}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     )
                   })}
                   {visibles.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-5 py-8 text-center text-muted-foreground">
+                      <td colSpan={7} className="px-5 py-8 text-center text-muted-foreground">
                         Ninguna solicitud coincide con la búsqueda.
                       </td>
                     </tr>
@@ -199,7 +296,7 @@ export function PantallaEntregaDocumental() {
           {abierta && (
             <>
               <div className="space-y-2 border-b bg-muted/30 p-6 pr-12">
-                <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">{abierta.codigoGenerico}</span>
+                <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">{codigoVisible(abierta.codigoGenerico)}</span>
                 <SheetTitle className="text-lg leading-snug">{abierta.tipoDocumentalIds.length > 0 ? descripcionDe(abierta.tipoDocumentalIds) : abierta.observaciones || 'Entrega sin descripción'}</SheetTitle>
                 <SheetDescription className="flex items-center gap-1.5">
                   <User className="size-3.5" aria-hidden />
@@ -229,7 +326,7 @@ export function PantallaEntregaDocumental() {
                       const nombre = usuarios.find((u) => u.id === abierta.responsableId)?.nombre
                       return nombre ? (
                         <span className="inline-flex items-center gap-2">
-                          <Avatar nombre={nombre} className="size-6 text-[10px]" />
+                          <Avatar nombre={nombre} className="size-6 text-xs" />
                           {nombre}
                         </span>
                       ) : (
@@ -252,6 +349,17 @@ export function PantallaEntregaDocumental() {
           )}
         </SheetContent>
       </Sheet>
+
+      <PanelLogEntrega
+        solicitud={logAbierto?.solicitud ?? null}
+        documento={logAbierto?.documento ?? null}
+        etapa={
+          logAbierto
+            ? ETAPAS.find((e) => e.id === etapaDe(logAbierto.solicitud, consulta.datos?.enCalidad ?? new Set<string>()))?.titulo.slice(4) ?? 'Cancelada'
+            : ''
+        }
+        alCerrar={() => setLogAbierto(null)}
+      />
     </div>
   )
 }

@@ -17,9 +17,9 @@ const cajas: CajaElegible[] = [
 ]
 
 const solicitudes: SolicitudElegible[] = [
-  { id: 's-1', codigoGenerico: 'SOL-2026-0401', gerenciaId: 'g2', solicitante: 'Óscar', estado: 'en_proceso', cantidadDocumentos: 10, ubicacionTemporal: 'Vagón 3' },
-  { id: 's-2', codigoGenerico: 'SOL-2026-0402', gerenciaId: 'g1', solicitante: 'Verónica Ibáñez', estado: 'asignada', cantidadDocumentos: 4, ubicacionTemporal: null },
-  { id: 's-3', codigoGenerico: 'SOL-2026-0410', gerenciaId: 'g3', solicitante: 'Ángel Terrazas', estado: 'recibida', cantidadDocumentos: 1, ubicacionTemporal: 'Vagón 3' },
+  { id: 's-1', codigoGenerico: '2026-0141', gerenciaId: 'g2', solicitante: 'Óscar', estado: 'en_proceso', cantidadDocumentos: 10, ubicacionTemporal: 'Vagón 3' },
+  { id: 's-2', codigoGenerico: '2026-0140', gerenciaId: 'g1', solicitante: 'Verónica Ibáñez', estado: 'asignada', cantidadDocumentos: 4, ubicacionTemporal: null },
+  { id: 's-3', codigoGenerico: '2026-0139', gerenciaId: 'g3', solicitante: 'Ángel Terrazas', estado: 'recibida', cantidadDocumentos: 1, ubicacionTemporal: 'Vagón 3' },
 ]
 
 const numeros = (consulta: string) => filtrarCajas(cajas, consulta, nombreGerencia).map((c) => c.numero)
@@ -99,27 +99,27 @@ describe('filtrarCajas', () => {
 
 describe('filtrarSolicitudes', () => {
   it('busca por parte del código', () => {
-    expect(codigos('0401')).toEqual(['SOL-2026-0401'])
-    expect(codigos('sol-2026-04')).toHaveLength(3)
+    expect(codigos('0141')).toEqual(['2026-0141'])
+    expect(codigos('2026-01')).toHaveLength(3)
   })
 
   it('busca por gerencia, sin tildes ni mayúsculas', () => {
-    expect(codigos('PRODUCCION')).toEqual(['SOL-2026-0401'])
-    expect(codigos('mantenimiento')).toEqual(['SOL-2026-0402'])
+    expect(codigos('PRODUCCION')).toEqual(['2026-0141'])
+    expect(codigos('mantenimiento')).toEqual(['2026-0140'])
   })
 
   it('busca por solicitante, por estado y por vagón', () => {
-    expect(codigos('veronica')).toEqual(['SOL-2026-0402'])
-    expect(codigos('en proceso')).toEqual(['SOL-2026-0401'])
-    expect(codigos('vagon 3')).toEqual(['SOL-2026-0401', 'SOL-2026-0410'])
+    expect(codigos('veronica')).toEqual(['2026-0140'])
+    expect(codigos('en proceso')).toEqual(['2026-0141'])
+    expect(codigos('vagon 3')).toEqual(['2026-0141', '2026-0139'])
   })
 
   it('combina código y gerencia', () => {
-    expect(codigos('0410 suministros')).toEqual(['SOL-2026-0410'])
-    expect(codigos('0410 produccion')).toEqual([])
+    expect(codigos('0139 suministros')).toEqual(['2026-0139'])
+    expect(codigos('0139 produccion')).toEqual([])
   })
 
   it('un código completo va primero', () => {
-    expect(codigos('SOL-2026-0402')[0]).toBe('SOL-2026-0402')
+    expect(codigos('2026-0140')[0]).toBe('2026-0140')
   })
 })

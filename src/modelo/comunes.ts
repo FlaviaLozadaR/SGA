@@ -10,15 +10,17 @@ export type FechaHoraISO = string
 /**
  * El Supervisor (hoy, Juan Carlos) y los Auxiliares hacen y ven todo el flujo (recibir, registrar, digitalizar, aprobar). Solo el
  * Supervisor asigna solicitudes, y puede designar a un Auxiliar de reemplazo para cuando no esté. El Administrador solo administra
- * el sistema. El Usuario pide documentos y consulta el archivo: ve solo sus solicitudes y no trabaja el flujo. Los roles de antes se
- * convierten al cargar los datos.
+ * el sistema. El Usuario pide documentos y consulta el archivo: ve solo sus solicitudes y no trabaja el flujo. El Gestor es el
+ * enlace de una Gerencia: pide documentos y consulta el archivo como el Usuario, pero ve las entregas de toda su Gerencia. Los roles de antes
+ * se convierten al cargar los datos.
  */
-export const ROLES = ['colaborador', 'auxiliar', 'usuario', 'administrador'] as const
+export const ROLES = ['colaborador', 'auxiliar', 'gestor', 'usuario', 'administrador'] as const
 export type Rol = (typeof ROLES)[number]
 
 export const ETIQUETAS_ROL: Record<Rol, string> = {
   colaborador: 'Supervisor',
   auxiliar: 'Auxiliar',
+  gestor: 'Gestor',
   usuario: 'Usuario',
   administrador: 'Administrador',
 }

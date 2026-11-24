@@ -28,17 +28,17 @@ export type CampoBase = (typeof CAMPOS_BASE)[number]
 
 export interface DefinicionCampoBase {
   etiqueta: string
-  tipo: 'texto' | 'proveedor' | 'fecha'
+  tipo: 'texto' | 'numero' | 'proveedor' | 'fecha'
   /** Solo orienta a quien escribe; no se valida. */
   ejemplo?: string
 }
 
 export const DEFINICION_CAMPOS_BASE: Record<CampoBase, DefinicionCampoBase> = {
-  numeroPedido: { etiqueta: 'Número de pedido', tipo: 'texto', ejemplo: '4500123456' },
+  numeroPedido: { etiqueta: 'Número de pedido', tipo: 'numero', ejemplo: '4500123456' },
   numeroBoletin: { etiqueta: 'Número de boletín', tipo: 'texto', ejemplo: 'BM-2417' },
   detalleBoletin: { etiqueta: 'Detalle del boletín', tipo: 'texto' },
-  ges: { etiqueta: 'HES', tipo: 'texto', ejemplo: '1000001909' },
-  contratoMarco: { etiqueta: 'Contrato marco', tipo: 'texto', ejemplo: 'CM-2024-017' },
+  ges: { etiqueta: 'HES', tipo: 'numero', ejemplo: '1000001909' },
+  contratoMarco: { etiqueta: 'Contrato marco', tipo: 'numero', ejemplo: '2024017' },
   proveedorId: { etiqueta: 'Proveedor', tipo: 'proveedor' },
   fechaInicio: { etiqueta: 'Fecha de inicio', tipo: 'fecha' },
   fechaFinal: { etiqueta: 'Fecha final', tipo: 'fecha' },
@@ -54,6 +54,10 @@ export const idDeCampoPropio = (clave: `valoresCampos.${string}`): Id => clave.s
 // ---------- Datos que escribe quien registra ----------
 
 export const VERSIONES_DOCUMENTO = ['original', 'copia'] as const
+
+/** Las etapas en las que se anota la caja donde está un documento físico. */
+export const ETAPAS_DE_CAJA = ['ingreso', 'produccion', 'calidad', 'digitalizacion', 'archivo'] as const
+export type EtapaDeCaja = (typeof ETAPAS_DE_CAJA)[number]
 export const FORMATOS_DOCUMENTO = ['fisico', 'digital'] as const
 
 /** Lo que se guarda al registrar. El código de barras, el gestor y la fecha de registro los pone el sistema. */
@@ -87,6 +91,8 @@ export interface DatosDocumento {
   contenedor: string | null
   cantidadPaginas: number
   motivoDuplicado: string | null
+  /** Documento físico: el número de caja donde estuvo o está en cada etapa. Es una anotación; la caja con la que se trabaja es `cajaId`. */
+  cajasPorEtapa?: Partial<Record<EtapaDeCaja, string>>
 }
 
 // ---------- Estados y permisos ----------
@@ -132,6 +138,8 @@ export function motivoNoPuedeRegistrarEn(solicitud: Solicitud, actor: Actor): st
   if (!puede('crear_documentos', actor.rol)) {
     return 'Solo un Supervisor, un Auxiliar o el Administrador puede crear documentos.'
   }
+  // El administrador cataloga en la etapa que sea: el documento hereda la etapa de su solicitud. Una cancelada no admite nada.
+  if (actor.rol === 'administrador' && solicitud.estado !== 'cancelada') return null
   if (!(ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS as readonly string[]).includes(solicitud.estado)) {
     return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada' ? 'cerrada al registro' : 'a la espera de que se le asigne un responsable'}: ya no admite documentos nuevos.`
   }

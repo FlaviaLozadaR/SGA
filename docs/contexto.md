@@ -301,7 +301,7 @@ El escáner también puede ayudar: muchos permiten enderezar y quitar bordes al 
 **Reglas de diseño.**
 
 - Que se vea como un producto terminado: sobrio, limpio, acento verde discreto, sin copiar el logo ni la marca de Petrobras.
-- Idioma de la interfaz: español. Fechas en día/mes/año (los reportes actuales usan mes/día/año).
+- Idioma de la interfaz: español. Fechas en día/mes/año: los campos muestran `dd/mm/aaaa` y agregan las barras al escribir solo los dígitos (los reportes actuales usan mes/día/año).
 - Una demo guiada que recorra todo el flujo, de la solicitud a quedar publicado.
 - El código de barras (9 dígitos) lo asigna el sistema y nunca se escribe a mano. Los códigos de caja también son de 9 dígitos (por ejemplo 013000515).
 - Los datos de ejemplo deben parecer reales: gerencias como PEB / CORP / CAS, cajas, lotes, páginas y fechas como las del reporte de lotes aprobados.

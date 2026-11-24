@@ -65,6 +65,14 @@ const solicitudEn = (estado: EstadoSolicitud, extra: Partial<Solicitud> = {}): S
 
 const rechazo = (promesa: Promise<unknown>) => promesa.then(() => null, (error: unknown) => error as ErrorServicio)
 
+function solicitudEnviadaFisica(): Solicitud {
+  const solicitud = datos.solicitudes.find((s) => s.estado === 'enviada')
+  if (!solicitud) throw new Error('Falta una solicitud enviada para probar la recepción física.')
+  solicitud.formato = 'fisico'
+  solicitud.responsableId = null
+  return solicitud
+}
+
 beforeEach(() => {
   datos = structuredClone(originales)
   // En la demo solo hay una persona activa de Producción; estas pruebas necesitan una segunda a quien reasignar.
@@ -307,13 +315,19 @@ describe('el reemplazo para asignar solicitudes', () => {
 describe('crear', () => {
   it('genera el código solo, siguiendo la numeración', async () => {
     const creada = await crearServicios().solicitudes.crear(NUEVA, ARCHIVO)
-    expect(creada.codigoGenerico).toBe('SOL-2026-0415')
-    expect(creada.codigoGenerico).toMatch(/^SOL-\d{4}-\d{4}$/)
+    expect(creada.codigoGenerico).toBe('2026-0142')
+    expect(creada.codigoGenerico).toMatch(/^\d{4}-\d{4}$/)
   })
 
   it('reinicia la numeración en otro año', async () => {
     const creada = await crearServicios().solicitudes.crear({ ...NUEVA, fechaRecepcion: '2025-12-30' }, ARCHIVO)
-    expect(creada.codigoGenerico).toBe('SOL-2025-0001')
+    expect(creada.codigoGenerico).toBe('2025-0001')
+  })
+
+  it('continúa la numeración de códigos guardados con el formato anterior', async () => {
+    datos.solicitudes[0]!.codigoGenerico = 'SOL-2026-0999'
+    const creada = await crearServicios().solicitudes.crear(NUEVA, ARCHIVO)
+    expect(creada.codigoGenerico).toBe('2026-1000')
   })
 
   it('dos solicitudes seguidas no repiten código ni id', async () => {
@@ -406,7 +420,7 @@ describe('rechazos en el repositorio', () => {
 
   it('recibir lo físico exige un vagón', async () => {
     const servicios = crearServicios()
-    const enviada = datos.solicitudes.find((s) => s.estado === 'enviada')!
+    const enviada = solicitudEnviadaFisica()
     const error = await rechazo(servicios.solicitudes.recibir([enviada.id], { ubicacionTemporal: null }, ARCHIVO))
     expect(error?.codigo).toBe('datos_invalidos')
     expect((await servicios.solicitudes.obtener(enviada.id)).estado).toBe('enviada')
@@ -445,7 +459,7 @@ describe('auditoría automática', () => {
   it('recibir, asignar, cambiar ubicación y cancelar dejan su valor antes y después', async () => {
     const servicios = crearServicios()
     // Las solicitudes nuevas ya nacen recibidas: para probar «Recibir» se usa una que llegó enviada.
-    const { id } = datos.solicitudes.find((s) => s.estado === 'enviada')!
+    const { id } = solicitudEnviadaFisica()
 
     await servicios.solicitudes.recibir([id], { ubicacionTemporal: 'Vagón 2' }, ARCHIVO)
     expect(await ultimoEvento(servicios, id)).toMatchObject({
@@ -684,7 +698,7 @@ describe('filtros de la lista', () => {
     const resultado = filtrarSolicitudes(originales.solicitudes, todos('q=OSCAR'), originales.gerencias)
     expect(resultado.length).toBeGreaterThan(0)
     expect(resultado.every((s) => s.solicitante === 'Óscar')).toBe(true)
-    expect(filtrarSolicitudes(originales.solicitudes, todos('q=sol-2026-0412'), originales.gerencias)).toHaveLength(1)
+    expect(filtrarSolicitudes(originales.solicitudes, todos('q=2026-0140'), originales.gerencias)).toHaveLength(1)
   })
 
   it('los contadores por estado respetan los demás filtros, pero no el de estado', () => {

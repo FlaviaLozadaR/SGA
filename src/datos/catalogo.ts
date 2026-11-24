@@ -10,6 +10,8 @@ export type ControlCatalogo = TipoCampo | 'proveedor'
 
 export interface EntradaCampo {
   etiqueta: string
+  /** Identificador interno opcional para diferenciar campos con la misma etiqueta en tipos distintos. */
+  id?: string
   control: ControlCatalogo
   obligatorio?: boolean
   identificador?: boolean
@@ -27,6 +29,10 @@ export interface EntradaCampo {
 export interface EntradaTipo {
   id: Id
   nombre: string
+  /** El Tipo documental al que pertenece este subtipo. */
+  grupo?: string
+  subtipo?: string
+  visibleEnSelector?: boolean
   clase?: ClaseDocumento | null
   plantillaOcr?: string
   comentario?: string
@@ -56,8 +62,12 @@ export function slug(texto: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-/** El id de un campo propio sale de su etiqueta: el mismo nombre en dos tipos es el mismo campo. */
+/** El id compartido por defecto de un campo propio sale de su etiqueta. */
 export const idDeCampo = (etiqueta: string): Id => `c-${slug(etiqueta)}`
+
+/** Usa el id explícito solo cuando un tipo necesita una definición distinta para la misma etiqueta. */
+export const idDeEntradaCampo = (entrada: Pick<EntradaCampo, 'id' | 'etiqueta'>): Id =>
+  idDeCampo(entrada.id ?? entrada.etiqueta)
 
 /** El id de un catálogo de campos sale de su nombre. */
 export const idDeCatalogo = (nombre: string): Id => `cat-${slug(nombre)}`
@@ -118,7 +128,7 @@ export function construirCatalogo(catalogo: CatalogoSga, configuracion: Configur
       }
       if (entrada.control === 'proveedor') throw new Error(`Catálogo: el selector de proveedor se liga al campo base proveedorId («${entrada.etiqueta}»).`)
 
-      const id = idDeCampo(entrada.etiqueta)
+      const id = idDeEntradaCampo(entrada)
       const porDefecto = entrada.porDefecto ?? lista?.porDefecto
       const opciones = entrada.opciones ?? lista?.opciones
       const nuevo: Campo = {
@@ -148,6 +158,9 @@ export function construirCatalogo(catalogo: CatalogoSga, configuracion: Configur
     return {
       id: tipo.id,
       nombre: tipo.nombre,
+      ...(tipo.grupo ? { grupo: tipo.grupo } : {}),
+      ...(tipo.subtipo ? { subtipo: tipo.subtipo } : {}),
+      ...(tipo.visibleEnSelector !== undefined ? { visibleEnSelector: tipo.visibleEnSelector } : {}),
       clase: tipo.clase ?? null,
       gerenciaIds: [...catalogo.gerenciaIds],
       camposBase,

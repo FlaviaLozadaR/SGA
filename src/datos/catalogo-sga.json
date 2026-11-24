@@ -1,8 +1,8 @@
 {
-  "comentario": "catálogo real del SGA, se irá completando",
+  "comentario": "catálogo real del SGA: tipos documentales nuevos (archivo «TIPOS DOCUMENTALES Y CAMPOS»), se irá completando",
   "ayuda": [
     "Para agregar un tipo: copie un bloque de \"tipos\" y cambie id, nombre y campos. El id es interno (td- y el nombre sin tildes).",
-    "Cada campo: etiqueta, control (texto, fecha, lista, casilla o proveedor), obligatorio (true si lleva *), y opcionalmente porDefecto.",
+    "Cada campo: etiqueta, control (texto, fecha, lista, casilla o proveedor), obligatorio (true si lleva *), y opcionalmente porDefecto. Use id solo si necesita distinguir una etiqueta repetida.",
     "Un campo con \"lista\" usa una de las listas reutilizables de abajo; con \"opciones\" lleva las suyas.",
     "\"base\" liga el campo a uno de los datos que usan la búsqueda y el OCR (numeroPedido, contratoMarco, proveedorId, fechaInicio, fechaFinal).",
     "\"plantillaOcr\" es el id de la plantilla del servicio de OCR (servicio-ocr/plantillas). Sin ella, el tipo no se lee con OCR.",
@@ -73,38 +73,62 @@
   "listas": {
     "Nivel PTD": {
       "opciones": [
-        "Documento",
-        "Serie"
-      ],
-      "porDefecto": "Documento"
+        "Nivel 1 — Público Interno",
+        "Nivel 2 — Restringido",
+        "Nivel 3 — Confidencial"
+      ]
     },
     "Tipo de Proceso": {
       "opciones": [
-        "Entrada",
-        "Salida",
-        "Entrada y Salida",
-        "Interno",
-        "InterEdificio"
-      ],
-      "porDefecto": "Entrada"
+        "Licitación Pública",
+        "Contratación Directa",
+        "Concurso de Precios",
+        "Adenda"
+      ]
     }
   },
   "tipos": [
     {
-      "id": "td-actas-de-apertura",
-      "nombre": "Actas de Apertura",
+      "id": "td-administracion-tributaria",
+      "nombre": "Administración Tributaria",
+      "grupo": "Administración Tributaria",
+      "subtipo": "Administración Tributaria",
       "clase": null,
-      "comentario": "PENDIENTE: campos reales de este tipo",
       "campos": [
         {
-          "etiqueta": "Nivel PTD",
+          "etiqueta": "Bloque",
+          "id": "administracion-tributaria-bloque",
           "control": "lista",
-          "lista": "Nivel PTD"
+          "opciones": [
+            "San Alberto",
+            "Sábalo",
+            "Itaú",
+            "Ingre",
+            "Corporativo"
+          ],
+          "obligatorio": true
         },
         {
-          "etiqueta": "Fecha de Inicio",
+          "etiqueta": "Descripción",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Documento Tipo",
+          "control": "lista",
+          "opciones": [
+            "Declaración jurada",
+            "Formulario tributario",
+            "Resolución",
+            "Comprobante"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Fecha Inicio",
           "control": "fecha",
-          "base": "fechaInicio"
+          "base": "fechaInicio",
+          "obligatorio": true
         },
         {
           "etiqueta": "Fecha Fin",
@@ -112,253 +136,417 @@
           "base": "fechaFinal"
         },
         {
+          "etiqueta": "Nivel PTD",
+          "id": "administracion-tributaria-nivel-ptd",
+          "control": "lista",
+          "obligatorio": true,
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Periodo - Mes",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
           "etiqueta": "RefGestión",
-          "control": "texto"
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Responsable/Gestor (Nombres y Apellidos)",
+          "control": "lista",
+          "opciones": [
+            "Guido Ciprian Rafael Ozuna",
+            "Ruth Moscoso Fernandez",
+            "Walter Javier Santillan Maldonado"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Sociedad",
+          "id": "administracion-tributaria-sociedad",
+          "control": "lista",
+          "opciones": [
+            "PEB — Petrobras Bolivia S.A.",
+            "PEB Operaciones",
+            "Consorcio San Alberto",
+            "Consorcio Sábalo"
+          ],
+          "obligatorio": true
         }
       ]
     },
     {
-      "id": "td-anexos-procesos",
-      "nombre": "Anexos Procesos",
-      "clase": null,
-      "plantillaOcr": "td-pedido",
-      "campos": [
-        {
-          "etiqueta": "Solicitud de Pedido",
-          "control": "texto",
-          "obligatorio": true,
-          "base": "numeroPedido"
-        },
-        {
-          "etiqueta": "Contrato Marco/Pedido",
-          "control": "texto",
-          "obligatorio": true,
-          "base": "contratoMarco"
-        },
-        {
-          "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId"
-        },
-        {
-          "etiqueta": "Código de Proveedor",
-          "control": "texto",
-          "clavesOcr": [
-            "proveedor"
-          ]
-        },
-        {
-          "etiqueta": "HES",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "Addenda No.",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "No. AJUR",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "DIPs",
-          "control": "casilla"
-        }
-      ]
-    },
-    {
-      "id": "td-cartas",
-      "nombre": "Cartas",
+      "id": "td-estados-financieros",
+      "nombre": "Administración Tributaria › Estados Financieros",
+      "grupo": "Administración Tributaria",
+      "subtipo": "Estados Financieros",
       "clase": null,
       "campos": [
         {
-          "etiqueta": "Solicitud de Pedido",
-          "control": "texto",
+          "etiqueta": "Nivel PTD",
+          "id": "administracion-tributaria-nivel-ptd",
+          "control": "lista",
           "obligatorio": true,
-          "base": "numeroPedido"
+          "lista": "Nivel PTD"
         },
         {
-          "etiqueta": "Contrato Marco/Pedido",
-          "control": "texto",
-          "obligatorio": true,
-          "base": "contratoMarco"
-        },
-        {
-          "etiqueta": "RefGestor",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "Recepción: Código, CITE; COMEP; Guía de Remesas;",
-          "control": "texto"
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
         },
         {
           "etiqueta": "Objeto",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "Fecha",
-          "control": "fecha"
-        },
-        {
-          "etiqueta": "Tipo de Proceso",
-          "control": "lista",
-          "lista": "Tipo de Proceso",
-          "comentario": "PENDIENTE: las opciones de este tipo no se confirmaron; se usa la lista reutilizable (suposición)"
-        },
-        {
-          "etiqueta": "Emisor",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "Destino",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        }
-      ]
-    },
-    {
-      "id": "td-clasificador-de-documentos-del-proveedor",
-      "nombre": "Clasificador de Documentos del Proveedor",
-      "clase": null,
-      "campos": [
-        {
-          "etiqueta": "Código de Proveedor",
           "control": "texto",
-          "obligatorio": true,
-          "clavesOcr": [
-            "proveedor"
-          ]
+          "obligatorio": true
         },
         {
           "etiqueta": "Proveedor",
           "control": "proveedor",
-          "obligatorio": true,
           "base": "proveedorId"
         },
         {
-          "etiqueta": "Clasificador de Documentos del Proveedor",
+          "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Sociedad",
+          "id": "administracion-tributaria-sociedad",
           "control": "lista",
           "opciones": [
-            "Nit",
-            "Razón Social",
-            "Certificación de Calidad",
-            "Formulario Registro de Proveedor",
-            "CRCP",
-            "Informe de Evaluación Legal",
-            "Certificado de Evaluación Legal",
-            "Certificado de Actualización de Matrícula de Comercio",
-            "Comprobante de Pago de Patente",
-            "Licencia de Funcionamiento",
-            "Cedula de Identidad",
-            "Certificados de Tradición Comercial de los Poderes y sus Modificaciones",
-            "Modificaciones a la Constitución",
-            "Escritura de Constitución",
-            "Poderes de Representación Legal",
-            "Anexo 2-Declaración",
-            "Registro de Empleador",
-            "Evaluación Legal",
-            "Evaluación Financiera",
-            "Evaluación Técnica"
+            "PEB — Petrobras Bolivia S.A.",
+            "PEB Operaciones",
+            "Consorcio San Alberto",
+            "Consorcio Sábalo"
           ],
-          "porDefecto": "Nit",
-          "comentario": "PENDIENTE: la lista de opciones puede seguir"
-        },
-        {
-          "etiqueta": "Documentos para anexar",
-          "control": "casilla"
-        },
-        {
-          "etiqueta": "Ubicación en Sección de Dossier",
-          "control": "lista",
-          "opciones": [
-            "5.0",
-            "5.1",
-            "5.B",
-            "5.B.1",
-            "5.B.2",
-            "5.B.3",
-            "5.B.4",
-            "5.B.5",
-            "5.B.6",
-            "5.B.7",
-            "5.B.8",
-            "5.B.9",
-            "5.B.10",
-            "5.B.12",
-            "5.B.N",
-            "5.C",
-            "5.D",
-            "5.E",
-            "5.F",
-            "5.G"
-          ],
-          "porDefecto": "5.0",
-          "comentario": "PENDIENTE: la lista puede seguir; copiada tal cual, falta la 5.B.11"
-        },
-        {
-          "etiqueta": "NRO SOLICITUD",
-          "control": "texto"
+          "obligatorio": true
         }
       ]
     },
     {
-      "id": "td-comprobante-rt-y-epp",
-      "nombre": "Comprobante RT y EPP",
+      "id": "td-libro-contable",
+      "nombre": "Administración Tributaria › Libro Contable",
+      "grupo": "Administración Tributaria",
+      "subtipo": "Libro Contable",
       "clase": null,
       "campos": [
         {
-          "etiqueta": "Lugar de Trabajo",
+          "etiqueta": "Ejercicio",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Libro Contable",
+          "control": "lista",
+          "opciones": [
+            "Libro Diario",
+            "Libro Mayor",
+            "Libro de compras IVA",
+            "Libro de ventas IVA"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Periodo - Mes",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Sociedad",
+          "id": "administracion-tributaria-sociedad",
+          "control": "lista",
+          "opciones": [
+            "PEB — Petrobras Bolivia S.A.",
+            "PEB Operaciones",
+            "Consorcio San Alberto",
+            "Consorcio Sábalo"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Volumen/Tomo",
+          "control": "numero"
+        }
+      ]
+    },
+    {
+      "id": "td-contrato-juridico",
+      "nombre": "Proceso de Contratación › Contrato Jurídico",
+      "grupo": "Proceso de Contratación",
+      "subtipo": "Contrato Jurídico",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Addenda No.",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Código de Proveedor",
+          "control": "numero",
+          "clavesOcr": [
+            "proveedor"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "numero",
+          "base": "contratoMarco",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "No. AJUR",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Objeto",
           "control": "texto",
           "obligatorio": true
         },
         {
-          "etiqueta": "NRO SOLICITUD",
-          "control": "texto",
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId",
           "obligatorio": true
         },
         {
-          "etiqueta": "Nombre y Apellido",
-          "control": "texto",
-          "obligatorio": true
-        },
-        {
-          "etiqueta": "Matrícula",
-          "control": "texto",
-          "obligatorio": true
-        },
-        {
-          "etiqueta": "Gerencia",
-          "control": "texto",
-          "obligatorio": true
-        },
-        {
-          "etiqueta": "Gestión",
-          "control": "texto",
-          "obligatorio": true
+          "etiqueta": "Solicitud de Pedido",
+          "control": "numero",
+          "base": "numeroPedido"
         }
       ]
     },
     {
       "id": "td-contrato-sap",
-      "nombre": "Contrato SAP",
+      "nombre": "Proceso de Contratación › Contrato SAP",
+      "grupo": "Proceso de Contratación",
+      "subtipo": "Contrato SAP",
       "clase": "contrato",
       "plantillaOcr": "td-contrato",
       "campos": [
         {
-          "etiqueta": "Solicitud de Pedido",
-          "control": "texto",
-          "obligatorio": true,
-          "base": "numeroPedido",
-          "identificador": true
+          "etiqueta": "Código de Proveedor",
+          "control": "numero",
+          "clavesOcr": [
+            "proveedor"
+          ],
+          "obligatorio": true
         },
         {
           "etiqueta": "Contrato Marco/Pedido",
-          "control": "texto",
-          "obligatorio": true,
+          "control": "numero",
           "base": "contratoMarco",
+          "obligatorio": true,
           "identificador": true
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Solicitud de Pedido",
+          "control": "numero",
+          "base": "numeroPedido",
+          "obligatorio": true,
+          "identificador": true
+        }
+      ]
+    },
+    {
+      "id": "td-anexos-procesos",
+      "nombre": "Proceso de Contratación › Anexos Procesos",
+      "grupo": "Proceso de Contratación",
+      "subtipo": "Anexos Procesos",
+      "clase": null,
+      "plantillaOcr": "td-pedido",
+      "campos": [
+        {
+          "etiqueta": "Addenda No.",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Código de Proveedor",
+          "control": "numero",
+          "clavesOcr": [
+            "proveedor"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "numero",
+          "base": "contratoMarco",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "HES",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "No. AJUR",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Solicitud de Pedido",
+          "control": "numero",
+          "base": "numeroPedido",
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-cartas",
+      "nombre": "Proceso de Contratación › Cartas",
+      "grupo": "Proceso de Contratación",
+      "subtipo": "Cartas",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "numero",
+          "base": "contratoMarco",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Destino",
+          "control": "lista",
+          "obligatorio": true,
+          "opciones": [
+            "YPFB",
+            "ANH",
+            "Ministerio de Hidrocarburos",
+            "SIN",
+            "Contratista / Proveedor",
+            "Interno PEB"
+          ]
+        },
+        {
+          "etiqueta": "Emisor",
+          "id": "cartas-emisor",
+          "control": "lista",
+          "opciones": [
+            "PEB",
+            "YPFB",
+            "ANH",
+            "SIN",
+            "Contratista / Proveedor"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Objeto",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Recepción: Código, Cite, COMEP, Guía de remesas",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Solicitud de Pedido",
+          "control": "numero",
+          "base": "numeroPedido"
+        },
+        {
+          "etiqueta": "Tipo de Proceso",
+          "id": "cartas-tipo-de-proceso",
+          "control": "lista",
+          "obligatorio": true,
+          "lista": "Tipo de Proceso"
+        }
+      ]
+    },
+    {
+      "id": "td-respaldos-adenda",
+      "nombre": "Proceso de Contratación › Respaldos Adenda",
+      "grupo": "Proceso de Contratación",
+      "subtipo": "Respaldos Adenda",
+      "clase": "contrato",
+      "campos": [
+        {
+          "etiqueta": "Addenda No.",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "numero",
+          "base": "contratoMarco",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "No. AJUR",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Objeto",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Tipo documento",
+          "control": "lista",
+          "opciones": [
+            "Adenda Contractural",
+            "Justificativo Técnico",
+            "Boleta de Garantía",
+            "Anexo Legal"
+          ],
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-respaldos-magneticos",
+      "nombre": "Proceso de Contratación › Respaldos Magnéticos",
+      "grupo": "Proceso de Contratación",
+      "subtipo": "Respaldos Magnéticos",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Bloque",
+          "control": "lista",
+          "opciones": [
+            "San Alberto",
+            "Sábalo",
+            "Itaú",
+            "Ingre",
+            "Corporativo"
+          ],
+          "obligatorio": true
         },
         {
           "etiqueta": "Proveedor",
@@ -366,31 +554,106 @@
           "base": "proveedorId"
         },
         {
-          "etiqueta": "Código de Proveedor",
+          "etiqueta": "Referencia",
           "control": "texto",
-          "clavesOcr": [
-            "proveedor"
-          ]
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Sociedad",
+          "control": "lista",
+          "opciones": [
+            "PEB — Petrobras Bolivia S.A.",
+            "PEB Operaciones",
+            "Consorcio San Alberto",
+            "Consorcio Sábalo"
+          ],
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-respaldos-magneticos-principal",
+      "nombre": "Respaldos Magnéticos",
+      "grupo": "Respaldos Magnéticos",
+      "subtipo": "Respaldos Magnéticos",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "numero",
+          "base": "contratoMarco",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Solicitud de Pedido",
+          "control": "numero",
+          "base": "numeroPedido",
+          "obligatorio": true
         }
       ]
     },
     {
       "id": "td-correspondencia",
-      "nombre": "CORRESPONDENCIA",
+      "nombre": "Correspondencia",
+      "grupo": "Correspondencia",
+      "subtipo": "Correspondencia",
       "clase": null,
       "campos": [
         {
-          "etiqueta": "RefGestor",
-          "control": "texto"
+          "etiqueta": "Destino",
+          "control": "lista",
+          "opciones": [
+            "YPFB",
+            "ANH",
+            "Ministerio de Hidrocarburos",
+            "SIN",
+            "Contratista / Proveedor",
+            "Interno PEB"
+          ],
+          "obligatorio": true
         },
         {
-          "etiqueta": "Objeto",
-          "control": "texto"
+          "etiqueta": "Emisor",
+          "control": "lista",
+          "opciones": [
+            "PEB",
+            "YPFB",
+            "ANH",
+            "SIN",
+            "Contratista / Proveedor"
+          ],
+          "obligatorio": true
         },
         {
           "etiqueta": "Nivel PTD",
           "control": "lista",
-          "lista": "Nivel PTD"
+          "lista": "Nivel PTD",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nro Solicitud",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Objeto",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Recepción: Código, Cite, COMEP, Guía de remesas",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
         },
         {
           "etiqueta": "Tipo de Proceso",
@@ -398,631 +661,772 @@
           "lista": "Tipo de Proceso"
         },
         {
-          "etiqueta": "Emisor",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "Destino",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "Recepción: Código, CITE; COMEP; Guía de Remesas;",
-          "control": "texto"
-        },
-        {
           "etiqueta": "Volumen/Tomo",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "NRO SOLICITUD",
-          "control": "texto",
-          "obligatorio": true
-        }
-      ]
-    },
-    {
-      "id": "td-datos-del-personal-peb",
-      "nombre": "Datos del Personal PEB",
-      "clase": null,
-      "campos": [
-        {
-          "etiqueta": "Matrícula",
-          "control": "texto",
-          "obligatorio": true
-        }
-      ]
-    },
-    {
-      "id": "td-documentacion-oficina-la-paz",
-      "nombre": "Documentacion oficina La Paz",
-      "clase": null,
-      "campos": [
-        {
-          "etiqueta": "RefGestor",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefNotasAclaratorias",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefGerencia",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefEmpresa",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "Fecha",
-          "control": "fecha"
-        }
-      ]
-    },
-    {
-      "id": "td-documentacion-oficina-sucre",
-      "nombre": "Documentacion oficina Sucre",
-      "clase": null,
-      "campos": [
-        {
-          "etiqueta": "RefEmpresa",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefGerencia",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefNotasAclaratorias",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "RefGestor",
-          "control": "texto"
+          "control": "numero"
         }
       ]
     },
     {
       "id": "td-documentos-tecnicos",
-      "nombre": "Documentos técnicos",
+      "nombre": "Información Técnica › Documentos Técnicos",
+      "grupo": "Información Técnica",
+      "subtipo": "Documentos Técnicos",
       "clase": null,
       "campos": [
         {
-          "etiqueta": "RefNotasAclaratorias",
-          "control": "texto"
+          "etiqueta": "No. AJUR",
+          "control": "numero"
         },
         {
-          "etiqueta": "RefGerencia",
-          "control": "texto"
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
         },
         {
-          "etiqueta": "RefEmpresa",
-          "control": "texto"
+          "etiqueta": "Objeto",
+          "control": "texto",
+          "obligatorio": true
         },
-        { "etiqueta": "Objeto", "control": "texto" },
-        { "etiqueta": "No.AJUR", "control": "texto" },
-        { "etiqueta": "Codigo plano PEP", "control": "texto" },
-        { "etiqueta": "TAG de Equipo", "control": "texto" },
-        { "etiqueta": "Codigo Externo", "control": "texto" },
-        { "etiqueta": "No. de Obra", "control": "texto" },
-        { "etiqueta": "Obra", "control": "texto" },
-        { "etiqueta": "RefGestión", "control": "texto" },
-        { "etiqueta": "Proveedor", "control": "proveedor", "base": "proveedorId" },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
+        },
         {
           "etiqueta": "Tipo de Documento Técnico",
           "control": "lista",
-          "porDefecto": "Control de calidad",
           "opciones": [
-            "Control de calidad",
-            "Cuadernillo soportes",
-            "Diagrama de conexionado",
-            "Diagrama de lazos",
-            "Especificacón Técnica",
-            "Estructuras metalicas",
-            "Garantia de calidad",
-            "Hoja de datos",
-            "Lista de cables",
-            "Lista de filtros",
-            "Lista de documentos",
-            "Lista equipos",
-            "Lista materiales",
-            "Lista valvulas",
-            "Manual de operaciones y mantenimiento",
-            "Memoria de calculo",
-            "Performance Test",
-            "Planilla de hierros",
-            "Plano de arquitectura",
-            "Plano de canalizaciones electricas",
-            "Plano clasificación área",
-            "Plano construcción",
-            "Plano diagrama conexionado",
-            "Plano diagrama funcional",
-            "Plano fundaciones",
-            "Plano isometricos",
-            "Plano Layout",
-            "Plano Skid",
-            "Plano típico montaje",
-            "Plano unifilar",
-            "Databook (hojas de datos, manuales de operaciones y mantenimiento,PID, listado de partes)",
-            "PID/PFD",
-            "Sin Definir",
-            "Catalogo",
-            "As Built"
-          ]
-        },
-        { "etiqueta": "NRO SOLICITUD", "control": "texto", "obligatorio": true }
-      ]
-    },
-    {
-      "id": "td-estados-financieros",
-      "nombre": "Estados Financieros",
-      "clase": null,
-      "campos": [
-        {
-          "etiqueta": "Sociedad",
-          "control": "lista",
-          "opciones": ["SAL"],
-          "porDefecto": "SAL",
-          "comentario": "PENDIENTE: las demás opciones no se conocen"
-        },
-        { "etiqueta": "Nivel PTD", "control": "lista", "lista": "Nivel PTD" },
-        { "etiqueta": "RefGerencia", "control": "texto" },
-        { "etiqueta": "Proveedor", "control": "proveedor", "base": "proveedorId" },
-        { "etiqueta": "RefGestión", "control": "texto" },
-        { "etiqueta": "Objeto", "control": "texto" },
-        { "etiqueta": "NRO SOLICITUD", "control": "texto", "obligatorio": true }
-      ]
-    },
-    {
-      "id": "td-file-del-personal",
-      "nombre": "FILE DEL PERSONAL",
-      "clase": null,
-      "campos": [
-        { "etiqueta": "Carnet de Identidad", "control": "texto", "obligatorio": true },
-        { "etiqueta": "Matrícula", "control": "texto", "obligatorio": true },
-        { "etiqueta": "Nombres y Apellidos 2", "control": "texto", "obligatorio": true },
-        { "etiqueta": "Responsable/Gestor (Nombres y Apellidos)", "control": "texto", "obligatorio": true },
-        { "etiqueta": "Llave", "control": "texto" }
-      ]
-    },
-    {
-      "id": "td-fiscalizacion-de-contratos-administrativos",
-      "nombre": "Fiscalización de Contratos Administrativos",
-      "clase": "fiscalizacion",
-      "campos": [
-        { "etiqueta": "Proveedor", "control": "proveedor", "obligatorio": true, "base": "proveedorId" },
-        { "etiqueta": "Código de Proveedor", "control": "texto", "obligatorio": true, "clavesOcr": ["proveedor"] },
-        { "etiqueta": "Orden de Servicio", "control": "texto", "obligatorio": true },
-        { "etiqueta": "Contrato Marco/Pedido", "control": "texto", "obligatorio": true },
-        { "etiqueta": "HES", "control": "texto", "obligatorio": true },
-        { "etiqueta": "No.AJUR", "control": "texto" },
-        { "etiqueta": "Boletin de Medición", "control": "texto" },
-        { "etiqueta": "Objeto", "control": "texto" },
-        { "etiqueta": "Fecha Fin", "control": "fecha" },
-        { "etiqueta": "Fecha de Inicio", "control": "fecha" },
-        { "etiqueta": "RefGestión", "control": "texto" },
-        { "etiqueta": "Periodo de Medición", "control": "texto" },
-        { "etiqueta": "Orden de Servicio (OT)", "control": "casilla" },
-        { "etiqueta": "Prefactura", "control": "casilla" },
-        { "etiqueta": "Análisis Preliminar de Riesgo (APR'S)", "control": "casilla" },
-        { "etiqueta": "Permisos de Trabajo (PT's)", "control": "casilla" },
-        { "etiqueta": "Otros", "control": "casilla" },
-        { "etiqueta": "Proforma - Cotización", "control": "casilla" },
-        { "etiqueta": "Respaldos Adjuntos", "control": "casilla" }
-      ]
-    },
-    {
-      "id": "td-gestion-de-pago-de-sueldo",
-      "nombre": "GESTION DE PAGO DE SUELDO",
-      "clase": null,
-      "campos": [
-        { "etiqueta": "Descripción", "control": "texto", "obligatorio": true },
-        { "etiqueta": "ENTIDAD", "control": "texto", "obligatorio": true },
-        { "etiqueta": "Fecha de Inicio", "control": "fecha", "obligatorio": true },
-        { "etiqueta": "Fecha Fin", "control": "fecha", "obligatorio": true },
-        {
-          "etiqueta": "Período - Mes",
-          "control": "lista",
-          "opciones": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"],
-          "porDefecto": "01",
-          "comentario": "PENDIENTE: solo se confirmó la opción 01"
-        },
-        { "etiqueta": "Ejercicio", "control": "texto", "obligatorio": true },
-        {
-          "etiqueta": "Empresa",
-          "control": "lista",
-          "opciones": ["SAL"],
-          "porDefecto": "SAL",
-          "comentario": "PENDIENTE: solo se confirmó la opción SAL"
+            "Plano As-Built",
+            "Memoria de Cálculo",
+            "Especificación Técnica",
+            "Manual Operativo"
+          ],
+          "obligatorio": true
         }
       ]
     },
     {
       "id": "td-informacion-administrativa",
-      "nombre": "Información Administrativa",
+      "nombre": "Información Técnica › Información Administrativa",
+      "grupo": "Información Técnica",
+      "subtipo": "Información Administrativa",
       "clase": null,
       "campos": [
-        { "etiqueta": "Contrato Marco/Pedido", "control": "texto", "obligatorio": true },
         {
-          "etiqueta": "Tipo de Documento",
-          "control": "lista",
-          "opciones": [
-            "Control de Caja Chica",
-            "Ubicación del Personal en Alojamiento",
-            "Orden de Vuelos",
-            "Formato de Solicitud de Apoyo Logístico",
-            "Informes Mensuales de Descarga de Sustancias Controladas",
-            "Documentos Personal de la Empresa",
-            "Evaluación operativa por Visitante Personal",
-            "Planilla de resumen para pago de alojamiento y alimentacion",
-            "Respaldos de Archivo",
-            "Respaldos de Contrato",
-            "Otros"
-          ],
-          "porDefecto": "Control de Caja Chica"
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "numero",
+          "base": "contratoMarco"
         },
-        { "etiqueta": "Tipo de Servicio", "control": "texto" },
-        { "etiqueta": "Lugar-Ubicación", "control": "texto" },
-        { "etiqueta": "Descripción", "control": "texto" },
-        { "etiqueta": "Volumen/Tomo", "control": "texto" },
-        { "etiqueta": "Desde", "control": "texto" },
-        { "etiqueta": "Hasta", "control": "texto" },
-        { "etiqueta": "Fecha de Inicio", "control": "fecha" },
-        { "etiqueta": "Fecha Fin", "control": "fecha" },
-        { "etiqueta": "RefGestión", "control": "texto" },
-        { "etiqueta": "Proveedor", "control": "proveedor", "base": "proveedorId" },
-        { "etiqueta": "NRO SOLICITUD", "control": "texto", "obligatorio": true }
-      ]
-    },
-    {
-      "id": "td-informacion-confidencial",
-      "nombre": "INFORMACION CONFIDENCIAL",
-      "clase": null,
-      "campos": [
-        { "etiqueta": "Solicitud", "control": "texto" },
-        { "etiqueta": "No. de Caja", "control": "texto", "obligatorio": true },
-        { "etiqueta": "Precinto 1", "control": "texto", "obligatorio": true },
-        { "etiqueta": "Precinto 2", "control": "texto", "obligatorio": true },
-        { "etiqueta": "Referencia", "control": "texto", "obligatorio": true }
-      ]
-    },
-    {
-      "id": "td-informacion-financiera",
-      "nombre": "Información Financiera",
-      "clase": null,
-      "campos": [
-        { "etiqueta": "Código de Proveedor", "control": "texto", "obligatorio": true, "clavesOcr": ["proveedor"] },
-        { "etiqueta": "Proveedor", "control": "proveedor", "obligatorio": true, "base": "proveedorId" },
-        { "etiqueta": "NIT", "control": "texto" },
-        { "etiqueta": "RefGestión", "control": "texto" },
-        { "etiqueta": "Descripción", "control": "texto" }
+        {
+          "etiqueta": "Descripción",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Desde",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Fecha Inicio",
+          "control": "fecha",
+          "base": "fechaInicio",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Tipo de Servicio",
+          "control": "texto"
+        }
       ]
     },
     {
       "id": "td-informacion-tecnica",
       "nombre": "Información Técnica",
+      "grupo": "Información Técnica",
+      "subtipo": "Información Técnica",
       "clase": null,
-      "comentario": "PENDIENTE: campos reales de este tipo",
       "campos": [
         {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD"
+          "etiqueta": "No. AJUR",
+          "control": "numero"
         },
         {
-          "etiqueta": "Fecha de Inicio",
-          "control": "fecha",
-          "base": "fechaInicio"
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
         },
         {
-          "etiqueta": "Fecha Fin",
-          "control": "fecha",
-          "base": "fechaFinal"
+          "etiqueta": "Objeto",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId"
         },
         {
           "etiqueta": "RefGestión",
-          "control": "texto"
+          "control": "numero",
+          "obligatorio": true
         }
       ]
     },
     {
-      "id": "td-migracion-adm",
-      "nombre": "Migración ADM",
+      "id": "td-reportes",
+      "nombre": "Información Técnica › Reportes",
+      "grupo": "Información Técnica",
+      "subtipo": "Reportes",
       "clase": null,
-      "comentario": "PENDIENTE: campos reales de este tipo",
       "campos": [
-        {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD"
-        },
-        {
-          "etiqueta": "Fecha de Inicio",
-          "control": "fecha",
-          "base": "fechaInicio"
-        },
-        {
-          "etiqueta": "Fecha Fin",
-          "control": "fecha",
-          "base": "fechaFinal"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        }
-      ]
-    },
-    {
-      "id": "td-migracion-boletin-de-medicion",
-      "nombre": "Migración Boletín de Medición",
-      "clase": "fiscalizacion",
-      "plantillaOcr": "td-bm",
-      "comentario": "PENDIENTE: campos reales de este tipo",
-      "campos": [
-        {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD"
-        },
-        {
-          "etiqueta": "Fecha de Inicio",
-          "control": "fecha",
-          "base": "fechaInicio"
-        },
-        {
-          "etiqueta": "Fecha Fin",
-          "control": "fecha",
-          "base": "fechaFinal"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        }
-      ]
-    },
-    {
-      "id": "td-migracion-cajas-custodia-externa",
-      "nombre": "MIGRACION CAJAS_CUSTODIA EXTERNA",
-      "clase": null,
-      "comentario": "PENDIENTE: campos reales de este tipo",
-      "campos": [
-        {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD"
-        },
-        {
-          "etiqueta": "Fecha de Inicio",
-          "control": "fecha",
-          "base": "fechaInicio"
-        },
-        {
-          "etiqueta": "Fecha Fin",
-          "control": "fecha",
-          "base": "fechaFinal"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        }
-      ]
-    },
-    {
-      "id": "td-pago-a-proveedores-contratacion-directa",
-      "nombre": "PAGO A PROVEEDORES - CONTRATACION DIRECTA",
-      "clase": null,
-      "plantillaOcr": "td-factura",
-      "comentario": "PENDIENTE: campos reales de este tipo",
-      "campos": [
-        {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD"
-        },
-        {
-          "etiqueta": "Fecha de Inicio",
-          "control": "fecha",
-          "base": "fechaInicio"
-        },
-        {
-          "etiqueta": "Fecha Fin",
-          "control": "fecha",
-          "base": "fechaFinal"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        },
         {
           "etiqueta": "Código de Proveedor",
-          "control": "texto",
+          "control": "numero",
           "clavesOcr": [
             "proveedor"
           ]
         },
         {
           "etiqueta": "Contrato Marco/Pedido",
-          "control": "texto",
+          "control": "numero",
           "base": "contratoMarco"
         },
         {
-          "etiqueta": "Orden de Servicio",
-          "control": "texto"
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
         },
         {
-          "etiqueta": "HES",
-          "control": "texto"
+          "etiqueta": "Fecha Inicio",
+          "control": "fecha",
+          "base": "fechaInicio",
+          "obligatorio": true
         },
         {
-          "etiqueta": "Detalle de material y/o servicio",
-          "control": "texto"
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "obligatorio": true,
+          "lista": "Nivel PTD"
         },
         {
-          "etiqueta": "Boletin de Medición",
-          "control": "texto"
-        },
-        {
-          "etiqueta": "Monto",
+          "etiqueta": "No. AJUR",
           "control": "numero"
         },
         {
-          "etiqueta": "RefGestor",
-          "control": "texto"
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
         },
         {
-          "etiqueta": "NRO SOLICITUD",
-          "control": "texto"
+          "etiqueta": "Objeto",
+          "control": "texto",
+          "obligatorio": true
         },
         {
-          "etiqueta": "Clasificador de Documentos del Proveedor",
+          "etiqueta": "Orden de Servicio",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Reporte Diario o Resumen Mensual",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Tipo de Reporte Diario",
+          "control": "texto",
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-documentos-sms",
+      "nombre": "Información Técnica › Documentos SMS",
+      "grupo": "Información Técnica",
+      "subtipo": "Documentos SMS",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Responsable/Gestor (Nombres y Apellidos)",
           "control": "lista",
           "opciones": [
-            "Nit",
-            "Razón Social",
-            "Certificación de Calidad",
-            "Formulario Registro de Proveedor",
-            "CRCP",
-            "Informe de Evaluación Legal",
-            "Certificado de Evaluación Legal",
-            "Certificado de Actualización de Matrícula de Comercio",
-            "Comprobante de Pago de Patente",
-            "Licencia de Funcionamiento",
-            "Cedula de Identidad",
-            "Certificados de Tradición Comercial de los Poderes y sus Modificaciones",
-            "Modificaciones a la Constitución",
-            "Escritura de Constitución",
-            "Poderes de Representación Legal",
-            "Anexo 2-Declaración",
-            "Registro de Empleador",
-            "Evaluación Legal",
-            "Evaluación Financiera",
-            "Evaluación Técnica"
+            "Guido Ciprian Rafael Ozuna",
+            "Ruth Moscoso Fernandez",
+            "Walter Javier Santillan Maldonado"
           ],
-          "porDefecto": "Nit"
-        },
-        {
-          "etiqueta": "Firma de fiscal de YPFB",
-          "control": "casilla"
+          "obligatorio": true
         }
       ]
     },
     {
-      "id": "td-pago-a-proveedores-contrato-marco",
-      "nombre": "PAGO A PROVEEDORES - CONTRATO MARCO",
+      "id": "td-informacion-confidencial",
+      "nombre": "INFORMACION CONFIDENCIAL",
+      "grupo": "INFORMACION CONFIDENCIAL",
+      "subtipo": "INFORMACION CONFIDENCIAL",
       "clase": null,
-      "comentario": "PENDIENTE: campos reales de este tipo",
       "campos": [
         {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD"
-        },
-        {
-          "etiqueta": "Fecha de Inicio",
-          "control": "fecha",
-          "base": "fechaInicio"
-        },
-        {
-          "etiqueta": "Fecha Fin",
-          "control": "fecha",
-          "base": "fechaFinal"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
+          "etiqueta": "Referencia",
+          "control": "texto",
+          "obligatorio": true
         }
       ]
     },
     {
-      "id": "td-proceso-de-contratacion",
-      "nombre": "Proceso de Contratación",
-      "clase": "contrato",
-      "comentario": "PENDIENTE: campos reales de este tipo",
-      "campos": [
-        {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD"
-        },
-        {
-          "etiqueta": "Fecha de Inicio",
-          "control": "fecha",
-          "base": "fechaInicio"
-        },
-        {
-          "etiqueta": "Fecha Fin",
-          "control": "fecha",
-          "base": "fechaFinal"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        }
-      ]
-    },
-    {
-      "id": "td-respaldos-adenda",
-      "nombre": "Respaldos Adenda",
-      "clase": "contrato",
-      "comentario": "PENDIENTE: campos reales de este tipo",
-      "campos": [
-        {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD"
-        },
-        {
-          "etiqueta": "Fecha de Inicio",
-          "control": "fecha",
-          "base": "fechaInicio"
-        },
-        {
-          "etiqueta": "Fecha Fin",
-          "control": "fecha",
-          "base": "fechaFinal"
-        },
-        {
-          "etiqueta": "RefGestión",
-          "control": "texto"
-        }
-      ]
-    },
-    {
-      "id": "td-resumen-ejecutivo",
-      "nombre": "Resumen Ejecutivo",
+      "id": "td-fiscalizacion-de-contrato",
+      "nombre": "Fiscalización de Contrato",
+      "grupo": "Fiscalización de Contrato",
+      "subtipo": "Fiscalización de Contrato",
       "clase": null,
-      "comentario": "PENDIENTE: campos reales de este tipo",
       "campos": [
         {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD"
+          "etiqueta": "Area Solicitante",
+          "control": "texto",
+          "obligatorio": true
         },
         {
-          "etiqueta": "Fecha de Inicio",
-          "control": "fecha",
-          "base": "fechaInicio"
+          "etiqueta": "Boletín de Medición",
+          "control": "numero",
+          "obligatorio": true
         },
+        {
+          "etiqueta": "Clasificación",
+          "control": "lista",
+          "opciones": [
+            "Servicio",
+            "Material"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Código de Proveedor",
+          "control": "numero",
+          "clavesOcr": [
+            "proveedor"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "numero",
+          "base": "contratoMarco",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Evidencias: Informe Técnico, Resúmenes de Actividades",
+          "control": "casilla",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Fecha Inicio",
+          "control": "fecha",
+          "base": "fechaInicio",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Firma de Fiscal de Campo (PEB)",
+          "control": "casilla",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Firma de Fiscal de YPFB",
+          "control": "lista",
+          "opciones": [
+            "Firmado",
+            "Sin firmar"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "HES",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Monto",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Orden de Servicio",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Periodo de Medición",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Respaldos Adjuntos",
+          "control": "casilla",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Solicitud de Pedido",
+          "control": "numero",
+          "base": "numeroPedido"
+        }
+      ],
+      "plantillaOcr": "td-bm"
+    },
+    {
+      "id": "td-publicidad-y-marca",
+      "nombre": "Información Administrativa › PUBLICIDAD Y MARCA",
+      "grupo": "Información Administrativa",
+      "subtipo": "PUBLICIDAD Y MARCA",
+      "clase": null,
+      "campos": [
         {
           "etiqueta": "Fecha Fin",
           "control": "fecha",
           "base": "fechaFinal"
         },
         {
+          "etiqueta": "Fecha Inicio",
+          "control": "fecha",
+          "base": "fechaInicio",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Objeto",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId",
+          "obligatorio": true
+        },
+        {
           "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-comprobante-rt-y-epp",
+      "nombre": "Comprobante RT y EPP",
+      "grupo": "Comprobante RT y EPP",
+      "subtipo": "Comprobante RT y EPP",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Gerencia",
+          "control": "lista",
+          "opciones": [
+            "PEB/CORP/CAS",
+            "PEB/IP",
+            "PEB/PRO",
+            "PEB/FI",
+            "PEB/JUR",
+            "PEB/SMS"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Gestión",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nombre y Apellido",
+          "control": "lista",
+          "opciones": [
+            "Ver Directorio M365",
+            "Hever Ortiz Padilla",
+            "Abel Cardozo Nuñez"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-entrada-de-material",
+      "nombre": "Entrada de Material",
+      "grupo": "Entrada de Material",
+      "subtipo": "Entrada de Material",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "BRM",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Código de Proveedor",
+          "control": "numero",
+          "clavesOcr": [
+            "proveedor"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "numero",
+          "base": "contratoMarco",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Orden de Servicio",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Referencia",
+          "control": "texto",
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-proceso-de-enajenacion",
+      "nombre": "Proceso de enajenación",
+      "grupo": "Proceso de enajenación",
+      "subtipo": "Proceso de enajenación",
+      "visibleEnSelector": false,
+      "clase": null,
+      "comentario": "PENDIENTE: el archivo de tipos documentales no define campos para este tipo",
+      "campos": []
+    },
+    {
+      "id": "td-asiento-contable",
+      "nombre": "ASIENTO CONTABLE",
+      "grupo": "ASIENTO CONTABLE",
+      "subtipo": "ASIENTO CONTABLE",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Asiento Contable Tipo",
+          "control": "lista",
+          "opciones": [
+            "SA — Documento de Cuenta Mayor",
+            "KR — Factura de Acreedor",
+            "KZ — Pago a Acreedor",
+            "DR — Factura de Deudor"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Bloque",
+          "control": "lista",
+          "opciones": [
+            "San Alberto",
+            "Sábalo",
+            "Itaú",
+            "Ingre",
+            "Corporativo"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "numero",
+          "base": "contratoMarco"
+        },
+        {
+          "etiqueta": "Ejercicio",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Fecha de Contabilización",
+          "control": "fecha",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Folio",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Moneda",
+          "control": "lista",
+          "opciones": [
+            "BOB",
+            "USD",
+            "BRL",
+            "EUR"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Monto",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "No de Planilla o Carta de Pago",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "No. Asiento Contable",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Orden de Servicio",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Periodo - Mes",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Proceso Contable",
+          "control": "lista",
+          "opciones": [
+            "Cuentas por Pagar",
+            "Cuentas por Cobrar",
+            "Activos Fijos",
+            "Cierre Mensual"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId"
+        },
+        {
+          "etiqueta": "Referencia",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Sociedad",
+          "control": "lista",
+          "opciones": [
+            "PEB — Petrobras Bolivia S.A.",
+            "PEB Operaciones",
+            "Consorcio San Alberto",
+            "Consorcio Sábalo"
+          ],
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-recepcion-de-materiales",
+      "nombre": "Recepción de Materiales",
+      "grupo": "Recepción de Materiales",
+      "subtipo": "Recepción de Materiales",
+      "visibleEnSelector": false,
+      "clase": null,
+      "comentario": "PENDIENTE: el archivo de tipos documentales no define campos para este tipo",
+      "campos": []
+    },
+    {
+      "id": "td-biblioteca-jur",
+      "nombre": "Biblioteca JUR",
+      "grupo": "Biblioteca JUR",
+      "subtipo": "Biblioteca JUR",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Apoderados",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Cantidad Copias Legalizadas",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Cantidad Original",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Estado de Poder",
+          "control": "lista",
+          "opciones": [
+            "Vigente",
+            "Revocado",
+            "En Renovación"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Folio",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "No. AJUR",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nro.Testimonio",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Objeto",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Procedencia",
           "control": "texto"
+        },
+        {
+          "etiqueta": "Proveedor",
+          "control": "proveedor",
+          "base": "proveedorId"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Tiempo de vigencia",
+          "control": "texto"
+        }
+      ]
+    },
+    {
+      "id": "td-formulario-recepcion-entrega-de-materiales",
+      "nombre": "Salida de Mercancía › Formulario Recepción/Entrega de Materiales",
+      "grupo": "Salida de Mercancía",
+      "subtipo": "Formulario Recepción/Entrega de Materiales",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Bloque",
+          "control": "lista",
+          "opciones": [
+            "San Alberto",
+            "Sábalo",
+            "Itaú",
+            "Ingre",
+            "Corporativo"
+          ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nro. Aviso",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Nro. Formulario",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Nro. OT",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Nro. Pedido de Compra",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Referencia",
+          "control": "texto",
+          "obligatorio": true
+        }
+      ]
+    },
+    {
+      "id": "td-salida-de-material",
+      "nombre": "Salida de Mercancía › Salida de Material",
+      "grupo": "Salida de Mercancía",
+      "subtipo": "Salida de Material",
+      "clase": null,
+      "campos": [
+        {
+          "etiqueta": "Código Material",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Número de Documento",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Orden Material/Nro. Reserva",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "numero",
+          "obligatorio": true
         }
       ]
     }

@@ -34,7 +34,7 @@ export function InicioCompartido() {
 
   const descripcion =
     rol === 'administrador'
-      ? 'Supervisa el avance general y administra la configuración del sistema.'
+      ? 'Acceso total, parametrización de tipos documentales, roles y gerencias PEB.'
       : rol === 'colaborador'
         ? 'Supervisa las solicitudes y el avance del flujo documental.'
         : 'Apoya el registro y seguimiento de las solicitudes documentales.'
@@ -47,7 +47,7 @@ export function InicioCompartido() {
         nombre={usuario.nombre}
         rol={ETIQUETAS_ROL[rol]}
         descripcion={descripcion}
-        etiquetaSuperior="SGA · Gestión Documental"
+        etiquetaSuperior={rol === 'administrador' ? 'Sistema de Gestión de Archivo · Administrador' : 'SGA · Gestión Documental'}
         compacta
         conAccesosComunes={false}
         acciones={

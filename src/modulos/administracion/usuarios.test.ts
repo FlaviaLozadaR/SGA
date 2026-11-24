@@ -58,7 +58,7 @@ const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
 
 describe('los usuarios de ejemplo', () => {
   it('la gente de la demo no se repite: una persona por llave y por nombre, con un rol cada una', () => {
-    expect(base.usuarios.map((u) => u.nombre).sort()).toEqual(['Aaron', 'Edmundo', 'Herman', 'Juan Carlos', 'Mariela', 'Samuel', 'Óscar'])
+    expect(base.usuarios.map((u) => u.nombre).sort()).toEqual(['Aaron', 'Alejandra Darinka Claudio Belaunde', 'Edmundo', 'Herman', 'Juan Carlos Antezana Gonzales', 'Mariela Escalante Dominguez', 'Samuel', 'Óscar'])
     expect(new Set(base.usuarios.map((u) => u.nombre)).size).toBe(base.usuarios.length)
     expect(new Set(base.usuarios.map((u) => u.llave)).size).toBe(base.usuarios.length)
     expect(new Set(originales.usuarios.map((u) => u.llave)).size).toBe(TOTAL)

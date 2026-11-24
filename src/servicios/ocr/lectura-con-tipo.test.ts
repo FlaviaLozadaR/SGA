@@ -3,8 +3,8 @@ import { ErrorOcr, type OcrService, type OpcionesOcr, type ResultadoOcr } from '
 import { leerRespetandoElTipo } from './lectura-con-tipo'
 
 const ANEXOS = 'td-anexos-procesos'
-const PAGO = 'td-pago-a-proveedores-contratacion-directa'
-const BOLETIN = 'td-migracion-boletin-de-medicion'
+const PAGO = 'td-fiscalizacion-de-contrato'
+const BOLETIN = 'td-fiscalizacion-de-contrato'
 
 const archivo = new File(['x'], '04_pedido_limpio.png', { type: 'image/png' })
 

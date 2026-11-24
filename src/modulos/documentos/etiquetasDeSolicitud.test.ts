@@ -102,9 +102,9 @@ describe('las etiquetas de una solicitud', () => {
 
 describe('la dirección de la pantalla Etiqueta', () => {
   it('una solicitud sin selección abre con lo que falta; con selección abre ya marcado', () => {
-    expect(rutaDe(destinoEtiquetasDeSolicitud('SOL-2026-0417'))).toBe('/etiquetas?solicitud=SOL-2026-0417')
-    expect(rutaDe(destinoEtiquetasDeSolicitud('SOL-2026-0417', { grupos: ['documentos', 'cocidos'], soloFaltan: true }))).toBe(
-      '/etiquetas?solicitud=SOL-2026-0417&incluir=documentos%2Ccocidos&faltan=1',
+    expect(rutaDe(destinoEtiquetasDeSolicitud('2026-0142'))).toBe('/etiquetas?solicitud=2026-0142')
+    expect(rutaDe(destinoEtiquetasDeSolicitud('2026-0142', { grupos: ['documentos', 'cocidos'], soloFaltan: true }))).toBe(
+      '/etiquetas?solicitud=2026-0142&incluir=documentos%2Ccocidos&faltan=1',
     )
   })
 

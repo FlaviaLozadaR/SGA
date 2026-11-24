@@ -60,11 +60,14 @@ export interface OpcionesEsquema {
   descriptores: readonly DescriptorCampo[]
   /** Hay un posible duplicado: para registrar hace falta el motivo. */
   exigeMotivoDuplicado: boolean
+  /** Al registrar se piden las páginas. Quien cataloga sin archivo todavía puede dejarlas para después (se cuentan al adjuntar). */
+  exigePaginas?: boolean
 }
 
 /** Mensajes en español. En borrador solo se exige lo mínimo; al registrar, todo lo obligatorio. */
-export function crearEsquema({ modo, descriptores, exigeMotivoDuplicado }: OpcionesEsquema) {
+export function crearEsquema({ modo, descriptores, exigeMotivoDuplicado, exigePaginas }: OpcionesEsquema) {
   const registro = modo === 'registro'
+  const pedirPaginas = registro && (exigePaginas ?? true)
   return z
     .object({
       codigoDocumento: z.string().max(60, 'El código del documento admite hasta 60 caracteres.'),
@@ -107,6 +110,11 @@ export function crearEsquema({ modo, descriptores, exigeMotivoDuplicado }: Opcio
       for (const descriptor of descriptores) {
         const valor = leerValor(valores, descriptor.clave).trim()
         const ruta = rutaDe(descriptor.clave)
+        // Una casilla obligatoria hay que marcarla: «No» (desmarcada) cuenta como no cumplida
+        if (descriptor.control === 'casilla' && descriptor.obligatorio) {
+          if (registro && valor !== 'true') falla(ruta, `Marca «${descriptor.etiqueta}».`)
+          continue
+        }
         if (valor === '') {
           if (registro && descriptor.obligatorio) falla(ruta, `Completa «${descriptor.etiqueta}».`)
           continue
@@ -126,7 +134,7 @@ export function crearEsquema({ modo, descriptores, exigeMotivoDuplicado }: Opcio
 
       const paginas = valores.cantidadPaginas.trim()
       if (paginas !== '' && !/^\d+$/.test(paginas)) falla(['cantidadPaginas'], 'Escribe un número entero de páginas.')
-      if (registro && (paginas === '' || Number(paginas) < 1)) {
+      if (pedirPaginas && (paginas === '' || Number(paginas) < 1)) {
         falla(['cantidadPaginas'], 'Indica cuántas páginas tiene el documento.')
       }
 

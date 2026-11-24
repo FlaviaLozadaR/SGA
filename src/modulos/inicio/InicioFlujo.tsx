@@ -9,7 +9,7 @@ import { rutaDe } from '@/navegacion/destinos'
 import type { Destino } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useSesion } from '@/sesion/sesion'
-import type { Rol } from '@/modelo'
+import { esSolicitante, type Rol } from '@/modelo'
 import { dos, ETAPAS, resumir, type Etapa, type ResumenDeEtapas } from './etapas'
 import type { Contador } from './tipos'
 
@@ -85,7 +85,7 @@ export function TarjetasDelFlujo({ contadores }: { contadores: readonly Contador
           className={tarjeta}
         >
           <p className="text-sm text-muted-foreground">{c.etiqueta}</p>
-          <p className="mt-2 font-mono text-4xl font-semibold tabular-nums">{c.valor === null ? '—' : dos(c.valor)}</p>
+          <p className="mt-2 font-mono text-4xl font-semibold tabular-nums">{c.valor === null ? '—' : c.formato === 'dias' ? `${c.valor.toFixed(1).replace('.', ',')} d` : dos(c.valor)}</p>
           <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">{c.ayuda}</p>
         </Link>
       ))}
@@ -170,7 +170,7 @@ export function LineaDeEtapas({ resumen, compacta = false }: { resumen: ResumenD
 /** Etapas del flujo con sus datos reales. */
 export function EtapasDelFlujo({ resumen, compacta = false }: { resumen?: ResumenDeEtapas; compacta?: boolean }) {
   const { rol } = useSesion()
-  const destinoDeLaLista = rol === 'usuario' ? 'entrega-documental' : 'operaciones'
+  const destinoDeLaLista = esSolicitante(rol) ? 'entrega-documental' : 'operaciones'
   const claveResumen = resumen ? `etapas-del-flujo:${ETAPAS.map(({ id }) => resumen.porEtapa[id]).join(':')}` : 'etapas-del-flujo'
   const consulta = useConsulta(async () => {
     if (resumen) return resumen
@@ -180,7 +180,7 @@ export function EtapasDelFlujo({ resumen, compacta = false }: { resumen?: Resume
 
   return (
     <section aria-label="Etapas del flujo documental" className={`rounded-xl border bg-card ${compacta ? 'p-5' : 'p-6'}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className={`flex flex-wrap items-start justify-between gap-2 ${compacta ? 'mb-4' : ''}`}>
         <div>
           {compacta ? (
             <>
@@ -195,7 +195,7 @@ export function EtapasDelFlujo({ resumen, compacta = false }: { resumen?: Resume
           )}
         </div>
         <Link to={rutaDe({ pantallaId: destinoDeLaLista })} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-          {compacta ? (rol === 'usuario' ? 'Ver mis solicitudes' : 'Ver lista de operaciones') : 'Ver solicitudes'}
+          {compacta ? (rol === 'gestor' ? 'Ver Entrega Documental' : rol === 'usuario' ? 'Ver mis solicitudes' : 'Ver lista de operaciones') : 'Ver solicitudes'}
           <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>
@@ -207,7 +207,7 @@ export function EtapasDelFlujo({ resumen, compacta = false }: { resumen?: Resume
 }
 
 export function destinoDeEtapa(etapa: Etapa, rol: Rol): Destino {
-  return rol === 'usuario'
+  return esSolicitante(rol)
     ? { pantallaId: 'entrega-documental', filtros: { etapa } }
     : { pantallaId: 'operaciones', filtros: { etapa } }
 }

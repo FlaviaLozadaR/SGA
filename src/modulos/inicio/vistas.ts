@@ -26,6 +26,13 @@ export const VISTAS: Record<Rol, VistaInicio> = {
     bandejaVacia: 'No tienes pendientes: no hay solicitudes por atender ni documentos por corregir.',
     tituloActividad: 'Actividad reciente',
   },
+  gestor: {
+    titulo: 'Entregas de mi Gerencia',
+    descripcion: 'Seguimiento consolidado de todas las entregas documentales de su Gerencia asignada.',
+    tituloBandeja: 'Entregas de mi Gerencia',
+    bandejaVacia: 'Tu Gerencia todavía no tiene entregas.',
+    tituloActividad: 'Actividad de mi Gerencia',
+  },
   usuario: {
     titulo: 'Mis solicitudes',
     descripcion: 'Pide documentos al archivo y sigue el estado de tus solicitudes.',

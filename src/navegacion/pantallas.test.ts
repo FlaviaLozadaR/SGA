@@ -23,8 +23,8 @@ describe('catálogo de pantallas', () => {
     }
   })
 
-  it('hay cuatro roles: Supervisor, Auxiliar, Usuario y Administrador', () => {
-    expect([...ROLES]).toEqual(['colaborador', 'auxiliar', 'usuario', 'administrador'])
+  it('hay cinco roles: Supervisor, Auxiliar, Gestor, Usuario y Administrador', () => {
+    expect([...ROLES]).toEqual(['colaborador', 'auxiliar', 'gestor', 'usuario', 'administrador'])
   })
 
   it('el Supervisor ve todo el flujo: solicitudes, registro, digitalización, calidad, cajas y búsqueda', () => {
@@ -112,6 +112,17 @@ describe('catálogo de pantallas', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).map((p) => p.id)
     for (const rol of ROLES) expect(delRol(rol)).not.toContain('detalle-solicitud')
     expect(delRol('colaborador')).toEqual(expect.arrayContaining(['solicitudes']))
+  })
+
+  it('el detalle de un documento de Entrega Documental es de solo lectura y vuelve a esa sección', () => {
+    const detalle = PANTALLAS.find((p) => p.id === 'detalle-documento-entrega')!
+    expect(detalle).toMatchObject({
+      ruta: '/vista-general/entrega-documental/documentos/:documentoId',
+      fueraDelMenu: true,
+      activaEn: 'entrega-documental',
+      roles: ROLES,
+    })
+    for (const rol of ROLES) expect(idDelMenuActivo(detalle, rol)).toBe('entrega-documental')
   })
 
   describe('opción del menú marcada como activa', () => {

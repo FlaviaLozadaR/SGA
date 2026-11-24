@@ -47,7 +47,7 @@ describe('la vista de tipos documentales', () => {
       expect(tipo.documentos, tipo.nombre).toBe(originales.documentos.filter((d) => d.tipoDocumentalId === tipo.id).length)
     }
     expect(tipos.reduce((n, t) => n + t.documentos, 0)).toBe(originales.documentos.length)
-    expect(tipos.reduce((n, t) => n + t.cantidadCampos, 0)).toBe(182)
+    expect(tipos.reduce((n, t) => n + t.cantidadCampos, 0)).toBe(179)
   })
 
   it('hay tipos con y sin documentos para probar el borrado', () => {
@@ -122,9 +122,9 @@ describe('la lista de campos de un tipo', () => {
 
 describe('la tabla: búsqueda, filtro, orden y páginas', () => {
   it('busca por nombre sin tildes ni mayúsculas', () => {
-    const r = consultarTipos(tipos, { texto: 'ACTAS', porPagina: 100 })
+    const r = consultarTipos(tipos, { texto: 'RESPALDOS', porPagina: 100 })
     expect(r.total).toBeGreaterThan(0)
-    expect(r.filas.every((t) => t.nombre.toLowerCase().includes('actas'))).toBe(true)
+    expect(r.filas.every((t) => t.nombre.toLowerCase().includes('respaldos'))).toBe(true)
   })
 
   it('filtra por gerencia', () => {

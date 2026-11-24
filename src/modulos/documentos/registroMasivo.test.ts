@@ -40,7 +40,7 @@ function valorValido(columna: ColumnaMasiva): string {
     case 'fecha':
       return '15/03/2024'
     case 'numero':
-      return '10'
+      return String(1000 + contador)
     case 'casilla':
       return 'si'
     case 'proveedor':
@@ -112,6 +112,29 @@ describe('validar filas', () => {
     expect(a!.errores.cantidadPaginas).toBeTruthy()
     expect(b!.errores.cantidadPaginas).toMatch(/entero/)
     expect(c!.errores).toEqual({})
+  })
+
+  it('sin páginas no se piden las páginas (se cuentan al adjuntar), el título lo arma el sistema, pero lo obligatorio se sigue exigiendo', () => {
+    const fila = filaValida()
+    fila[indiceDe('cantidadPaginas')] = ''
+    fila[indiceDe('titulo')] = ''
+    const [validada] = validarFilas([fila], columnas, contexto(), { sinPaginas: true })
+    expect(validada!.errores).toEqual({})
+    expect(validada!.datos?.cantidadPaginas).toBe(0)
+    expect(validada!.datos?.titulo.trim()).not.toBe('')
+    // Si es un número con letras, igual se marca.
+    fila[indiceDe('cantidadPaginas')] = 'doce'
+    expect(validarFilas([fila], columnas, contexto(), { sinPaginas: true })[0]!.errores.cantidadPaginas).toMatch(/entero/)
+    // Un campo obligatorio vacío sigue impidiendo guardar.
+    const obligatoria = columnas.find((c) => c.obligatoria && c.id !== 'cantidadPaginas')
+    if (obligatoria) {
+      const sinObligatoria = filaValida()
+      sinObligatoria[indiceDe('cantidadPaginas')] = ''
+      sinObligatoria[indiceDe(obligatoria.id)] = ''
+      const [vacia] = validarFilas([sinObligatoria], columnas, contexto(), { sinPaginas: true })
+      expect(vacia!.errores[obligatoria.id]).toBeTruthy()
+      expect(vacia!.datos).toBeNull()
+    }
   })
 
   it('una fecha inexistente, un número con letras y una opción que no está en la lista se marcan, en el tipo que los tenga', () => {

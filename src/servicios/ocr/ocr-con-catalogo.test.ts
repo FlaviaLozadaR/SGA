@@ -19,7 +19,7 @@ const resultado = (tipoDocumentalId: string | null): ResultadoOcr => ({
 })
 
 const archivo = () => new File(['x'], 'a.pdf', { type: 'application/pdf' })
-const MIGRACION_BM = 'td-migracion-boletin-de-medicion'
+const MIGRACION_BM = 'td-fiscalizacion-de-contrato'
 
 function servicioFalso(plantillasDelServicio: string[] = ['td-bm', 'td-pedido', 'td-contrato', 'td-factura']) {
   const analizar = vi.fn<OcrService['analizar']>(async (_archivo, opciones) => resultado(opciones?.tipoDocumentalId ?? 'td-bm'))
@@ -46,7 +46,7 @@ describe('OCR con el catálogo del SGA', () => {
     expect((await ocr.analizar(archivo(), { tipoDocumentalId: MIGRACION_BM })).tipoDocumentalId).toBe(MIGRACION_BM)
     expect((await ocr.analizar(archivo(), { tipoDocumentalId: 'td-contrato-sap' })).tipoDocumentalId).toBe('td-contrato-sap')
     expect((await ocr.analizar(archivo(), { tipoDocumentalId: 'td-anexos-procesos' })).tipoDocumentalId).toBe('td-anexos-procesos')
-    expect((await ocr.analizar(archivo(), { tipoDocumentalId: 'td-pago-a-proveedores-contratacion-directa' })).tipoDocumentalId).toBe('td-pago-a-proveedores-contratacion-directa')
+    expect((await ocr.analizar(archivo(), { tipoDocumentalId: 'td-fiscalizacion-de-contrato' })).tipoDocumentalId).toBe('td-fiscalizacion-de-contrato')
   })
 
   it('si el servicio reconoce el tipo, lo traduce al del catálogo', async () => {
@@ -66,8 +66,8 @@ describe('OCR con el catálogo del SGA', () => {
     const { servicio } = servicioFalso(['td-bm', 'td-contrato'])
     const estado = await new OcrConCatalogo(servicio, datos.tiposDocumentales).estado()
     expect(estado.tiposDocumentales).toEqual([
-      { id: 'td-contrato-sap', nombre: 'Contrato SAP' },
-      { id: MIGRACION_BM, nombre: 'Migración Boletín de Medición' },
+      { id: 'td-contrato-sap', nombre: 'Proceso de Contratación › Contrato SAP' },
+      { id: MIGRACION_BM, nombre: 'Fiscalización de Contrato' },
     ])
   })
 

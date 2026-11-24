@@ -13,6 +13,7 @@ import { PantallaOperaciones } from '@/modulos/administracion/PantallaOperacione
 import { PantallaBusquedaRepositorio } from '@/modulos/administracion/PantallaBusquedaRepositorio'
 import { PantallaConfiguracionSistema } from '@/modulos/administracion/PantallaConfiguracionSistema'
 import { PantallaEntregaDocumental } from '@/modulos/administracion/PantallaEntregaDocumental'
+import { PantallaDocumentoEntrega } from '@/modulos/administracion/PantallaDocumentoEntrega'
 import { PantallaRegistroMasivo } from '@/modulos/documentos/PantallaRegistroMasivo'
 import { PantallaEntregaDocumentos } from '@/modulos/documentos/PantallaEntregaDocumentos'
 import { PantallaSeguridad } from '@/modulos/administracion/PantallaSeguridad'
@@ -63,6 +64,7 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'entrega-documentos': PantallaEntregaDocumentos,
   'registro-masivo': PantallaRegistroMasivo,
   'entrega-documental': PantallaEntregaDocumental,
+  'detalle-documento-entrega': PantallaDocumentoEntrega,
   'busqueda-repositorio': PantallaBusquedaRepositorio,
   'nuevo-documento': PantallaNuevoDocumento,
   operaciones: PantallaOperaciones,

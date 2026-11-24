@@ -29,6 +29,11 @@ describe('búsqueda en repositorio', () => {
     expect(deLaSolicitud.every((r) => r.documento.solicitudId === solicitud.id)).toBe(true)
   })
 
+  it('busca por el código documental visible en la ficha', () => {
+    const doc = datos.documentos.find((d) => d.codigoDocumento)!
+    expect(buscar({ texto: doc.codigoDocumento! }).map((r) => r.documento.id)).toContain(doc.id)
+  })
+
   it('busca por título sin importar mayúsculas ni tildes, y exige todas las palabras', () => {
     const doc = datos.documentos.find((d) => d.estado !== 'anulado')!
     const palabra = doc.titulo.split(/\s+/).find((p) => p.length > 4)!

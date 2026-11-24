@@ -79,5 +79,14 @@
     "buscar": true,
     "verImagen": false,
     "prestar": false
+  },
+  {
+    "usuarioId": "u-alejandra",
+    "gerenciaId": "g-peb-pro-omsan",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": false,
+    "prestar": false
   }
 ]

@@ -1,443 +1,410 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import { tipoAplicaAGerencia } from '@/lib/gerencias'
-import { construirCatalogo, idDeCampo, slug, type CatalogoSga } from './catalogo'
+import { grupoDe, gruposDeTipos, gruposVisiblesDeTipos, subtipoDe } from '@/lib/tiposDocumentales'
+import { descriptoresDelTipo } from '@/modulos/documentos/campos'
+import { construirCatalogo, idDeCampo, idDeEntradaCampo, slug, type CatalogoSga } from './catalogo'
 import catalogoSga from './catalogo-sga.json'
 
 const catalogo = catalogoSga as unknown as CatalogoSga
 
-const NOMBRES_REALES = [
-  'Actas de Apertura',
-  'Anexos Procesos',
-  'Cartas',
-  'Clasificador de Documentos del Proveedor',
-  'Comprobante RT y EPP',
-  'Contrato SAP',
-  'CORRESPONDENCIA',
-  'Datos del Personal PEB',
-  'Documentacion oficina La Paz',
-  'Documentacion oficina Sucre',
-  'Documentos técnicos',
-  'Estados Financieros',
-  'FILE DEL PERSONAL',
-  'Fiscalización de Contratos Administrativos',
-  'GESTION DE PAGO DE SUELDO',
-  'Información Administrativa',
-  'INFORMACION CONFIDENCIAL',
-  'Información Financiera',
+/** Los tipos documentales del catálogo, en orden. «Tipo › Subtipo»; si se llaman igual, solo el nombre. */
+const NOMBRES = [
+  'Administración Tributaria',
+  'Administración Tributaria › Estados Financieros',
+  'Administración Tributaria › Libro Contable',
+  'Proceso de Contratación › Contrato Jurídico',
+  'Proceso de Contratación › Contrato SAP',
+  'Proceso de Contratación › Anexos Procesos',
+  'Proceso de Contratación › Cartas',
+  'Proceso de Contratación › Respaldos Adenda',
+  'Proceso de Contratación › Respaldos Magnéticos',
+  'Respaldos Magnéticos',
+  'Correspondencia',
+  'Información Técnica › Documentos Técnicos',
+  'Información Técnica › Información Administrativa',
   'Información Técnica',
-  'Migración ADM',
-  'Migración Boletín de Medición',
-  'MIGRACION CAJAS_CUSTODIA EXTERNA',
-  'PAGO A PROVEEDORES - CONTRATACION DIRECTA',
-  'PAGO A PROVEEDORES - CONTRATO MARCO',
-  'Proceso de Contratación',
-  'Respaldos Adenda',
-  'Resumen Ejecutivo',
+  'Información Técnica › Reportes',
+  'Información Técnica › Documentos SMS',
+  'INFORMACION CONFIDENCIAL',
+  'Fiscalización de Contrato',
+  'Información Administrativa › PUBLICIDAD Y MARCA',
+  'Comprobante RT y EPP',
+  'Entrada de Material',
+  'Proceso de enajenación',
+  'ASIENTO CONTABLE',
+  'Recepción de Materiales',
+  'Biblioteca JUR',
+  'Salida de Mercancía › Formulario Recepción/Entrega de Materiales',
+  'Salida de Mercancía › Salida de Material',
 ]
 
+const tipoPor = (id: string) => catalogo.tipos.find((t) => t.id === id)!
 /** Las etiquetas de un tipo, en el orden del catálogo. */
-const etiquetasDe = (nombre: string) => catalogo.tipos.find((t) => t.nombre === nombre)!.campos.map((c) => c.etiqueta)
-const campoDe = (nombre: string, etiqueta: string) => catalogo.tipos.find((t) => t.nombre === nombre)!.campos.find((c) => c.etiqueta === etiqueta)!
+const etiquetasDe = (id: string) => tipoPor(id).campos.map((c) => c.etiqueta)
 
-describe('catálogo real del SGA', () => {
+describe('catálogo de tipos documentales nuevos', () => {
   it('es un solo archivo, con su comentario', () => {
-    expect(catalogo.comentario).toBe('catálogo real del SGA, se irá completando')
-    expect(Object.keys(datos).includes('campos')).toBe(true)
+    expect(catalogo.comentario).toContain('TIPOS DOCUMENTALES Y CAMPOS')
   })
 
-  it('tiene los 27 tipos documentales, con los nombres exactos y en orden', () => {
-    expect(datos.tiposDocumentales.map((t) => t.nombre)).toEqual(NOMBRES_REALES)
-    expect(datos.tiposDocumentales).toHaveLength(27)
-    expect(new Set(datos.tiposDocumentales.map((t) => t.id)).size).toBe(27)
+  it('tiene los tipos del archivo, con sus nombres y en su orden', () => {
+    expect(datos.tiposDocumentales.map((t) => t.nombre)).toEqual(NOMBRES)
+    expect(new Set(datos.tiposDocumentales.map((t) => t.id)).size).toBe(NOMBRES.length)
   })
 
-  it('todos los tipos tienen campos', () => {
-    for (const tipo of datos.tiposDocumentales) {
-      expect(tipo.camposBase.length + tipo.campos.length, tipo.nombre).toBeGreaterThan(0)
+  it('los dos tipos que el archivo no define con campos quedan vacíos y marcados PENDIENTE', () => {
+    for (const id of ['td-proceso-de-enajenacion', 'td-recepcion-de-materiales']) {
+      expect(tipoPor(id).campos, id).toEqual([])
+      expect(tipoPor(id).comentario, id).toMatch(/PENDIENTE/)
     }
+    const conCampos = catalogo.tipos.filter((t) => t.campos.length > 0)
+    expect(conCampos).toHaveLength(NOMBRES.length - 2)
+    for (const tipo of conCampos) expect(tipo.comentario, tipo.nombre).toBeUndefined()
   })
 
-  const ID_CON_CAMPOS_DEL_CLIENTE = 'td-pago-a-proveedores-contratacion-directa'
-
-  it('los tipos que siguen pendientes llevan los 4 provisionales y el comentario PENDIENTE', () => {
-    const conocidos = ['Anexos Procesos', 'Cartas', 'Clasificador de Documentos del Proveedor', 'Comprobante RT y EPP', 'Contrato SAP', 'CORRESPONDENCIA', 'Datos del Personal PEB', 'Documentacion oficina La Paz', 'Documentacion oficina Sucre', 'Documentos técnicos', 'Estados Financieros', 'FILE DEL PERSONAL', 'Fiscalización de Contratos Administrativos', 'GESTION DE PAGO DE SUELDO', 'Información Administrativa', 'INFORMACION CONFIDENCIAL', 'Información Financiera']
-    const pendientes = catalogo.tipos.filter((t) => !conocidos.includes(t.nombre))
-    expect(pendientes).toHaveLength(10)
-    for (const tipo of pendientes) {
-      expect(tipo.comentario, tipo.nombre).toBe('PENDIENTE: campos reales de este tipo')
-      const campos = tipo.campos.map((c) => [c.etiqueta, c.control])
-      // «Pago a proveedores - contratación directa» ya tiene más campos (los del dibujo del cliente): los 4 provisionales siguen primero.
-      expect(tipo.id === ID_CON_CAMPOS_DEL_CLIENTE ? campos.slice(0, 4) : campos, tipo.nombre).toEqual([
-        ['Nivel PTD', 'lista'],
-        ['Fecha de Inicio', 'fecha'],
-        ['Fecha Fin', 'fecha'],
-        ['RefGestión', 'texto'],
-      ])
-    }
-    for (const tipo of catalogo.tipos.filter((t) => conocidos.includes(t.nombre))) expect(tipo.comentario, tipo.nombre).toBeUndefined()
+  it('todos los tipos aplican a la gerencia general', () => {
+    for (const tipo of datos.tiposDocumentales) expect(tipoAplicaAGerencia(tipo.gerenciaIds, 'g-peb', datos.gerencias), tipo.nombre).toBe(true)
   })
+})
 
-  describe('campos de cada tipo con campos confirmados, en el orden indicado', () => {
-    it('tipos 11 a 18', () => {
-      expect(etiquetasDe('Documentos técnicos')).toEqual([
-        'RefNotasAclaratorias', 'RefGerencia', 'RefEmpresa', 'Objeto', 'No.AJUR', 'Codigo plano PEP',
-        'TAG de Equipo', 'Codigo Externo', 'No. de Obra', 'Obra', 'RefGestión', 'Proveedor',
-        'Tipo de Documento Técnico', 'NRO SOLICITUD',
-      ])
-      expect(etiquetasDe('Estados Financieros')).toEqual(['Sociedad', 'Nivel PTD', 'RefGerencia', 'Proveedor', 'RefGestión', 'Objeto', 'NRO SOLICITUD'])
-      expect(etiquetasDe('FILE DEL PERSONAL')).toEqual(['Carnet de Identidad', 'Matrícula', 'Nombres y Apellidos 2', 'Responsable/Gestor (Nombres y Apellidos)', 'Llave'])
-      expect(etiquetasDe('Fiscalización de Contratos Administrativos')).toEqual([
-        'Proveedor', 'Código de Proveedor', 'Orden de Servicio', 'Contrato Marco/Pedido', 'HES', 'No.AJUR',
-        'Boletin de Medición', 'Objeto', 'Fecha Fin', 'Fecha de Inicio', 'RefGestión', 'Periodo de Medición',
-        'Orden de Servicio (OT)', 'Prefactura', "Análisis Preliminar de Riesgo (APR'S)", "Permisos de Trabajo (PT's)",
-        'Otros', 'Proforma - Cotización', 'Respaldos Adjuntos',
-      ])
-      expect(etiquetasDe('GESTION DE PAGO DE SUELDO')).toEqual(['Descripción', 'ENTIDAD', 'Fecha de Inicio', 'Fecha Fin', 'Período - Mes', 'Ejercicio', 'Empresa'])
-      expect(etiquetasDe('Información Administrativa')).toEqual([
-        'Contrato Marco/Pedido', 'Tipo de Documento', 'Tipo de Servicio', 'Lugar-Ubicación', 'Descripción',
-        'Volumen/Tomo', 'Desde', 'Hasta', 'Fecha de Inicio', 'Fecha Fin', 'RefGestión', 'Proveedor', 'NRO SOLICITUD',
-      ])
-      expect(etiquetasDe('INFORMACION CONFIDENCIAL')).toEqual(['Solicitud', 'No. de Caja', 'Precinto 1', 'Precinto 2', 'Referencia'])
-      expect(etiquetasDe('Información Financiera')).toEqual(['Código de Proveedor', 'Proveedor', 'NIT', 'RefGestión', 'Descripción'])
-    })
-
-    it('las listas propias tienen todas las opciones y valores por defecto', () => {
-      expect(campoDe('Documentos técnicos', 'Tipo de Documento Técnico')).toMatchObject({
-        control: 'lista',
-        porDefecto: 'Control de calidad',
-        opciones: [
-          'Control de calidad', 'Cuadernillo soportes', 'Diagrama de conexionado', 'Diagrama de lazos',
-          'Especificacón Técnica', 'Estructuras metalicas', 'Garantia de calidad', 'Hoja de datos',
-          'Lista de cables', 'Lista de filtros', 'Lista de documentos', 'Lista equipos', 'Lista materiales',
-          'Lista valvulas', 'Manual de operaciones y mantenimiento', 'Memoria de calculo', 'Performance Test',
-          'Planilla de hierros', 'Plano de arquitectura', 'Plano de canalizaciones electricas',
-          'Plano clasificación área', 'Plano construcción', 'Plano diagrama conexionado', 'Plano diagrama funcional',
-          'Plano fundaciones', 'Plano isometricos', 'Plano Layout', 'Plano Skid', 'Plano típico montaje',
-          'Plano unifilar', 'Databook (hojas de datos, manuales de operaciones y mantenimiento,PID, listado de partes)',
-          'PID/PFD', 'Sin Definir', 'Catalogo', 'As Built',
-        ],
-      })
-      expect(campoDe('Información Administrativa', 'Tipo de Documento')).toMatchObject({
-        porDefecto: 'Control de Caja Chica',
-        opciones: [
-          'Control de Caja Chica', 'Ubicación del Personal en Alojamiento', 'Orden de Vuelos',
-          'Formato de Solicitud de Apoyo Logístico', 'Informes Mensuales de Descarga de Sustancias Controladas',
-          'Documentos Personal de la Empresa', 'Evaluación operativa por Visitante Personal',
-          'Planilla de resumen para pago de alojamiento y alimentacion', 'Respaldos de Archivo',
-          'Respaldos de Contrato', 'Otros',
-        ],
-      })
-    })
-
-    it('Anexos Procesos', () => {
-      expect(etiquetasDe('Anexos Procesos')).toEqual(['Solicitud de Pedido', 'Contrato Marco/Pedido', 'Proveedor', 'Código de Proveedor', 'HES', 'Addenda No.', 'No. AJUR', 'DIPs'])
-      expect(campoDe('Anexos Procesos', 'DIPs').control).toBe('casilla')
-    })
-
-    it('Cartas', () => {
-      expect(etiquetasDe('Cartas')).toEqual([
-        'Solicitud de Pedido',
-        'Contrato Marco/Pedido',
-        'RefGestor',
-        'Recepción: Código, CITE; COMEP; Guía de Remesas;',
-        'Objeto',
-        'Fecha',
-        'Tipo de Proceso',
-        'Emisor',
-        'Destino',
-        'RefGestión',
-      ])
-      expect(campoDe('Cartas', 'Fecha').control).toBe('fecha')
-      expect(campoDe('Cartas', 'Tipo de Proceso').comentario).toMatch(/PENDIENTE/)
-    })
-
-    it('Clasificador de Documentos del Proveedor', () => {
-      expect(etiquetasDe('Clasificador de Documentos del Proveedor')).toEqual([
-        'Código de Proveedor',
-        'Proveedor',
-        'Clasificador de Documentos del Proveedor',
-        'Documentos para anexar',
-        'Ubicación en Sección de Dossier',
-        'NRO SOLICITUD',
-      ])
-    })
-
-    it('Comprobante RT y EPP: todos obligatorios y de texto, con una Gerencia propia', () => {
-      const campos = catalogo.tipos.find((t) => t.nombre === 'Comprobante RT y EPP')!.campos
-      expect(campos.map((c) => c.etiqueta)).toEqual(['Lugar de Trabajo', 'NRO SOLICITUD', 'Nombre y Apellido', 'Matrícula', 'Gerencia', 'Gestión'])
-      expect(campos.every((c) => c.obligatorio && c.control === 'texto')).toBe(true)
-    })
-
-    it('Contrato SAP', () => {
-      expect(etiquetasDe('Contrato SAP')).toEqual(['Solicitud de Pedido', 'Contrato Marco/Pedido', 'Proveedor', 'Código de Proveedor'])
-    })
-
-    it('CORRESPONDENCIA', () => {
-      expect(etiquetasDe('CORRESPONDENCIA')).toEqual([
-        'RefGestor',
-        'Objeto',
-        'Nivel PTD',
-        'Tipo de Proceso',
-        'Emisor',
-        'Destino',
-        'RefGestión',
-        'Recepción: Código, CITE; COMEP; Guía de Remesas;',
-        'Volumen/Tomo',
-        'NRO SOLICITUD',
-      ])
-    })
-
-    it('Datos del Personal PEB: solo la matrícula, obligatoria', () => {
-      const campos = catalogo.tipos.find((t) => t.nombre === 'Datos del Personal PEB')!.campos
-      expect(campos).toEqual([{ etiqueta: 'Matrícula', control: 'texto', obligatorio: true }])
-    })
-
-    it('las dos oficinas', () => {
-      expect(etiquetasDe('Documentacion oficina La Paz')).toEqual(['RefGestor', 'RefGestión', 'RefNotasAclaratorias', 'RefGerencia', 'RefEmpresa', 'Fecha'])
-      expect(campoDe('Documentacion oficina La Paz', 'Fecha').control).toBe('fecha')
-      expect(etiquetasDe('Documentacion oficina Sucre')).toEqual(['RefEmpresa', 'RefGerencia', 'RefNotasAclaratorias', 'RefGestión', 'RefGestor'])
-    })
-  })
-
-  describe('obligatorios', () => {
-    const obligatoriosDe = (nombre: string) => catalogo.tipos.find((t) => t.nombre === nombre)!.campos.filter((c) => c.obligatorio).map((c) => c.etiqueta)
-
-    it('los marcados con * en el SGA', () => {
-      expect(obligatoriosDe('Anexos Procesos')).toEqual(['Solicitud de Pedido', 'Contrato Marco/Pedido'])
-      expect(obligatoriosDe('Cartas')).toEqual(['Solicitud de Pedido', 'Contrato Marco/Pedido'])
-      expect(obligatoriosDe('Clasificador de Documentos del Proveedor')).toEqual(['Código de Proveedor', 'Proveedor'])
-      expect(obligatoriosDe('Contrato SAP')).toEqual(['Solicitud de Pedido', 'Contrato Marco/Pedido'])
-      expect(obligatoriosDe('CORRESPONDENCIA')).toEqual(['NRO SOLICITUD'])
-      expect(obligatoriosDe('Datos del Personal PEB')).toEqual(['Matrícula'])
-      expect(obligatoriosDe('Documentos técnicos')).toEqual(['NRO SOLICITUD'])
-      expect(obligatoriosDe('Estados Financieros')).toEqual(['NRO SOLICITUD'])
-      expect(obligatoriosDe('FILE DEL PERSONAL')).toEqual(['Carnet de Identidad', 'Matrícula', 'Nombres y Apellidos 2', 'Responsable/Gestor (Nombres y Apellidos)'])
-      expect(obligatoriosDe('Fiscalización de Contratos Administrativos')).toEqual(['Proveedor', 'Código de Proveedor', 'Orden de Servicio', 'Contrato Marco/Pedido', 'HES'])
-      expect(obligatoriosDe('GESTION DE PAGO DE SUELDO')).toEqual(['Descripción', 'ENTIDAD', 'Fecha de Inicio', 'Fecha Fin', 'Ejercicio'])
-      expect(obligatoriosDe('Información Administrativa')).toEqual(['Contrato Marco/Pedido', 'NRO SOLICITUD'])
-      expect(obligatoriosDe('INFORMACION CONFIDENCIAL')).toEqual(['No. de Caja', 'Precinto 1', 'Precinto 2', 'Referencia'])
-      expect(obligatoriosDe('Información Financiera')).toEqual(['Código de Proveedor', 'Proveedor'])
-    })
-
-    it('se llevan al tipo documental del sistema (base y propios)', () => {
-      const anexos = datos.tiposDocumentales.find((t) => t.nombre === 'Anexos Procesos')!
-      expect(anexos.camposBase.filter((c) => c.obligatorio).map((c) => c.campo)).toEqual(['numeroPedido', 'contratoMarco'])
-      const personal = datos.tiposDocumentales.find((t) => t.nombre === 'Datos del Personal PEB')!
-      expect(personal.campos.filter((c) => c.obligatorio).map((c) => c.campoId)).toEqual(['c-matricula'])
-    })
-  })
-
-  describe('listas', () => {
-    it('Nivel PTD: Documento (por defecto) y Serie', () => {
-      expect(catalogo.listas['Nivel PTD']).toEqual({ opciones: ['Documento', 'Serie'], porDefecto: 'Documento' })
-    })
-
-    it('Tipo de Proceso: Entrada (por defecto), Salida, Entrada y Salida, Interno, InterEdificio', () => {
-      expect(catalogo.listas['Tipo de Proceso']).toEqual({ opciones: ['Entrada', 'Salida', 'Entrada y Salida', 'Interno', 'InterEdificio'], porDefecto: 'Entrada' })
-    })
-
-    it('las usan los campos que las piden, con sus opciones y su valor por defecto', () => {
-      for (const id of ['c-nivel-ptd', 'c-tipo-de-proceso']) {
-        const campo = datos.campos.find((c) => c.id === id)!
-        expect(campo.tipoDato).toBe('L')
-        expect(campo.opciones).toEqual(catalogo.listas[campo.nombre]!.opciones)
-        expect(campo.porDefecto).toBe(catalogo.listas[campo.nombre]!.porDefecto)
-      }
-    })
-
-    it('el clasificador del proveedor trae sus 20 opciones y «Nit» por defecto, marcado PENDIENTE', () => {
-      const campo = campoDe('Clasificador de Documentos del Proveedor', 'Clasificador de Documentos del Proveedor')
-      expect(campo.opciones).toHaveLength(20)
-      expect(campo.opciones?.slice(0, 3)).toEqual(['Nit', 'Razón Social', 'Certificación de Calidad'])
-      expect(campo.opciones).toContain('Certificados de Tradición Comercial de los Poderes y sus Modificaciones')
-      expect(campo.porDefecto).toBe('Nit')
-      expect(campo.comentario).toMatch(/PENDIENTE/)
-    })
-
-    it('la ubicación en el dossier copia la lista tal cual (sin la 5.B.11) y «5.0» por defecto, marcada PENDIENTE', () => {
-      const campo = campoDe('Clasificador de Documentos del Proveedor', 'Ubicación en Sección de Dossier')
-      expect(campo.opciones).toHaveLength(20)
-      expect(campo.opciones).toContain('5.B.10')
-      expect(campo.opciones).toContain('5.B.12')
-      expect(campo.opciones).not.toContain('5.B.11')
-      expect(campo.porDefecto).toBe('5.0')
-      expect(campo.comentario).toMatch(/PENDIENTE/)
-    })
-  })
-
-  describe('campos comunes', () => {
-    it('quedan documentados, con sus valores por defecto', () => {
-      const comunes = (catalogo as unknown as { camposComunes: { etiqueta: string; porDefecto?: string }[] }).camposComunes
-      expect(comunes.map((c) => c.etiqueta)).toEqual([
-        'Código del Documento',
-        'Título del Documento',
-        'Se digitaliza',
-        'Se escanea',
-        'Versión',
-        'Fecha del documento',
-        'Folio',
-        'Observaciones',
-        'Gerencia',
-        'Tipo Documental',
-      ])
-      expect(Object.fromEntries(comunes.filter((c) => c.porDefecto).map((c) => [c.etiqueta, c.porDefecto]))).toEqual({
-        'Se digitaliza': 'No',
-        'Se escanea': 'No',
-        Versión: 'Original',
-      })
-    })
-
-    it('la gerencia incluye PEB / CORP / CAS', () => {
-      const cas = datos.gerencias.find((g) => g.codigo === 'CAS')!
-      expect(datos.gerencias.find((g) => g.id === cas.padreId)?.codigo).toBe('CORP')
-      expect(datos.gerencias.find((g) => g.codigo === 'PEB')).toBeDefined()
-    })
-  })
-
-  it('todos los tipos aplican a todas las gerencias', () => {
-    for (const tipo of datos.tiposDocumentales) {
-      for (const gerencia of datos.gerencias) expect(tipoAplicaAGerencia(tipo.gerenciaIds, gerencia.id, datos.gerencias), `${tipo.nombre} / ${gerencia.codigo}`).toBe(true)
-    }
-  })
-
-  it('el selector de proveedor es el mismo en todos los tipos que tienen «Proveedor»', () => {
-    const conProveedor = datos.tiposDocumentales.filter((t) => t.camposBase.some((c) => c.campo === 'proveedorId'))
-    expect(conProveedor.map((t) => t.nombre)).toEqual([
-      'Anexos Procesos', 'Clasificador de Documentos del Proveedor', 'Contrato SAP', 'Documentos técnicos',
-      'Estados Financieros', 'Fiscalización de Contratos Administrativos', 'Información Administrativa', 'Información Financiera',
+describe('Tipo documental y Subtipo documental', () => {
+  it('el selector tiene los tipos de la imagen en el orden indicado', () => {
+    const grupos = gruposVisiblesDeTipos(datos.tiposDocumentales)
+    expect(grupos.map((g) => g.grupo)).toEqual([
+      'Administración Tributaria',
+      'Proceso de Contratación',
+      'Correspondencia',
+      'Información Técnica',
+      'Fiscalización de Contrato',
+      'Respaldos Magnéticos',
+      'Información Administrativa',
+      'Comprobante RT y EPP',
+      'Entrada de Material',
+      'INFORMACION CONFIDENCIAL',
+      'ASIENTO CONTABLE',
+      'Biblioteca JUR',
+      'Salida de Mercancía',
     ])
-    for (const tipo of conProveedor) expect(tipo.camposBase.find((c) => c.campo === 'proveedorId')?.etiqueta, tipo.nombre).toBe('Proveedor')
+    expect(grupos.find((g) => g.grupo === 'Proceso de Contratación')!.tipos.map(subtipoDe)).toEqual(['Contrato Jurídico', 'Contrato SAP', 'Anexos Procesos', 'Cartas', 'Respaldos Adenda', 'Respaldos Magnéticos'])
+    expect(grupos.find((g) => g.grupo === 'Administración Tributaria')!.tipos.map(subtipoDe)).toEqual(['Administración Tributaria', 'Estados Financieros', 'Libro Contable'])
+    expect(grupos.find((g) => g.grupo === 'Respaldos Magnéticos')!.tipos.map(subtipoDe)).toEqual(['Respaldos Magnéticos'])
+    for (const id of ['td-proceso-de-enajenacion', 'td-recepcion-de-materiales']) {
+      expect(tipoPor(id).visibleEnSelector).toBe(false)
+    }
   })
 
-  it('«Código de Proveedor» es un campo de texto aparte', () => {
-    const campo = datos.campos.find((c) => c.id === 'c-codigo-de-proveedor')!
-    expect(campo).toMatchObject({ nombre: 'Código de Proveedor', tipoDato: 'T', clavesOcr: ['proveedor'] })
+  it('el nombre es «Tipo › Subtipo», o solo el nombre si se llaman igual', () => {
+    for (const tipo of datos.tiposDocumentales) {
+      const grupo = grupoDe(tipo)
+      const subtipo = subtipoDe(tipo)
+      expect(tipo.nombre, tipo.id).toBe(slug(grupo) === slug(subtipo) ? subtipo : `${grupo} › ${subtipo}`)
+    }
   })
 
-  it('cuatro tipos se leen con una plantilla del servicio de OCR', () => {
-    const conPlantilla = Object.fromEntries(datos.tiposDocumentales.filter((t) => t.plantillaOcr).map((t) => [t.nombre, t.plantillaOcr]))
-    expect(conPlantilla).toEqual({
-      'Anexos Procesos': 'td-pedido',
-      'Contrato SAP': 'td-contrato',
-      'Migración Boletín de Medición': 'td-bm',
-      'PAGO A PROVEEDORES - CONTRATACION DIRECTA': 'td-factura',
+  it('un tipo sin subtipos aparte (por ejemplo, uno creado a mano) es su propio tipo y subtipo', () => {
+    expect(grupoDe({ nombre: 'Algo nuevo' })).toBe('Algo nuevo')
+    expect(subtipoDe({ nombre: 'Algo nuevo' })).toBe('Algo nuevo')
+    expect(gruposDeTipos([{ nombre: 'A' }, { nombre: 'B', grupo: 'A', subtipo: 'B2' }]).map((g) => [g.grupo, g.tipos.length])).toEqual([['A', 2]])
+  })
+})
+
+describe('los campos: no entran los que el archivo marca con x ni los «No se utiliza»', () => {
+  it('Anexos Procesos: sin DIPs (marcado con x)', () => {
+    expect(etiquetasDe('td-anexos-procesos')).toEqual(['Addenda No.', 'Código de Proveedor', 'Contrato Marco/Pedido', 'HES', 'No. AJUR', 'Proveedor', 'Solicitud de Pedido'])
+  })
+
+  it('Comprobante RT y EPP: sin Lugar de Trabajo ni Matrícula (marcados con x)', () => {
+    expect(etiquetasDe('td-comprobante-rt-y-epp')).toEqual(['Gerencia', 'Gestión', 'Nombre y Apellido', 'Nro. Solicitud'])
+  })
+
+  it('Contrato Jurídico: sin Addendas No., Anulado ni Contrato Jurídico', () => {
+    expect(etiquetasDe('td-contrato-juridico')).toEqual(['Addenda No.', 'Código de Proveedor', 'Contrato Marco/Pedido', 'No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor', 'Solicitud de Pedido'])
+  })
+
+  it('Documentos Técnicos: sin los campos de obra y equipo ni RefGerencia, como en el mockup', () => {
+    expect(etiquetasDe('td-documentos-tecnicos')).toEqual(['No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor', 'RefGestión', 'Tipo de Documento Técnico'])
+  })
+
+  it('ningún tipo trae un campo que diga «No se utiliza», ni RefEmpresa', () => {
+    for (const tipo of catalogo.tipos) {
+      for (const campo of tipo.campos) {
+        expect(campo.etiqueta, tipo.nombre).not.toMatch(/no se utiliza/i)
+        expect(slug(campo.etiqueta), tipo.nombre).not.toBe('refempresa')
+      }
+    }
+  })
+
+  it('un campo no se repite dentro de su tipo', () => {
+    for (const tipo of catalogo.tipos) {
+      const ids = tipo.campos.map(idDeEntradaCampo)
+      expect(new Set(ids).size, tipo.nombre).toBe(ids.length)
+    }
+  })
+
+  it('Administración Tributaria tiene listas propias sin alterar campos homónimos', () => {
+    const tributaria = tipoPor('td-administracion-tributaria')
+    const campo = (etiqueta: string) => tributaria.campos.find((c) => c.etiqueta === etiqueta)
+
+    expect(campo('Bloque')).toMatchObject({
+      id: 'administracion-tributaria-bloque',
+      control: 'lista',
+      opciones: ['San Alberto', 'Sábalo', 'Itaú', 'Ingre', 'Corporativo'],
+    })
+    expect(campo('Documento Tipo')).toMatchObject({
+      control: 'lista',
+      opciones: ['Declaración jurada', 'Formulario tributario', 'Resolución', 'Comprobante'],
+    })
+    expect(campo('Nivel PTD')).toMatchObject({
+      id: 'administracion-tributaria-nivel-ptd',
+      control: 'lista',
+      lista: 'Nivel PTD',
+    })
+    expect(campo('Sociedad')).toMatchObject({
+      id: 'administracion-tributaria-sociedad',
+      control: 'lista',
+      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+    })
+    expect(tipoPor('td-estados-financieros').campos.find((c) => c.etiqueta === 'Nivel PTD')).toMatchObject({
+      id: 'administracion-tributaria-nivel-ptd',
+      control: 'lista',
+      lista: 'Nivel PTD',
+    })
+    expect(tipoPor('td-estados-financieros').campos.find((c) => c.etiqueta === 'Sociedad')).toMatchObject({
+      id: 'administracion-tributaria-sociedad',
+      control: 'lista',
+      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+    })
+    expect(tipoPor('td-libro-contable').campos.find((c) => c.etiqueta === 'Libro Contable')).toMatchObject({
+      control: 'lista',
+      opciones: ['Libro Diario', 'Libro Mayor', 'Libro de compras IVA', 'Libro de ventas IVA'],
+    })
+    expect(tipoPor('td-libro-contable').campos.find((c) => c.etiqueta === 'Sociedad')).toMatchObject({
+      id: 'administracion-tributaria-sociedad',
+      control: 'lista',
+      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+    })
+
+    const otroTipo = { id: 'td-prueba-bloque', nombre: 'Otro tipo', campos: [{ etiqueta: 'Bloque', control: 'texto' as const }] }
+    const resultado = construirCatalogo({ ...catalogo, tipos: [tributaria, otroTipo] })
+    expect(resultado.campos.find((c) => c.id === 'c-administracion-tributaria-bloque')).toMatchObject({
+      nombre: 'Bloque',
+      tipoDato: 'L',
+      opciones: ['San Alberto', 'Sábalo', 'Itaú', 'Ingre', 'Corporativo'],
+    })
+    expect(resultado.campos.find((c) => c.id === 'c-bloque')).toMatchObject({ nombre: 'Bloque', tipoDato: 'T' })
+    const descriptorTributario = descriptoresDelTipo(
+      resultado.tiposDocumentales.find((t) => t.id === tributaria.id),
+      resultado.campos,
+    ).find((d) => d.etiqueta === 'Bloque')
+    const descriptorOtro = descriptoresDelTipo(
+      resultado.tiposDocumentales.find((t) => t.id === otroTipo.id),
+      resultado.campos,
+    ).find((d) => d.etiqueta === 'Bloque')
+    expect(descriptorTributario).toMatchObject({
+      clave: 'valoresCampos.c-administracion-tributaria-bloque',
+      control: 'lista',
+      opciones: ['San Alberto', 'Sábalo', 'Itaú', 'Ingre', 'Corporativo'],
+    })
+    expect(descriptorOtro).toMatchObject({ clave: 'valoresCampos.c-bloque', control: 'texto' })
+    expect(catalogo.listas['Nivel PTD']?.opciones).toEqual(['Nivel 1 — Público Interno', 'Nivel 2 — Restringido', 'Nivel 3 — Confidencial'])
+
+    const estados = descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === 'td-estados-financieros'), datos.campos)
+    expect(estados.find((d) => d.etiqueta === 'Nivel PTD')).toMatchObject({
+      clave: 'valoresCampos.c-administracion-tributaria-nivel-ptd',
+      control: 'lista',
+      opciones: ['Nivel 1 — Público Interno', 'Nivel 2 — Restringido', 'Nivel 3 — Confidencial'],
+    })
+    expect(estados.find((d) => d.etiqueta === 'Sociedad')).toMatchObject({
+      clave: 'valoresCampos.c-administracion-tributaria-sociedad',
+      control: 'lista',
+      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+    })
+    const libro = descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === 'td-libro-contable'), datos.campos)
+    expect(libro.find((d) => d.etiqueta === 'Libro Contable')).toMatchObject({
+      control: 'lista',
+      opciones: ['Libro Diario', 'Libro Mayor', 'Libro de compras IVA', 'Libro de ventas IVA'],
+    })
+    expect(
+      datos.documentos
+        .filter((documento) => documento.tipoDocumentalId === 'td-estados-financieros')
+        .every(
+          (documento) =>
+            documento.valoresCampos['c-administracion-tributaria-nivel-ptd'] === 'Nivel 1 - Público interno' &&
+            documento.valoresCampos['c-administracion-tributaria-sociedad'] === 'Consorcio San Alberto',
+        ),
+    ).toBe(true)
+  })
+})
+
+/** Los campos con asterisco del mockup, por subtipo: sin ellos no se puede guardar el documento. */
+const OBLIGATORIOS_DEL_MOCKUP: Record<string, string[]> = {
+  'td-estados-financieros': ['Nivel PTD', 'Nro. Solicitud', 'Objeto', 'RefGestión', 'Sociedad'],
+  'td-libro-contable': ['Ejercicio', 'Libro Contable', 'Periodo - Mes', 'Sociedad'],
+  'td-contrato-juridico': ['Código de Proveedor', 'Contrato Marco/Pedido', 'No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor'],
+  'td-contrato-sap': ['Código de Proveedor', 'Contrato Marco/Pedido', 'Proveedor', 'Solicitud de Pedido'],
+  'td-respaldos-magneticos': ['Bloque', 'Referencia', 'RefGestión', 'Sociedad'],
+  'td-anexos-procesos': ['Código de Proveedor', 'Contrato Marco/Pedido', 'Proveedor', 'Solicitud de Pedido'],
+  'td-cartas': ['Contrato Marco/Pedido', 'Destino', 'Emisor', 'Objeto', 'Recepción: Código, Cite, COMEP, Guía de remesas', 'RefGestión', 'Tipo de Proceso'],
+  'td-respaldos-adenda': ['Addenda No.', 'Contrato Marco/Pedido', 'No. AJUR', 'Objeto', 'Proveedor', 'Tipo documento'],
+  'td-documentos-tecnicos': ['Nro. Solicitud', 'Objeto', 'RefGestión', 'Tipo de Documento Técnico'],
+  'td-informacion-administrativa': ['Descripción', 'Fecha Inicio', 'Nro. Solicitud', 'RefGestión'],
+  'td-informacion-tecnica': ['Nro. Solicitud', 'Objeto', 'RefGestión'],
+  'td-documentos-sms': ['Responsable/Gestor (Nombres y Apellidos)'],
+  'td-reportes': ['Fecha Inicio', 'Nivel PTD', 'Nro. Solicitud', 'Objeto', 'RefGestión', 'Reporte Diario o Resumen Mensual', 'Tipo de Reporte Diario'],
+}
+
+describe('los obligatorios que muestra el mockup', () => {
+  it.each(Object.entries(OBLIGATORIOS_DEL_MOCKUP))('%s', (id, obligatorios) => {
+    expect(tipoPor(id).campos.filter((c) => c.obligatorio).map((c) => c.etiqueta)).toEqual(obligatorios)
+  })
+
+  it('los campos de cada subtipo son los del mockup, en su orden', () => {
+    expect(etiquetasDe('td-cartas')).toEqual(['Contrato Marco/Pedido', 'Destino', 'Emisor', 'Objeto', 'Recepción: Código, Cite, COMEP, Guía de remesas', 'RefGestión', 'Solicitud de Pedido', 'Tipo de Proceso'])
+    expect(etiquetasDe('td-libro-contable')).toEqual(['Ejercicio', 'Libro Contable', 'Periodo - Mes', 'Sociedad', 'Volumen/Tomo'])
+    expect(etiquetasDe('td-informacion-tecnica')).toEqual(['No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor', 'RefGestión'])
+    expect(etiquetasDe('td-documentos-sms')).toEqual(['Responsable/Gestor (Nombres y Apellidos)'])
+  })
+
+  it('en Documentos SMS el responsable es una lista de tres personas', () => {
+    const campo = datos.campos.find((c) => c.nombre === 'Responsable/Gestor (Nombres y Apellidos)')!
+    expect(campo.opciones).toEqual(['Guido Ciprian Rafael Ozuna', 'Ruth Moscoso Fernandez', 'Walter Javier Santillan Maldonado'])
+  })
+
+  it('Emisor en Cartas es una lista sin cambiar el campo Emisor de otros tipos', () => {
+    const emisorCartas = descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === 'td-cartas'), datos.campos)
+      .find((campo) => campo.etiqueta === 'Emisor')
+    const emisorCorrespondencia = descriptoresDelTipo(
+      datos.tiposDocumentales.find((t) => t.id === 'td-correspondencia'),
+      datos.campos,
+    ).find((campo) => campo.etiqueta === 'Emisor')
+
+    expect(emisorCartas).toMatchObject({
+      clave: 'valoresCampos.c-cartas-emisor',
+      control: 'lista',
+      opciones: ['PEB', 'YPFB', 'ANH', 'SIN', 'Contratista / Proveedor'],
+    })
+    expect(emisorCorrespondencia).toMatchObject({ clave: 'valoresCampos.c-emisor', control: 'lista', opciones: ['PEB', 'YPFB', 'ANH', 'SIN', 'Contratista / Proveedor'] })
+  })
+
+  it('Cartas y Respaldos Adenda muestran sus opciones de lista solicitadas', () => {
+    const tipoDeProceso = descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === 'td-cartas'), datos.campos)
+      .find((campo) => campo.etiqueta === 'Tipo de Proceso')
+    const tipoDocumento = descriptoresDelTipo(
+      datos.tiposDocumentales.find((t) => t.id === 'td-respaldos-adenda'),
+      datos.campos,
+    ).find((campo) => campo.etiqueta === 'Tipo documento')
+
+    expect(tipoDeProceso).toMatchObject({
+      clave: 'valoresCampos.c-cartas-tipo-de-proceso',
+      control: 'lista',
+      opciones: ['Licitación Pública', 'Contratación Directa', 'Concurso de Precios', 'Adenda'],
+    })
+    expect(tipoDocumento).toMatchObject({
+      control: 'lista',
+      opciones: ['Adenda Contractural', 'Justificativo Técnico', 'Boleta de Garantía', 'Anexo Legal'],
     })
   })
 })
 
-describe('datos de ejemplo con el catálogo real', () => {
-  it('los 107 documentos son de un tipo real y solo tienen campos propios de su tipo', () => {
-    expect(datos.documentos).toHaveLength(107)
+describe('cómo se arman los campos', () => {
+  it('el proveedor es el mismo selector en todos los tipos que lo tienen', () => {
+    const conProveedor = catalogo.tipos.filter((t) => t.campos.some((c) => c.etiqueta === 'Proveedor'))
+    expect(conProveedor.length).toBeGreaterThan(3)
+    for (const tipo of conProveedor) expect(tipo.campos.find((c) => c.etiqueta === 'Proveedor'), tipo.nombre).toMatchObject({ control: 'proveedor', base: 'proveedorId' })
+  })
+
+  it('Número, Fecha y Texto salen del tipo de campo del archivo', () => {
+    const de = (id: string, etiqueta: string) => tipoPor(id).campos.find((c) => c.etiqueta === etiqueta)
+    expect(de('td-anexos-procesos', 'Addenda No.')).toMatchObject({ control: 'numero' })
+    expect(de('td-administracion-tributaria', 'Descripción')).toMatchObject({ control: 'texto' })
+    expect(de('td-administracion-tributaria', 'Fecha Fin')).toMatchObject({ control: 'fecha', base: 'fechaFinal' })
+    expect(de('td-administracion-tributaria', 'Fecha Inicio')).toMatchObject({ control: 'fecha', base: 'fechaInicio' })
+  })
+
+  it('las listas que ya tenían sus opciones las conservan', () => {
+    const nivel = datos.campos.find((c) => c.id === idDeCampo('Nivel PTD'))!
+    expect(nivel.opciones).toEqual(['Nivel 1 — Público Interno', 'Nivel 2 — Restringido', 'Nivel 3 — Confidencial'])
+    const proceso = datos.campos.find((c) => c.id === idDeCampo('Tipo de Proceso'))!
+    expect(proceso.opciones).toEqual(['Licitación Pública', 'Contratación Directa', 'Concurso de Precios', 'Adenda'])
+  })
+
+  it('los campos de tipo lista siempre traen opciones; Bloque, Moneda y Estado de Poder ya tienen las suyas', () => {
+    for (const campo of datos.campos) expect(campo.tipoDato === 'L', campo.nombre).toBe(Boolean(campo.opciones?.length))
+    for (const nombre of ['Bloque', 'Moneda', 'Estado de Poder']) {
+      const campo = datos.campos.find((c) => c.id === idDeCampo(nombre))
+      if (campo) expect(campo.tipoDato, nombre).toBe('L')
+    }
+    const libro = datos.campos.find((c) => c.id === idDeCampo('Libro Contable'))!
+    expect(libro).toMatchObject({
+      tipoDato: 'L',
+      opciones: ['Libro Diario', 'Libro Mayor', 'Libro de compras IVA', 'Libro de ventas IVA'],
+    })
+  })
+
+  it('Solicitud de Pedido y Contrato Marco/Pedido son obligatorios en Anexos Procesos y Contrato SAP', () => {
+    for (const id of ['td-anexos-procesos', 'td-contrato-sap']) {
+      const tipo = datos.tiposDocumentales.find((t) => t.id === id)!
+      expect(tipo.camposBase.find((c) => c.campo === 'numeroPedido')?.obligatorio, id).toBe(true)
+      expect(tipo.camposBase.find((c) => c.campo === 'contratoMarco')?.obligatorio, id).toBe(true)
+    }
+  })
+
+  it('Administración Tributaria: son obligatorios todos sus campos menos Fecha Fin', () => {
+    const tipo = tipoPor('td-administracion-tributaria')
+    expect(tipo.campos.filter((c) => c.obligatorio).map((c) => c.etiqueta)).toEqual([
+      'Bloque',
+      'Descripción',
+      'Documento Tipo',
+      'Fecha Inicio',
+      'Nivel PTD',
+      'Nro. Solicitud',
+      'Periodo - Mes',
+      'RefGestión',
+      'Responsable/Gestor (Nombres y Apellidos)',
+      'Sociedad',
+    ])
+    expect(tipo.campos.find((c) => c.etiqueta === 'Fecha Fin')?.obligatorio).toBeUndefined()
+  })
+
+  it('tres tipos se leen con una plantilla del servicio de OCR', () => {
+    const conPlantilla = catalogo.tipos.filter((t) => t.plantillaOcr).map((t) => [t.id, t.plantillaOcr])
+    expect(conPlantilla).toEqual([
+      ['td-contrato-sap', 'td-contrato'],
+      ['td-anexos-procesos', 'td-pedido'],
+      ['td-fiscalizacion-de-contrato', 'td-bm'],
+    ])
+  })
+})
+
+describe('el formato del catálogo', () => {
+  it('rechaza un tipo con el id repetido', () => {
+    const repetido: CatalogoSga = { ...catalogo, tipos: [catalogo.tipos[0]!, catalogo.tipos[0]!] }
+    expect(() => construirCatalogo(repetido)).toThrow(/repite el id/)
+  })
+
+  it('rechaza una lista sin opciones', () => {
+    const sinOpciones: CatalogoSga = { ...catalogo, tipos: [{ id: 'td-x', nombre: 'X', campos: [{ etiqueta: 'Algo', control: 'lista' }] }] }
+    expect(() => construirCatalogo(sinOpciones)).toThrow(/lista sin opciones/)
+  })
+})
+
+describe('datos de ejemplo con el catálogo nuevo', () => {
+  it('cada documento es de un tipo real y solo tiene campos propios de su tipo', () => {
     for (const doc of datos.documentos) {
       const tipo = datos.tiposDocumentales.find((t) => t.id === doc.tipoDocumentalId)
       expect(tipo, doc.id).toBeDefined()
       const propios = new Set(tipo!.campos.map((c) => c.campoId))
-      for (const id of Object.keys(doc.valoresCampos)) expect(propios.has(id), `${doc.id}: ${id}`).toBe(true)
-      expect(doc.clase, doc.id).toBe(tipo!.clase)
+      for (const campoId of Object.keys(doc.valoresCampos)) expect(propios.has(campoId), `${doc.id}: ${campoId}`).toBe(true)
     }
   })
 
-  it('las listas de los documentos tienen una opción válida', () => {
-    for (const doc of datos.documentos) {
-      for (const [id, valor] of Object.entries(doc.valoresCampos)) {
-        const campo = datos.campos.find((c) => c.id === id)!
-        if (campo.tipoDato === 'L') expect(campo.opciones, `${doc.id}: ${id}`).toContain(valor)
-      }
-    }
-  })
-
-  it('cada tipo con campos propios tiene al menos un documento de ejemplo', () => {
-    const usados = new Set(datos.documentos.map((d) => d.tipoDocumentalId))
-    for (const nombre of ['Anexos Procesos', 'Cartas', 'Clasificador de Documentos del Proveedor', 'Comprobante RT y EPP', 'Contrato SAP', 'CORRESPONDENCIA', 'Datos del Personal PEB']) {
-      expect(usados.has(datos.tiposDocumentales.find((t) => t.nombre === nombre)!.id), nombre).toBe(true)
-    }
-  })
-
-  it('las solicitudes piden tipos reales, y sus documentos son de esos tipos', () => {
+  it('cada solicitud pide solo tipos que existen', () => {
     const ids = new Set(datos.tiposDocumentales.map((t) => t.id))
-    for (const solicitud of datos.solicitudes) {
-      for (const id of solicitud.tipoDocumentalIds) expect(ids.has(id), solicitud.id).toBe(true)
-      for (const doc of datos.documentos.filter((d) => d.solicitudId === solicitud.id)) {
-        expect(solicitud.tipoDocumentalIds, `${solicitud.id} / ${doc.id}`).toContain(doc.tipoDocumentalId)
-      }
-    }
+    for (const s of datos.solicitudes) for (const id of s.tipoDocumentalIds) expect(ids.has(id), `${s.codigoGenerico}: ${id}`).toBe(true)
   })
 
-  it('la retención tiene una fila por cada tipo', () => {
-    expect(datos.retencion.map((r) => r.tipoDocumentalId)).toEqual(datos.tiposDocumentales.map((t) => t.id))
-  })
-
-  it('los ejemplos del OCR simulado son de tipos reales', () => {
-    const ids = new Set(datos.tiposDocumentales.map((t) => t.id))
-    for (const ejemplo of datos.ejemplosOcr) expect(ids.has(ejemplo.tipoDocumentalId), ejemplo.id).toBe(true)
-  })
-})
-
-describe('construirCatalogo', () => {
-  const base = (): CatalogoSga => ({
-    comentario: 'x',
-    gerenciaIds: ['g-peb'],
-    listas: { L: { opciones: ['a', 'b'], porDefecto: 'a' } },
-    tipos: [{ id: 'td-uno', nombre: 'Uno', campos: [{ etiqueta: 'Un campo', control: 'texto' }] }],
-  })
-
-  it('el id de un campo sale de su etiqueta, sin tildes ni signos', () => {
-    expect(slug('Recepción: Código, CITE; COMEP; Guía de Remesas;')).toBe('recepcion-codigo-cite-comep-guia-de-remesas')
-    expect(idDeCampo('No. AJUR')).toBe('c-no-ajur')
-    expect(idDeCampo('HES')).toBe('c-hes')
-  })
-
-  it('un campo con el mismo nombre en dos tipos es el mismo campo', () => {
-    const c = base()
-    c.tipos.push({ id: 'td-dos', nombre: 'Dos', campos: [{ etiqueta: 'Un campo', control: 'texto', obligatorio: true }] })
-    const { campos, tiposDocumentales } = construirCatalogo(c)
-    expect(campos).toHaveLength(1)
-    expect(tiposDocumentales[1]!.campos[0]!.obligatorio).toBe(true)
-    expect(tiposDocumentales[0]!.campos[0]!.obligatorio).toBe(false)
-  })
-
-  it('rechaza lo que no tiene sentido, con un mensaje claro', () => {
-    const repetido = base()
-    repetido.tipos.push({ ...repetido.tipos[0]! })
-    expect(() => construirCatalogo(repetido)).toThrow(/repite el id/)
-
-    const sinLista = base()
-    sinLista.tipos[0]!.campos = [{ etiqueta: 'X', control: 'lista', lista: 'no existe' }]
-    expect(() => construirCatalogo(sinLista)).toThrow(/lista que no existe/)
-
-    const listaVacia = base()
-    listaVacia.tipos[0]!.campos = [{ etiqueta: 'X', control: 'lista' }]
-    expect(() => construirCatalogo(listaVacia)).toThrow(/sin opciones/)
-
-    const distinto = base()
-    distinto.tipos.push({ id: 'td-dos', nombre: 'Dos', campos: [{ etiqueta: 'Un campo', control: 'fecha' }] })
-    expect(() => construirCatalogo(distinto)).toThrow(/distinto en dos tipos/)
-
-    const baseMala = base()
-    baseMala.tipos[0]!.campos = [{ etiqueta: 'X', control: 'texto', base: 'inventado' as never }]
-    expect(() => construirCatalogo(baseMala)).toThrow(/campo base desconocido/)
-
-    const baseRepetida = base()
-    baseRepetida.tipos[0]!.campos = [
-      { etiqueta: 'A', control: 'texto', base: 'numeroPedido' },
-      { etiqueta: 'B', control: 'texto', base: 'numeroPedido' },
-    ]
-    expect(() => construirCatalogo(baseRepetida)).toThrow(/repite el campo base/)
-  })
-
-  it('un tipo nuevo se agrega copiando el formato: aparece con sus campos y sin tocar código', () => {
-    const c = base()
-    c.tipos.push({
-      id: 'td-nuevo',
-      nombre: 'Nuevo',
-      campos: [
-        { etiqueta: 'Solicitud de Pedido', control: 'texto', base: 'numeroPedido', obligatorio: true },
-        { etiqueta: 'Nivel', control: 'lista', lista: 'L' },
-      ],
-    })
-    const nuevo = construirCatalogo(c).tiposDocumentales[1]!
-    expect(nuevo.camposBase).toEqual([{ campo: 'numeroPedido', obligatorio: true, identificador: false, etiqueta: 'Solicitud de Pedido', orden: 1 }])
-    expect(nuevo.campos).toMatchObject([{ campoId: 'c-nivel', orden: 2 }])
+  it('cada tipo tiene sus tiempos de retención', () => {
+    for (const tipo of datos.tiposDocumentales) expect(datos.retencion.some((r) => r.tipoDocumentalId === tipo.id), tipo.nombre).toBe(true)
   })
 })

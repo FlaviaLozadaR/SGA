@@ -5233,7 +5233,7 @@
   {
     "id": "h-00529",
     "entidad": "tipo_documental",
-    "entidadId": "td-informacion-financiera",
+    "entidadId": "td-estados-financieros",
     "usuarioId": "u-paola",
     "accion": "Cambió los campos del tipo documental",
     "fecha": "2026-11-02T12:25:00",
@@ -5493,11 +5493,33 @@
   {
     "id": "h-00557",
     "entidad": "tipo_documental",
-    "entidadId": "td-migracion-boletin-de-medicion",
+    "entidadId": "td-fiscalizacion-de-contrato",
     "usuarioId": "u-paola",
     "accion": "Marcó un campo identificador",
     "fecha": "2026-11-04T17:05:00",
     "valorAnterior": null,
     "valorNuevo": "Periodo medido"
+  },
+  {
+    "id": "h-00558",
+    "entidad": "documento",
+    "entidadId": "d-0108",
+    "usuarioId": "u-paola",
+    "accion": "Entrega digital registrada en Ingreso",
+    "fecha": "2026-11-05T09:15:00",
+    "valorAnterior": null,
+    "valorNuevo": "ingreso",
+    "detalle": "2 archivos PDF cargados directamente en plataforma"
+  },
+  {
+    "id": "h-00559",
+    "entidad": "documento",
+    "entidadId": "d-0108",
+    "usuarioId": "u-lucia",
+    "accion": "Documento vinculado a solicitud 2026-0141",
+    "fecha": "2026-11-05T10:30:00",
+    "valorAnterior": null,
+    "valorNuevo": "DOC-PRC-0475",
+    "detalle": "Catalogado como DOC-PRC-0475 en etapa Ingreso"
   }
 ]

@@ -48,7 +48,7 @@ describe('campos del tipo', () => {
     expect(moneda).toMatchObject({ etiqueta: 'Moneda', control: 'lista', obligatorio: true, opciones: ['BOB', 'USD'] })
     expect(bm.find((d) => d.clave === 'valoresCampos.c-monto')).toMatchObject({ control: 'numero', obligatorio: true })
     expect(bm.find((d) => d.clave === 'proveedorId')).toMatchObject({ control: 'proveedor', obligatorio: true })
-    expect(bm.find((d) => d.clave === 'ges')).toMatchObject({ control: 'texto', obligatorio: false })
+    expect(bm.find((d) => d.clave === 'ges')).toMatchObject({ control: 'numero', obligatorio: false })
     expect(bm.find((d) => d.clave === 'fechaInicio')?.control).toBe('fecha')
   })
 
@@ -65,53 +65,41 @@ describe('campos del tipo', () => {
 
 describe('campos del catálogo real', () => {
   it('los datos fijos y los propios van mezclados, en el orden del catálogo, con la etiqueta del tipo', () => {
-    expect(real('td-clasificador-de-documentos-del-proveedor').map((d) => d.etiqueta)).toEqual([
-      'Código de Proveedor',
-      'Proveedor',
-      'Clasificador de Documentos del Proveedor',
-      'Documentos para anexar',
-      'Ubicación en Sección de Dossier',
-      'NRO SOLICITUD',
-    ])
+    expect(real('td-contrato-sap').map((d) => d.etiqueta)).toEqual(['Código de Proveedor', 'Contrato Marco/Pedido', 'Proveedor', 'Solicitud de Pedido'])
     expect(real('td-anexos-procesos').map((d) => d.clave)).toEqual([
-      'numeroPedido',
-      'contratoMarco',
-      'proveedorId',
-      'valoresCampos.c-codigo-de-proveedor',
-      'valoresCampos.c-hes',
       'valoresCampos.c-addenda-no',
+      'valoresCampos.c-codigo-de-proveedor',
+      'contratoMarco',
+      'valoresCampos.c-hes',
       'valoresCampos.c-no-ajur',
-      'valoresCampos.c-dips',
+      'proveedorId',
+      'numeroPedido',
     ])
-    expect(real('td-anexos-procesos')[0]).toMatchObject({ etiqueta: 'Solicitud de Pedido', obligatorio: true, control: 'texto' })
+    expect(real('td-anexos-procesos').find((d) => d.clave === 'numeroPedido')).toMatchObject({ etiqueta: 'Solicitud de Pedido', obligatorio: true, control: 'numero' })
   })
 
   it('el proveedor es el mismo selector en todos los tipos que lo tienen', () => {
-    for (const id of ['td-anexos-procesos', 'td-clasificador-de-documentos-del-proveedor', 'td-contrato-sap']) {
+    for (const id of ['td-anexos-procesos', 'td-estados-financieros', 'td-contrato-sap']) {
       expect(real(id).find((d) => d.clave === 'proveedorId'), id).toMatchObject({ etiqueta: 'Proveedor', control: 'proveedor' })
     }
   })
 
   it('los valores por defecto vienen del catálogo', () => {
-    const clasificador = real('td-clasificador-de-documentos-del-proveedor')
-    expect(clasificador.find((d) => d.etiqueta === 'Clasificador de Documentos del Proveedor')?.porDefecto).toBe('Nit')
-    expect(clasificador.find((d) => d.etiqueta === 'Ubicación en Sección de Dossier')?.porDefecto).toBe('5.0')
-    expect(real('td-correspondencia').find((d) => d.etiqueta === 'Nivel PTD')?.porDefecto).toBe('Documento')
-    expect(real('td-correspondencia').find((d) => d.etiqueta === 'Tipo de Proceso')?.porDefecto).toBe('Entrada')
+    expect(real('td-estados-financieros').find((d) => d.etiqueta === 'Sociedad')?.porDefecto).toBeUndefined()
+    expect(real('td-correspondencia').find((d) => d.etiqueta === 'Nivel PTD')?.porDefecto).toBeUndefined()
+    expect(real('td-correspondencia').find((d) => d.etiqueta === 'Tipo de Proceso')?.porDefecto).toBeUndefined()
   })
 
   it('un documento nuevo empieza con esos valores y con Se digitaliza y Se escanea en «No»', () => {
-    const descriptores = real('td-clasificador-de-documentos-del-proveedor')
+    const descriptores = real('td-correspondencia')
     const valores = datosAValores({
-      datos: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-clasificador-de-documentos-del-proveedor' },
+      datos: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-correspondencia' },
       caja: null,
       tipoContenedorPorDefecto: 'Carpeta',
       descriptores,
     })
-    expect(valores.valoresCampos).toMatchObject({
-      'c-clasificador-de-documentos-del-proveedor': 'Nit',
-      'c-ubicacion-en-seccion-de-dossier': '5.0',
-    })
+    expect(valores.valoresCampos['c-nivel-ptd']).toBeUndefined()
+    expect(valores.valoresCampos['c-tipo-de-proceso']).toBeUndefined()
     expect(valores.seDigitaliza).toBe('no')
     expect(valores.seEscanea).toBe('no')
     expect(valores.version).toBe('original')
@@ -131,26 +119,24 @@ describe('campos del catálogo real', () => {
 
   it('los obligatorios del tipo se exigen al registrar y no al guardar el borrador', () => {
     const descriptores = real('td-comprobante-rt-y-epp')
-    const vacio = completos({ tipoDocumentalId: 'td-comprobante-rt-y-epp', valoresCampos: { 'c-matricula': 'MAT-1' } })
+    const vacio = completos({ tipoDocumentalId: 'td-comprobante-rt-y-epp', valoresCampos: { 'c-gestion': '2026' } })
     const registro = crearEsquema({ modo: 'registro', descriptores, exigeMotivoDuplicado: false }).safeParse(vacio)
     const mensajesDeError = registro.success ? [] : registro.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`)
     expect(mensajesDeError).toEqual(
       expect.arrayContaining([
-        'valoresCampos.c-lugar-de-trabajo: Completa «Lugar de Trabajo».',
-        'valoresCampos.c-nro-solicitud: Completa «NRO SOLICITUD».',
+        'valoresCampos.c-nro-solicitud: Completa «Nro. Solicitud».',
         'valoresCampos.c-nombre-y-apellido: Completa «Nombre y Apellido».',
         'valoresCampos.c-gerencia: Completa «Gerencia».',
-        'valoresCampos.c-gestion: Completa «Gestión».',
       ]),
     )
-    expect(mensajesDeError.some((m) => m.includes('c-matricula'))).toBe(false)
+    expect(mensajesDeError.some((m) => m.includes('c-gestion'))).toBe(false)
     expect(crearEsquema({ modo: 'borrador', descriptores, exigeMotivoDuplicado: false }).safeParse(vacio).success).toBe(true)
   })
 
   it('una lista solo admite sus opciones', () => {
     const esquema = crearEsquema({ modo: 'borrador', descriptores: real('td-correspondencia'), exigeMotivoDuplicado: false })
     expect(esquema.safeParse(completos({ tipoDocumentalId: 'td-correspondencia', valoresCampos: { 'c-tipo-de-proceso': 'Otro' } })).success).toBe(false)
-    expect(esquema.safeParse(completos({ tipoDocumentalId: 'td-correspondencia', valoresCampos: { 'c-tipo-de-proceso': 'InterEdificio' } })).success).toBe(true)
+    expect(esquema.safeParse(completos({ tipoDocumentalId: 'td-correspondencia', valoresCampos: { 'c-tipo-de-proceso': 'Adenda' } })).success).toBe(true)
   })
 })
 
@@ -158,18 +144,18 @@ describe('cambiar de tipo documental', () => {
   const vacios = { numeroPedido: '', numeroBoletin: '', detalleBoletin: '', ges: '', contratoMarco: '', proveedorId: '', fechaInicio: '', fechaFinal: '' }
 
   it('los campos del tipo anterior se reemplazan y se avisa de los que tenían datos', () => {
-    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-datos-del-personal-peb'), {
+    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-correspondencia'), {
       ...vacios,
       numeroPedido: '4500123456',
       proveedorId: 'pr-1',
-      valoresCampos: { 'c-hes': '1000001909', 'c-no-ajur': '', 'c-dips': 'false' },
+      valoresCampos: { 'c-hes': '1000001909', 'c-no-ajur': '', 'c-addenda-no': '' },
     })
-    expect(plan.perdidos).toEqual(['Solicitud de Pedido', 'Proveedor', 'HES'])
-    expect(plan.vaciar).toHaveLength(8) // los 8 campos de Anexos Procesos salen
+    expect(plan.perdidos).toEqual(['HES', 'Proveedor', 'Solicitud de Pedido'])
+    expect(plan.vaciar).toHaveLength(7) // los 7 campos de Anexos Procesos salen
   })
 
   it('si no había nada escrito, no se avisa de nada', () => {
-    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-cartas'), { ...vacios, valoresCampos: { 'c-dips': 'false' } })
+    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-cartas'), { ...vacios, valoresCampos: { 'c-addenda-no': '' } })
     expect(plan.perdidos).toEqual([])
   })
 
@@ -184,19 +170,10 @@ describe('cambiar de tipo documental', () => {
     expect(plan.perdidos).toEqual([])
   })
 
-  it('el tipo nuevo empieza con sus valores por defecto donde el campo está vacío', () => {
-    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-clasificador-de-documentos-del-proveedor'), { ...vacios, valoresCampos: {} })
-    expect(plan.porDefecto).toEqual(
-      expect.arrayContaining([
-        { clave: 'valoresCampos.c-clasificador-de-documentos-del-proveedor', valor: 'Nit' },
-        { clave: 'valoresCampos.c-ubicacion-en-seccion-de-dossier', valor: '5.0' },
-      ]),
-    )
-  })
-
-  it('el valor por defecto solo no cuenta como dato escrito', () => {
-    const plan = planearCambioDeTipo(real('td-correspondencia'), real('td-cartas'), { ...vacios, valoresCampos: { 'c-nivel-ptd': 'Documento' } })
-    expect(plan.perdidos).toEqual([])
+  it('el tipo nuevo no pone valores por defecto en Nivel PTD ni Tipo de Proceso', () => {
+    const plan = planearCambioDeTipo(real('td-anexos-procesos'), real('td-correspondencia'), { ...vacios, valoresCampos: {} })
+    // Nivel PTD y Tipo de Proceso ya no traen valor por defecto: se eligen de la lista
+    expect(plan.porDefecto).toEqual([])
   })
 })
 
@@ -438,6 +415,10 @@ describe('validación del formulario', () => {
     })
   })
 
+  it('acepta fecha de inicio y final escritas con ocho dígitos', () => {
+    expect(mensajes(completos({ fechaInicio: '01092026', fechaFinal: '30092026' }))).toEqual({})
+  })
+
   it('el monto acepta coma o punto decimal', () => {
     expect(mensajes(completos({ valoresCampos: { ...completos().valoresCampos, 'c-monto': '128000.50' } }))).toEqual({})
     expect(mensajes(completos({ valoresCampos: { ...completos().valoresCampos, 'c-monto': '128000,50' } }))).toEqual({})
@@ -455,8 +436,8 @@ describe('validación del formulario', () => {
     expect(mensajes(completos(), 'borrador', true)).toEqual({})
   })
 
-  it('no valida el formato de pedido, GES ni contrato marco: no están confirmados', () => {
-    expect(mensajes(completos({ numeroPedido: 'xyz', ges: '1', contratoMarco: 'abc' }))).toEqual({})
+  it('pedido, GES y contrato marco son números: con letras no se puede guardar', () => {
+    expect(Object.keys(mensajes(completos({ numeroPedido: 'xyz', ges: '1', contratoMarco: 'abc' }))).sort()).toEqual(['contratoMarco', 'numeroPedido'])
   })
 })
 
@@ -477,6 +458,8 @@ describe('de lo que escribe la persona a lo que se guarda, y de vuelta', () => {
       codigoDocumento: null,
       folio: null,
     })
+    const fechasNumericas = valoresADatos(completos({ fechaInicio: '01092026', fechaFinal: '30092026' }), contexto)
+    expect(fechasNumericas).toMatchObject({ fechaInicio: '2026-09-01', fechaFinal: '2026-09-30' })
   })
 
   it('lo vacío queda como nulo y no se guardan campos vacíos', () => {

@@ -1,24 +1,30 @@
-import { Check, Link2, TriangleAlert } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Link2, TriangleAlert } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { SelectorDeSubtipo, SelectorDeTipo, useSelectoresDeTipo } from '@/components/comunes/SelectoresDeTipo'
 import { MensajeError } from '@/components/comunes/MensajeError'
+import { SelectorGerenciaLista } from '@/components/comunes/SelectorGerenciaLista'
+import { CasillaDestacada } from '@/components/comunes/CasillaDestacada'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
-import { rutaGerencia, tipoAplicaAGerencia } from '@/lib/gerencias'
-import { motivoNoPuedeRegistrarEn } from '@/modelo'
+import { tipoAplicaAGerencia } from '@/lib/gerencias'
+import { subtipoDe } from '@/lib/tiposDocumentales'
+import { motivoNoPuedeRegistrarEn, type EtapaDeCaja } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { ESTADOS_SOLICITUD_POR_REGISTRAR } from '../inicio/accesoRegistro'
 import { columnasDelTipo, validarFilas, type ColumnaMasiva, type ContextoMasivo } from '../documentos/registroMasivo'
+import { EstadoEnElFlujo } from './EstadoEnElFlujo'
+import { cajaEsObligatoria, cajasParaGuardar, esFisica, etapaDeLaSolicitud } from './etapasDelFlujo'
 
 const NOMBRE_DEL_CONTROL: Record<ColumnaMasiva['control'], string> = {
   texto: 'Texto',
@@ -27,11 +33,10 @@ const NOMBRE_DEL_CONTROL: Record<ColumnaMasiva['control'], string> = {
   fecha: 'Fecha',
   lista: 'Lista',
   casilla: 'Casilla',
-  proveedor: 'Proveedor',
+  proveedor: 'Lista',
 }
 
 /** Las etapas que puede tener un documento, en el orden del flujo. Un documento nuevo empieza en Producción. */
-const ETAPAS_DEL_DOCUMENTO = ['Producción', 'Control de Calidad', 'Digitalización', 'Archivo'] as const
 
 const CAMPO = 'h-11 w-full bg-background'
 
@@ -53,23 +58,47 @@ export function PantallaNuevoDocumento() {
 
   const [solicitudId, setSolicitudId] = useState('')
   const [tipoId, setTipoId] = useState('')
+  // La gerencia propietaria empieza siendo la de la solicitud; se puede cambiar por cualquiera de la lista.
+  const [gerenciaElegida, setGerenciaElegida] = useState('')
   const [valores, setValores] = useState<Record<string, string>>({})
+  // Documento físico: la caja de cada etapa.
+  const [cajas, setCajas] = useState<Partial<Record<EtapaDeCaja, string>>>({})
   const [intentado, setIntentado] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
   const solicitudes = useMemo(
-    () => (consulta.datos?.solicitudes ?? []).filter((s) => (ESTADOS_SOLICITUD_POR_REGISTRAR as readonly string[]).includes(s.estado) && motivoNoPuedeRegistrarEn(s, actor) === null),
+    () => (consulta.datos?.solicitudes ?? []).filter((s) => s.estado !== 'cancelada' && motivoNoPuedeRegistrarEn(s, actor) === null),
     [consulta.datos, actor],
   )
-  const solicitud = solicitudes.find((s) => s.id === solicitudId)
+  const solicitudBase = solicitudes.find((s) => s.id === solicitudId)
+  const solicitud = useMemo(() => (solicitudBase ? { ...solicitudBase, gerenciaId: gerenciaElegida || solicitudBase.gerenciaId } : undefined), [solicitudBase, gerenciaElegida])
+  // Al entrar, ya viene elegida la última solicitud recibida; después se puede cambiar.
+  const eligioPorDefecto = useRef(false)
+  useEffect(() => {
+    if (eligioPorDefecto.current || solicitudes.length === 0) return
+    eligioPorDefecto.current = true
+    const ultima = [...solicitudes].sort((a, b) => b.fechaRecepcion.localeCompare(a.fechaRecepcion) || b.codigoGenerico.localeCompare(a.codigoGenerico))[0]
+    if (ultima) setSolicitudId(ultima.id)
+  }, [solicitudes])
   const tiposDisponibles = useMemo(() => {
     if (!solicitud) return []
     const aplican = tiposDocumentales.filter((t) => tipoAplicaAGerencia(t.gerenciaIds, solicitud.gerenciaId, gerencias))
-    return [...aplican].sort((a, b) => Number(solicitud.tipoDocumentalIds.includes(b.id)) - Number(solicitud.tipoDocumentalIds.includes(a.id)))
+    // Siempre en el orden del SGA, sin subir primero los que pidió la solicitud.
+    return aplican
   }, [solicitud, tiposDocumentales, gerencias])
+  // Con una solicitud elegida, el tipo documental empieza en el primero de la lista (Administración Tributaria); se puede cambiar.
+  useEffect(() => {
+    if (tipoId === '' && tiposDisponibles[0]) setTipoId(tiposDisponibles[0].id)
+  }, [tipoId, tiposDisponibles])
   const tipo = tiposDisponibles.find((t) => t.id === tipoId)
+  const selectoresDeTipo = useSelectoresDeTipo(tiposDisponibles, tipoId, (id) => {
+    setTipoId(id)
+    limpiar()
+  })
   const columnas = useMemo(() => columnasDelTipo(tipo, campos), [tipo, campos])
+  // El título lo arma el sistema y las páginas se cuentan al adjuntar el archivo: aquí solo se llenan los campos del tipo y las observaciones.
+  const delTipo = columnas.filter((c) => c.id !== 'titulo' && c.id !== 'cantidadPaginas')
   const documentosDeLaSolicitud = (consulta.datos?.documentos ?? []).filter((d) => d.solicitudId === solicitudId && d.estado !== 'anulado')
 
   const contexto: ContextoMasivo | null = useMemo(
@@ -77,20 +106,24 @@ export function PantallaNuevoDocumento() {
     [solicitud, tipo, campos, proveedores, consulta.datos],
   )
   const fila = columnas.map((c) => valores[c.id] ?? '')
-  const validada = useMemo(() => (contexto ? validarFilas([fila], columnas, contexto)[0] : undefined), [contexto, columnas, valores]) // eslint-disable-line react-hooks/exhaustive-deps
-  const errores = validada?.errores ?? {}
-  const hayErrores = Object.keys(errores).length > 0
+  const validada = useMemo(() => (contexto ? validarFilas([fila], columnas, contexto, { sinPaginas: true })[0] : undefined), [contexto, columnas, valores]) // eslint-disable-line react-hooks/exhaustive-deps
   const vacia = validada?.vacia ?? true
+  // Con el formulario vacío el validador no revisa campo por campo: los obligatorios se marcan igual.
+  const obligatoriasVacias = Object.fromEntries(columnas.filter((c) => c.obligatoria && c.id !== 'cantidadPaginas').map((c) => [c.id, `Completa «${c.etiqueta}».`]))
+  const errores: Record<string, string> = vacia ? obligatoriasVacias : (validada?.errores ?? {})
+  const hayErrores = Object.keys(errores).length > 0
 
   const responsable = solicitud?.responsableId ? (usuarios.find((u) => u.id === solicitud.responsableId)?.nombre ?? 'Usuario desconocido') : 'Sin asignar'
 
   function elegirSolicitud(id: string) {
     setSolicitudId(id)
+    setGerenciaElegida('')
     setTipoId('')
     limpiar()
   }
   function limpiar() {
     setValores({})
+    setCajas({})
     setIntentado(false)
     setError(null)
   }
@@ -98,13 +131,20 @@ export function PantallaNuevoDocumento() {
     setValores((actuales) => ({ ...actuales, [id]: valor }))
   }
 
+  const enCalidad = useMemo(() => new Set((consulta.datos?.documentos ?? []).filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)), [consulta.datos])
+  const etapaActual = solicitud ? etapaDeLaSolicitud(solicitud, enCalidad) : null
+  const fisico = solicitud ? esFisica(solicitud) : false
+  const cajasGuardadas = cajasParaGuardar(cajas)
+  // En un documento físico, la caja de la etapa actual es obligatoria: ahí está el papel hoy.
+  const cajaFalta = Boolean(solicitud && etapaActual && cajaEsObligatoria(fisico, etapaActual, etapaActual) && (cajas[etapaActual as EtapaDeCaja] ?? '').trim() === '')
+
   async function guardar(agregarOtro: boolean) {
     setIntentado(true)
     setError(null)
-    if (!validada?.datos) return
+    if (!validada?.datos || cajaFalta) return
     setGuardando(true)
     try {
-      const creado = await servicios.documentos.guardar(validada.datos, actor)
+      const creado = await servicios.documentos.guardar({ ...validada.datos, ...(Object.keys(cajasGuardadas).length > 0 ? { cajasPorEtapa: cajasGuardadas } : {}) }, actor)
       toast.success(`Documento ${creado.codigoBarras} guardado como borrador.`)
       if (agregarOtro) {
         limpiar()
@@ -122,6 +162,55 @@ export function PantallaNuevoDocumento() {
   const faltantes: string[] = []
   if (!solicitud) faltantes.push(solicitudes.length === 0 && consulta.datos ? 'No hay solicitudes por registrar: una solicitud aparece aquí cuando está asignada o en proceso.' : 'Elige la solicitud de ingreso.')
   else if (!tipo) faltantes.push('Elige el tipo documental.')
+
+  /** Un campo del formulario, con su control según el tipo de dato. */
+  const renderCampo = (c: (typeof columnas)[number]) => {
+                      const mensaje = intentado ? errores[c.id] : undefined
+                      const id = `campo-${c.id}`
+                      return (
+                        <div key={c.id} className="space-y-1.5">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <Label htmlFor={id}>
+                              {c.etiqueta}
+                              {c.obligatoria && <span className="text-destructive"> *</span>}
+                            </Label>
+                            <span className="text-xs text-muted-foreground">{NOMBRE_DEL_CONTROL[c.control]}</span>
+                          </div>
+                          {c.control === 'lista' || c.control === 'proveedor' ? (
+                            <Select value={valores[c.id] ?? ''} onValueChange={(v) => poner(c.id, v)}>
+                              <SelectTrigger id={id} aria-invalid={mensaje ? true : undefined} className={`${CAMPO} ${mensaje ? 'border-destructive' : ''}`}>
+                                <SelectValue placeholder={`Seleccione ${c.etiqueta}…`} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {(c.control === 'proveedor' ? proveedores.map((p) => p.nombre) : c.opciones).map((o) => (
+                                  <SelectItem key={o} value={o}>
+                                    {o}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          ) : c.control === 'fecha' ? (
+                            <CampoFechaTexto id={id} value={valores[c.id] ?? ''} onChange={(texto) => poner(c.id, texto)} aria-invalid={mensaje ? true : undefined} className={`h-11 ${mensaje ? 'border-destructive' : ''}`} />
+                          ) : c.control === 'casilla' ? (
+                            <CasillaDestacada id={id} marcada={valores[c.id] === 'true'} alCambiar={(marcada) => poner(c.id, marcada ? 'true' : 'false')} conError={Boolean(mensaje)} />
+                          ) : (
+                            <Input
+                              id={id}
+                              value={valores[c.id] ?? ''}
+                              onChange={(e) => poner(c.id, e.target.value)}
+                              aria-invalid={mensaje ? true : undefined}
+                              autoComplete="off"
+                              type={c.control === 'numero' || c.control === 'entero' ? 'number' : 'text'}
+                              step={c.control === 'entero' ? 1 : 'any'}
+                              min={c.control === 'numero' || c.control === 'entero' ? 0 : undefined}
+                              placeholder={c.control === 'texto' ? `Ingrese ${c.etiqueta.toLowerCase()}` : '0'}
+                              className={`h-11 ${mensaje ? 'border-destructive' : ''}`}
+                            />
+                          )}
+                          {mensaje && <p className="text-xs text-destructive">{mensaje}</p>}
+                        </div>
+                      )
+  }
 
   return (
     <div className="space-y-6">
@@ -153,8 +242,7 @@ export function PantallaNuevoDocumento() {
                     <SelectContent>
                       {solicitudes.map((s) => (
                         <SelectItem key={s.id} value={s.id}>
-                          <span className="font-medium">{s.codigoGenerico}</span>
-                          <span className="text-muted-foreground"> · {rutaGerencia(s.gerenciaId, gerencias)}</span>
+                          <span className="font-mono font-medium">{s.codigoGenerico}</span>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -176,25 +264,18 @@ export function PantallaNuevoDocumento() {
               </div>
 
               {/* 2. Tipo documental y gerencia */}
-              <div className="grid gap-4 border-t pt-5 sm:grid-cols-2">
+              <div className="grid gap-4 border-t pt-5 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="nuevo-tipo">2. Tipo documental</Label>
-                  <Select value={tipoId} onValueChange={(id) => { setTipoId(id); limpiar() }} disabled={!solicitud}>
-                    <SelectTrigger id="nuevo-tipo" className={CAMPO}>
-                      <SelectValue placeholder={solicitud ? 'Elige el tipo' : 'Primero elige la solicitud'} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {tiposDisponibles.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          {t.nombre}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SelectorDeTipo selectores={selectoresDeTipo} id="nuevo-tipo" className={CAMPO} deshabilitado={!solicitud} textoVacio={solicitud ? 'Elige el tipo' : 'Primero elige la solicitud'} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="nuevo-subtipo">Subtipo documental</Label>
+                  <SelectorDeSubtipo selectores={selectoresDeTipo} id="nuevo-subtipo" className={CAMPO} deshabilitado={!solicitud} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Gerencia propietaria</Label>
-                  <div className="flex h-11 items-center rounded-md border bg-muted/40 px-3 font-mono text-sm">{solicitud ? rutaGerencia(solicitud.gerenciaId, gerencias) : '—'}</div>
+                  <SelectorGerenciaLista aria-label="Gerencia propietaria" className={CAMPO} gerencias={gerencias} valor={solicitud?.gerenciaId ?? null} alCambiar={setGerenciaElegida} deshabilitado={!solicitud} textoVacio="—" />
                 </div>
               </div>
 
@@ -212,64 +293,20 @@ export function PantallaNuevoDocumento() {
                 </div>
               )}
 
-              {/* 3. Campos */}
+              {/* 3. Campos de Búsqueda: solo los propios del subtipo */}
               {tipo && (
                 <div className="space-y-4 border-t pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold">
-                      3. Campos — {tipo.nombre} ({columnas.length})
+                      3. Campos de Búsqueda — {subtipoDe(tipo)} ({delTipo.length})
                     </h2>
-                    <span className="text-xs text-muted-foreground">Campos con * son obligatorios</span>
                   </div>
+                  {delTipo.length === 0 && <p className="text-sm text-muted-foreground">Este tipo documental todavía no tiene campos propios.</p>}
                   <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
-                    {columnas.map((c) => {
-                      const mensaje = intentado ? errores[c.id] : undefined
-                      const id = `campo-${c.id}`
-                      return (
-                        <div key={c.id} className="space-y-1.5">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <Label htmlFor={id}>
-                              {c.etiqueta}
-                              {c.obligatoria && <span className="text-destructive"> *</span>}
-                            </Label>
-                            <span className="text-xs text-muted-foreground">{NOMBRE_DEL_CONTROL[c.control]}</span>
-                          </div>
-                          {c.control === 'lista' || c.control === 'proveedor' ? (
-                            <Select value={valores[c.id] ?? ''} onValueChange={(v) => poner(c.id, v)}>
-                              <SelectTrigger id={id} aria-invalid={mensaje ? true : undefined} className={`${CAMPO} ${mensaje ? 'border-destructive' : ''}`}>
-                                <SelectValue placeholder={`Seleccione ${c.etiqueta}…`} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {(c.control === 'proveedor' ? proveedores.map((p) => p.nombre) : c.opciones).map((o) => (
-                                  <SelectItem key={o} value={o}>
-                                    {o}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          ) : c.control === 'casilla' ? (
-                            <label className="flex h-11 items-center gap-2 rounded-md border bg-background px-3 text-sm">
-                              <input id={id} type="checkbox" checked={valores[c.id] === 'true'} onChange={(e) => poner(c.id, e.target.checked ? 'true' : 'false')} />
-                              Sí
-                            </label>
-                          ) : (
-                            <Input
-                              id={id}
-                              value={valores[c.id] ?? ''}
-                              onChange={(e) => poner(c.id, e.target.value)}
-                              aria-invalid={mensaje ? true : undefined}
-                              inputMode={c.control === 'numero' || c.control === 'entero' ? 'decimal' : undefined}
-                              placeholder={c.control === 'fecha' ? 'dd/mm/aaaa' : c.control === 'texto' ? `Ingrese ${c.etiqueta.toLowerCase()}` : '0'}
-                              className={`h-11 ${mensaje ? 'border-destructive' : ''}`}
-                            />
-                          )}
-                          {mensaje && <p className="text-xs text-destructive">{mensaje}</p>}
-                        </div>
-                      )
-                    })}
+                    {delTipo.map(renderCampo)}
                   </div>
 
-                  {intentado && hayErrores && (
+                  {intentado && (hayErrores || cajaFalta) && (
                     <div role="alert" className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
                       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
                       <p>No se puede guardar todavía: corrige los campos marcados.</p>
@@ -294,41 +331,16 @@ export function PantallaNuevoDocumento() {
             </section>
 
             {/* 4. Estado en el flujo y responsable */}
-            <aside className="h-fit space-y-5 rounded-xl border bg-card p-6" aria-label="Estado en el flujo">
-              <div>
-                <h2 className="text-sm font-semibold">4. Estado en el flujo</h2>
-                <p className="text-xs text-muted-foreground">La etapa se actualiza sola con el avance del documento. Uno nuevo empieza en Producción.</p>
-              </div>
-              <ul className="space-y-2">
-                {ETAPAS_DEL_DOCUMENTO.map((etapa, i) => (
-                  <li
-                    key={etapa}
-                    aria-current={i === 0 ? 'step' : undefined}
-                    className={`flex items-center justify-between rounded-md border px-3 py-2.5 text-sm ${i === 0 ? 'border-primary bg-primary/5 font-medium text-primary' : 'text-foreground/80'}`}
-                  >
-                    {etapa}
-                    {i === 0 && <Check className="size-4" aria-hidden />}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="space-y-1.5 border-t pt-5">
-                <Label>Responsable asignado</Label>
-                <div className="flex h-11 items-center rounded-md border bg-muted/40 px-3 text-sm">{responsable}</div>
-                <p className="text-xs text-muted-foreground">Es el responsable de la solicitud. Lo asigna el Supervisor.</p>
-              </div>
-
-              <dl className="space-y-1.5 border-t pt-5 text-sm">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Total campos configurados</dt>
-                  <dd className="font-medium tabular-nums">{tipo ? columnas.length : '—'}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Código de barras</dt>
-                  <dd className="font-mono text-xs text-primary">Se asigna al guardar</dd>
-                </div>
-              </dl>
-            </aside>
+            <EstadoEnElFlujo
+              codigoSolicitud={solicitud?.codigoGenerico ?? null}
+              etapaActual={etapaActual}
+              fisico={fisico}
+              cajas={cajas}
+              alCambiarCaja={(etapa, valor) => setCajas((actuales) => ({ ...actuales, [etapa]: valor }))}
+              intentado={intentado}
+              responsable={responsable}
+              totalCampos={tipo ? delTipo.length : null}
+            />
           </div>
         )}
       </EstadoBloque>

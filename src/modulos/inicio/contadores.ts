@@ -2,6 +2,7 @@ import { diferenciaDias } from '@/lib/fechas'
 import type { Lote } from '@/modelo'
 import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { listarTodo } from '@/servicios'
+import { cargarVistaDeLaGerencia, type VistaDeLaGerencia } from './gerenciaDelGestor'
 import { archivadosDelMes, resumir, textosDelFlujo, type ResumenDeEtapas } from './etapas'
 import * as p from './pendientes'
 import type { Contador, ContextoInicio } from './tipos'
@@ -16,6 +17,7 @@ export function diasPromedioAprobacion(lotes: readonly Lote[]): number | null {
 }
 
 export async function cargarContadores(ctx: ContextoInicio): Promise<Contador[]> {
+  if (ctx.rol === 'gestor') return contadoresDeGestor(await cargarVistaDeLaGerencia(ctx.servicios, ctx.usuario), await listarTodo(ctx.servicios.lotes))
   if (ctx.rol === 'usuario') return contadoresDeUsuario(ctx)
   return contadoresDelFlujo(ctx)
 }
@@ -101,6 +103,33 @@ async function contadoresDeUsuario(ctx: ContextoInicio): Promise<Contador[]> {
       valor: en(['enviada', 'recibida']).length,
       ayuda: 'Enviadas, aún sin responsable',
       destino: { pantallaId: 'entrega-documental', filtros: { estado: ['enviada', 'recibida'] } },
+    },
+  ]
+}
+
+/** Los cuatro números del Gestor: sus entregas, las que siguen en el flujo, lo archivado de su Gerencia y cuánto tarda en cerrarse una entrega. */
+export function contadoresDeGestor(vista: VistaDeLaGerencia, lotes: readonly Lote[]): Contador[] {
+  const vivas = vista.solicitudes.filter((s) => s.estado !== 'cancelada')
+  const enFlujo = vista.solicitudes.filter((s) => ['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion'].includes(s.estado))
+  const archivados = vista.documentos.filter((d) => d.estado === 'publicado').length
+  const ruta = vista.gerenciaId ? rutaGerencia(vista.gerenciaId, vista.gerencias) : 'Sin gerencia asignada'
+  return [
+    { id: 'gerencia-entregas', etiqueta: 'Entregas de mi Gerencia', valor: vivas.length, ayuda: `Gerencia ${ruta}`, destino: { pantallaId: 'entrega-documental' } },
+    {
+      id: 'gerencia-en-proceso',
+      etiqueta: 'En Proceso Activo',
+      valor: enFlujo.length,
+      ayuda: 'En flujo de Archivo',
+      destino: { pantallaId: 'entrega-documental', filtros: { estado: ['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion'] } },
+    },
+    { id: 'gerencia-archivados', etiqueta: 'Documentos Archivados', valor: archivados, ayuda: `Repositorio ${ruta}`, destino: { pantallaId: 'busqueda', filtros: { estado: 'publicado' } } },
+    {
+      id: 'gerencia-tiempo',
+      etiqueta: 'Tiempo Promedio Cierre',
+      valor: diasPromedioAprobacion(lotes.filter((l) => l.estado === 'aprobado')),
+      formato: 'dias',
+      ayuda: 'Desde ingreso hasta archivo',
+      destino: { pantallaId: 'entrega-documental' },
     },
   ]
 }

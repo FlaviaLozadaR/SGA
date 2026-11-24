@@ -234,14 +234,16 @@ describe('validación de los datos del documento', () => {
   it('los campos propios obligatorios del tipo se piden con su nombre (Comprobante RT y EPP)', () => {
     const comprobante = originales.tiposDocumentales.find((t) => t.id === 'td-comprobante-rt-y-epp')!
     const problemas = problemasParaRegistrar(
-      { ...completo, tipoDocumentalId: comprobante.id, valoresCampos: { 'c-matricula': 'MAT-1' } },
+      { ...completo, tipoDocumentalId: comprobante.id, valoresCampos: { 'c-gestion': '2026' } },
       comprobante,
       (id) => originales.campos.find((c) => c.id === id)?.nombre ?? id,
     )
     expect(problemas).toEqual(
-      expect.arrayContaining(['Completa «Lugar de Trabajo».', 'Completa «NRO SOLICITUD».', 'Completa «Nombre y Apellido».', 'Completa «Gerencia».', 'Completa «Gestión».']),
+      expect.arrayContaining(['Completa «Nro. Solicitud».', 'Completa «Nombre y Apellido».', 'Completa «Gerencia».']),
     )
-    expect(problemas.some((p) => p.includes('Matrícula'))).toBe(false)
+    expect(problemas.some((p) => p.includes('Gestión'))).toBe(false)
+    // «Lugar de Trabajo» y «Matrícula» ya no son campos de este tipo.
+    expect(problemas.some((p) => p.includes('Lugar de Trabajo') || p.includes('Matrícula'))).toBe(false)
   })
 
   it('no valida el formato de pedido, GES ni contrato marco: no están confirmados', () => {
@@ -646,7 +648,7 @@ describe('posibles duplicados', () => {
   it('registrar pide el motivo y lo guarda; sin duplicado, no lo guarda', async () => {
     const servicios = serviciosDePrueba(datos)
     const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
-    const base = { ...comoExistente(), cajaId: caja.id, gerenciaId: 'g-mant', titulo: 'Pedido repetido', valoresCampos: {} }
+    const base = { ...comoExistente(), cajaId: caja.id, gerenciaId: 'g-mant', titulo: 'Pedido repetido', valoresCampos: { 'c-codigo-de-proveedor': '100234' } }
     expect((await servicios.documentos.buscarDuplicados(base)).length).toBeGreaterThan(0)
 
     const sinMotivo = await rechazo(servicios.documentos.registrar(base, DANIELA))

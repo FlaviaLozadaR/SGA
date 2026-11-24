@@ -67,11 +67,12 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
   }
 
   function siguienteCodigo(anio: string): string {
-    const prefijo = `SOL-${anio}-`
     const numeros = almacen.datos.solicitudes
-      .filter((s) => s.codigoGenerico.startsWith(prefijo))
-      .map((s) => Number(s.codigoGenerico.slice(prefijo.length)) || 0)
-    return `${prefijo}${String(Math.max(0, ...numeros) + 1).padStart(4, '0')}`
+      .map((s) => {
+        const coincidencia = /^(?:SOL-)?(\d{4})-(\d{4})$/.exec(s.codigoGenerico)
+        return coincidencia?.[1] === anio ? Number(coincidencia[2]) : 0
+      })
+    return `${anio}-${String(Math.max(0, ...numeros) + 1).padStart(4, '0')}`
   }
 
   function siguienteId(): Id {

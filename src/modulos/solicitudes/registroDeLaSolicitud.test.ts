@@ -11,7 +11,7 @@ const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'colaborador' }
 
 const solicitud = (estado: EstadoSolicitud, extra: Partial<Solicitud> = {}): Solicitud => ({
   ...datos.solicitudes[0]!,
-  codigoGenerico: 'SOL-2026-0405',
+  codigoGenerico: '2026-0137',
   responsableId: 'u-marco',
   estado,
   ...extra,
@@ -40,7 +40,7 @@ describe('aviso de borradores al finalizar el registro', () => {
   it('lo que dice el aviso es cierto: tras finalizar, los borradores ya no se pueden registrar ni editar', async () => {
     const copia = structuredClone(datos)
     const servicios = crearServiciosMock(new OcrSimulado(copia.ejemplosOcr, 0), copia, { almacenamiento: null })
-    const s = copia.solicitudes.find((x) => x.codigoGenerico === 'SOL-2026-0405')!
+    const s = copia.solicitudes.find((x) => x.codigoGenerico === '2026-0137')!
     const antes = copia.documentos.filter((d) => d.solicitudId === s.id)
     expect(contarBorradores(antes)).toBeGreaterThan(0)
 
@@ -87,7 +87,7 @@ describe('«Registrar en lote» según el estado de la solicitud', () => {
   it('el servicio lo confirma: finalizar cierra la puerta del registro en lote', async () => {
     const copia = structuredClone(datos)
     const servicios = crearServiciosMock(new OcrSimulado(copia.ejemplosOcr, 0), copia, { almacenamiento: null })
-    const s = copia.solicitudes.find((x) => x.codigoGenerico === 'SOL-2026-0405')!
+    const s = copia.solicitudes.find((x) => x.codigoGenerico === '2026-0137')!
     expect(botonRegistrarEnLote(s, MARCO).habilitado).toBe(true)
     const finalizada = await servicios.solicitudes.completarRegistro(s.id, MARCO)
     expect(finalizada.estado).toBe('en_digitalizacion')

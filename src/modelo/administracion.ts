@@ -216,7 +216,14 @@ export interface CampoBaseDeTipo {
 /** Define qué campos pide un documento: el formulario de registro es dinámico. */
 export interface TipoDocumental {
   id: Id
+  /** Cómo se lee en las listas: «Tipo › Subtipo», o solo el nombre si el tipo no tiene subtipos aparte. */
   nombre: string
+  /** El Tipo documental (primer desplegable). Si falta, el tipo es el propio nombre. */
+  grupo?: string
+  /** El Subtipo documental (segundo desplegable): de él dependen los campos. Si falta, es el propio nombre. */
+  subtipo?: string
+  /** Si se muestra como opción al crear documentos. Los tipos ocultos siguen disponibles para datos históricos. */
+  visibleEnSelector?: boolean
   /** `null` en tipos que no son fiscalización ni contrato, como "Libro contable". */
   clase: ClaseDocumento | null
   gerenciaIds: Id[]

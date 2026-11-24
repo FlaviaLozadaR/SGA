@@ -171,10 +171,10 @@ describe('servicio de campos administrados', () => {
     const libre = campo('Actas', 'Participantes')
     const cambiado = await sv.camposAdministrados.actualizar(libre.id, { nombre: 'Asistentes', tipoDato: 'N' }, ADMIN)
     expect(cambiado).toMatchObject({ nombre: 'Asistentes', tipoDato: 'N' })
-    const enUso = campo('Genérico', 'RefGestión')
+    const enUso = campo('Contrato', 'Objeto')
     await expect(sv.camposAdministrados.actualizar(enUso.id, { nombre: enUso.nombre, tipoDato: 'N' }, ADMIN)).rejects.toThrow(/No se puede cambiar el tipo/)
     // El nombre sí se puede cambiar aunque esté en uso.
-    expect((await sv.camposAdministrados.actualizar(enUso.id, { nombre: 'RefGestión 2', tipoDato: 'T' }, ADMIN)).nombre).toBe('RefGestión 2')
+    expect((await sv.camposAdministrados.actualizar(enUso.id, { nombre: 'Objeto 2', tipoDato: 'T' }, ADMIN)).nombre).toBe('Objeto 2')
   })
   it('al pasar a lista pide opciones; al salir de lista las quita', async () => {
     const sv = serviciosDePrueba(clonar())

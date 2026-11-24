@@ -2,13 +2,16 @@
   {
     "id": "u-lucia",
     "llave": "USR001",
-    "nombre": "Juan Carlos",
+    "nombre": "Juan Carlos Antezana Gonzales",
     "area": "Archivo Central",
     "roles": [
       "colaborador"
     ],
     "activo": true,
-    "auxiliaresIds": ["u-marco", "u-ruben"],
+    "auxiliaresIds": [
+      "u-marco",
+      "u-ruben"
+    ],
     "accesos": {
       "archivoCentral": true,
       "archivoIntermedio": "ninguno",
@@ -105,7 +108,7 @@
   {
     "id": "u-paola",
     "llave": "USR009",
-    "nombre": "Mariela",
+    "nombre": "Mariela Escalante Dominguez",
     "area": "Sistemas",
     "roles": [
       "administrador"
@@ -117,6 +120,23 @@
       "custodiaExterna": true,
       "di": true,
       "dii": true
+    }
+  },
+  {
+    "id": "u-alejandra",
+    "llave": "USR010",
+    "nombre": "Alejandra Darinka Claudio Belaunde",
+    "area": "PEB/PRO/OMSAN",
+    "roles": [
+      "gestor"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": false,
+      "dii": false
     }
   }
 ]

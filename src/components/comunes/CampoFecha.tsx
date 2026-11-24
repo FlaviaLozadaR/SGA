@@ -3,11 +3,12 @@ import { useEffect, useState, type ComponentProps } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { formatearFecha, interpretarFecha } from '@/lib/fechas'
+import { formatearEntradaFecha, formatearFecha, interpretarFecha } from '@/lib/fechas'
 import { Calendario } from './Calendario'
 
 /**
- * Los campos de fecha: se puede escribir como dd/mm/aaaa o elegir en un calendario. No usa el selector nativo del
+ * Los campos de fecha muestran dd/mm/aaaa; las barras se insertan al escribir solo los números. También se puede elegir en
+ * un calendario. No usa el selector nativo del
  * navegador porque mostraría el formato del navegador, y la interfaz debe ir siempre en día/mes/año.
  */
 
@@ -105,10 +106,11 @@ export function CampoFecha({ valor, alCambiar, vaciarSiEsInvalida = false, ...re
         alCambiar('')
       }}
       alEscribir={(nuevo) => {
-        setTexto(nuevo)
-        const iso = interpretarFecha(nuevo)
+        const entrada = formatearEntradaFecha(nuevo)
+        setTexto(entrada)
+        const iso = interpretarFecha(entrada)
         if (iso) alCambiar(iso)
-        else if (nuevo.trim() === '' || vaciarSiEsInvalida) alCambiar('')
+        else if (entrada.trim() === '' || vaciarSiEsInvalida) alCambiar('')
       }}
       alElegir={(iso) => {
         setTexto(formatearFecha(iso))
@@ -119,21 +121,26 @@ export function CampoFecha({ valor, alCambiar, vaciarSiEsInvalida = false, ...re
 }
 
 interface PropsTexto extends PropsInput {
-  /** Lo escrito, como dd/mm/aaaa. Se guarda tal cual para que el formulario pueda avisar de lo que no es una fecha. */
+  /** Lo escrito como fecha; se conserva tal cual para que el formulario pueda avisar de lo que no es válido. */
   value: string
   onChange: (texto: string) => void
 }
 
-/** Campo de fecha para formularios que guardan el texto dd/mm/aaaa (con `Controller`). */
-export function CampoFechaTexto({ value, onChange, ...resto }: PropsTexto) {
-  const iso = interpretarFecha(value) ?? ''
+/** Campo de fecha para formularios que guardan el texto de fecha (con `Controller`). */
+export function CampoFechaTexto({ value, onChange, onBlur, ...resto }: PropsTexto) {
+  const texto = formatearEntradaFecha(value)
+  const iso = interpretarFecha(texto) ?? ''
   return (
     <EntradaConCalendario
       {...resto}
-      texto={value}
+      onBlur={(evento) => {
+        if (value !== texto) onChange(texto)
+        onBlur?.(evento)
+      }}
+      texto={texto}
       iso={iso}
       invalida={false}
-      alEscribir={onChange}
+      alEscribir={(nuevo) => onChange(formatearEntradaFecha(nuevo))}
       alElegir={(elegida) => onChange(formatearFecha(elegida))}
       alBorrar={() => onChange('')}
     />

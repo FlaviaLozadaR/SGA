@@ -1,9 +1,11 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { ETIQUETAS_ROL, ROLES } from '@/modelo'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { SelectorPerfil } from './SelectorPerfil'
+import { useConsulta } from '@/hooks/useConsulta'
+import { rutaGerencia } from '@/lib/gerencias'
+import { servicios } from '@/servicios'
 import { cn } from '@/lib/utils'
-import { ICONO_MARCA, idDelMenuActivo, menuParaRol, NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
+import { idDelMenuActivo, menuParaRol } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { useActor, useSesion } from '@/sesion/sesion'
 
@@ -13,24 +15,30 @@ interface Props {
 }
 
 export function BarraLateral({ alNavegar }: Props) {
-  const { rol, cambiarPerfil } = useSesion()
-  const { usuarios } = useDatosComunes()
+  const { rol, cambiarPerfil, usuario } = useSesion()
+  const { usuarios, gerencias } = useDatosComunes()
+  const ficha = useConsulta(() => servicios.usuariosAdministrados.obtener(usuario.id).catch(() => null), `barra-ficha:${usuario.id}`)
+  const gerenciaId = ficha.datos?.gerenciaPrincipalId ?? null
   const navegar = useNavigate()
   const { esReemplazo } = useActor()
-  const IconoMarca = ICONO_MARCA
   // En una pantalla anidada (el detalle de una solicitud, por ejemplo) se marca la opción del menú a la que pertenece.
   const idActivo = idDelMenuActivo(usePantallaActual(), rol)
 
   return (
     <div className="flex h-full flex-col bg-card">
-      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b px-5">
-        <div className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
-          <IconoMarca className="size-4" aria-hidden />
+      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b px-2.5">
+        <div aria-hidden className="size-7 shrink-0 overflow-hidden rounded-md bg-[#078641] text-white">
+          <div className="h-1.5 bg-[#ffd238]" />
+          <div className="grid h-[22px] place-items-center text-[10px] font-bold tracking-tight">SGA</div>
         </div>
-        <span className="font-semibold tracking-tight">{NOMBRE_PRODUCTO}</span>
+        <div className="min-w-0 leading-tight">
+          <p className="truncate text-base font-semibold tracking-tight">SGA Archivo</p>
+          <p className="truncate text-xs text-muted-foreground">Gestión Documental</p>
+        </div>
       </div>
 
-      <nav aria-label="Menú principal" className="flex-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Menú principal" className="flex-1 overflow-y-auto px-2 py-4">
+        <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">Módulos del Sistema</p>
         <ul className="space-y-0.5">
           {menuParaRol(rol, esReemplazo).map((pantalla) => {
             const Icono = pantalla.icono
@@ -42,7 +50,7 @@ export function BarraLateral({ alNavegar }: Props) {
                   onClick={alNavegar}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
+                      'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm leading-5 transition-colors',
                       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                       isActive || idActivo === pantalla.id
                         ? 'bg-accent font-medium text-accent-foreground'
@@ -50,7 +58,7 @@ export function BarraLateral({ alNavegar }: Props) {
                     )
                   }
                 >
-                  <Icono className="size-4 shrink-0" aria-hidden />
+                  <Icono className="size-5 shrink-0" aria-hidden />
                   <span className="truncate">{pantalla.tituloMenu ?? pantalla.titulo}</span>
                 </NavLink>
               </li>
@@ -61,9 +69,8 @@ export function BarraLateral({ alNavegar }: Props) {
 
       {/* Quién está usando la demo: se cambia de persona o de rol aquí, abajo. No existiría con un inicio de sesión real. */}
       <div className="shrink-0 space-y-3 border-t bg-muted/30 p-3">
-        <SelectorPerfil enBarra />
         <div>
-          <p className="px-1 pb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Cambiar de rol</p>
+          <p className="px-1 pb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">Cambiar de rol</p>
           <div role="group" aria-label="Cambiar de rol" className="grid grid-cols-2 gap-1.5">
             {ROLES.map((opcion) => {
               const actual = opcion === rol
@@ -82,7 +89,7 @@ export function BarraLateral({ alNavegar }: Props) {
                     alNavegar?.()
                   }}
                   className={cn(
-                    'rounded-md border px-2 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    'rounded-md border px-2 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                     actual ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
@@ -91,6 +98,10 @@ export function BarraLateral({ alNavegar }: Props) {
               )
             })}
           </div>
+        </div>
+        <div className="border-t pt-2.5">
+          <p className="truncate text-sm font-semibold">{usuario.nombre}</p>
+          <p className="truncate font-mono text-xs text-muted-foreground">{gerenciaId ? rutaGerencia(gerenciaId, gerencias) : 'Sin gerencia asignada'}</p>
         </div>
       </div>
     </div>

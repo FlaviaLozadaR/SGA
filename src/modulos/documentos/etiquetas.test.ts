@@ -8,7 +8,7 @@ describe('a dónde llevan los botones «Imprimir»', () => {
   })
 
   it('una solicitud abre la pantalla Etiqueta con todas sus etiquetas listas para imprimir', () => {
-    expect(rutaDe(destinoEtiquetasDeSolicitud('SOL-2026-0417'))).toBe('/etiquetas?solicitud=SOL-2026-0417')
+    expect(rutaDe(destinoEtiquetasDeSolicitud('2026-0142'))).toBe('/etiquetas?solicitud=2026-0142')
   })
 
   it('un cocido abre la pantalla Etiqueta con su caja y su cocido ya elegidos', () => {

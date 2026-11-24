@@ -1,7 +1,7 @@
 [
   {
     "id": "ocr-bm",
-    "tipoDocumentalId": "td-migracion-boletin-de-medicion",
+    "tipoDocumentalId": "td-fiscalizacion-de-contrato",
     "campos": [
       {
         "campo": "numeroPedido",
@@ -30,7 +30,7 @@
       {
         "campo": "contratoMarco",
         "etiqueta": "Contrato marco",
-        "valor": "CM-2024-017",
+        "valor": "2024017",
         "confianza": 0.89
       },
       {
@@ -78,7 +78,7 @@
       {
         "campo": "contratoMarco",
         "etiqueta": "Contrato marco",
-        "valor": "CM-2026-002",
+        "valor": "2026002",
         "confianza": 0.86
       },
       {
@@ -108,7 +108,7 @@
       {
         "campo": "contratoMarco",
         "etiqueta": "Contrato marco",
-        "valor": "CM-2025-012",
+        "valor": "2025012",
         "confianza": 0.93
       },
       {

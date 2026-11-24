@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { datos } from '@/datos'
 import type { Caja, Documento, ProcesoArchivo, TablaRetencion } from '@/modelo'
-import { diferenciaDias, fechaLocalHoy, formatearFecha, formatearFechaHora, inicioSemana, interpretarFecha, sumarDias, sumarMeses } from './fechas'
+import { diferenciaDias, fechaLocalHoy, formatearEntradaFecha, formatearFecha, formatearFechaHora, inicioSemana, interpretarFecha, sumarDias, sumarMeses } from './fechas'
 import { rutaGerencia } from './gerencias'
 import { calcularPasosDeProceso } from './retencion'
 
@@ -38,6 +38,20 @@ describe('interpretar fechas escritas', () => {
   it('convierte día/mes/año a ISO, con o sin ceros', () => {
     expect(interpretarFecha('05/11/2026')).toBe('2026-11-05')
     expect(interpretarFecha('5/1/2026')).toBe('2026-01-05')
+  })
+
+  it('acepta ocho dígitos en formato día, mes y año', () => {
+    expect(interpretarFecha('01092026')).toBe('2026-09-01')
+    expect(interpretarFecha('31022026')).toBeNull()
+  })
+
+  it('inserta las barras mientras se escriben solo números', () => {
+    expect(formatearEntradaFecha('')).toBe('')
+    expect(formatearEntradaFecha('1')).toBe('1')
+    expect(formatearEntradaFecha('12')).toBe('12/')
+    expect(formatearEntradaFecha('1209')).toBe('12/09/')
+    expect(formatearEntradaFecha('01092026')).toBe('01/09/2026')
+    expect(formatearEntradaFecha('1/9/2026')).toBe('01/09/2026')
   })
 
   it('rechaza lo que no es una fecha real', () => {

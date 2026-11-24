@@ -10,14 +10,39 @@ export function formatearFecha(iso: string | null | undefined): string {
   return `${dia}/${mes}/${anio}`
 }
 
-/** Convierte `dd/mm/aaaa`, lo que escribe la gente, a ISO. `null` si no es una fecha real. */
+/** Convierte `dd/mm/aaaa` o `ddmmaaaa`, lo que escribe la gente, a ISO. `null` si no es una fecha real. */
 export function interpretarFecha(texto: string): string | null {
-  const coincidencia = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto.trim())
+  const entrada = texto.trim()
+  const soloDigitos = /^(\d{2})(\d{2})(\d{4})$/.exec(entrada)
+  const coincidencia = soloDigitos ?? /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(entrada)
   if (!coincidencia) return null
   const [, dia = '', mes = '', anio = ''] = coincidencia
   const iso = `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`
   const fecha = new Date(`${iso}T00:00:00Z`)
   return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === iso ? iso : null
+}
+
+/** Inserta automáticamente las barras al escribir día, mes y año solo con dígitos. */
+export function formatearEntradaFecha(texto: string): string {
+  const fecha = interpretarFecha(texto)
+  if (fecha) return formatearFecha(fecha)
+
+  const entradaIso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto.trim())
+  if (entradaIso) {
+    const [, anio = '', mes = '', dia = ''] = entradaIso
+    const fechaIso = interpretarFecha(`${dia}/${mes}/${anio}`)
+    if (fechaIso) return formatearFecha(fechaIso)
+  }
+
+  const digitos = texto.replace(/\D/g, '').slice(0, 8)
+  const dia = digitos.slice(0, 2)
+  const mes = digitos.slice(2, 4)
+  const anio = digitos.slice(4)
+  if (digitos.length < 2) return dia
+  if (digitos.length === 2) return `${dia}/`
+  if (digitos.length < 4) return `${dia}/${mes}`
+  if (digitos.length === 4) return `${dia}/${mes}/`
+  return `${dia}/${mes}/${anio}`
 }
 
 /** Día y mes, para espacios chicos como el eje de un gráfico. */

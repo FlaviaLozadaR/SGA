@@ -1,5 +1,5 @@
 import { Lightbulb } from 'lucide-react'
-import { Controller, useFormContext } from 'react-hook-form'
+import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { Campo } from '@/components/comunes/Campo'
 import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ETIQUETAS_SEGURIDAD } from '@/lib/etiquetas'
 import { DEFINICION_CAMPOS_BASE, NIVELES_SEGURIDAD, type ClaveCampo, type Gerencia, type Proveedor, type TipoDocumental } from '@/modelo'
 import type { DatosRecordados } from './ayudas'
+import { SelectorDeSubtipo, SelectorDeTipo, useSelectoresDeTipo } from '@/components/comunes/SelectoresDeTipo'
 import type { DescriptorCampo } from './campos'
 import { CampoDelTipo } from './CampoDelTipo'
 import type { ValoresFormulario } from './formulario'
@@ -70,6 +71,8 @@ export function PestanaDatos({
 }: Props) {
   const { register, control, formState } = useFormContext<ValoresFormulario>()
   const errores = formState.errors
+  const tipoActual = useWatch({ control, name: 'tipoDocumentalId' })
+  const selectoresDeTipo = useSelectoresDeTipo(tiposDisponibles, tipoActual ?? '', alCambiarTipo)
 
   return (
     <div className="space-y-6">
@@ -209,29 +212,15 @@ export function PestanaDatos({
         <h2 id="campos-del-tipo" className="text-sm font-semibold">
           Tipo documental y sus campos
         </h2>
-        <p className="text-sm text-muted-foreground">Según el tipo documental que elijas, aparecen los campos propios de ese tipo.</p>
-      <Campo etiqueta="Tipo documental" obligatorio error={errores.tipoDocumentalId?.message}>
-          {(c) => (
-            <Controller
-              control={control}
-              name="tipoDocumentalId"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={alCambiarTipo}>
-                  <SelectTrigger className="w-full" {...c} data-clave="tipoDocumentalId">
-                    <SelectValue placeholder="Elige un tipo documental" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {tiposDisponibles.map((tipo) => (
-                      <SelectItem key={tipo.id} value={tipo.id}>
-                        {tipo.nombre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          )}
-        </Campo>
+        <p className="text-sm text-muted-foreground">Según el subtipo documental que elijas, aparecen sus campos propios.</p>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Campo etiqueta="Tipo documental" obligatorio error={errores.tipoDocumentalId?.message}>
+            {(c) => <SelectorDeTipo selectores={selectoresDeTipo} atributos={{ ...c, 'data-clave': 'tipoDocumentalId' }} textoVacio="Elige un tipo documental" />}
+          </Campo>
+          <Campo etiqueta="Subtipo documental" obligatorio>
+            {(c) => <SelectorDeSubtipo selectores={selectoresDeTipo} atributos={c} />}
+          </Campo>
+        </div>
         {descriptores.length === 0 ? (
           <p className="text-sm text-muted-foreground">Elige el tipo documental para ver los campos que pide.</p>
         ) : (

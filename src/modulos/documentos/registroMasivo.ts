@@ -129,9 +129,15 @@ function construirValores(fila: readonly string[], columnas: readonly ColumnaMas
 }
 
 /** Valida todas las filas con las reglas del formulario, y avisa de duplicados con lo que ya existe y entre las propias filas. */
-export function validarFilas(filas: readonly (readonly string[])[], columnas: readonly ColumnaMasiva[], contexto: ContextoMasivo): FilaValidada[] {
+export function validarFilas(
+  filas: readonly (readonly string[])[],
+  columnas: readonly ColumnaMasiva[],
+  contexto: ContextoMasivo,
+  /** Con `sinPaginas`, todo lo obligatorio se exige menos las páginas: se cuentan al adjuntar el archivo. */
+  opciones: { sinPaginas?: boolean } = {},
+): FilaValidada[] {
   const descriptores = descriptoresDelTipo(contexto.tipo, contexto.campos)
-  const esquema = crearEsquema({ modo: 'registro', descriptores, exigeMotivoDuplicado: false })
+  const esquema = crearEsquema({ modo: 'registro', descriptores, exigeMotivoDuplicado: false, exigePaginas: !opciones.sinPaginas })
   const vistos = new Map<string, number>()
   const identificadores = descriptores.filter((d) => d.identificador)
 

@@ -26,7 +26,7 @@ export function AppShell() {
 
   return (
     <div className="flex h-svh overflow-hidden print:block print:h-auto print:overflow-visible">
-      <aside className="hidden w-64 shrink-0 border-r lg:block print:hidden">
+      <aside className="hidden w-60 shrink-0 border-r lg:block print:hidden">
         <BarraLateral />
       </aside>
 
@@ -48,11 +48,13 @@ export function AppShell() {
           <p className="min-w-0 truncate text-sm text-muted-foreground">
             {pantalla && (
               <>
-                {pantalla.seccion}
+                {pantalla.id === 'busqueda-repositorio' || pantalla.id === 'detalle-documento-entrega' ? 'SGA' : pantalla.seccion}
                 <span className="mx-1.5" aria-hidden>
                   /
                 </span>
-                <span className="font-medium text-foreground">{pantalla.titulo}</span>
+                <span className="font-medium text-foreground">
+                  {pantalla.id === 'detalle-documento-entrega' ? 'Entrega Documental' : pantalla.titulo}
+                </span>
               </>
             )}
           </p>
@@ -65,11 +67,19 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="relative flex-1 overflow-y-auto print:overflow-visible">
+        <main className="relative min-w-0 flex-1 overflow-y-auto print:overflow-visible">
           <div
             className={cn(
-              'mx-auto w-full p-4 lg:p-8 print:max-w-none print:p-0',
-              pantalla?.id === 'inicio' ? 'max-w-[77rem]' : pantalla?.anchoCompleto ? 'max-w-[1800px]' : 'max-w-6xl',
+              'mx-auto w-full p-4 print:max-w-none print:p-0',
+              pantalla?.id === 'inicio'
+                ? 'max-w-[77rem] lg:p-8'
+                : pantalla?.id === 'entrega-documental'
+                  ? 'max-w-[77rem] lg:px-8 lg:py-6'
+                  : pantalla?.id === 'busqueda-repositorio'
+                    ? 'max-w-[77rem] lg:px-8 lg:py-4'
+                    : pantalla?.anchoCompleto
+                      ? 'max-w-[1800px] lg:p-8'
+                      : 'max-w-6xl lg:p-8',
             )}
           >
             <Outlet />

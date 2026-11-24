@@ -1,5 +1,5 @@
 import type { FechaISO, Id, NivelSeguridad, Rol } from './comunes'
-import { puede, puedeAsignarSolicitudes, puedeCrearSolicitud, puedeRecibirSolicitudes } from './permisos'
+import { esSolicitante, puede, puedeAsignarSolicitudes, puedeCrearSolicitud, puedeRecibirSolicitudes } from './permisos'
 
 /**
  * Único lugar que define los estados de la solicitud, qué transiciones se
@@ -99,7 +99,7 @@ function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): 
     case 'cancelar':
       if (puede('recibir_solicitud', actor.rol)) return true
       // Quien pidió la solicitud puede retirarla mientras nadie la recibió.
-      return actor.rol === 'usuario' && solicitud.solicitanteId === actor.usuarioId && solicitud.estado === 'enviada'
+      return esSolicitante(actor.rol) && solicitud.solicitanteId === actor.usuarioId && solicitud.estado === 'enviada'
     case 'recibir':
     case 'cambiar_ubicacion':
       return puedeRecibirSolicitudes(actor.rol)
@@ -136,6 +136,8 @@ const MOTIVOS_POR_ACCION: Record<AccionSolicitud, string> = {
 /** Quién puede abrir el detalle de una solicitud. */
 export function puedeVerSolicitud(solicitud: Solicitud, actor: Actor): boolean {
   if (actor.rol === 'usuario') return solicitud.solicitanteId === actor.usuarioId
+  // El Gestor ve las entregas de su Gerencia: la pantalla ya le muestra solo esas.
+  if (actor.rol === 'gestor') return true
   // El Administrador la puede ver (y crear sus documentos), pero no recibirla, asignarla ni cerrar su registro.
   return puede('registrar_documentos', actor.rol) || puede('crear_documentos', actor.rol)
 }
