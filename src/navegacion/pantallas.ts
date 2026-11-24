@@ -496,10 +496,10 @@ const MENU_POR_ROL: Record<Rol, EntradaMenu[]> = {
   auxiliar: MENU_DEL_FLUJO,
   administrador: [
     { id: 'inicio' },
-    { id: 'nuevo-documento' },
     { id: 'entrega-documental' },
-    { id: 'operaciones' },
     { id: 'busqueda-repositorio' },
+    { id: 'nuevo-documento' },
+    { id: 'operaciones' },
     { id: 'indicadores' },
     { id: 'configuracion-sistema', separada: true },
   ],

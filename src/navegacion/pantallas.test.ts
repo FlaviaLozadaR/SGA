@@ -74,7 +74,7 @@ describe('catálogo de pantallas', () => {
   })
 
   it('el menú es una lista plana en orden de proceso, y «Configuración del sistema» va al final y separada', () => {
-    expect(menuParaRol('administrador').map((p) => p.id)).toEqual(['inicio', 'nuevo-documento', 'entrega-documental', 'operaciones', 'busqueda-repositorio', 'indicadores', 'configuracion-sistema'])
+    expect(menuParaRol('administrador').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'indicadores', 'configuracion-sistema'])
     expect(menuParaRol('administrador').at(-1)).toMatchObject({ id: 'configuracion-sistema', separada: true })
     expect(menuParaRol('usuario').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda'])
     expect(menuParaRol('colaborador').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'solicitudes', 'nuevo-documento', 'registro-masivo', 'cajas', 'etiqueta', 'cola-digitalizacion', 'subida', 'calidad', 'busqueda', 'operaciones', 'indicadores'])
