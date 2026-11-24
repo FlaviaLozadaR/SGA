@@ -69,7 +69,7 @@ export function AppShell() {
           <div
             className={cn(
               'mx-auto w-full p-4 lg:p-8 print:max-w-none print:p-0',
-              pantalla?.anchoCompleto || pantalla?.id === 'inicio' ? 'max-w-[1800px]' : 'max-w-6xl',
+              pantalla?.id === 'inicio' ? 'max-w-[66rem]' : pantalla?.anchoCompleto ? 'max-w-[1800px]' : 'max-w-6xl',
             )}
           >
             <Outlet />
