@@ -42,7 +42,7 @@ export function InicioCompartido() {
   const etiquetaEntrega = rol === 'administrador' || !puedeCrearSolicitud(rol, esReemplazo) ? 'Solicitudes generadas' : 'Registrar Entrega'
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <BienvenidaDelInicio
         nombre={usuario.nombre}
         rol={ETIQUETAS_ROL[rol]}
@@ -78,10 +78,10 @@ export function InicioCompartido() {
       <EstadoBloque
         consulta={consulta}
         esqueleto={
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} className="h-24 rounded-lg" />
+                <Skeleton key={i} className="h-28 rounded-lg" />
               ))}
             </div>
             <Skeleton className="h-64 rounded-xl" />
@@ -96,7 +96,7 @@ export function InicioCompartido() {
           return (
             <>
               <section aria-label="Contadores">
-                <TarjetasDelFlujo contadores={contadores} compacta />
+                <TarjetasDelFlujo contadores={contadores} />
               </section>
               <EtapasDelFlujo resumen={resumen} compacta />
               <ActividadReciente
@@ -139,7 +139,7 @@ function ActividadReciente({
 
   return (
     <section aria-label="Actividad reciente" className="overflow-hidden rounded-xl border bg-card">
-      <div className="p-4 pb-3">
+      <div className="p-5 pb-3">
         <h2 className="text-lg font-semibold">Actividad Reciente</h2>
         <p className="text-xs text-muted-foreground">Seguimiento de solicitudes, responsables y etapas del flujo.</p>
       </div>
@@ -148,7 +148,7 @@ function ActividadReciente({
           <thead>
             <tr className="border-y bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
               {['Código solicitud', 'Documento / Descripción', 'Origen', 'Gerencia propietaria', 'Etapa', 'Responsable'].map((titulo) => (
-                <th key={titulo} scope="col" className="whitespace-nowrap px-4 py-2.5">
+                <th key={titulo} scope="col" className="whitespace-nowrap px-5 py-3">
                   {titulo}
                 </th>
               ))}
@@ -168,8 +168,8 @@ function ActividadReciente({
                   .join(', ') || solicitud.solicitante
               return (
                 <tr key={solicitud.id} className="border-b last:border-0 hover:bg-muted/20">
-                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-primary">{solicitud.codigoGenerico}</td>
-                  <td className="min-w-52 px-4 py-3">
+                  <td className="whitespace-nowrap px-5 py-4 font-mono text-xs font-semibold text-primary">{solicitud.codigoGenerico}</td>
+                  <td className="min-w-52 px-5 py-4">
                     <span className="block max-w-72 truncate font-medium" title={documento?.titulo || descripcionSolicitud}>
                       {documento?.titulo || descripcionSolicitud}
                     </span>
@@ -179,21 +179,21 @@ function ActividadReciente({
                         : `${formatearEntero(solicitud.cantidadDocumentos)} documentos · ${formatearFecha(solicitud.fechaRecepcion)}`}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3">
+                  <td className="whitespace-nowrap px-5 py-4">
                     <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                       <FileText className="size-4" aria-hidden />
                       {ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{rutaGerencia(solicitud.gerenciaId, gerencias)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 font-medium text-primary">{etapa ? etapa.titulo.slice(4) : 'Cancelada'}</td>
-                  <td className="whitespace-nowrap px-4 py-3">{responsable}</td>
+                  <td className="whitespace-nowrap px-5 py-4 text-muted-foreground">{rutaGerencia(solicitud.gerenciaId, gerencias)}</td>
+                  <td className="whitespace-nowrap px-5 py-4 font-medium text-primary">{etapa ? etapa.titulo.slice(4) : 'Cancelada'}</td>
+                  <td className="whitespace-nowrap px-5 py-4">{responsable}</td>
                 </tr>
               )
             })}
             {solicitudes.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                <td colSpan={6} className="px-5 py-12 text-center text-sm text-muted-foreground">
                   Aún no hay solicitudes para mostrar.
                 </td>
               </tr>

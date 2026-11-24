@@ -10,6 +10,7 @@ import { cargarActividad, eventosDelRol } from './actividad'
 import { cargarBandeja } from './bandeja'
 import { cargarContadores, cargarContadoresDeTrabajo, diasPromedioAprobacion } from './contadores'
 import { etapaDe, resumir } from './etapas'
+import { destinoDeEtapa } from './InicioFlujo'
 import { agruparPorSemana, cargarSerieSemanal, tieneGrafico } from './grafico'
 import type { Contador, ContextoInicio } from './tipos'
 
@@ -40,6 +41,23 @@ function contexto(rol: Rol, usuarioId = PERFIL_POR_ROL[rol]): ContextoInicio {
 }
 
 const valores = (contadores: Contador[]) => Object.fromEntries(contadores.map((c) => [c.id, c.valor]))
+
+describe('destinos de las etapas en Inicio', () => {
+  it('lleva cada etapa a Operaciones filtrada para los roles de archivo', () => {
+    for (const rol of ['administrador', 'colaborador', 'auxiliar'] as const) {
+      for (const etapa of ['recoleccion', 'ingreso', 'procesamiento', 'calidad', 'digitalizacion', 'archivo'] as const) {
+        expect(destinoDeEtapa(etapa, rol)).toEqual({ pantallaId: 'operaciones', filtros: { etapa } })
+      }
+    }
+  })
+
+  it('mantiene al Usuario final en sus solicitudes, con el filtro de etapa', () => {
+    expect(destinoDeEtapa('recoleccion', 'usuario')).toEqual({
+      pantallaId: 'entrega-documental',
+      filtros: { etapa: 'recoleccion' },
+    })
+  })
+})
 
 describe('contadores del flujo en el Inicio', () => {
   it('son cuatro: ingreso, proceso y control, digitalización y archivados este mes', async () => {

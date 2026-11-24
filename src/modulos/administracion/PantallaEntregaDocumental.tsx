@@ -40,6 +40,7 @@ export function PantallaEntregaDocumental() {
   const { esReemplazo } = useActor()
   const puedeNuevaEntrega = esUsuario || puedeCrearSolicitud(rol, esReemplazo)
   const estados = (parametros.get('estado') ?? '').split(',').filter(Boolean)
+  const etapaSolicitada = parametros.get('etapa')
   const [texto, setTexto] = useState('')
   const [origen, setOrigen] = useState<Origen>('todas')
   // La solicitud abierta en el panel de detalle.
@@ -62,13 +63,14 @@ export function PantallaEntregaDocumental() {
     const buscado = normalizarTexto(texto)
     return (consulta.datos?.solicitudes ?? []).filter((s) => {
       if (estados.length > 0 && !estados.includes(s.estado)) return false
+      if (etapaSolicitada && ETAPAS.some((etapa) => etapa.id === etapaSolicitada) && etapaDe(s, consulta.datos?.enCalidad ?? new Set()) !== etapaSolicitada) return false
       if (origen === 'digital' && s.formato !== 'digital') return false
       if (origen === 'fisico' && s.formato === 'digital') return false
       if (!buscado) return true
       return normalizarTexto([s.codigoGenerico, s.solicitante, s.ubicacionTemporal ?? '', rutaGerencia(s.gerenciaId, gerencias), descripcionDe(s.tipoDocumentalIds)].join(' ')).includes(buscado)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consulta.datos, texto, origen, gerencias, tiposDocumentales, parametros])
+  }, [consulta.datos, texto, origen, gerencias, tiposDocumentales, parametros, etapaSolicitada])
 
   return (
     <div className="space-y-6">
