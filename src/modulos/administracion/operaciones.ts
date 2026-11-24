@@ -52,7 +52,7 @@ export function filasDeOperaciones(solicitudes: readonly Solicitud[], documentos
 export type PestanaDeOperaciones = Etapa | 'todas'
 
 export function contarPorEtapa(filas: readonly FilaDeOperaciones[]): Record<PestanaDeOperaciones, number> {
-  const cuenta: Record<PestanaDeOperaciones, number> = { todas: filas.length, ingreso: 0, procesamiento: 0, calidad: 0, digitalizacion: 0, archivo: 0 }
+  const cuenta: Record<PestanaDeOperaciones, number> = { todas: filas.length, recoleccion: 0, ingreso: 0, procesamiento: 0, calidad: 0, digitalizacion: 0, archivo: 0 }
   for (const fila of filas) cuenta[fila.etapa] += 1
   return cuenta
 }

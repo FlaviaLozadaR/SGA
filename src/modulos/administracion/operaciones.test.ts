@@ -21,7 +21,7 @@ describe('las filas de operaciones', () => {
 
   it('cada fila trae su etapa y desde cuándo está así', () => {
     for (const f of filas()) {
-      expect(['ingreso', 'procesamiento', 'calidad', 'digitalizacion', 'archivo']).toContain(f.etapa)
+      expect(['recoleccion', 'ingreso', 'procesamiento', 'calidad', 'digitalizacion', 'archivo']).toContain(f.etapa)
       expect(Number.isNaN(Date.parse(f.desde.length === 10 ? `${f.desde}T00:00:00` : f.desde)), f.id).toBe(false)
     }
   })
@@ -39,13 +39,13 @@ describe('las filas de operaciones', () => {
   it('cuenta por etapa y la suma de las etapas es el total', () => {
     const cuenta = contarPorEtapa(filas())
     expect(cuenta.todas).toBe(filas().length)
-    expect(cuenta.ingreso + cuenta.procesamiento + cuenta.calidad + cuenta.digitalizacion + cuenta.archivo).toBe(cuenta.todas)
+    expect(cuenta.recoleccion + cuenta.ingreso + cuenta.procesamiento + cuenta.calidad + cuenta.digitalizacion + cuenta.archivo).toBe(cuenta.todas)
   })
 })
 
 describe('filtrar operaciones', () => {
   it('por pestaña de etapa', () => {
-    for (const etapa of ['ingreso', 'procesamiento', 'calidad', 'digitalizacion', 'archivo'] as const) {
+    for (const etapa of ['recoleccion', 'ingreso', 'procesamiento', 'calidad', 'digitalizacion', 'archivo'] as const) {
       const visibles = filtrarOperaciones(filas(), etapa, '', nombreDe)
       expect(visibles.every((f) => f.etapa === etapa)).toBe(true)
     }

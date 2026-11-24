@@ -1,8 +1,8 @@
-import { diferenciaDias, sumarDias } from '@/lib/fechas'
+import { diferenciaDias } from '@/lib/fechas'
 import type { Lote } from '@/modelo'
 import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { listarTodo } from '@/servicios'
-import { archivadosDelMes, resumir, textosDelFlujo } from './etapas'
+import { archivadosDelMes, resumir, textosDelFlujo, type ResumenDeEtapas } from './etapas'
 import * as p from './pendientes'
 import type { Contador, ContextoInicio } from './tipos'
 
@@ -15,18 +15,47 @@ export function diasPromedioAprobacion(lotes: readonly Lote[]): number | null {
   return dias.reduce((suma, valor) => suma + valor, 0) / dias.length
 }
 
-/** ¿La fecha cae entre `dias` atrás y hoy? */
-function esReciente(fecha: string, hoy: string, dias: number): boolean {
-  const dia = fecha.slice(0, 10)
-  return dia >= sumarDias(hoy, -dias) && dia <= hoy
-}
-
 export async function cargarContadores(ctx: ContextoInicio): Promise<Contador[]> {
-  if (ctx.rol === 'administrador') return contadoresAdministrador(ctx)
   if (ctx.rol === 'usuario') return contadoresDeUsuario(ctx)
   return contadoresDelFlujo(ctx)
 }
 
+export function crearContadoresDelFlujo(
+  resumen: ResumenDeEtapas,
+  archivados: ReturnType<typeof archivadosDelMes>,
+): Contador[] {
+  const textos = textosDelFlujo(resumen, archivados)
+  return [
+    {
+      id: 'en-ingreso',
+      etiqueta: 'En Recolección e Ingreso',
+      valor: resumen.porEtapa.recoleccion + resumen.porEtapa.ingreso,
+      ayuda: textos.ingreso,
+      destino: { pantallaId: 'entrega-documental', filtros: { estado: p.ESTADOS_SOLICITUD_POR_ASIGNAR } },
+    },
+    {
+      id: 'en-proceso-y-control',
+      etiqueta: 'En Proceso y Control',
+      valor: resumen.porEtapa.procesamiento + resumen.porEtapa.calidad,
+      ayuda: textos.procesoYControl,
+      destino: { pantallaId: 'operaciones' },
+    },
+    {
+      id: 'en-digitalizacion',
+      etiqueta: 'En Digitalización',
+      valor: resumen.porEtapa.digitalizacion,
+      ayuda: textos.digitalizacion,
+      destino: { pantallaId: 'operaciones', filtros: { etapa: 'digitalizacion' } },
+    },
+    {
+      id: 'archivados-este-mes',
+      etiqueta: 'Archivados este mes',
+      valor: archivados.total,
+      ayuda: textos.archivados,
+      destino: { pantallaId: 'operaciones', filtros: { etapa: 'archivo' } },
+    },
+  ]
+}
 /**
  * Cuatro números para quien pide documentos: sus entregas activas, lo que está en digitalización, lo que ya espera en Archivo y
  * los documentos archivados de su gerencia.
@@ -85,37 +114,7 @@ async function contadoresDelFlujo(ctx: ContextoInicio): Promise<Contador[]> {
   ])
   const resumen = resumir(solicitudes, documentos)
   const archivados = archivadosDelMes(lotes, documentos, ctx.configuracion.fechaReferencia)
-  const textos = textosDelFlujo(resumen, archivados)
-  return [
-    {
-      id: 'en-ingreso',
-      etiqueta: 'Solicitudes en ingreso',
-      valor: resumen.porEtapa.ingreso,
-      ayuda: textos.ingreso,
-      destino: { pantallaId: 'solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_POR_ASIGNAR } },
-    },
-    {
-      id: 'en-proceso-y-control',
-      etiqueta: 'En proceso y control',
-      valor: resumen.porEtapa.procesamiento + resumen.porEtapa.calidad,
-      ayuda: textos.procesoYControl,
-      destino: { pantallaId: 'solicitudes', filtros: { estado: p.ESTADOS_SOLICITUD_ACTIVA_PRODUCCION } },
-    },
-    {
-      id: 'en-digitalizacion',
-      etiqueta: 'En digitalización',
-      valor: resumen.porEtapa.digitalizacion,
-      ayuda: textos.digitalizacion,
-      destino: { pantallaId: 'solicitudes', filtros: { estado: 'en_digitalizacion' } },
-    },
-    {
-      id: 'archivados-este-mes',
-      etiqueta: 'Archivados este mes',
-      valor: archivados.total,
-      ayuda: textos.archivados,
-      destino: { pantallaId: 'busqueda', filtros: { estado: 'publicado' } },
-    },
-  ]
+  return crearContadoresDelFlujo(resumen, archivados)
 }
 
 /** Cinco números, uno por etapa del flujo: lo asignado a mí, lo que debo corregir, mis cajas, la cola de escaneo y los lotes por aprobar. */
@@ -237,46 +236,6 @@ async function contadoresCalidad(ctx: ContextoInicio): Promise<Contador[]> {
       formato: 'dias',
       ayuda: `Promedio de ${aprobados.length} lotes aprobados`,
       destino: { pantallaId: 'calidad' },
-    },
-  ]
-}
-
-async function contadoresAdministrador(ctx: ContextoInicio): Promise<Contador[]> {
-  const [usuarios, tipos, eventos, errores] = await Promise.all([
-    p.usuariosActivos(ctx),
-    p.tiposDocumentales(ctx),
-    p.eventosAuditoria(ctx),
-    p.errores(ctx),
-  ])
-  const { fechaReferencia: hoy, ventanaActividadDias: dias } = ctx.configuracion
-  return [
-    {
-      id: 'usuarios-activos',
-      etiqueta: 'Usuarios activos',
-      valor: usuarios.length,
-      ayuda: `De ${ctx.usuarios.length} registrados`,
-      destino: { pantallaId: 'administracion', filtros: { seccion: 'usuarios', activo: 'si' } },
-    },
-    {
-      id: 'tipos-documentales',
-      etiqueta: 'Tipos documentales',
-      valor: tipos.length,
-      ayuda: 'Configurados en el sistema',
-      destino: { pantallaId: 'tipos-documentales' },
-    },
-    {
-      id: 'actividad-reciente',
-      etiqueta: 'Actividad de auditoría',
-      valor: eventos.filter((evento) => esReciente(evento.fecha, hoy, dias)).length,
-      ayuda: `Eventos de los últimos ${dias} días`,
-      destino: { pantallaId: 'administracion', filtros: { seccion: 'auditoria' } },
-    },
-    {
-      id: 'errores-recientes',
-      etiqueta: 'Errores recientes',
-      valor: errores.filter((error) => esReciente(error.fecha, hoy, dias)).length,
-      ayuda: `De los últimos ${dias} días`,
-      destino: { pantallaId: 'administracion', filtros: { seccion: 'errores' } },
     },
   ]
 }

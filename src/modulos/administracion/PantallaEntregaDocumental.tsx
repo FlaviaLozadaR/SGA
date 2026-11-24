@@ -266,17 +266,18 @@ function DatoDelDetalle({ icono: Icono, etiqueta, children }: { icono: LucideIco
   )
 }
 
-/** Las cinco etapas en una línea: las pasadas con ✓, la actual resaltada y las que faltan en gris. */
+/** Las etapas del recorrido: Recolección solo se muestra para solicitudes físicas. */
 function Recorrido({ solicitud, etapaActual }: { solicitud: Solicitud; etapaActual: Etapa | null }) {
   if (etapaActual === null) {
     return <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">Esta solicitud fue cancelada.</p>
   }
-  const indice = ETAPAS.findIndex((e) => e.id === etapaActual)
-  const actual = ETAPAS[indice]
+  const etapas = solicitud.formato === 'digital' ? ETAPAS.filter((etapa) => etapa.id !== 'recoleccion') : ETAPAS
+  const indice = etapas.findIndex((e) => e.id === etapaActual)
+  const actual = etapas[indice]
   return (
     <div className="space-y-3" role="group" aria-label={`Etapa actual de ${solicitud.codigoGenerico}`}>
       <ol className="flex items-center">
-        {ETAPAS.map((e, i) => {
+        {etapas.map((e, i) => {
           const Icono = e.icono
           const hecha = i < indice
           const ahora = i === indice
@@ -293,7 +294,7 @@ function Recorrido({ solicitud, etapaActual }: { solicitud: Solicitud; etapaActu
               >
                 {hecha ? <Check className="size-4" aria-hidden /> : <Icono className="size-4" aria-hidden />}
               </span>
-              {i < ETAPAS.length - 1 && <span className={cn('h-0.5 flex-1', hecha ? 'bg-primary' : 'bg-muted')} aria-hidden />}
+              {i < etapas.length - 1 && <span className={cn('h-0.5 flex-1', hecha ? 'bg-primary' : 'bg-muted')} aria-hidden />}
             </li>
           )
         })}

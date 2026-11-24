@@ -9,6 +9,7 @@ import { OcrSimulado } from '@/servicios/ocr/ocr-simulado'
 import { cargarActividad, eventosDelRol } from './actividad'
 import { cargarBandeja } from './bandeja'
 import { cargarContadores, cargarContadoresDeTrabajo, diasPromedioAprobacion } from './contadores'
+import { etapaDe, resumir } from './etapas'
 import { agruparPorSemana, cargarSerieSemanal, tieneGrafico } from './grafico'
 import type { Contador, ContextoInicio } from './tipos'
 
@@ -61,7 +62,7 @@ describe('contadores del flujo en el Inicio', () => {
   it('el texto de apoyo sale de los datos: físicas y digitales, y el porcentaje con código de barras', async () => {
     const c = await cargarContadores(contexto('auxiliar'))
     const ingreso = datos.solicitudes.filter((s) => ['enviada', 'recibida'].includes(s.estado))
-    expect(c[0]!.ayuda).toBe(`${ingreso.filter((s) => s.formato !== 'digital').length} físicas por recoger · ${ingreso.filter((s) => s.formato === 'digital').length} digitales`)
+    expect(c[0]!.ayuda).toBe(`${ingreso.filter((s) => s.formato !== 'digital').length} físicas · ${ingreso.filter((s) => s.formato === 'digital').length} digitales`)
     expect(c[3]!.ayuda).toMatch(/^(\d+% con código de trazabilidad|Sin documentos archivados este mes)$/)
     // Si un documento archivado pierde su código, el porcentaje baja.
     const mes = datos.configuracion.fechaReferencia.slice(0, 7)
@@ -71,6 +72,25 @@ describe('contadores del flujo en el Inicio', () => {
       doc.codigoBarras = ''
       expect((await cargarContadores(contexto('auxiliar')))[3]!.ayuda).not.toBe('100% con código de trazabilidad')
     }
+  })
+
+  it('distingue Recolección física de Ingreso digital, conservando ambas en el resumen de entrada', () => {
+    const base = datos.solicitudes[0]!
+    const fisica = { ...base, id: 's-fisica-pendiente', estado: 'enviada' as const, formato: 'fisico' as const }
+    const digital = { ...base, id: 's-digital-pendiente', estado: 'enviada' as const, formato: 'digital' as const }
+    expect(etapaDe(fisica, new Set())).toBe('recoleccion')
+    expect(etapaDe(digital, new Set())).toBe('ingreso')
+    const resumen = resumir([fisica, digital], [])
+    expect(resumen.porEtapa.recoleccion).toBe(1)
+    expect(resumen.porEtapa.ingreso).toBe(1)
+    expect(resumen.fisicas).toBe(1)
+    expect(resumen.digitales).toBe(1)
+  })
+
+  it('Administrador, Supervisor y Auxiliar ven los mismos cuatro indicadores globales', async () => {
+    const supervisor = valores(await cargarContadores(contexto('colaborador')))
+    expect(valores(await cargarContadores(contexto('administrador')))).toEqual(supervisor)
+    expect(valores(await cargarContadores(contexto('auxiliar')))).toEqual(supervisor)
   })
 })
 
@@ -157,26 +177,6 @@ describe('contadores del Usuario', () => {
   })
 })
 
-describe('contadores de Administrador', () => {
-  it('se calculan de los datos, con la ventana de actividad', async () => {
-    const hoy = datos.configuracion.fechaReferencia
-    const desde = '2026-10-29' // 7 días antes de la fecha de referencia
-    expect(hoy).toBe('2026-11-05')
-    expect(valores(await cargarContadores(contexto('administrador')))).toEqual({
-      'usuarios-activos': datos.usuarios.filter((u) => u.activo).length,
-      'tipos-documentales': datos.tiposDocumentales.length,
-      'actividad-reciente': datos.historial.filter((e) => e.fecha.slice(0, 10) >= desde).length,
-      'errores-recientes': datos.errores.filter((e) => e.fecha.slice(0, 10) >= desde).length,
-    })
-  })
-
-  it('un usuario inactivo no cuenta como activo', async () => {
-    const antes = valores(await cargarContadores(contexto('administrador')))['usuarios-activos']!
-    datos.usuarios.find((u) => u.id === 'u-marco')!.activo = false
-    expect(valores(await cargarContadores(contexto('administrador')))['usuarios-activos']).toBe(antes - 1)
-  })
-})
-
 describe.each(ROLES)('destinos de %s', (rol) => {
   const permitida = (pantallaId: string) => {
     const pantalla = PANTALLAS.find((p) => p.id === pantallaId)
@@ -184,18 +184,18 @@ describe.each(ROLES)('destinos de %s', (rol) => {
     expect(pantalla!.roles, `${pantallaId} no es para ${rol}`).toContain(rol)
   }
 
-  it('cada contador lleva a una pantalla del rol, con su filtro en la URL', async () => {
+  it('cada contador lleva a una pantalla disponible para el rol', async () => {
     for (const contador of await cargarContadores(contexto(rol))) {
       permitida(contador.destino.pantallaId)
-      // «Tipos documentales» abre su pantalla completa: no hay nada que filtrar.
-      if (contador.id !== 'tipos-documentales') expect(rutaDe(contador.destino), contador.id).toContain('?')
     }
   })
 
-  it('«Tipos documentales» lleva a la pantalla de Configuración', async () => {
+  it('los indicadores de Administrador son los mismos que los de Supervisor', async () => {
     const contador = (await cargarContadores(contexto(rol))).find((c) => c.id === 'tipos-documentales')
-    if (rol === 'administrador') expect(rutaDe(contador!.destino)).toBe('/configuracion/tipos-documentales')
-    else expect(contador).toBeUndefined()
+    expect(contador).toBeUndefined()
+    if (rol === 'administrador') {
+      expect(valores(await cargarContadores(contexto(rol)))).toEqual(valores(await cargarContadores(contexto('colaborador'))))
+    }
   })
 
   it('cada fila de la bandeja lleva a una pantalla del rol y no repite id', async () => {
