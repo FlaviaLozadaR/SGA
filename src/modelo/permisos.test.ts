@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { datos as originales } from '@/datos'
 import { CLAVE_ALMACEN_DATOS, VERSION_DATOS } from '@/servicios/mock/almacen'
 import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
-import { ACCIONES, convertirRol, convertirRoles, esOperativo, PERMISOS, puede, puedeAsignarSolicitudes, ROLES } from './index'
+import { ACCIONES, convertirRol, convertirRoles, esOperativo, PERMISOS, puede, puedeAsignarSolicitudes, puedeGestionarOperaciones, ROLES } from './index'
 
 describe('la tabla de permisos', () => {
   it('hay cinco roles y cada acción tiene su fila', () => {
@@ -10,12 +10,12 @@ describe('la tabla de permisos', () => {
     expect(Object.keys(PERMISOS).sort()).toEqual([...ACCIONES].sort())
   })
 
-  it('el Auxiliar hace todo el flujo, salvo asignar solicitudes; el administrador solo administra', () => {
+  it('el Auxiliar hace todo el flujo, salvo asignar solicitudes; el administrador solo administra y crea documentos', () => {
     for (const accion of ACCIONES) {
       expect(puede(accion, 'colaborador'), accion).toBe(accion !== 'administrar' && accion !== 'pedir_documentos')
       expect(puede(accion, 'auxiliar'), `${accion} auxiliar`).toBe(accion !== 'administrar' && accion !== 'asignar_responsable' && accion !== 'pedir_documentos')
-      // El administrador administra y, además, puede crear documentos y asignar el responsable de una solicitud.
-      expect(puede(accion, 'administrador'), accion).toBe(accion === 'administrar' || accion === 'crear_documentos' || accion === 'asignar_responsable')
+      // El administrador administra y, además, puede crear documentos. Asignar el responsable es solo del Supervisor.
+      expect(puede(accion, 'administrador'), accion).toBe(accion === 'administrar' || accion === 'crear_documentos')
     }
     expect(esOperativo('colaborador') && esOperativo('auxiliar') && !esOperativo('administrador')).toBe(true)
   })
@@ -29,8 +29,16 @@ describe('la tabla de permisos', () => {
     expect(puedeAsignarSolicitudes('colaborador')).toBe(true)
     expect(puedeAsignarSolicitudes('auxiliar')).toBe(false)
     expect(puedeAsignarSolicitudes('auxiliar', true)).toBe(true)
-    expect(puedeAsignarSolicitudes('administrador')).toBe(true)
+    expect(puedeAsignarSolicitudes('administrador')).toBe(false)
     expect(puedeAsignarSolicitudes('usuario', true)).toBe(false)
+  })
+
+  it('Supervisor, Auxiliar y Administrador pueden gestionar etapas y responsables en Operaciones', () => {
+    expect(puedeGestionarOperaciones('colaborador')).toBe(true)
+    expect(puedeGestionarOperaciones('auxiliar')).toBe(true)
+    expect(puedeGestionarOperaciones('administrador')).toBe(true)
+    expect(puedeGestionarOperaciones('gestor')).toBe(false)
+    expect(puedeGestionarOperaciones('usuario')).toBe(false)
   })
 })
 

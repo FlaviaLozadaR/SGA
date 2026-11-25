@@ -22,6 +22,9 @@ import type {
   Permiso,
   Proveedor,
   RegistroError,
+  DestinoDeArchivo,
+  PdfDelDocumento,
+  RecoleccionFisica,
   Solicitud,
   TablaRetencion,
   TipoAdministrado,
@@ -133,8 +136,10 @@ export type NuevaSolicitud = Pick<
  */
 export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   crear(nueva: NuevaSolicitud, actor: Actor): Promise<Solicitud>
-  recibir(ids: readonly Id[], datos: { ubicacionTemporal: string | null }, actor: Actor): Promise<Solicitud[]>
+  recibir(ids: readonly Id[], datos: { ubicacionTemporal: string | null; recoleccion?: RecoleccionFisica }, actor: Actor): Promise<Solicitud[]>
   asignar(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Solicitud[]>
+  /** Asigna o reasigna desde Operaciones a Supervisor, Auxiliar o Administrador, sin el requisito de reemplazo. */
+  asignarDesdeOperaciones(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Solicitud[]>
   /**
    * El Supervisor elige quiénes lo reemplazan ahora para asignar y crear solicitudes (una lista vacía es «nadie»). Solo vale
    * elegir Auxiliares activos de su lista, la que define el administrador. Devuelve los elegidos.
@@ -143,6 +148,21 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   cambiarUbicacion(ids: readonly Id[], ubicacionTemporal: string, actor: Actor): Promise<Solicitud[]>
   cancelar(id: Id, motivo: string, actor: Actor): Promise<Solicitud>
   comenzarRegistro(id: Id, actor: Actor): Promise<Solicitud>
+  /**
+   * Producción → Control de Calidad. La pasa quien la trabajó (el responsable) o el Supervisor, y la revisa el Supervisor elegido, que
+   * pasa a ser su responsable. Exige al menos un documento, todos completos (y, si es física, con la caja de Producción).
+   */
+  enviarACalidad(id: Id, supervisorId: Id, actor: Actor): Promise<Solicitud>
+  /**
+   * Control de Calidad → Digitalización. La pasa el Supervisor que la revisó y elige quién digitaliza. Exige los datos completos y,
+   * si es física, la caja de Control de Calidad.
+   */
+  enviarADigitalizacion(id: Id, responsableId: Id, actor: Actor): Promise<Solicitud>
+  /**
+   * Digitalización → Archivo. La pasa quien digitalizó o el Supervisor, y elige el responsable y el destino (Archivo Intermedio o
+   * Custodia Externa). Exige el PDF de cada documento y, si es física, la caja de Digitalización. Los documentos quedan publicados.
+   */
+  enviarAlArchivo(id: Id, responsableId: Id, destino: DestinoDeArchivo, actor: Actor): Promise<Solicitud>
   /**
    * El responsable de Producción cierra la fase de registro. Los documentos
    * quedan en estado `por_digitalizar`, listos para Digitalización.
@@ -167,6 +187,13 @@ export interface RepositorioDocumentos extends Repositorio<Documento> {
   buscarDuplicados(datos: DatosDocumento, excluirId?: Id): Promise<Documento[]>
   /** Deja constancia en el historial de que se imprimió la etiqueta. */
   imprimirEtiqueta(id: Id, actor: Actor): Promise<void>
+  /** Digitalización: anota el PDF cargado (solo PDF). Con el primero, el documento pasa a «en digitalización». */
+  cargarPdf(id: Id, pdf: Pick<PdfDelDocumento, 'nombre' | 'tamano' | 'paginas'>, actor: Actor): Promise<Documento>
+  /**
+   * Archivo Intermedio → Archivo Externo (Archivo Final): empaca varios documentos en una Caja Externa con su contenedor y los despacha
+   * al almacén de custodia. Todos salen con la misma remesa. Lo hacen el Supervisor o los Auxiliares.
+   */
+  despacharAArchivoExterno(ids: readonly Id[], datos: { cajaExterna: string; contenedor: string }, actor: Actor): Promise<Documento[]>
 }
 
 export interface MovimientoDocumento {
@@ -234,6 +261,8 @@ export interface RepositorioDigitalizacion {
   moverPagina(documentoId: Id, paginaId: Id, posicion: number, actor: Actor): Promise<Documento>
   /** Un documento que Calidad devolvió por la imagen y se corrigió a mano no avanza solo: lo envía la persona. */
   enviarACalidad(documentoId: Id, actor: Actor): Promise<Documento>
+  /** La misma transición desde Operaciones; permite Supervisor, Auxiliar o Administrador y conserva la validación del estado. */
+  enviarACalidadDesdeOperaciones(documentoId: Id, actor: Actor): Promise<Documento>
   /**
    * Vuelve el documento a «Por digitalizar» para que se suba un escaneo nuevo.
    * El escaneo anterior y sus originales quedan intactos en el almacén.
@@ -286,6 +315,8 @@ export interface ResultadoAprobacionLote {
 export interface RepositorioCalidad {
   /** Una sola aprobación: publica todos los documentos «En calidad» del lote. Los devueltos quedan fuera del lote. */
   aprobarLote(loteId: Id, actor: Actor): Promise<ResultadoAprobacionLote>
+  /** Aprueba desde Operaciones con los mismos requisitos del lote, para Supervisor, Auxiliar o Administrador. */
+  aprobarLoteDesdeOperaciones(loteId: Id, actor: Actor): Promise<ResultadoAprobacionLote>
   /** El documento pasa a «publicado»: queda visible para la búsqueda. Su caja y su solicitud avanzan si corresponde. */
   aprobar(documentoId: Id, actor: Actor): Promise<ResultadoAprobacion>
   /** El documento pasa a «observado por imagen» y vuelve a Digitalización, con una observación abierta con el motivo. */
@@ -357,6 +388,8 @@ export interface CocidoPedido {
 }
 
 export interface RepositorioContenedores extends Repositorio<Contenedor> {
+  /** El Supervisor crea un contenedor (cocido) dentro de una caja; el número lo escribe él. */
+  crear(datos: { cajaId: Id; texto: string }, actor: Actor): Promise<Contenedor>
   /**
    * Cada cocido tal como está o, si aún no tiene registro, con el código que recibiría al imprimirlo. Con varios cocidos
    * nuevos, los códigos son consecutivos y salen en el mismo orden en que se asignarán al imprimir.

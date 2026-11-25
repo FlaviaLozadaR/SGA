@@ -92,7 +92,9 @@ export interface DatosDocumento {
   cantidadPaginas: number
   motivoDuplicado: string | null
   /** Documento físico: el número de caja donde estuvo o está en cada etapa. Es una anotación; la caja con la que se trabaja es `cajaId`. */
-  cajasPorEtapa?: Partial<Record<EtapaDeCaja, string>>
+  cajasPorEtapa?: Partial<Record<string, string>>
+  /** El contenedor (número de cocido) dentro de cada caja, con las mismas claves. */
+  contenedoresPorEtapa?: Partial<Record<string, string>>
 }
 
 // ---------- Estados y permisos ----------
@@ -117,8 +119,8 @@ export const ESTADOS_DE_CORRECCION: readonly EstadoDocumento[] = ['por_digitaliz
  */
 export const ESTADOS_EDITABLES: readonly EstadoDocumento[] = ['borrador', 'observado_datos', ...ESTADOS_DE_CORRECCION]
 
-/** Una solicitud admite documentos desde que se asigna hasta que empieza a cerrarse. */
-const ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS = ['asignada', 'en_proceso'] as const
+/** Una solicitud admite documentos desde que ingresa (ya recogida, si es física) hasta que empieza a cerrarse. */
+const ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS = ['recibida', 'asignada', 'en_proceso', 'en_calidad', 'en_digitalizacion'] as const
 
 /** El estado al que pasa un documento al registrarse. `null` si ya no se puede registrar. */
 export function estadoTrasRegistrar(estado: EstadoDocumento): EstadoDocumento | null {
@@ -140,8 +142,10 @@ export function motivoNoPuedeRegistrarEn(solicitud: Solicitud, actor: Actor): st
   }
   // El administrador cataloga en la etapa que sea: el documento hereda la etapa de su solicitud. Una cancelada no admite nada.
   if (actor.rol === 'administrador' && solicitud.estado !== 'cancelada') return null
+  // En Control de Calidad la revisa el Supervisor (que corrige lo que vea mal); nadie más edita.
+  if (solicitud.estado === 'en_calidad' && actor.rol !== 'colaborador') return `${solicitud.codigoGenerico} está en Control de Calidad: solo la revisa el Supervisor.`
   if (!(ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS as readonly string[]).includes(solicitud.estado)) {
-    return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada' ? 'cerrada al registro' : 'a la espera de que se le asigne un responsable'}: ya no admite documentos nuevos.`
+    return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada' ? 'cerrada al registro' : solicitud.formato === 'fisico' && solicitud.estado === 'enviada' ? 'todavía en Recolección (se registran documentos cuando se recoge y pasa a Ingreso)' : 'a la espera de que se le asigne un responsable'}: ya no admite documentos nuevos.`
   }
   return null
 }
@@ -151,7 +155,11 @@ export function motivoNoPermitidoDocumento(documento: Documento | null, solicitu
   const motivo = motivoNoPuedeRegistrarEn(solicitud, actor)
   if (motivo) return motivo
   if (documento && documento.solicitudId !== solicitud.id) return 'El documento no pertenece a esta solicitud.'
-  if (documento && !ESTADOS_EDITABLES.includes(documento.estado)) {
+  if (!documento && (solicitud.estado === 'en_calidad' || solicitud.estado === 'en_digitalizacion')) {
+    return `${solicitud.codigoGenerico} está en ${solicitud.estado === 'en_calidad' ? 'Control de Calidad' : 'Digitalización'}: ya no admite documentos nuevos.`
+  }
+  const editableEnCalidad = documento?.estado === 'en_calidad' && solicitud.estado === 'en_calidad'
+  if (documento && !ESTADOS_EDITABLES.includes(documento.estado) && !editableEnCalidad) {
     return 'Este documento ya no se puede editar: solo se edita hasta que llega a Calidad (borrador, por digitalizar o en digitalización) o si Calidad lo devolvió por un error de datos.'
   }
   return null
@@ -197,8 +205,8 @@ export function problemasParaGuardar(datos: DatosDocumento, tipo: TipoDocumental
   return problemas
 }
 
-/** Todo lo que debe estar completo para registrar. */
-export function problemasParaRegistrar(
+/** Que los datos del documento estén completos: título y los campos obligatorios de su tipo (sin pedir caja, contenedor ni páginas). */
+export function problemasDeLosDatos(
   datos: DatosDocumento,
   tipo: TipoDocumental | undefined,
   nombreCampo: (campoId: Id) => string = (campoId) => campoId,
@@ -217,10 +225,99 @@ export function problemasParaRegistrar(
       }
     }
   }
+  return problemas
+}
+
+/** Todo lo que debe estar completo para registrar. */
+export function problemasParaRegistrar(
+  datos: DatosDocumento,
+  tipo: TipoDocumental | undefined,
+  nombreCampo: (campoId: Id) => string = (campoId) => campoId,
+): string[] {
+  const problemas = problemasDeLosDatos(datos, tipo, nombreCampo)
   if (!datos.cajaId) problemas.push('Elige o crea la caja donde va el documento.')
   if (vacio(datos.contenedor)) problemas.push('Indica el contenedor dentro de la caja.')
   if (datos.cantidadPaginas < 1) problemas.push('Indica cuántas páginas tiene el documento.')
   return problemas
+}
+
+// ---------- Caja y contenedor de un documento físico ----------
+
+/** Dónde puede estar la caja de un documento físico: la de trabajo (Producción, Calidad y Digitalización) y las de cada destino de archivo. */
+export const CLAVES_DE_CAJA = ['trabajo', 'archivo_intermedio', 'custodia_externa'] as const
+export type ClaveDeCaja = (typeof CLAVES_DE_CAJA)[number]
+
+export const TITULOS_DE_CAJA: Record<ClaveDeCaja, string> = {
+  trabajo: 'Producción / Control de Calidad / Digitalización',
+  archivo_intermedio: 'Archivo Intermedio',
+  custodia_externa: 'Custodia Externa',
+}
+
+export interface CajaYContenedor {
+  caja: string
+  /** El número de cocido dentro de la caja. */
+  contenedor: string
+}
+
+export type CajasDelDocumento = Partial<Record<ClaveDeCaja, CajaYContenedor>>
+
+type ConCajas = Pick<Documento, 'cajasPorEtapa' | 'contenedoresPorEtapa'>
+
+/**
+ * La caja y el contenedor de cada lugar. Los documentos anotados antes del contenedor traen la caja por etapa (producción, calidad,
+ * digitalización): la primera que tengan se toma como la de trabajo.
+ */
+export function cajasDelDocumento(documento: ConCajas): CajasDelDocumento {
+  const cajas = documento.cajasPorEtapa ?? {}
+  const contenedores = documento.contenedoresPorEtapa ?? {}
+  const resultado: CajasDelDocumento = {}
+  const deTrabajo = [cajas.trabajo, cajas.produccion, cajas.calidad, cajas.digitalizacion].find((c) => (c ?? '').trim() !== '')
+  if (deTrabajo) resultado.trabajo = { caja: deTrabajo, contenedor: contenedores.trabajo ?? '' }
+  for (const clave of ['archivo_intermedio', 'custodia_externa'] as const) {
+    if ((cajas[clave] ?? '').trim() !== '' || (contenedores[clave] ?? '').trim() !== '') resultado[clave] = { caja: cajas[clave] ?? '', contenedor: contenedores[clave] ?? '' }
+  }
+  return resultado
+}
+
+/** Lo que se guarda: solo lo escrito, sin espacios sobrantes. */
+export function cajasParaGuardar(cajas: Partial<Record<ClaveDeCaja, CajaYContenedor>>): { cajasPorEtapa: Record<string, string>; contenedoresPorEtapa: Record<string, string> } {
+  const cajasPorEtapa: Record<string, string> = {}
+  const contenedoresPorEtapa: Record<string, string> = {}
+  for (const [clave, valor] of Object.entries(cajas) as [ClaveDeCaja, CajaYContenedor][]) {
+    if (valor.caja.trim() !== '') cajasPorEtapa[clave] = valor.caja.trim()
+    if (valor.contenedor.trim() !== '') contenedoresPorEtapa[clave] = valor.contenedor.trim()
+  }
+  return { cajasPorEtapa, contenedoresPorEtapa }
+}
+
+/** Lo que falta de la caja y el contenedor en `clave`, en palabras. Vacío si está completo. */
+export function problemasDeLaCaja(documento: ConCajas, clave: ClaveDeCaja): string[] {
+  const { caja = '', contenedor = '' } = cajasDelDocumento(documento)[clave] ?? {}
+  const donde = TITULOS_DE_CAJA[clave]
+  const problemas: string[] = []
+  if (caja.trim() === '') problemas.push(`Indica la caja (${donde}).`)
+  if (contenedor.trim() === '') problemas.push(`Indica el contenedor, que es el número de cocido (${donde}).`)
+  return problemas
+}
+
+/** El folio es la cantidad de hojas físicas del documento: un número entero que se anota en Producción. */
+export function problemasDelFolio(documento: Pick<Documento, 'folio'>): string[] {
+  return /^[1-9]\d*$/.test((documento.folio ?? '').trim()) ? [] : ['Indica el folio: cuántas hojas físicas tiene el documento (un número).']
+}
+
+// ---------- Archivo Intermedio y Archivo Final ----------
+
+/** Publicado y ya despachado a Archivo Externo: es Archivo Final. */
+export const esArchivoFinal = (documento: Pick<Documento, 'estado' | 'despachoExterno'>): boolean => documento.estado === 'publicado' && Boolean(documento.despachoExterno)
+
+/** Publicado y todavía en las oficinas: Archivo Intermedio. */
+export const esArchivoIntermedio = (documento: Pick<Documento, 'estado' | 'despachoExterno'>): boolean => documento.estado === 'publicado' && !documento.despachoExterno
+
+/** La remesa que sigue: `REM-2026-0039` si la última del año era la 0038. */
+export function siguienteRemesa(anio: string, existentes: readonly (string | null | undefined)[]): string {
+  const patron = new RegExp(`^REM-${anio}-(\\d+)$`)
+  const mayor = Math.max(0, ...existentes.map((r) => Number(patron.exec(r ?? '')?.[1] ?? 0)))
+  return `REM-${anio}-${String(mayor + 1).padStart(4, '0')}`
 }
 
 // ---------- Duplicados ----------

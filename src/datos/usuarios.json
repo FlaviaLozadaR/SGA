@@ -10,7 +10,7 @@
     "activo": true,
     "auxiliaresIds": [
       "u-marco",
-      "u-ruben"
+      "u-hever"
     ],
     "accesos": {
       "archivoCentral": true,
@@ -21,31 +21,31 @@
     }
   },
   {
-    "id": "u-hernan",
-    "llave": "USR002",
-    "nombre": "Herman",
+    "id": "u-hever",
+    "llave": "USR012",
+    "nombre": "Hever Ortiz Padilla",
     "area": "Archivo Central",
     "roles": [
       "auxiliar"
     ],
-    "activo": false,
+    "activo": true,
     "accesos": {
       "archivoCentral": true,
-      "archivoIntermedio": "doc_prestado",
+      "archivoIntermedio": "ninguno",
       "custodiaExterna": false,
-      "di": false,
+      "di": true,
       "dii": false
     }
   },
   {
     "id": "u-daniela",
     "llave": "USR003",
-    "nombre": "Edmundo",
+    "nombre": "Edmundo Arias Roque",
     "area": "Producción",
     "roles": [
       "auxiliar"
     ],
-    "activo": false,
+    "activo": true,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",
@@ -55,9 +55,60 @@
     }
   },
   {
+    "id": "u-juancarlos-s",
+    "llave": "USR013",
+    "nombre": "Juan Carlos Sandoval Justiniano",
+    "area": "Digitalización",
+    "roles": [
+      "auxiliar"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": true,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-hernan",
+    "llave": "USR002",
+    "nombre": "Herman Rodriguez Diniz",
+    "area": "Archivo Central",
+    "roles": [
+      "auxiliar"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": true,
+      "archivoIntermedio": "doc_prestado",
+      "custodiaExterna": false,
+      "di": false,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-ruben",
+    "llave": "USR005",
+    "nombre": "Aaron David Rivero Mendoza",
+    "area": "Digitalización",
+    "roles": [
+      "colaborador"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": false,
+      "dii": false
+    }
+  },
+  {
     "id": "u-marco",
     "llave": "USR004",
-    "nombre": "Samuel",
+    "nombre": "Samuel Enrique Garcia Guazace",
     "area": "Producción",
     "roles": [
       "auxiliar"
@@ -72,14 +123,14 @@
     }
   },
   {
-    "id": "u-ruben",
-    "llave": "USR005",
-    "nombre": "Aaron",
+    "id": "u-exauxiliar",
+    "llave": "USR014",
+    "nombre": "Roberto Calle Vargas",
     "area": "Digitalización",
     "roles": [
       "auxiliar"
     ],
-    "activo": true,
+    "activo": false,
     "accesos": {
       "archivoCentral": false,
       "archivoIntermedio": "ninguno",

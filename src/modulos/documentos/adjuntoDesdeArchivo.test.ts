@@ -53,7 +53,7 @@ const principal = (cajaId: string): DatosDocumento => ({
 describe('crear un adjunto desde un archivo', () => {
   it('queda como documento hijo, con su propio código de barras y la caja y el contenedor del principal', async () => {
     const sv = serviciosDePrueba(structuredClone(originales))
-    const caja = await sv.cajas.crear(CAJA, MARCO)
+    const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const padre = await sv.documentos.registrar(principal(caja.id), MARCO)
     const tipo = (await sv.obtenerCatalogos()).tiposDocumentales.find((t) => t.id === padre.tipoDocumentalId)
 
@@ -78,7 +78,7 @@ describe('crear un adjunto desde un archivo', () => {
 
   it('un adjunto no puede tener a su vez otros adjuntos', async () => {
     const sv = serviciosDePrueba(structuredClone(originales))
-    const caja = await sv.cajas.crear(CAJA, MARCO)
+    const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const padre = await sv.documentos.registrar(principal(caja.id), MARCO)
     const tipo = (await sv.obtenerCatalogos()).tiposDocumentales.find((t) => t.id === padre.tipoDocumentalId)
     const hijo = await sv.documentos.guardar(datosDelAdjunto(padre, tipo, { titulo: 'BM-19', cantidadPaginas: 1 }), MARCO)
@@ -87,8 +87,8 @@ describe('crear un adjunto desde un archivo', () => {
 
   it('el adjunto siempre va en la caja y el contenedor del principal, aunque se pida otro', async () => {
     const sv = serviciosDePrueba(structuredClone(originales))
-    const caja = await sv.cajas.crear(CAJA, MARCO)
-    const otraCaja = await sv.cajas.crear({ ...CAJA, descripcion: 'Otra caja' }, MARCO)
+    const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
+    const otraCaja = await sv.cajas.crear({ ...CAJA, descripcion: 'Otra caja' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const padre = await sv.documentos.registrar(principal(caja.id), MARCO)
     const tipo = (await sv.obtenerCatalogos()).tiposDocumentales.find((t) => t.id === padre.tipoDocumentalId)
     const pedido = { ...datosDelAdjunto(padre, tipo, { titulo: 'BM-19', cantidadPaginas: 1 }), cajaId: otraCaja.id, contenedor: 'Carpeta 99' }
@@ -98,8 +98,8 @@ describe('crear un adjunto desde un archivo', () => {
 
   it('si cambia la caja o el contenedor del principal, sus adjuntos lo siguen y queda en el historial', async () => {
     const sv = serviciosDePrueba(structuredClone(originales))
-    const caja = await sv.cajas.crear(CAJA, MARCO)
-    const otraCaja = await sv.cajas.crear({ ...CAJA, descripcion: 'Otra caja' }, MARCO)
+    const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
+    const otraCaja = await sv.cajas.crear({ ...CAJA, descripcion: 'Otra caja' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const padre = await sv.documentos.guardar(principal(caja.id), MARCO)
     const tipo = (await sv.obtenerCatalogos()).tiposDocumentales.find((t) => t.id === padre.tipoDocumentalId)
     const hijo = await sv.documentos.guardar(datosDelAdjunto(padre, tipo, { titulo: 'BM-19', cantidadPaginas: 1 }), MARCO)

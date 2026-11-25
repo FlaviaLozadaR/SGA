@@ -87,7 +87,7 @@ function contrato(cajaId: string, extra: Partial<DatosDocumento> = {}): DatosDoc
 
 async function conCaja() {
   const servicios = serviciosDePrueba(datos)
-  const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
+  const caja = await servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
   return { servicios, caja }
 }
 
@@ -129,7 +129,7 @@ describe('permisos', () => {
     expect(motivoNoPermitidoDocumento(null, solicitud({}), { usuarioId: 'u-oscar', rol: 'usuario' })).toMatch(/Supervisor/)
   })
 
-  it.each(['recibida', 'enviada', 'cancelada', 'completada'] as const)('una solicitud %s no admite documentos', (estado) => {
+  it.each(['enviada', 'cancelada', 'completada'] as const)('una solicitud %s no admite documentos', (estado) => {
     expect(motivoNoPermitidoDocumento(null, solicitud({ estado }), DANIELA)).toMatch(/ya no admite/)
   })
 
@@ -486,7 +486,7 @@ describe('auditoría de documentos', () => {
     const solicitud = await listarTodo(servicios.historial, { filtros: { entidad: 'solicitud', entidadId: 's-409' } })
     expect(solicitud.at(-1)).toMatchObject({ accion: 'Comenzó el registro', valorAnterior: 'asignada', valorNuevo: 'en_proceso', usuarioId: 'u-daniela' })
     const deCaja = await listarTodo(servicios.historial, { filtros: { entidad: 'caja', entidadId: caja.id } })
-    expect(deCaja).toMatchObject([{ accion: 'Creó la caja', valorNuevo: caja.numero, usuarioId: 'u-daniela' }])
+    expect(deCaja).toMatchObject([{ accion: 'Creó la caja', valorNuevo: caja.numero, usuarioId: 'u-lucia' }])
     expect(registrado.estado).toBe('por_digitalizar')
   })
 
@@ -519,7 +519,7 @@ describe('el código de barras no se repite', () => {
     const compartido = memoria()
     const pestanaA = serviciosDePrueba(structuredClone(originales), compartido)
     const pestanaB = serviciosDePrueba(structuredClone(originales), compartido)
-    const caja = await pestanaA.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await pestanaA.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     // La pestaña B no pidió nada todavía: debe ver la caja que creó A.
     expect((await pestanaB.cajas.obtener(caja.id)).numero).toBe(caja.numero)
 
@@ -543,7 +543,7 @@ describe('el código de barras no se repite', () => {
   it('ni después de recargar la página', async () => {
     const compartido = memoria()
     const antes = serviciosDePrueba(structuredClone(originales), compartido)
-    const caja = await antes.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await antes.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const primero = await antes.documentos.guardar(contrato(caja.id), DANIELA)
     const despues = serviciosDePrueba(structuredClone(originales), compartido)
     const segundo = await despues.documentos.guardar(contrato(caja.id), DANIELA)
@@ -555,7 +555,7 @@ describe('el código de barras no se repite', () => {
     const compartido = memoria()
     const a = serviciosDePrueba(structuredClone(originales), compartido)
     const b = serviciosDePrueba(structuredClone(originales), compartido)
-    await a.cajas.crear(CAJA_MANT, DANIELA)
+    await a.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     expect(await listarTodo(b.cajas)).toHaveLength(originales.cajas.length + 1)
     await a.restablecerDatos()
     expect(compartido.contenido[CLAVE_ALMACEN_DATOS]).toBeUndefined()
@@ -566,10 +566,10 @@ describe('el código de barras no se repite', () => {
 describe('cajas', () => {
   it('crea una caja abierta con número de 9 dígitos puesto por el sistema', async () => {
     const servicios = serviciosDePrueba(datos)
-    const caja = await servicios.cajas.crear({ ...CAJA_MANT, codigoAnterior: '013000111', precinto1: 'P-1', precinto2: 'P-2' }, DANIELA)
+    const caja = await servicios.cajas.crear({ ...CAJA_MANT, codigoAnterior: '013000111', precinto1: 'P-1', precinto2: 'P-2' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     expect(caja.numero).toMatch(/^0130\d{5}$/)
-    expect(caja).toMatchObject({ estado: 'abierta', responsableId: 'u-daniela', proceso: 'AI', tipo: 'temporal', codigoAnterior: '013000111', precinto1: 'P-1' })
-    const definitiva = await servicios.cajas.crear({ ...CAJA_MANT, tipo: 'definitiva', ubicacion: 'Archivo Central, pasillo 2' }, DANIELA)
+    expect(caja).toMatchObject({ estado: 'abierta', responsableId: 'u-lucia', proceso: 'AI', tipo: 'temporal', codigoAnterior: '013000111', precinto1: 'P-1' })
+    const definitiva = await servicios.cajas.crear({ ...CAJA_MANT, tipo: 'definitiva', ubicacion: 'Archivo Central, pasillo 2' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     expect(definitiva.numero).toMatch(/^02\d{7}$/)
     expect(definitiva.proceso).toBe('AC')
     expect(definitiva.id).not.toBe(caja.id)
@@ -577,21 +577,21 @@ describe('cajas', () => {
 
   it('dos cajas seguidas no repiten número ni identificador', async () => {
     const servicios = serviciosDePrueba(datos)
-    const cajas = await Promise.all([1, 2, 3, 4, 5].map(() => servicios.cajas.crear(CAJA_MANT, DANIELA)))
+    const cajas = await Promise.all([1, 2, 3, 4, 5].map(() => servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })))
     expect(new Set(cajas.map((c) => c.numero)).size).toBe(5)
     expect(new Set(cajas.map((c) => c.id)).size).toBe(5)
   })
 
   it('el número de una caja nueva no reutiliza uno que ya existe, aunque se reciclen los viejos', async () => {
     const servicios = serviciosDePrueba(datos)
-    const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     expect(datos.cajas.map((c) => c.numero)).not.toContain(caja.numero)
   })
 
   it('valida los datos y el rol', async () => {
     const servicios = serviciosDePrueba(datos)
-    expect((await rechazo(servicios.cajas.crear({ ...CAJA_MANT, ubicacion: '' }, DANIELA)))?.codigo).toBe('datos_invalidos')
-    expect((await rechazo(servicios.cajas.crear({ ...CAJA_MANT, gerenciaId: 'g-no' }, DANIELA)))?.codigo).toBe('datos_invalidos')
+    expect((await rechazo(servicios.cajas.crear({ ...CAJA_MANT, ubicacion: '' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })))?.codigo).toBe('datos_invalidos')
+    expect((await rechazo(servicios.cajas.crear({ ...CAJA_MANT, gerenciaId: 'g-no' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })))?.codigo).toBe('datos_invalidos')
     expect((await rechazo(servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-paola', rol: 'administrador' })))?.codigo).toBe('accion_no_permitida')
   })
 
@@ -647,7 +647,7 @@ describe('posibles duplicados', () => {
 
   it('registrar pide el motivo y lo guarda; sin duplicado, no lo guarda', async () => {
     const servicios = serviciosDePrueba(datos)
-    const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const base = { ...comoExistente(), cajaId: caja.id, gerenciaId: 'g-mant', titulo: 'Pedido repetido', valoresCampos: { 'c-codigo-de-proveedor': '100234' } }
     expect((await servicios.documentos.buscarDuplicados(base)).length).toBeGreaterThan(0)
 
@@ -668,7 +668,7 @@ describe('posibles duplicados', () => {
 
   it('al editar un documento no se avisa de duplicado contra sí mismo', async () => {
     const servicios = serviciosDePrueba(datos)
-    const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const creado = await servicios.documentos.guardar({ ...contrato(caja.id), numeroPedido: '4511112222', contratoMarco: 'CM-7777' }, DANIELA)
     expect(await servicios.documentos.buscarDuplicados({ ...contrato(caja.id), numeroPedido: '4511112222', contratoMarco: 'CM-7777' }, creado.id)).toEqual([])
     expect((await servicios.documentos.buscarDuplicados({ ...contrato(caja.id), numeroPedido: '4511112222', contratoMarco: 'CM-7777' })).map((d) => d.id)).toEqual([creado.id])
@@ -710,7 +710,7 @@ describe('persistencia', () => {
   it('lo registrado sobrevive a recargar y "restablecer" vuelve a los datos de ejemplo', async () => {
     const compartido = memoria()
     const antes = serviciosDePrueba(structuredClone(originales), compartido)
-    const caja = await antes.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await antes.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const registrado = await antes.documentos.registrar(contrato(caja.id), DANIELA)
     const recargado = serviciosDePrueba(structuredClone(originales), compartido)
     expect((await recargado.documentos.obtener(registrado.id)).estado).toBe('por_digitalizar')
@@ -724,7 +724,7 @@ describe('persistencia', () => {
   it('solo guarda las tablas que cambiaron', async () => {
     const compartido = memoria()
     const servicios = serviciosDePrueba(structuredClone(originales), compartido)
-    const caja = await servicios.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     await servicios.documentos.guardar(contrato(caja.id), DANIELA)
     const { tablas } = JSON.parse(compartido.contenido[CLAVE_ALMACEN_DATOS]!) as { tablas: object }
     expect(Object.keys(tablas).sort()).toEqual(['cajas', 'contenedores', 'documentos', 'historial', 'observaciones', 'solicitudes'])
@@ -739,7 +739,7 @@ describe('persistencia', () => {
       },
     }
     const servicios = serviciosDePrueba(structuredClone(originales), lleno)
-    const error = await rechazo(servicios.cajas.crear(CAJA_MANT, DANIELA))
+    const error = await rechazo(servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const }))
     expect(error?.codigo).toBe('sin_almacenamiento')
     expect(await listarTodo(servicios.cajas)).toHaveLength(originales.cajas.length)
   })

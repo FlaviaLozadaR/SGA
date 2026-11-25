@@ -35,7 +35,7 @@
     "responsableId": null,
     "estado": "recibida",
     "ubicacionTemporal": "Vagón 2",
-    "observaciones": null,
+    "observaciones": "Contrato de Mantenimiento Oleoducto",
     "motivoCancelacion": null
   },
   {
@@ -55,7 +55,7 @@
     "responsableId": null,
     "estado": "recibida",
     "ubicacionTemporal": "Vagón 1",
-    "observaciones": null,
+    "observaciones": "Estados financieros del cierre de gestión",
     "motivoCancelacion": null
   },
   {
@@ -75,7 +75,7 @@
     "responsableId": "u-daniela",
     "estado": "asignada",
     "ubicacionTemporal": "Vagón 3",
-    "observaciones": null,
+    "observaciones": "Informe Mensual Integridad Ductos",
     "motivoCancelacion": null
   },
   {
@@ -97,7 +97,7 @@
     "responsableId": "u-marco",
     "estado": "en_proceso",
     "ubicacionTemporal": "Vagón Producción",
-    "observaciones": null,
+    "observaciones": "Respaldos y adendas del contrato de servicios",
     "motivoCancelacion": null
   },
   {
@@ -116,7 +116,7 @@
     "responsableId": null,
     "estado": "cancelada",
     "ubicacionTemporal": null,
-    "observaciones": null,
+    "observaciones": "Información administrativa de servicios generales",
     "motivoCancelacion": "La gerencia retiró el pedido antes de entregar los documentos."
   },
   {
@@ -135,7 +135,7 @@
     "responsableId": "u-daniela",
     "estado": "en_digitalizacion",
     "ubicacionTemporal": "Vagón Producción",
-    "observaciones": null,
+    "observaciones": "Fiscalización de contratos de mantenimiento de planta",
     "motivoCancelacion": null
   },
   {
@@ -156,7 +156,7 @@
     "responsableId": "u-marco",
     "estado": "en_proceso",
     "ubicacionTemporal": null,
-    "observaciones": null,
+    "observaciones": "Anexos y contratos SAP del proceso de contratación",
     "motivoCancelacion": null
   },
   {
@@ -177,7 +177,7 @@
     "responsableId": "u-daniela",
     "estado": "en_proceso",
     "ubicacionTemporal": null,
-    "observaciones": null,
+    "observaciones": "Revisión de tarifas y respaldos de adenda",
     "motivoCancelacion": null
   },
   {
@@ -200,7 +200,7 @@
     "responsableId": "u-marco",
     "estado": "completada",
     "ubicacionTemporal": null,
-    "observaciones": null,
+    "observaciones": "Contratos SAP y anexos de procesos cerrados",
     "motivoCancelacion": null
   },
   {
@@ -221,7 +221,7 @@
     "responsableId": "u-daniela",
     "estado": "completada",
     "ubicacionTemporal": null,
-    "observaciones": null,
+    "observaciones": "Estados financieros y contratos de la gestión anterior",
     "motivoCancelacion": null
   },
   {
@@ -244,7 +244,7 @@
     "responsableId": "u-marco",
     "estado": "completada",
     "ubicacionTemporal": null,
-    "observaciones": null,
+    "observaciones": "Anexos de procesos y fiscalización de contrato",
     "motivoCancelacion": null
   },
   {
@@ -263,7 +263,7 @@
     "responsableId": "u-daniela",
     "estado": "completada",
     "ubicacionTemporal": null,
-    "observaciones": null,
+    "observaciones": "Información administrativa archivada de 2025",
     "motivoCancelacion": null
   }
 ]

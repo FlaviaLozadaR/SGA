@@ -1,3 +1,4 @@
+import { siglaDelTipo, siguienteCodigoDeDocumento } from '@/lib/tiposDocumentales'
 import type { DatosEjemplo } from '@/datos'
 import { ErrorServicio } from '../errores'
 import { convertirRoles } from '@/modelo/permisos'
@@ -72,6 +73,10 @@ export class Almacen {
       if (tablas.usuarios) {
         this.datosActuales.usuarios = tablas.usuarios.map((u) => ({ ...u, roles: convertirRoles(u.roles) }))
       }
+      // Los documentos guardados antes de que el sistema les diera su código DOC-AAA-0000 lo reciben al cargar, sin pedir restablecer los datos.
+      if (tablas.documentos) {
+        this.datosActuales.documentos = conCodigosDeDocumento(tablas.documentos, this.datosActuales.tiposDocumentales)
+      }
     } catch {
       // Lo guardado está dañado: se vuelve a los datos de ejemplo.
       this.olvidarGuardado()
@@ -129,4 +134,19 @@ export class Almacen {
   restablecer() {
     this.olvidarGuardado()
   }
+}
+
+/** A los documentos que no tienen código se les da el siguiente de su sigla, en el orden en que se registraron. Los adjuntos no llevan. */
+function conCodigosDeDocumento(documentos: DatosEjemplo['documentos'], tipos: DatosEjemplo['tiposDocumentales']): DatosEjemplo['documentos'] {
+  const codigos: (string | null)[] = documentos.map((d) => d.codigoDocumento)
+  const nuevos = new Map<string, string>()
+  for (const documento of [...documentos].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (documento.codigoDocumento || documento.documentoPadreId) continue
+    const tipo = tipos.find((t) => t.id === documento.tipoDocumentalId)
+    if (!tipo) continue
+    const codigo = siguienteCodigoDeDocumento(siglaDelTipo(tipo), codigos)
+    codigos.push(codigo)
+    nuevos.set(documento.id, codigo)
+  }
+  return nuevos.size === 0 ? documentos : documentos.map((d) => (nuevos.has(d.id) ? { ...d, codigoDocumento: nuevos.get(d.id)! } : d))
 }

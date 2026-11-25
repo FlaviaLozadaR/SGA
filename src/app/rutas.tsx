@@ -9,32 +9,24 @@ import { ETIQUETAS_ROL } from '@/modelo'
 import { PantallaAdministracion } from '@/modulos/administracion/PantallaAdministracion'
 import { PantallaCatalogoCampos } from '@/modulos/administracion/PantallaCatalogoCampos'
 import { PantallaIndicadores } from '@/modulos/administracion/PantallaIndicadores'
+import { PantallaCajas } from '@/modulos/administracion/PantallaCajas'
+import { PantallaArchivoFinal } from '@/modulos/administracion/PantallaArchivoFinal'
 import { PantallaOperaciones } from '@/modulos/administracion/PantallaOperaciones'
 import { PantallaBusquedaRepositorio } from '@/modulos/administracion/PantallaBusquedaRepositorio'
 import { PantallaConfiguracionSistema } from '@/modulos/administracion/PantallaConfiguracionSistema'
 import { PantallaEntregaDocumental } from '@/modulos/administracion/PantallaEntregaDocumental'
 import { PantallaDocumentoEntrega } from '@/modulos/administracion/PantallaDocumentoEntrega'
 import { PantallaRegistroMasivo } from '@/modulos/documentos/PantallaRegistroMasivo'
-import { PantallaEntregaDocumentos } from '@/modulos/documentos/PantallaEntregaDocumentos'
 import { PantallaSeguridad } from '@/modulos/administracion/PantallaSeguridad'
 import { PantallaTiposDocumentales } from '@/modulos/administracion/PantallaTiposDocumentales'
-import { PantallaCajas } from '@/modulos/cajas/PantallaCajas'
-import { PantallaDetalleCaja } from '@/modulos/cajas/PantallaDetalleCaja'
 import { PantallaEtiqueta } from '@/modulos/cajas/PantallaEtiqueta'
-import { PantallaCalidad } from '@/modulos/calidad/PantallaCalidad'
-import { PantallaLoteCalidad } from '@/modulos/calidad/PantallaLoteCalidad'
-import { PantallaRevisionCalidad } from '@/modulos/calidad/PantallaRevisionCalidad'
 import { PantallaCola } from '@/modulos/digitalizacion/PantallaCola'
 import { PantallaLimpieza } from '@/modulos/digitalizacion/PantallaLimpieza'
-import { PantallaSubida } from '@/modulos/digitalizacion/PantallaSubida'
-import { PantallaLote } from '@/modulos/documentos/PantallaLote'
 import { PantallaRegistro } from '@/modulos/documentos/PantallaRegistro'
 import { PantallaBusqueda } from '@/modulos/busqueda/PantallaBusqueda'
 import { PantallaInicio } from '@/modulos/inicio/PantallaInicio'
-import { PantallaDetalleSolicitud } from '@/modulos/solicitudes/PantallaDetalleSolicitud'
 import { PantallaNuevoDocumento } from '@/modulos/administracion/PantallaNuevoDocumento'
 import { PantallaNuevaSolicitud } from '@/modulos/solicitudes/PantallaNuevaSolicitud'
-import { PantallaSolicitudes } from '@/modulos/solicitudes/PantallaSolicitudes'
 import { PANTALLAS, type Pantalla } from '@/navegacion/pantallas'
 import { useActor, useSesion } from '@/sesion/sesion'
 
@@ -61,31 +53,23 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'catalogo-campos': PantallaCatalogoCampos,
   'tipos-documentales': PantallaTiposDocumentales,
   seguridad: PantallaSeguridad,
-  'entrega-documentos': PantallaEntregaDocumentos,
   'registro-masivo': PantallaRegistroMasivo,
   'entrega-documental': PantallaEntregaDocumental,
   'detalle-documento-entrega': PantallaDocumentoEntrega,
   'busqueda-repositorio': PantallaBusquedaRepositorio,
   'nuevo-documento': PantallaNuevoDocumento,
   operaciones: PantallaOperaciones,
+  'archivo-final': PantallaArchivoFinal,
+  cajas: PantallaCajas,
   indicadores: PantallaIndicadores,
   'configuracion-sistema': PantallaConfiguracionSistema,
   busqueda: PantallaBusqueda,
   inicio: PantallaInicio,
   'nueva-solicitud': PantallaNuevaSolicitud,
-  solicitudes: PantallaSolicitudes,
-  'detalle-solicitud': PantallaDetalleSolicitud,
   registro: PantallaRegistro,
-  'registro-lote': PantallaLote,
-  cajas: PantallaCajas,
-  'detalle-caja': PantallaDetalleCaja,
   etiqueta: PantallaEtiqueta,
   'cola-digitalizacion': PantallaCola,
   limpieza: PantallaLimpieza,
-  subida: PantallaSubida,
-  calidad: PantallaCalidad,
-  'lote-calidad': PantallaLoteCalidad,
-  'revision-calidad': PantallaRevisionCalidad,
 }
 
 /** Control de acceso por rol. */

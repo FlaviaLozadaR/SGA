@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { ETIQUETAS_ROL, ROLES } from '@/modelo'
+import { ETIQUETAS_ROL, type Rol } from '@/modelo'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useConsulta } from '@/hooks/useConsulta'
 import { rutaGerencia } from '@/lib/gerencias'
@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils'
 import { idDelMenuActivo, menuParaRol } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { useActor, useSesion } from '@/sesion/sesion'
+
+const ORDEN_ROLES_SELECTOR: readonly Rol[] = ['administrador', 'colaborador', 'auxiliar', 'gestor', 'usuario']
 
 interface Props {
   /** Se llama al elegir una opción; en móvil cierra el panel. */
@@ -72,7 +74,7 @@ export function BarraLateral({ alNavegar }: Props) {
         <div>
           <p className="px-1 pb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">Cambiar de rol</p>
           <div role="group" aria-label="Cambiar de rol" className="grid grid-cols-2 gap-1.5">
-            {ROLES.map((opcion) => {
+            {ORDEN_ROLES_SELECTOR.map((opcion) => {
               const actual = opcion === rol
               return (
                 <button
@@ -90,6 +92,7 @@ export function BarraLateral({ alNavegar }: Props) {
                   }}
                   className={cn(
                     'rounded-md border px-2 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    opcion === 'usuario' && 'col-span-2',
                     actual ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >

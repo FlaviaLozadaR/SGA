@@ -1,6 +1,7 @@
 import {
   claveDeCocido,
   estadoInicialDeContenedor,
+  problemasDelNumero,
   siguienteCodigoContenedor,
   type Actor,
   puedeEnCajas,
@@ -89,6 +90,23 @@ export function crearRepositorioContenedores(almacen: Almacen, ahora: () => stri
 
   return {
     ...base,
+
+    crear({ cajaId, texto }, actor: Actor) {
+      return demora(() =>
+        almacen.transaccion(['contenedores', 'historial'], () => {
+          if (!puedeEnCajas('crear', actor.rol)) throw accionNoPermitida('Solo el Supervisor crea contenedores.')
+          const caja = almacen.datos.cajas.find((c) => c.id === cajaId)
+          if (!caja) throw noEncontrado('La caja no existe.')
+          if (caja.estado === 'cerrada') throw accionNoPermitida(`La caja ${caja.numero} está cerrada: ya no admite contenedores nuevos.`)
+          const problemas = problemasDelNumero(texto, 'el contenedor')
+          if (problemas.length > 0) throw datosInvalidos(problemas.join(' '))
+          if (buscarContenedor(almacen, cajaId, texto)) throw datosInvalidos(`La caja ${caja.numero} ya tiene el contenedor «${texto.trim()}».`)
+          const { contenedor } = asegurarContenedor(almacen, ahora, cajaId, texto)
+          auditor('contenedor', contenedor.id, actor, { accion: 'Creó el contenedor', valorAnterior: null, valorNuevo: contenedor.texto, detalle: `En la caja ${caja.numero}.` })
+          return structuredClone(contenedor)
+        }),
+      )
+    },
 
     previsualizar(cocidos) {
       return demora(() => {

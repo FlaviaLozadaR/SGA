@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { Settings } from 'lucide-react'
 import { ROLES } from '@/modelo'
 import { idDelMenuActivo, menuParaRol, PANTALLAS } from './pantallas'
 
@@ -7,7 +8,7 @@ describe('catálogo de pantallas', () => {
     const numeros = new Set(PANTALLAS.map((p) => p.numero))
     // Faltan a propósito: «Administración de reportes» (22), «Panel de productividad», «Préstamos y solicitudes», «Vínculos» y «Estado de cajas y resumen», que se quitaron.
     expect(numeros.has(22)).toBe(false)
-    expect(numeros.size).toBeGreaterThan(15)
+    expect(numeros.size).toBeGreaterThan(10)
   })
 
   it('no repite ids ni rutas', () => {
@@ -27,10 +28,10 @@ describe('catálogo de pantallas', () => {
     expect([...ROLES]).toEqual(['colaborador', 'auxiliar', 'gestor', 'usuario', 'administrador'])
   })
 
-  it('el Supervisor ve todo el flujo: solicitudes, registro, digitalización, calidad, cajas y búsqueda', () => {
+  it('el Supervisor ve el flujo: registro, digitalización y búsqueda', () => {
     const ids = menuParaRol('colaborador').map((p) => p.id)
     expect(ids).toEqual(
-      expect.arrayContaining(['inicio', 'nuevo-documento', 'solicitudes', 'cola-digitalizacion', 'calidad', 'cajas', 'busqueda']),
+      expect.arrayContaining(['inicio', 'nuevo-documento', 'busqueda-repositorio']),
     )
     // «Crear documento» no está en el menú: se llega desde Inicio y desde cada solicitud.
     expect(ids).not.toContain('registro')
@@ -38,7 +39,7 @@ describe('catálogo de pantallas', () => {
 
   it('el Supervisor no ve la administración del sistema', () => {
     const ids = menuParaRol('colaborador').map((p) => p.id)
-    for (const id of ['catalogo-campos', 'tipos-documentales', 'seguridad', 'entrega-documentos', 'administracion']) expect(ids, id).not.toContain(id)
+    for (const id of ['catalogo-campos', 'tipos-documentales', 'seguridad', 'administracion']) expect(ids, id).not.toContain(id)
   })
 
   it('«Nueva entrega» (crear solicitud) no está en el menú: se llega por el botón, y al Auxiliar solo le sirve con reemplazo', () => {
@@ -57,7 +58,15 @@ describe('catálogo de pantallas', () => {
     expect(PANTALLAS.find((p) => p.id === 'nueva-solicitud')!.roles).toContain('usuario')
     expect(idDelMenuActivo(PANTALLAS.find((p) => p.id === 'nueva-solicitud'), 'usuario')).toBe('entrega-documental')
     // No entra al detalle de solicitudes ni al trabajo del equipo.
-    for (const id of ['detalle-solicitud', 'solicitudes', 'cajas', 'calidad', 'cola-digitalizacion']) expect(PANTALLAS.find((p) => p.id === id)!.roles, id).not.toContain('usuario')
+    for (const id of ['cola-digitalizacion']) expect(PANTALLAS.find((p) => p.id === id)!.roles, id).not.toContain('usuario')
+  })
+
+  it('el Gestor usa la búsqueda del repositorio y no la búsqueda general sin alcance por Gerencia', () => {
+    const ids = menuParaRol('gestor').map((p) => p.id)
+    expect(ids).toContain('busqueda-repositorio')
+    expect(ids).not.toContain('busqueda')
+    expect(PANTALLAS.find((p) => p.id === 'busqueda-repositorio')!.roles).toContain('gestor')
+    expect(PANTALLAS.find((p) => p.id === 'busqueda')!.roles).not.toContain('gestor')
   })
 
   it('«Registro masivo» está en la sección Registro, para el Supervisor y el Auxiliar', () => {
@@ -70,14 +79,46 @@ describe('catálogo de pantallas', () => {
 
   it('el administrador solo administra', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).map((p) => p.id)
-    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'indicadores', 'configuracion-sistema'].sort())
+    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'indicadores', 'configuracion-sistema'].sort())
   })
 
-  it('el menú es una lista plana en orden de proceso, y «Configuración del sistema» va al final y separada', () => {
-    expect(menuParaRol('administrador').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'indicadores', 'configuracion-sistema'])
-    expect(menuParaRol('administrador').at(-1)).toMatchObject({ id: 'configuracion-sistema', separada: true })
+  it('el menú del Supervisor y Auxiliar respeta el orden del sidebar y deja las opciones restantes debajo de Reportes', () => {
+    expect(menuParaRol('colaborador').map((p) => p.id)).toEqual([
+      'inicio',
+      'entrega-documental',
+      'busqueda-repositorio',
+      'nuevo-documento',
+      'operaciones',
+      'archivo-final',
+      'cajas',
+      'indicadores',
+      'registro-masivo',
+      'etiqueta',
+    ])
+    expect(menuParaRol('colaborador').map((p) => p.tituloMenu ?? p.titulo)[7]).toBe('Reportes')
+    expect(menuParaRol('auxiliar').map((p) => p.id)).toEqual([
+      'inicio',
+      'entrega-documental',
+      'busqueda-repositorio',
+      'nuevo-documento',
+      'operaciones',
+      'archivo-final',
+      'registro-masivo',
+      'etiqueta',
+    ])
+  })
+
+  it('«Configuración» usa el icono de engranaje y no lleva una separación en el menú', () => {
+    expect(menuParaRol('administrador').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'indicadores', 'configuracion-sistema'])
+    const configuracion = menuParaRol('administrador').at(-1)!
+    expect(configuracion).toMatchObject({
+      id: 'configuracion-sistema',
+      titulo: 'Configuración del sistema',
+      tituloMenu: 'Configuración',
+      icono: Settings,
+    })
+    expect(configuracion.separada).toBeUndefined()
     expect(menuParaRol('usuario').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda'])
-    expect(menuParaRol('colaborador').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'solicitudes', 'nuevo-documento', 'registro-masivo', 'cajas', 'etiqueta', 'cola-digitalizacion', 'subida', 'calidad', 'busqueda', 'operaciones', 'indicadores'])
     expect(menuParaRol('auxiliar').map((p) => p.id)).not.toContain('indicadores')
     // Cada paso del proceso va en su orden.
     const pasos = menuParaRol('colaborador').flatMap((p) => (p.paso ? [p.paso] : []))
@@ -108,10 +149,10 @@ describe('catálogo de pantallas', () => {
     expect(menuParaRol('administrador').some((p) => p.id === 'administracion')).toBe(false)
   })
 
-  it('el detalle de solicitud no está en el menú, pero sí sus listas', () => {
+  it('ni el detalle de solicitud ni la lista de solicitudes existen: salieron del menú y de las pantallas', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).map((p) => p.id)
-    for (const rol of ROLES) expect(delRol(rol)).not.toContain('detalle-solicitud')
-    expect(delRol('colaborador')).toEqual(expect.arrayContaining(['solicitudes']))
+    for (const id of ['detalle-solicitud', 'solicitudes']) expect(PANTALLAS.some((p) => p.id === id), id).toBe(false)
+    for (const rol of ROLES) expect(delRol(rol)).not.toContain('solicitudes')
   })
 
   it('el detalle de un documento de Entrega Documental es de solo lectura y vuelve a esa sección', () => {
@@ -128,20 +169,12 @@ describe('catálogo de pantallas', () => {
   describe('opción del menú marcada como activa', () => {
     const pantalla = (id: string) => PANTALLAS.find((p) => p.id === id)!
 
-    it('en el detalle de una solicitud se marca la lista de solicitudes', () => {
-      expect(idDelMenuActivo(pantalla('detalle-solicitud'), 'colaborador')).toBe('solicitudes')
-    })
-
     it('las demás pantallas anidadas marcan la opción de la que cuelgan', () => {
-      expect(idDelMenuActivo(pantalla('registro'), 'colaborador')).toBe('solicitudes')
-      expect(idDelMenuActivo(pantalla('registro-lote'), 'colaborador')).toBe('solicitudes')
-      expect(idDelMenuActivo(pantalla('detalle-caja'), 'colaborador')).toBe('cajas')
-      expect(idDelMenuActivo(pantalla('lote-calidad'), 'colaborador')).toBe('calidad')
-      expect(idDelMenuActivo(pantalla('revision-calidad'), 'colaborador')).toBe('calidad')
+      expect(idDelMenuActivo(pantalla('registro'), 'colaborador')).toBe('entrega-documental')
     })
 
     it('una pantalla del menú se marca a sí misma', () => {
-      expect(idDelMenuActivo(pantalla('cajas'), 'colaborador')).toBe('cajas')
+      expect(idDelMenuActivo(pantalla('etiqueta'), 'colaborador')).toBe('etiqueta')
       expect(idDelMenuActivo(undefined, 'colaborador')).toBeUndefined()
     })
 

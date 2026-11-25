@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
-import { ESTADOS_DOCUMENTO, ROLES } from '@/modelo'
-import { menuParaRol, PANTALLAS } from '@/navegacion/pantallas'
+import { ESTADOS_DOCUMENTO } from '@/modelo'
+import { PANTALLAS } from '@/navegacion/pantallas'
 import {
   ESTADOS_DE_DOCUMENTO_DE_ENTREGA,
   ESTADOS_DE_ENTREGA,
@@ -94,9 +94,7 @@ describe('la lista en pantalla', () => {
 })
 
 describe('«Entrega de documentos»', () => {
-  it('sigue existiendo, solo para el administrador, pero ya no sale en ningún menú', () => {
-    const p = PANTALLAS.find((x) => x.id === 'entrega-documentos')!
-    expect(p).toMatchObject({ ruta: '/documentos/entrega', titulo: 'Entrega de documentos', roles: ['administrador'] })
-    for (const rol of ROLES) expect(menuParaRol(rol).map((x) => x.id), rol).not.toContain('entrega-documentos')
+  it('ya no existe como pantalla', () => {
+    expect(PANTALLAS.some((x) => x.id === 'entrega-documentos')).toBe(false)
   })
 })

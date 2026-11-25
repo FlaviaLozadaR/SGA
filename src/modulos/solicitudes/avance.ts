@@ -36,6 +36,8 @@ function pasoActual(solicitud: Solicitud, documentos: readonly Documento[]): num
       return 0
     case 'asignada':
       return 1
+    case 'en_calidad':
+      return 2
     case 'en_digitalizacion':
       return 2
     case 'completada':

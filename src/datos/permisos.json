@@ -88,5 +88,32 @@
     "buscar": true,
     "verImagen": false,
     "prestar": false
+  },
+  {
+    "usuarioId": "u-hever",
+    "gerenciaId": "g-peb",
+    "principal": true,
+    "entregar": true,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-juancarlos-s",
+    "gerenciaId": "g-peb",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": true,
+    "prestar": false
+  },
+  {
+    "usuarioId": "u-exauxiliar",
+    "gerenciaId": "g-peb",
+    "principal": true,
+    "entregar": false,
+    "buscar": true,
+    "verImagen": false,
+    "prestar": false
   }
 ]

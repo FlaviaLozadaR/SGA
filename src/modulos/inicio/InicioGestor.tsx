@@ -56,7 +56,7 @@ export function InicioGestor() {
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link to={rutaDe({ pantallaId: 'busqueda' })}>
+              <Link to={rutaDe({ pantallaId: 'busqueda-repositorio' })}>
                 <Search aria-hidden />
                 Buscar en Archivo
               </Link>

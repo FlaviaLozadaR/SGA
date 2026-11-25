@@ -83,7 +83,11 @@ const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
 describe('la tabla de permisos de cajas', () => {
   it('tiene una fila por acción y todas son de los Supervisores', () => {
     expect(Object.keys(PERMISOS_DE_CAJAS).sort()).toEqual([...ACCIONES_DE_CAJAS].sort())
-    for (const accion of ACCIONES_DE_CAJAS) expect([...PERMISOS_DE_CAJAS[accion]].sort(), accion).toEqual([...ROLES_COLABORADORES].sort())
+    // Ver e imprimir etiquetas: Supervisor y Auxiliar. Crear, modificar y cerrar cajas: solo el Supervisor.
+    for (const accion of ACCIONES_DE_CAJAS) {
+      const esperado = ['crear', 'modificar'].includes(accion) ? ['colaborador'] : [...ROLES_COLABORADORES].sort()
+      expect([...PERMISOS_DE_CAJAS[accion]].sort(), accion).toEqual(esperado)
+    }
   })
 
   it('el administrador no cambia: no gestiona cajas', () => {
@@ -93,13 +97,12 @@ describe('la tabla de permisos de cajas', () => {
     }
   })
 
-  it('el Supervisor ve «Cajas y contenedores», su detalle y la pantalla Etiqueta; el administrador no', () => {
+  it('el Supervisor ve la pantalla Etiqueta; el administrador no', () => {
     for (const rol of ROLES) {
       const ven = menuParaRol(rol).map((p) => p.id)
       const colaborador = ROLES_COLABORADORES.includes(rol)
-      expect(ven.includes('cajas'), rol).toBe(colaborador)
       expect(ven.includes('etiqueta'), rol).toBe(colaborador)
-      for (const id of ['cajas', 'detalle-caja', 'etiqueta']) {
+      for (const id of ['etiqueta']) {
         expect(PANTALLAS.find((p) => p.id === id)!.roles.includes(rol), `${id} / ${rol}`).toBe(colaborador)
       }
     }

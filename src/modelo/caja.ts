@@ -7,6 +7,8 @@ export const ESTADOS_DE_CAJA_APROBABLES: readonly EstadoCaja[] = ['abierta', 'en
 
 /** Lo que escribe quien crea una caja. El número de 9 dígitos lo genera el sistema. */
 export interface DatosCaja {
+  /** El número lo escribe quien crea la caja (el sistema no lo asigna por ahora). Vacío: el sistema pone uno de 9 dígitos. */
+  numero?: string
   tipo: 'temporal' | 'definitiva'
   gerenciaId: Id
   ubicacion: string
@@ -51,9 +53,18 @@ export function normalizarContenedor(s: string | null | undefined): string | nul
   return trimmed.replace(/\d+$/, (m) => m.padStart(2, '0'))
 }
 
+/** El número de una caja o de un contenedor lo escribe la persona: no puede ir vacío ni pasarse de largo. */
+export function problemasDelNumero(numero: string, de: string): string[] {
+  const limpio = numero.trim()
+  if (limpio === '') return [`Escribe el número de ${de}.`]
+  if (limpio.length > 20) return [`El número de ${de} admite hasta 20 caracteres.`]
+  return []
+}
+
 /** Mensajes claros para lo que falte o esté mal. Vacío si está bien. */
 export function problemasDeCaja(datos: DatosCaja): string[] {
   const problemas: string[] = []
+  if (datos.numero !== undefined) problemas.push(...problemasDelNumero(datos.numero, 'la caja'))
   if (!datos.gerenciaId) problemas.push('Elige la gerencia de la caja.')
   if (datos.ubicacion.trim() === '') problemas.push('Indica la ubicación de la caja.')
   if (datos.codigoAnterior && !FORMATO_NUMERO_CAJA.test(datos.codigoAnterior)) {

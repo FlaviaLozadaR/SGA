@@ -555,7 +555,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
             navegar(rutaDe({ pantallaId: 'registro', filtros: siguiente ? { solicitud: solicitud.codigoGenerico, documento: siguiente.id } : { solicitud: solicitud.codigoGenerico, nuevo: '1' } }))
           } else {
             // El aviso de éxito ya salió: se vuelve a la solicitud, donde el documento aparece como registrado.
-            navegar(rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } }))
+            navegar(rutaDe({ pantallaId: 'entrega-documental' }))
           }
         } catch (error) {
           setErrorEnvio(error)
@@ -914,7 +914,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                   </Button>
                 )}
                 <Button asChild variant="ghost" className="ml-auto">
-                  <Link to={rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } })}>Volver a la solicitud</Link>
+                  <Link to={rutaDe({ pantallaId: 'entrega-documental' })}>Volver a Entrega documental</Link>
                 </Button>
               </div>
             </div>
@@ -1000,7 +1000,7 @@ function ContextoRegistro({ solicitud, documento, padre, posicion, registrados, 
             Registro de documento
           </h1>
           <p className="text-sm text-muted-foreground">
-            <Link to={rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } })} className="font-medium text-primary hover:underline">
+            <Link to={rutaDe({ pantallaId: 'entrega-documental' })} className="font-medium text-primary hover:underline">
               {solicitud.codigoGenerico}
             </Link>{' '}
             · {rutaGerenciaTexto} · Solicita {solicitud.solicitante}

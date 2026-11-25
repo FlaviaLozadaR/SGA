@@ -40,8 +40,8 @@ export function BotonReemplazante() {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-2 p-3" aria-label="Quién te reemplaza">
-        <p className="text-sm font-medium">Quién te reemplaza</p>
-        <p className="text-xs text-muted-foreground">Mientras no estés, los marcados pueden asignar y crear solicitudes. Sin nadie, solo tú.</p>
+        <p className="text-sm font-medium">Reemplazante
+        </p>
         {posibles.length === 0 ? (
           <p className="text-sm text-muted-foreground">Todavía no tienes auxiliares en tu lista. El administrador los agrega al editar tu usuario.</p>
         ) : (

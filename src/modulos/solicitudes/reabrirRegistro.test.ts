@@ -128,7 +128,7 @@ describe('reabrir el registro de una solicitud', () => {
 
   it('al reabrir se pueden registrar documentos nuevos; antes de reabrir no', async () => {
     const sv = nuevosServicios()
-    const caja = await sv.cajas.crear(CAJA, MARCO)
+    const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     await finalizada(sv)
     await rechaza(sv.documentos.guardar(documentoNuevo(caja.id), MARCO))
     await sv.solicitudes.reabrirRegistro(SOLICITUD, MARCO)

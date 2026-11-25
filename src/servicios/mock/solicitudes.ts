@@ -4,10 +4,20 @@ import {
   estadoInicialPara,
   estadoTras,
   motivoNoPermitido,
+  puedeAplicar,
+  DESTINOS_DE_ARCHIVO,
+  ETIQUETAS_DESTINO_DE_ARCHIVO,
+  cajasDelDocumento,
+  problemasDeLaCaja,
+  problemasDelFolio,
+  problemasDeLosDatos,
+  puedeAsignarSolicitudes,
+  siguienteRemesa,
   requiereUbicacion,
   type AccionSolicitud,
   type Actor,
   type Id,
+  type RecoleccionFisica,
   type Solicitud,
 } from '@/modelo'
 import type { NuevaSolicitud, RepositorioSolicitudes } from '../contratos'
@@ -46,18 +56,37 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
     almacen.datos.solicitudes = almacen.datos.solicitudes.map((s) => (s.id === actualizada.id ? actualizada : s))
   }
 
+  function guardarAsignacion(solicitud: Solicitud, estado: Solicitud['estado'], responsableId: Id, actor: Actor) {
+    exigirUsuario(responsableId)
+    const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
+    if (!responsable?.activo || !responsable.roles.some(esOperativo)) {
+      throw datosInvalidos('El responsable debe ser una persona activa del equipo.')
+    }
+    if (solicitud.responsableId === responsableId) return
+    // Lo digital no se recoge: asignarlo en Ingreso solo la deja recibida. Lo físico sigue en Recolección hasta que se recoge.
+    if (solicitud.estado === 'enviada' && !requiereUbicacion(solicitud.formato)) estado = 'recibida'
+    reemplazar({ ...solicitud, estado, responsableId })
+    auditar(solicitud.id, actor, {
+      accion: solicitud.responsableId ? 'Reasignó la solicitud' : 'Asignó la solicitud',
+      valorAnterior: solicitud.responsableId,
+      valorNuevo: responsableId,
+      ...(estado !== solicitud.estado ? { detalle: `La solicitud pasó a ${ETIQUETAS_ESTADO_SOLICITUD[estado]}.` } : {}),
+    })
+  }
+
   /** Valida todas antes de tocar ninguna: una acción en grupo se aplica entera o no se aplica. */
   function enGrupo(
     ids: readonly Id[],
     accion: AccionSolicitud,
     actor: Actor,
     aplicar: (solicitud: Solicitud, estadoNuevo: Solicitud['estado']) => void,
+    validarPermiso: (accion: AccionSolicitud, solicitud: Solicitud, actor: Actor) => void = (a, s, quien) => exigirPermiso(a, s, quien),
   ): Promise<Solicitud[]> {
     return demora(() =>
       almacen.transaccion(['solicitudes', 'documentos', 'historial'], () => {
         if (ids.length === 0) throw datosInvalidos('Elige al menos una solicitud.')
         const solicitudes = ids.map(buscar)
-        for (const solicitud of solicitudes) exigirPermiso(accion, solicitud, actor)
+        for (const solicitud of solicitudes) validarPermiso(accion, solicitud, actor)
         for (const solicitud of solicitudes) {
           aplicar(solicitud, estadoTras(accion, solicitud.estado) ?? solicitud.estado)
         }
@@ -115,38 +144,59 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
       )
     },
 
-    recibir(ids, { ubicacionTemporal }, actor) {
+    recibir(ids, { ubicacionTemporal, recoleccion }, actor) {
       return enGrupo(ids, 'recibir', actor, (solicitud, estado) => {
         const ubicacion = ubicacionTemporal ?? solicitud.ubicacionTemporal
         if (requiereUbicacion(solicitud.formato) && !ubicacion) {
           throw datosInvalidos(`${solicitud.codigoGenerico}: indica en qué vagón quedan los documentos físicos.`)
         }
-        reemplazar({ ...solicitud, estado, ubicacionTemporal: requiereUbicacion(solicitud.formato) ? ubicacion : null })
+        let anotada: RecoleccionFisica | null = null
+        if (recoleccion) {
+          if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(recoleccion.fechaHora) || Number.isNaN(Date.parse(recoleccion.fechaHora))) {
+            throw datosInvalidos('Escribe la fecha y la hora en que se recogieron los documentos.')
+          }
+          exigirUsuario(recoleccion.recolectadoPorId)
+          const quien = almacen.datos.usuarios.find((u) => u.id === recoleccion.recolectadoPorId)
+          if (!quien?.activo || !quien.roles.some(esOperativo)) throw datosInvalidos('Elige quién recogió los documentos, entre las personas activas del equipo.')
+          const observacion = recoleccion.observacion?.trim() || null
+          if (observacion && observacion.length > 500) throw datosInvalidos('La observación admite hasta 500 caracteres.')
+          anotada = { fechaHora: recoleccion.fechaHora.slice(0, 19), recolectadoPorId: recoleccion.recolectadoPorId, observacion }
+        }
+        reemplazar({ ...solicitud, estado, ubicacionTemporal: requiereUbicacion(solicitud.formato) ? ubicacion : null, ...(anotada ? { recoleccion: anotada } : {}) })
         auditar(solicitud.id, actor, {
           accion: 'Recibió la solicitud',
           valorAnterior: solicitud.estado,
           valorNuevo: estado,
-          ...(ubicacion ? { detalle: `Ubicación temporal: ${ubicacion}` } : {}),
+          ...(anotada
+            ? {
+                detalle: `Recolectado el ${anotada.fechaHora.slice(8, 10)}/${anotada.fechaHora.slice(5, 7)}/${anotada.fechaHora.slice(0, 4)} ${anotada.fechaHora.slice(11, 16)} por ${almacen.datos.usuarios.find((u) => u.id === anotada.recolectadoPorId)?.nombre ?? anotada.recolectadoPorId}.${anotada.observacion ? ` Observación: ${anotada.observacion}` : ''}`,
+              }
+            : ubicacion
+              ? { detalle: `Ubicación temporal: ${ubicacion}` }
+              : {}),
         })
       })
     },
 
     asignar(ids, responsableId, actor) {
-      return enGrupo(ids, 'asignar', actor, (solicitud, estado) => {
-        exigirUsuario(responsableId)
-        const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
-        if (!responsable?.activo || !responsable.roles.some(esOperativo)) {
-          throw datosInvalidos('El responsable debe ser una persona activa del equipo.')
-        }
-        if (solicitud.responsableId === responsableId) return
-        reemplazar({ ...solicitud, estado, responsableId })
-        auditar(solicitud.id, actor, {
-          accion: solicitud.responsableId ? 'Reasignó la solicitud' : 'Asignó la solicitud',
-          valorAnterior: solicitud.responsableId,
-          valorNuevo: responsableId,
-          ...(estado !== solicitud.estado ? { detalle: `La solicitud pasó a ${ETIQUETAS_ESTADO_SOLICITUD[estado]}.` } : {}),
-        })
-      })
+      return enGrupo(ids, 'asignar', actor, (solicitud, estado) => guardarAsignacion(solicitud, estado, responsableId, actor))
+    },
+
+    asignarDesdeOperaciones(ids, responsableId, actor) {
+      return enGrupo(
+        ids,
+        'asignar',
+        actor,
+        (solicitud, estado) => guardarAsignacion(solicitud, estado, responsableId, actor),
+        (_accion, solicitud, quien) => {
+          if (!puedeAsignarSolicitudes(quien.rol, quien.esReemplazo)) {
+            throw accionNoPermitida('Solo el Supervisor puede asignar o cambiar responsables.')
+          }
+          if (!puedeAplicar('asignar', solicitud.estado)) {
+            throw accionNoPermitida(`${solicitud.codigoGenerico}: solo se puede asignar una solicitud recibida o en curso.`)
+          }
+        },
+      )
     },
 
     designarReemplazos(ids, actor) {
@@ -219,6 +269,121 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
         auditar(actual.id, actor, { accion: 'Comenzó el registro', valorAnterior: actual.estado, valorNuevo: estado })
       })
       return solicitud as Solicitud
+    },
+
+    enviarACalidad(id, supervisorId, actor) {
+      return demora(() =>
+        almacen.transaccion(['solicitudes', 'documentos', 'historial'], () => {
+          const solicitud = almacen.datos.solicitudes.find((s) => s.id === id)
+          if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
+          exigirPermiso('enviar_a_calidad', solicitud, actor)
+          const supervisor = almacen.datos.usuarios.find((u) => u.id === supervisorId)
+          if (!supervisor?.activo || !supervisor.roles.includes('colaborador')) {
+            throw datosInvalidos('Elige el Supervisor que va a revisar la solicitud en Control de Calidad.')
+          }
+          const documentos = almacen.datos.documentos.filter((d) => d.solicitudId === id && d.estado !== 'anulado')
+          if (documentos.length === 0) throw datosInvalidos(`${solicitud.codigoGenerico}: registra al menos un documento antes de enviarla a Control de Calidad.`)
+          const nombreCampo = (campoId: Id) => almacen.datos.campos.find((c) => c.id === campoId)?.nombre ?? campoId
+          for (const documento of documentos) {
+            const problemas = problemasDeLosDatos(documento, almacen.datos.tiposDocumentales.find((t) => t.id === documento.tipoDocumentalId), nombreCampo)
+            if (solicitud.formato === 'fisico') problemas.push(...problemasDeLaCaja(documento, 'trabajo'), ...problemasDelFolio(documento))
+            if (problemas.length > 0) throw datosInvalidos(`${documento.codigoBarras}: ${problemas.join(' ')}`)
+          }
+          reemplazar({ ...solicitud, estado: 'en_calidad', responsableId: supervisorId, responsableDeProduccionId: solicitud.responsableId })
+          auditar(solicitud.id, actor, {
+            accion: 'Envió la solicitud a Control de Calidad',
+            valorAnterior: solicitud.estado,
+            valorNuevo: 'en_calidad',
+            detalle: `Revisa en Control de Calidad: ${supervisor.nombre}.`,
+          })
+          const ids = new Set(documentos.map((d) => d.id))
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => (ids.has(d.id) ? { ...d, estado: 'en_calidad' as const } : d))
+          for (const documento of documentos) {
+            auditor('documento', documento.id, actor, { accion: 'Pasó a Control de Calidad', valorAnterior: documento.estado, valorNuevo: 'en_calidad' })
+          }
+          return structuredClone(almacen.datos.solicitudes.find((s) => s.id === id) as Solicitud)
+        }),
+      )
+    },
+
+    enviarADigitalizacion(id, responsableId, actor) {
+      return demora(() =>
+        almacen.transaccion(['solicitudes', 'documentos', 'historial'], () => {
+          const solicitud = almacen.datos.solicitudes.find((s) => s.id === id)
+          if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
+          exigirPermiso('enviar_a_digitalizacion', solicitud, actor)
+          const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
+          if (!responsable?.activo || !responsable.roles.some(esOperativo)) {
+            throw datosInvalidos('Elige quién realizará la Digitalización, entre las personas activas del equipo.')
+          }
+          const documentos = almacen.datos.documentos.filter((d) => d.solicitudId === id && d.estado === 'en_calidad')
+          if (documentos.length === 0) throw datosInvalidos(`${solicitud.codigoGenerico}: no hay documentos en Control de Calidad para enviar.`)
+          const nombreCampo = (campoId: Id) => almacen.datos.campos.find((c) => c.id === campoId)?.nombre ?? campoId
+          for (const documento of documentos) {
+            const problemas = problemasDeLosDatos(documento, almacen.datos.tiposDocumentales.find((t) => t.id === documento.tipoDocumentalId), nombreCampo)
+            if (solicitud.formato === 'fisico') problemas.push(...problemasDeLaCaja(documento, 'trabajo'))
+            if (problemas.length > 0) throw datosInvalidos(`${documento.codigoDocumento ?? documento.codigoBarras}: ${problemas.join(' ')}`)
+          }
+          reemplazar({ ...solicitud, estado: 'en_digitalizacion', responsableId })
+          auditar(solicitud.id, actor, {
+            accion: 'Envió la solicitud a Digitalización',
+            valorAnterior: solicitud.estado,
+            valorNuevo: 'en_digitalizacion',
+            detalle: `Digitaliza: ${responsable.nombre}.`,
+          })
+          const ids = new Set(documentos.map((d) => d.id))
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => (ids.has(d.id) ? { ...d, estado: 'por_digitalizar' as const } : d))
+          for (const documento of documentos) {
+            auditor('documento', documento.id, actor, { accion: 'Pasó a Digitalización', valorAnterior: documento.estado, valorNuevo: 'por_digitalizar' })
+          }
+          return structuredClone(almacen.datos.solicitudes.find((s) => s.id === id) as Solicitud)
+        }),
+      )
+    },
+
+    enviarAlArchivo(id, responsableId, destino, actor) {
+      return demora(() =>
+        almacen.transaccion(['solicitudes', 'documentos', 'historial'], () => {
+          const solicitud = almacen.datos.solicitudes.find((s) => s.id === id)
+          if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
+          exigirPermiso('enviar_a_archivo', solicitud, actor)
+          if (!(DESTINOS_DE_ARCHIVO as readonly string[]).includes(destino)) throw datosInvalidos('Elige si va a Archivo Intermedio o a Custodia Externa.')
+          const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
+          if (!responsable?.activo || !responsable.roles.some(esOperativo)) {
+            throw datosInvalidos('Elige quién queda como responsable del Archivo, entre las personas activas del equipo.')
+          }
+          const documentos = almacen.datos.documentos.filter((d) => d.solicitudId === id && (d.estado === 'por_digitalizar' || d.estado === 'en_digitalizacion'))
+          if (documentos.length === 0) throw datosInvalidos(`${solicitud.codigoGenerico}: no hay documentos en Digitalización para enviar.`)
+          const nombreCampo = (campoId: Id) => almacen.datos.campos.find((c) => c.id === campoId)?.nombre ?? campoId
+          for (const documento of documentos) {
+            const problemas = problemasDeLosDatos(documento, almacen.datos.tiposDocumentales.find((t) => t.id === documento.tipoDocumentalId), nombreCampo)
+            if (!documento.pdf) problemas.push('Carga el PDF del documento en la pestaña Imagen.')
+            if (solicitud.formato === 'fisico') problemas.push(...problemasDeLaCaja(documento, 'trabajo'), ...problemasDeLaCaja(documento, destino === 'AI' ? 'archivo_intermedio' : 'custodia_externa'))
+            if (problemas.length > 0) throw datosInvalidos(`${documento.codigoDocumento ?? documento.codigoBarras}: ${problemas.join(' ')}`)
+          }
+          reemplazar({ ...solicitud, estado: 'completada', responsableId })
+          auditar(solicitud.id, actor, {
+            accion: 'Envió la solicitud al Archivo',
+            valorAnterior: solicitud.estado,
+            valorNuevo: 'completada',
+            detalle: `Destino: ${ETIQUETAS_DESTINO_DE_ARCHIVO[destino]}. Responsable: ${responsable.nombre}.`,
+          })
+          const ids = new Set(documentos.map((d) => d.id))
+          // Con destino Custodia Externa el documento sale despachado: ya es Archivo Final. Con Archivo Intermedio espera en las oficinas.
+          const ahoraTexto = ahora().slice(0, 19)
+          const remesa = destino === 'CE' ? siguienteRemesa(ahoraTexto.slice(0, 4), almacen.datos.documentos.map((d) => d.despachoExterno?.remesa)) : null
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => {
+            if (!ids.has(d.id)) return d
+            const cajas = cajasDelDocumento(d).custodia_externa
+            const despachoExterno = destino === 'CE' && remesa ? { cajaExterna: cajas?.caja ?? '', contenedor: cajas?.contenedor ?? '', remesa, fecha: ahoraTexto, porId: actor.usuarioId } : null
+            return { ...d, estado: 'publicado' as const, destinoDeArchivo: destino, despachoExterno }
+          })
+          for (const documento of documentos) {
+            auditor('documento', documento.id, actor, { accion: 'Pasó al Archivo', valorAnterior: documento.estado, valorNuevo: 'publicado', detalle: `Destino: ${ETIQUETAS_DESTINO_DE_ARCHIVO[destino]}.` })
+          }
+          return structuredClone(almacen.datos.solicitudes.find((s) => s.id === id) as Solicitud)
+        }),
+      )
     },
 
     async completarRegistro(id, actor) {

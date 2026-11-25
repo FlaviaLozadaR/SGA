@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import { idsConSubareas } from '@/lib/gerencias'
+import { crearServiciosMock } from '@/servicios/mock'
+import { OcrSimulado } from '@/servicios/ocr/ocr-simulado'
+import { cargarVistaDeLaGerencia } from '../inicio/gerenciaDelGestor'
 import { buscarEnRepositorio, ETAPA_DE_DOCUMENTO, FILTROS_REPOSITORIO_VACIOS } from './repositorio'
 
 const catalogos = { gerencias: datos.gerencias, tiposDocumentales: datos.tiposDocumentales, proveedores: datos.proveedores }
@@ -51,6 +54,41 @@ describe('búsqueda en repositorio', () => {
     expect(porTipo.length).toBeGreaterThan(0)
     expect(porTipo.every((r) => r.documento.tipoDocumentalId === doc.tipoDocumentalId)).toBe(true)
     expect(buscar({ gerenciaId: 'g-no-existe' })).toEqual([])
+  })
+
+  it('el repositorio del Gestor usa solo los documentos de su Gerencia asignada y sus subáreas', async () => {
+    const datosPrueba = structuredClone(datos)
+    const usuario = datosPrueba.usuarios.find((item) => item.id === 'u-alejandra')!
+    const servicios = crearServiciosMock(new OcrSimulado(datosPrueba.ejemplosOcr, 0), datosPrueba)
+    const vista = await cargarVistaDeLaGerencia(servicios, usuario)
+    const permitidas = idsConSubareas(vista.gerenciaId!, vista.gerencias)
+    const resultados = buscarEnRepositorio(vista.documentos, vista.solicitudes, FILTROS_REPOSITORIO_VACIOS, {
+      gerencias: vista.gerencias,
+      tiposDocumentales: datosPrueba.tiposDocumentales,
+      proveedores: datosPrueba.proveedores,
+    })
+
+    expect(vista.gerenciaId).toBe('g-peb-pro-omsan')
+    expect(resultados.length).toBeGreaterThan(0)
+    expect(resultados.every((resultado) => permitidas.has(resultado.documento.gerenciaId))).toBe(true)
+    expect(datosPrueba.documentos.some((documento) => !permitidas.has(documento.gerenciaId))).toBe(true)
+  })
+
+  it('filtra por origen y etapa, y permite combinarlos', () => {
+    for (const origen of ['digital', 'fisico'] as const) {
+      const resultados = buscar({ origen })
+      expect(resultados.length).toBeGreaterThan(0)
+      expect(resultados.every((r) => r.documento.formato === origen)).toBe(true)
+    }
+
+    const referencia = buscar().find((r) => r.documento.formato === 'digital')!
+    const porEtapa = buscar({ etapa: referencia.etapa })
+    expect(porEtapa.length).toBeGreaterThan(0)
+    expect(porEtapa.every((r) => r.etapa === referencia.etapa)).toBe(true)
+
+    const combinados = buscar({ origen: 'digital', etapa: referencia.etapa })
+    expect(combinados.map((r) => r.documento.id)).toContain(referencia.documento.id)
+    expect(combinados.every((r) => r.documento.formato === 'digital' && r.etapa === referencia.etapa)).toBe(true)
   })
 
   it('va del más reciente al más antiguo', () => {

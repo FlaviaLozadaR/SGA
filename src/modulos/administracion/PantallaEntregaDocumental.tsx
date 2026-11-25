@@ -1,4 +1,4 @@
-import { ArrowRight, Building2, CalendarDays, Check, ChevronDown, FileText, History, Inbox, MapPin, Plus, Search, User, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Building2, CalendarDays, Check, ChevronDown, FileText, History, Inbox, MapPin, Plus, Printer, Search, User, type LucideIcon } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Avatar } from '@/components/comunes/Avatar'
@@ -13,10 +13,11 @@ import { ahoraLocalISO, formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { cn } from '@/lib/utils'
-import { puedeCrearSolicitud, type Documento, type Solicitud } from '@/modelo'
+import { puedeCrearSolicitud, puedeEnCajas, type Documento, type Solicitud } from '@/modelo'
 import { cargarVistaDeLaGerencia } from '@/modulos/inicio/gerenciaDelGestor'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
+import { destinoEtiquetaDeDocumento, destinoEtiquetasDeSolicitud } from '@/modulos/documentos/etiquetas'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor, useSesion } from '@/sesion/sesion'
 import { ETAPAS, etapaDe, type Etapa } from '../inicio/etapas'
@@ -42,6 +43,7 @@ export function PantallaEntregaDocumental() {
   const [parametros] = useSearchParams()
   const esUsuario = rol === 'usuario'
   const esGestor = rol === 'gestor'
+  const puedeImprimirEtiquetas = puedeEnCajas('imprimir_etiqueta', rol)
   const { esReemplazo } = useActor()
   const puedeNuevaEntrega = esUsuario || esGestor || puedeCrearSolicitud(rol, esReemplazo)
   const estados = (parametros.get('estado') ?? '').split(',').filter(Boolean)
@@ -205,71 +207,89 @@ export function PantallaEntregaDocumental() {
                                 setSolicitudExpandida(expandida ? null : s.id)
                               }}
                             >
+                              <FileText className="size-3.5" aria-hidden />
                               Documentos ({documentos.length})
                               <ChevronDown className={`size-3 transition-transform ${expandida ? 'rotate-180' : ''}`} aria-hidden />
                             </Button>
                           </td>
                         </tr>
                         {expandida && (
-                          <tr id={`documentos-${s.id}`} key={`${s.id}-documentos`} className="border-b bg-muted/20">
+                          <tr id={`documentos-${s.id}`} key={`${s.id}-documentos`} className="border-b bg-primary/5">
                             <td colSpan={7} className="px-5 py-3">
-                              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-xs font-semibold">
-                                  Documentos vinculados a la solicitud <span className="font-mono text-primary">{codigoVisible(s.codigoGenerico)}</span>
-                                </p>
-                                <span className="text-xs text-muted-foreground">Detalle y trazabilidad de cada documento</span>
-                              </div>
-                              <div className="overflow-x-auto rounded-lg border bg-card">
-                                <table className="w-full text-sm">
-                                  <thead>
-                                    <tr className="border-b bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
-                                      {['Código Documento', 'Tipo Documental', 'Descripción', 'Acciones'].map((titulo) => (
-                                        <th key={titulo} scope="col" className="whitespace-nowrap px-3 py-2">
-                                          {titulo}
-                                        </th>
-                                      ))}
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {documentos.map((documento) => {
-                                      const tipo = tiposDocumentales.find((t) => t.id === documento.tipoDocumentalId)
-                                      const nombreTipo = tipo?.grupo && tipo.subtipo ? `${tipo.grupo} · ${tipo.subtipo}` : tipo?.nombre ?? documento.tipoDocumentalId
-                                      return (
-                                        <tr key={documento.id} className="border-b last:border-0">
-                                          <td className="whitespace-nowrap px-3 py-2 font-mono text-xs font-medium text-primary">{documento.codigoDocumento ?? documento.codigoBarras}</td>
-                                          <td className="px-3 py-2 text-xs">{nombreTipo}</td>
-                                          <td className="min-w-48 px-3 py-2 text-xs">{documento.titulo}</td>
-                                          <td className="whitespace-nowrap px-3 py-2 text-right">
-                                            <div className="flex justify-end gap-1">
-                                              <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="xs"
-                                                onClick={() => setLogAbierto({ solicitud: s, documento })}
-                                              >
-                                                <History className="size-3" aria-hidden />
-                                                Ver log
-                                              </Button>
-                                              <Button asChild variant="link" size="xs">
-                                                <Link to={rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: documento.id } })}>
-                                                  Documento
-                                                  <ArrowRight className="size-3" aria-hidden />
-                                                </Link>
-                                              </Button>
-                                            </div>
+                              <div className="relative ml-2 border-l-2 border-primary/30 pl-4">
+                                <span className="absolute top-6 left-0 w-4 border-t-2 border-primary/30" aria-hidden />
+                                <div className="overflow-x-auto rounded-lg border border-primary/20 bg-card shadow-sm">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-primary/10 bg-primary/5 px-3 py-2">
+                                    <div className="flex items-center gap-2">
+                                      <FileText className="size-4 text-primary" aria-hidden />
+                                      <p className="text-sm font-semibold">Documentos vinculados</p>
+                                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                                        {documentos.length}
+                                      </span>
+                                    </div>
+                                    <span className="text-xs text-muted-foreground">
+                                      Parte de la solicitud <span className="font-mono font-semibold text-primary">{codigoVisible(s.codigoGenerico)}</span>
+                                    </span>
+                                  </div>
+                                  <table className="w-full text-sm">
+                                    <thead>
+                                      <tr className="border-b bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
+                                        {['Código Documento', 'Tipo Documental', 'Descripción', 'Acciones'].map((titulo) => (
+                                          <th key={titulo} scope="col" className="whitespace-nowrap px-3 py-2">
+                                            {titulo}
+                                          </th>
+                                        ))}
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {documentos.map((documento) => {
+                                        const tipo = tiposDocumentales.find((t) => t.id === documento.tipoDocumentalId)
+                                        const nombreTipo = tipo?.grupo && tipo.subtipo ? `${tipo.grupo} · ${tipo.subtipo}` : tipo?.nombre ?? documento.tipoDocumentalId
+                                        return (
+                                          <tr key={documento.id} className="border-b last:border-0">
+                                            <td className="whitespace-nowrap px-3 py-2 font-mono text-xs font-medium text-primary">{documento.codigoDocumento ?? documento.codigoBarras}</td>
+                                            <td className="px-3 py-2 text-xs">{nombreTipo}</td>
+                                            <td className="min-w-48 px-3 py-2 text-xs">{documento.titulo}</td>
+                                            <td className="whitespace-nowrap px-3 py-2 text-right">
+                                              <div className="flex justify-end gap-1">
+                                                {puedeImprimirEtiquetas && (
+                                                  <Button asChild variant="ghost" size="xs">
+                                                    <Link to={rutaDe(destinoEtiquetaDeDocumento(documento.codigoBarras))}>
+                                                      <Printer className="size-3" aria-hidden />
+                                                      Etiqueta
+                                                    </Link>
+                                                  </Button>
+                                                )}
+                                                <Button
+                                                  type="button"
+                                                  variant="ghost"
+                                                  size="xs"
+                                                  onClick={() => setLogAbierto({ solicitud: s, documento })}
+                                                >
+                                                  <History className="size-3" aria-hidden />
+                                                  Ver log
+                                                </Button>
+                                                <Button asChild variant="link" size="xs">
+                                                  <Link to={rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: documento.id } })}>
+                                                    Documento
+                                                    <ArrowRight className="size-3" aria-hidden />
+                                                  </Link>
+                                                </Button>
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        )
+                                      })}
+                                      {documentos.length === 0 && (
+                                        <tr>
+                                          <td colSpan={4} className="px-3 py-6 text-center text-xs text-muted-foreground">
+                                            Esta solicitud todavía no tiene documentos vinculados.
                                           </td>
                                         </tr>
-                                      )
-                                    })}
-                                    {documentos.length === 0 && (
-                                      <tr>
-                                        <td colSpan={4} className="px-3 py-6 text-center text-xs text-muted-foreground">
-                                          Esta solicitud todavía no tiene documentos vinculados.
-                                        </td>
-                                      </tr>
-                                    )}
-                                  </tbody>
-                                </table>
+                                      )}
+                                    </tbody>
+                                  </table>
+                                </div>
                               </div>
                             </td>
                           </tr>
@@ -341,6 +361,14 @@ export function PantallaEntregaDocumental() {
               </div>
 
               <div className="border-t p-6">
+                {puedeImprimirEtiquetas && (
+                  <Button asChild variant="outline" className="mb-2 w-full">
+                    <Link to={rutaDe(destinoEtiquetasDeSolicitud(abierta.codigoGenerico))}>
+                      <Printer aria-hidden />
+                      Imprimir etiquetas de la solicitud
+                    </Link>
+                  </Button>
+                )}
                 <Button className="w-full" onClick={() => setAbierta(null)}>
                   Cerrar detalle
                 </Button>

@@ -1,6 +1,8 @@
 import { Eye, FileText, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -8,14 +10,17 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { idsConAncestros, idsConSubareas } from '@/lib/gerencias'
+import type { FormatoSolicitud } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { opcionesDeGerencia, paginarEntrega, rutaDeCodigos } from '../documentos/entrega'
+import { useSesion } from '@/sesion/sesion'
+import { paginarEntrega, rutaDeCodigos } from '../documentos/entrega'
 import { ETAPAS, type Etapa } from '../inicio/etapas'
-import { buscarEnRepositorio, FILTROS_REPOSITORIO_VACIOS, type ResultadoRepositorio } from './repositorio'
+import { cargarVistaDeLaGerencia } from '../inicio/gerenciaDelGestor'
+import { buscarEnRepositorio, FILTROS_REPOSITORIO_VACIOS, type FiltrosRepositorio, type ResultadoRepositorio } from './repositorio'
 
 const TODOS = '__todos__'
-const TODAS_LAS_GERENCIAS = '__todas_las_gerencias__'
 const COLOR_ETAPA: Record<Etapa, string> = {
   recoleccion: 'text-orange-600',
   ingreso: 'text-sky-600',
@@ -26,20 +31,48 @@ const COLOR_ETAPA: Record<Etapa, string> = {
 }
 
 /**
- * «Búsqueda en repositorio» del administrador: todos los documentos, archivados o en proceso, con su solicitud, su gerencia, su
- * origen y la etapa en que están. «Ver ficha» abre el detalle del documento. Solo se mira: no se cambia nada.
+ * «Búsqueda en repositorio» del equipo de archivo y del Gestor. El Gestor ve solo su Gerencia y sus subáreas; «Ver ficha» abre
+ * el detalle del documento. Solo se mira: no se cambia nada.
  */
 export function PantallaBusquedaRepositorio() {
+  const { usuario, rol } = useSesion()
+  const esGestor = rol === 'gestor'
   const { gerencias, tiposDocumentales, proveedores, usuarios } = useDatosComunes()
-  const [filtros, setFiltros] = useState({ ...FILTROS_REPOSITORIO_VACIOS, gerenciaId: 'g-peb' })
+  const [parametros] = useSearchParams()
+  const etapaInicial = ETAPAS.find((item) => item.id === parametros.get('etapa'))?.id ?? ''
+  const [filtros, setFiltros] = useState<FiltrosRepositorio>(() => ({
+    ...FILTROS_REPOSITORIO_VACIOS,
+    gerenciaId: esGestor ? '' : 'g-peb',
+    etapa: etapaInicial,
+  }))
   const [pagina, setPagina] = useState(1)
   const [ficha, setFicha] = useState<ResultadoRepositorio | null>(null)
 
-  const opcionesGerencia = useMemo(() => opcionesDeGerencia(gerencias), [gerencias])
+  useEffect(() => {
+    setFiltros((actuales) => ({ ...actuales, gerenciaId: rol === 'gestor' ? '' : 'g-peb' }))
+    setPagina(1)
+  }, [usuario.id, rol])
+
   const consulta = useConsulta(async () => {
+    if (esGestor) {
+      const vista = await cargarVistaDeLaGerencia(servicios, usuario)
+      return { documentos: vista.documentos, solicitudes: vista.solicitudes, gerenciaId: vista.gerenciaId }
+    }
     const [documentos, solicitudes] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes)])
-    return { documentos, solicitudes }
-  }, 'busqueda-repositorio')
+    return { documentos, solicitudes, gerenciaId: null }
+  }, `busqueda-repositorio:${esGestor ? usuario.id : rol}`)
+
+  const gerenciaDelGestor = consulta.datos?.gerenciaId ?? null
+  const gerenciasPermitidas = useMemo(
+    () => (esGestor && gerenciaDelGestor ? idsConSubareas(gerenciaDelGestor, gerencias) : new Set<string>()),
+    [esGestor, gerenciaDelGestor, gerencias],
+  )
+  const gerenciasDelSelector = useMemo(() => {
+    if (!esGestor) return gerencias
+    if (!gerenciaDelGestor) return []
+    const ancestros = idsConAncestros(gerenciaDelGestor, gerencias)
+    return gerencias.filter((gerencia) => gerenciasPermitidas.has(gerencia.id) || ancestros.has(gerencia.id))
+  }, [esGestor, gerenciaDelGestor, gerencias, gerenciasPermitidas])
 
   const resultados = useMemo(
     () => (consulta.datos ? buscarEnRepositorio(consulta.datos.documentos, consulta.datos.solicitudes, filtros, { gerencias, tiposDocumentales, proveedores }) : []),
@@ -50,6 +83,8 @@ export function PantallaBusquedaRepositorio() {
     setFiltros({ ...filtros, ...cambio })
     setPagina(1)
   }
+  const seleccionarOrigen = (origen: FormatoSolicitud) => cambiar({ origen: filtros.origen === origen ? '' : origen })
+  const seleccionarEtapa = (etapa: Etapa) => cambiar({ etapa: filtros.etapa === etapa ? '' : etapa })
   const tipoDe = (id: string) => {
     const tipo = tiposDocumentales.find((item) => item.id === id)
     return tipo?.grupo && tipo.subtipo ? `${tipo.grupo} · ${tipo.subtipo}` : tipo?.nombre ?? 'Pendiente de catalogación'
@@ -70,9 +105,17 @@ export function PantallaBusquedaRepositorio() {
           Búsqueda en Repositorio
         </h1>
         <p className="text-sm text-muted-foreground">
-          Consulte documentos archivados o en proceso por código de documento, código de solicitud, gerencia o tipo documental.
+          {esGestor
+            ? 'Consulta documentos archivados o en proceso de tu Gerencia asignada y sus subáreas.'
+            : 'Consulte documentos archivados o en proceso por código de documento, código de solicitud, gerencia o tipo documental.'}
         </p>
       </div>
+
+      {esGestor && consulta.datos && gerenciaDelGestor === null && (
+        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Tu usuario todavía no tiene una Gerencia asignada. Pide al administrador que la asigne para consultar el repositorio.
+        </p>
+      )}
 
       <div className="grid gap-2 rounded-xl border bg-card p-3 lg:grid-cols-[1fr_16rem_16rem]" role="search">
         <div className="relative">
@@ -86,22 +129,23 @@ export function PantallaBusquedaRepositorio() {
             onChange={(e) => cambiar({ texto: e.target.value })}
           />
         </div>
-        <Select
-          value={filtros.gerenciaId === 'g-peb' ? TODAS_LAS_GERENCIAS : filtros.gerenciaId}
-          onValueChange={(valor) => cambiar({ gerenciaId: valor === TODAS_LAS_GERENCIAS ? 'g-peb' : valor })}
-        >
-          <SelectTrigger aria-label="Gerencia propietaria" className="h-10 w-full bg-background text-sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="max-h-[34rem]">
-            <SelectItem value={TODAS_LAS_GERENCIAS}>Todas las Gerencias (PEB)</SelectItem>
-            {opcionesGerencia.map(({ id, ruta }) => (
-              <SelectItem key={id} value={id}>
-                {ruta}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SelectorGerencia
+          aria-label="Gerencia propietaria"
+          className="h-10 bg-background text-sm"
+          gerencias={gerenciasDelSelector}
+          textoVacio={
+            esGestor
+              ? gerenciaDelGestor
+                ? `Todas las Gerencias (${rutaDeCodigos(gerenciaDelGestor, gerencias)})`
+                : 'Sin gerencia asignada'
+              : undefined
+          }
+          valor={filtros.gerenciaId === (esGestor ? '' : 'g-peb') ? null : filtros.gerenciaId}
+          alCambiar={(id) => cambiar({ gerenciaId: id ?? (esGestor ? '' : 'g-peb') })}
+          noElegible={(id) => (esGestor && !gerenciasPermitidas.has(id) ? 'Fuera del alcance asignado' : null)}
+          deshabilitado={esGestor && !gerenciaDelGestor}
+          permiteVaciar
+        />
         <Select
           value={filtros.tipoDocumentalId || TODOS}
           onValueChange={(valor) => cambiar({ tipoDocumentalId: valor === TODOS ? '' : valor })}
@@ -123,9 +167,29 @@ export function PantallaBusquedaRepositorio() {
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-64 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
           <section className="rounded-xl border bg-card" aria-label="Resultados">
-            <p className="px-4 py-2.5 text-xs text-muted-foreground">
+            <p className="flex flex-wrap items-center gap-x-1 px-4 py-2.5 text-xs text-muted-foreground">
               Resultados encontrados: <strong className="text-foreground">{total}</strong>
+              <span aria-hidden="true">·</span>
+              <span>Haz clic en Origen o Estado para filtrar; puedes combinar ambos.</span>
             </p>
+            {(filtros.origen || filtros.etapa) && (
+              <div className="flex flex-wrap items-center gap-1.5 border-t px-4 py-2 text-xs" aria-label="Filtros de tabla">
+                <span className="mr-1 text-muted-foreground">Filtros activos:</span>
+                {filtros.origen && (
+                  <Button type="button" variant="outline" size="xs" aria-label="Quitar filtro de origen" onClick={() => cambiar({ origen: '' })}>
+                    Origen: {ETIQUETAS_FORMATO_SOLICITUD[filtros.origen]} ×
+                  </Button>
+                )}
+                {filtros.etapa && (
+                  <Button type="button" variant="outline" size="xs" aria-label="Quitar filtro de estado" onClick={() => cambiar({ etapa: '' })}>
+                    Estado: {etiquetaEtapa(filtros.etapa)} ×
+                  </Button>
+                )}
+                <Button type="button" variant="ghost" size="xs" onClick={() => cambiar({ origen: '', etapa: '' })}>
+                  Limpiar filtros
+                </Button>
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] text-sm leading-snug">
                 <thead>
@@ -153,16 +217,32 @@ export function PantallaBusquedaRepositorio() {
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">{rutaDeCodigos(r.documento.gerenciaId, gerencias)}</td>
                         <td className="whitespace-nowrap px-3 py-3">
-                          <span className={`inline-flex items-center gap-1 text-xs ${r.documento.formato === 'digital' ? 'text-sky-700' : 'text-muted-foreground'}`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            aria-pressed={filtros.origen === r.documento.formato}
+                            aria-label={`Filtrar por origen ${ETIQUETAS_FORMATO_SOLICITUD[r.documento.formato]}`}
+                            className={`${r.documento.formato === 'digital' ? 'text-sky-700' : 'text-muted-foreground'} ${filtros.origen === r.documento.formato ? 'bg-primary/10 font-semibold ring-1 ring-primary/30' : ''}`}
+                            onClick={() => seleccionarOrigen(r.documento.formato)}
+                          >
                             <FileText className="size-3" aria-hidden />
                             {ETIQUETAS_FORMATO_SOLICITUD[r.documento.formato]}
-                          </span>
+                          </Button>
                         </td>
                         <td className="whitespace-nowrap px-3 py-3">
-                          <span className={`inline-flex items-center gap-1 font-semibold ${COLOR_ETAPA[r.etapa]}`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            aria-pressed={filtros.etapa === r.etapa}
+                            aria-label={`Filtrar por estado ${etiquetaEtapa(r.etapa)}`}
+                            className={`${COLOR_ETAPA[r.etapa]} ${filtros.etapa === r.etapa ? 'bg-primary/10 font-semibold ring-1 ring-primary/30' : 'font-semibold'}`}
+                            onClick={() => seleccionarEtapa(r.etapa)}
+                          >
                             <Icono className="size-3" aria-hidden />
                             {etiquetaEtapa(r.etapa)}
-                          </span>
+                          </Button>
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 text-right">
                           <button

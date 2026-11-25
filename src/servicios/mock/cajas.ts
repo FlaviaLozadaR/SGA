@@ -29,9 +29,14 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
           if (!almacen.datos.gerencias.some((g) => g.id === datos.gerenciaId)) throw datosInvalidos('La gerencia indicada no existe.')
 
           const cajas = almacen.datos.cajas
+          const escrito = datos.numero?.trim()
+          // Los números de caja se reciclan: solo no puede haber dos abiertas con el mismo.
+          if (escrito && cajas.some((c) => c.estado !== 'cerrada' && c.numero.toLowerCase() === escrito.toLowerCase())) {
+            throw datosInvalidos(`Ya hay una caja abierta con el número ${escrito}.`)
+          }
           const caja: Caja = {
             id: siguienteId(cajas),
-            numero: siguienteNumeroCaja(cajas, datos.tipo),
+            numero: datos.numero?.trim() ? datos.numero.trim() : siguienteNumeroCaja(cajas, datos.tipo),
             codigoAnterior: datos.codigoAnterior,
             tipo: datos.tipo,
             ubicacion: datos.ubicacion,

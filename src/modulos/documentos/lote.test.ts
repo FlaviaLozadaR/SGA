@@ -219,7 +219,7 @@ describe('persistencia del lote', () => {
 describe('cambio de estado de la solicitud tras el registro', () => {
   it('la solicitud pasa a en_proceso al registrar el primer documento', async () => {
     const sv = serviciosDePrueba(datos)
-    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await sv.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     // s-409 tiene cantidadDocumentos = 8, estado inicial = asignada
     await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)
     const sol = await sv.solicitudes.obtener('s-409')
@@ -228,7 +228,7 @@ describe('cambio de estado de la solicitud tras el registro', () => {
 
   it('la solicitud queda en en_proceso si aún faltan documentos', async () => {
     const sv = serviciosDePrueba(datos)
-    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await sv.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     // s-409 tiene cantidadDocumentos = 8; registramos solo 2
     await sv.documentos.registrar(boletin('s-409', caja.id, { numeroBoletin: 'BM-A1', numeroPedido: '4500000001' }), DANIELA)
     await sv.documentos.registrar(boletin('s-409', caja.id, { numeroBoletin: 'BM-A2', numeroPedido: '4500000002' }), DANIELA)
@@ -244,7 +244,7 @@ describe('cambio de estado de la solicitud tras el registro', () => {
 describe('finalización manual del registro', () => {
   it('completarRegistro pasa la solicitud a en_digitalizacion', async () => {
     const sv = serviciosDePrueba(datos)
-    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await sv.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     // Poner en marcha registrando un documento
     await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)
     // El responsable finaliza manualmente
@@ -254,7 +254,7 @@ describe('finalización manual del registro', () => {
 
   it('completarRegistro deja un evento en el historial', async () => {
     const sv = serviciosDePrueba(datos)
-    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await sv.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)
     await sv.solicitudes.completarRegistro('s-409', DANIELA)
     const historial = await sv.historial.listar({ filtros: { entidad: 'solicitud', entidadId: 's-409' }, tamanoPagina: 100 })
@@ -271,7 +271,7 @@ describe('finalización manual del registro', () => {
 
   it('no se puede registrar sin haber finalizado antes (en_proceso es distinto a completada)', async () => {
     const sv = serviciosDePrueba(datos)
-    const caja = await sv.cajas.crear(CAJA_MANT, DANIELA)
+    const caja = await sv.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)
     const sol = await sv.solicitudes.obtener('s-409')
     // Registrar más documentos después de completar sería incorrecto; verificamos que antes de

@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -219,25 +220,17 @@ export function SeccionSeguridad() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-72 max-w-full space-y-1.5">
           <Label htmlFor="filtro-gerencia-usuarios">Seleccione una gerencia</Label>
-          <Select
-            value={gerencia}
-            onValueChange={(valor) => {
-              setGerencia(valor)
+          <SelectorGerencia
+            id="filtro-gerencia-usuarios"
+            gerencias={gerencias}
+            valor={gerencia === TODAS ? null : gerencia}
+            alCambiar={(id) => {
+              setGerencia(id ?? TODAS)
               setPagina(1)
             }}
-          >
-            <SelectTrigger id="filtro-gerencia-usuarios" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={TODAS}>TODAS</SelectItem>
-              {gerencias.map((g) => (
-                <SelectItem key={g.id} value={g.id}>
-                  {g.codigo} · {g.nombre}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            permiteVaciar
+            textoVacio="TODAS"
+          />
         </div>
         <Button onClick={empezarAlta}>
           <Plus aria-hidden /> Agregar usuario
@@ -500,22 +493,14 @@ function DialogoUsuario({ alta, edicion, usuario, usuarios, gerencias, misGerenc
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="usuario-gerencia">Gerencia principal</Label>
-                <Select value={alta.gerenciaId} onValueChange={(v) => alCambiarAlta({ ...alta, gerenciaId: v })}>
-                  <SelectTrigger id="usuario-gerencia" className="w-full">
-                    <SelectValue placeholder="Elige la gerencia" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {gerencias.map((g) => {
-                      const permitida = puedeAgregarLaGerencia(g.id, misGerencias)
-                      return (
-                        <SelectItem key={g.id} value={g.id} disabled={!permitida}>
-                          {g.codigo} · {g.nombre}
-                          {!permitida ? ' (solo admin. de RH)' : ''}
-                        </SelectItem>
-                      )
-                    })}
-                  </SelectContent>
-                </Select>
+                <SelectorGerencia
+                  id="usuario-gerencia"
+                  gerencias={gerencias}
+                  valor={alta.gerenciaId || null}
+                  alCambiar={(id) => alCambiarAlta({ ...alta, gerenciaId: id ?? '' })}
+                  noElegible={(id) => (puedeAgregarLaGerencia(id, misGerencias) ? null : 'solo admin. de RH')}
+                  textoVacio="Elige la gerencia"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Rol</Label>
@@ -712,22 +697,17 @@ function TablaDeGerencias({ filas, gerencias, misGerencias, yaTenia, deshabilita
       <p className="rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm text-muted-foreground">{AVISO_GERENCIA_RRHH}</p>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={elegida} onValueChange={setElegida} disabled={deshabilitado}>
-          <SelectTrigger aria-label="Agregar gerencia" className="w-72 max-w-full">
-            <SelectValue placeholder="Agregar gerencia" />
-          </SelectTrigger>
-          <SelectContent>
-            {disponibles.map((g) => {
-              const permitida = yaTenia.includes(g.id) || puedeAgregarLaGerencia(g.id, misGerencias)
-              return (
-                <SelectItem key={g.id} value={g.id} disabled={!permitida}>
-                  {g.codigo} · {g.nombre}
-                  {!permitida ? ' (solo admin. de RH)' : ''}
-                </SelectItem>
-              )
-            })}
-          </SelectContent>
-        </Select>
+        <div className="w-72 max-w-full">
+          <SelectorGerencia
+            aria-label="Agregar gerencia"
+            gerencias={disponibles}
+            valor={elegida || null}
+            alCambiar={(id) => setElegida(id ?? '')}
+            noElegible={(id) => (yaTenia.includes(id) || puedeAgregarLaGerencia(id, misGerencias) ? null : 'solo admin. de RH')}
+            deshabilitado={deshabilitado}
+            textoVacio="Agregar gerencia"
+          />
+        </div>
         <Button type="button" size="icon" variant="outline" aria-label="Agregar la gerencia al usuario" title="Agregar gerencia" disabled={elegida === '' || deshabilitado} onClick={agregar}>
           <Plus aria-hidden />
         </Button>

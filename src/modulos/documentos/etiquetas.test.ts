@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest'
+import { puedeEnCajas } from '@/modelo/permisosCajas'
 import { rutaDe } from '@/navegacion/destinos'
 import { destinoEtiquetaDeCocido, destinoEtiquetaDeDocumento, destinoEtiquetasDeSolicitud } from './etiquetas'
 
 describe('a dónde llevan los botones «Imprimir»', () => {
+  it('preselecciona la solicitud o el documento en la pantalla Etiqueta', () => {
+    expect(destinoEtiquetasDeSolicitud('2026-0141')).toEqual({
+      pantallaId: 'etiqueta',
+      filtros: { solicitud: '2026-0141' },
+    })
+    expect(destinoEtiquetaDeDocumento('014230209')).toEqual({
+      pantallaId: 'etiqueta',
+      filtros: { documento: '014230209' },
+    })
+  })
+
   it('un documento abre la pantalla Etiqueta con ese documento ya elegido', () => {
     expect(rutaDe(destinoEtiquetaDeDocumento('014230211'))).toBe('/etiquetas?documento=014230211')
   })
@@ -13,5 +25,13 @@ describe('a dónde llevan los botones «Imprimir»', () => {
 
   it('un cocido abre la pantalla Etiqueta con su caja y su cocido ya elegidos', () => {
     expect(rutaDe(destinoEtiquetaDeCocido('013000642', 'Cocido 03'))).toBe('/etiquetas?enCaja=013000642&cocido=Cocido+03')
+  })
+
+  it('solo Supervisor y Auxiliar pueden imprimir etiquetas', () => {
+    expect(puedeEnCajas('imprimir_etiqueta', 'colaborador')).toBe(true)
+    expect(puedeEnCajas('imprimir_etiqueta', 'auxiliar')).toBe(true)
+    for (const rol of ['administrador', 'gestor', 'usuario'] as const) {
+      expect(puedeEnCajas('imprimir_etiqueta', rol)).toBe(false)
+    }
   })
 })

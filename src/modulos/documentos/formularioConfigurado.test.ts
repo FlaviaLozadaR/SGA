@@ -182,7 +182,7 @@ describe('los controles N, C y F validan y guardan su valor', () => {
   it('se guardan en su formato y vuelven al formulario como se escribieron', async () => {
     const { sv, ids } = await conCamposNuevos()
     const descriptores = await formulario(sv)
-    const caja = await sv.cajas.crear(CAJA, DANIELA)
+    const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const valores = {
       ...valoresVacios(descriptores, { [ids.numero]: '12,5', [ids.casilla]: 'true', [ids.fecha]: '15/03/2026' }),
       cajaId: caja.id,
@@ -211,7 +211,7 @@ describe('quitar un campo del tipo no borra lo que los documentos ya guardaron',
 
   async function conDocumento() {
     const sv = nuevosServicios()
-    const caja = await sv.cajas.crear(CAJA, DANIELA)
+    const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const descriptores = await formulario(sv)
     const base = valoresADatos(
       { ...valoresVacios(descriptores, { [ID_CAMPO]: '100234' }), cajaId: caja.id, proveedorId: 'pr-1', numeroPedido: '4599990001', contratoMarco: 'CM-2026-900' },

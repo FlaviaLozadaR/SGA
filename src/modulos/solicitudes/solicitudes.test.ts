@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { datos as originales, type DatosEjemplo } from '@/datos'
-import { idsConSubareas, tipoAplicaAGerencia } from '@/lib/gerencias'
+import { tipoAplicaAGerencia } from '@/lib/gerencias'
 import {
   ACCIONES_SOLICITUD,
   ESTADOS_SOLICITUD,
@@ -15,9 +15,6 @@ import {
   type EstadoSolicitud,
   type Solicitud,
 } from '@/modelo'
-import { cargarBandeja } from '@/modulos/inicio/bandeja'
-import { cargarContadoresDeTrabajo } from '@/modulos/inicio/contadores'
-import type { ContextoInicio } from '@/modulos/inicio/tipos'
 import { listarTodo, type NuevaSolicitud } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
 import { CLAVE_ALMACEN_DATOS, type Almacenamiento } from '@/servicios/mock/almacen'
@@ -26,7 +23,6 @@ import { memoria } from '@/servicios/mock/pruebas'
 import { OcrSimulado } from '@/servicios/ocr/ocr-simulado'
 import { calcularAvance } from './avance'
 import { aNuevaSolicitud, crearEsquemaSolicitud, type ValoresSolicitud } from './esquema'
-import { contarPorEstado, filtrarSolicitudes, leerCriterios } from './filtros'
 
 const ARCHIVO: Actor = { usuarioId: 'u-lucia', rol: 'colaborador' }
 const USUARIO_FINAL: Actor = { usuarioId: 'u-andrea', rol: 'auxiliar' }
@@ -92,9 +88,11 @@ describe('reglas de estado', () => {
 
   it.each([
     ['recibir', 'enviada', 'recibida'],
+    ['asignar', 'enviada', 'enviada'],
     ['asignar', 'recibida', 'asignada'],
     ['asignar', 'asignada', 'asignada'],
     ['asignar', 'en_proceso', 'en_proceso'],
+    ['comenzar_registro', 'recibida', 'en_proceso'],
     ['comenzar_registro', 'asignada', 'en_proceso'],
     ['cancelar', 'enviada', 'cancelada'],
     ['cancelar', 'recibida', 'cancelada'],
@@ -107,7 +105,6 @@ describe('reglas de estado', () => {
 
   it.each([
     ['recibir', 'recibida'],
-    ['asignar', 'enviada'],
     ['asignar', 'en_digitalizacion'],
     ['asignar', 'completada'],
     ['asignar', 'cancelada'],
@@ -117,7 +114,6 @@ describe('reglas de estado', () => {
     ['cambiar_ubicacion', 'en_digitalizacion'],
     ['cambiar_ubicacion', 'completada'],
     ['cambiar_ubicacion', 'cancelada'],
-    ['comenzar_registro', 'recibida'],
   ] as const)('%s desde %s no se permite', (accion, estado) => {
     expect(puedeAplicar(accion, estado)).toBe(false)
   })
@@ -138,7 +134,7 @@ describe('reglas de estado', () => {
 })
 
 describe('permisos por rol', () => {
-  it('todos reciben y cancelan, pero solo el Supervisor asigna (y el administrador); el administrador recibe y asigna, pero no cancela', () => {
+  it('todos reciben y cancelan, pero solo el Supervisor asigna; el administrador recibe, pero no asigna ni cancela', () => {
     const enviada = solicitudEn('enviada')
     for (const actor of [ARCHIVO, PRODUCCION, USUARIO_FINAL, OTRA_PRODUCCION]) {
       expect(puedeEjecutar('recibir', enviada, actor)).toBe(true)
@@ -149,7 +145,7 @@ describe('permisos por rol', () => {
     expect(puedeEjecutar('asignar', solicitudEn('recibida'), { ...PRODUCCION, esReemplazo: true })).toBe(true)
     expect(puedeEjecutar('recibir', enviada, ADMIN)).toBe(true)
     expect(puedeEjecutar('cancelar', solicitudEn('recibida'), ADMIN)).toBe(false)
-    expect(puedeEjecutar('asignar', solicitudEn('recibida'), ADMIN)).toBe(true)
+    expect(puedeEjecutar('asignar', solicitudEn('recibida'), ADMIN)).toBe(false)
   })
 
   it('cualquier Supervisor comienza, finaliza y reabre el registro, sea o no el responsable', () => {
@@ -164,14 +160,14 @@ describe('permisos por rol', () => {
     expect(puedeEjecutar('completar', enProceso, ADMIN)).toBe(false)
   })
 
-  it('comenzar_registro y registrar en lote se deshabilitan igual: solo asignada o en_proceso', () => {
+  it('comenzar_registro y registrar en lote se deshabilitan igual: solo recibida (Ingreso), asignada o en_proceso', () => {
     const responsable = PRODUCCION
     // Permitido
     expect(motivoNoPermitido('comenzar_registro', solicitudEn('asignada', { responsableId: responsable.usuarioId }), responsable)).toBeNull()
     expect(motivoNoPermitido('comenzar_registro', solicitudEn('en_proceso', { responsableId: responsable.usuarioId }), responsable)).toBeNull()
-    // Deshabilitado antes de asignada
+    expect(motivoNoPermitido('comenzar_registro', solicitudEn('recibida', { responsableId: responsable.usuarioId }), responsable)).toBeNull()
+    // Deshabilitado antes de ingresar (la física sigue en Recolección)
     expect(motivoNoPermitido('comenzar_registro', solicitudEn('enviada', { responsableId: responsable.usuarioId }), responsable)).not.toBeNull()
-    expect(motivoNoPermitido('comenzar_registro', solicitudEn('recibida', { responsableId: responsable.usuarioId }), responsable)).not.toBeNull()
     // Deshabilitado cuando el registro ya terminó
     expect(motivoNoPermitido('comenzar_registro', solicitudEn('en_digitalizacion', { responsableId: responsable.usuarioId }), responsable)).not.toBeNull()
     expect(motivoNoPermitido('comenzar_registro', solicitudEn('completada', { responsableId: responsable.usuarioId }), responsable)).not.toBeNull()
@@ -193,20 +189,6 @@ describe('permisos por rol', () => {
     }
     expect(puedeVerSolicitud(ajena, ADMIN)).toBe(true)
     expect(puedeVerSolicitud(ajena, { usuarioId: 'u-andrea', rol: 'usuario' })).toBe(false)
-  })
-})
-
-describe('el filtro «Con borradores» del Estado', () => {
-  it('se lee de la URL y deja solo las solicitudes que tienen documentos en borrador', () => {
-    const criterios = leerCriterios(new URLSearchParams('borradores=1'))
-    expect(criterios.conBorradores).toBe(true)
-    expect(leerCriterios(new URLSearchParams('')).conBorradores).toBe(false)
-    const todas = originales.solicitudes
-    const conBorradores = new Set([todas[0]!.id, todas[2]!.id])
-    const visibles = filtrarSolicitudes(todas, criterios, originales.gerencias, () => '', conBorradores)
-    expect(visibles.map((s) => s.id).sort()).toEqual([...conBorradores].sort())
-    // Sin el filtro se ven todas, aunque haya borradores.
-    expect(filtrarSolicitudes(todas, leerCriterios(new URLSearchParams('')), originales.gerencias, () => '', conBorradores)).toHaveLength(todas.length)
   })
 })
 
@@ -279,9 +261,9 @@ describe('el reemplazo para asignar solicitudes', () => {
   it('pueden ser varios a la vez, queda en la bitácora y se pueden quitar', async () => {
     const servicios = crearServicios()
     await servicios.solicitudes.designarReemplazos(['u-marco'], ARCHIVO)
-    await servicios.solicitudes.designarReemplazos(['u-marco', 'u-ruben'], ARCHIVO)
+    await servicios.solicitudes.designarReemplazos(['u-marco', 'u-hever'], ARCHIVO)
     const usuarios = await listarTodo(servicios.usuarios)
-    expect(usuarios.filter((u) => u.reemplazoDeAsignacion).map((u) => u.id).sort()).toEqual(['u-marco', 'u-ruben'])
+    expect(usuarios.filter((u) => u.reemplazoDeAsignacion).map((u) => u.id).sort()).toEqual(['u-hever', 'u-marco'])
     await servicios.solicitudes.designarReemplazos([], ARCHIVO)
     expect((await listarTodo(servicios.usuarios)).some((u) => u.reemplazoDeAsignacion)).toBe(false)
     const eventos = (await listarTodo(servicios.historial)).filter((e) => e.entidad === 'usuario' && e.accion.includes('reemplazo'))
@@ -295,19 +277,19 @@ describe('el reemplazo para asignar solicitudes', () => {
 
   it('si el administrador lo saca de la lista del Supervisor o lo inhabilita, deja de reemplazar', async () => {
     const servicios = crearServicios()
-    await servicios.solicitudes.designarReemplazos(['u-marco', 'u-ruben'], ARCHIVO)
+    await servicios.solicitudes.designarReemplazos(['u-marco', 'u-hever'], ARCHIVO)
     const jc = await servicios.usuariosAdministrados.obtener('u-lucia')
-    expect(jc.auxiliaresIds).toEqual(['u-marco', 'u-ruben'])
+    expect([...jc.auxiliaresIds].sort()).toEqual(['u-hever', 'u-marco'])
     const base = { llave: jc.llave, nombre: jc.nombre, gerenciaPrincipalId: jc.gerenciaPrincipalId as string, rol: jc.rol, activo: jc.activo }
-    await servicios.usuariosAdministrados.editar('u-lucia', { ...base, auxiliaresIds: ['u-ruben'] }, ADMIN)
+    await servicios.usuariosAdministrados.editar('u-lucia', { ...base, auxiliaresIds: ['u-hever'] }, ADMIN)
     const usuarios = await listarTodo(servicios.usuarios)
-    expect(usuarios.filter((u) => u.reemplazoDeAsignacion).map((u) => u.id)).toEqual(['u-ruben'])
+    expect(usuarios.filter((u) => u.reemplazoDeAsignacion).map((u) => u.id)).toEqual(['u-hever'])
     await expect(servicios.solicitudes.designarReemplazos(['u-marco'], ARCHIVO)).rejects.toThrow(/lista de auxiliares/)
     // Solo un Auxiliar puede estar en la lista.
     await expect(servicios.usuariosAdministrados.editar('u-lucia', { ...base, auxiliaresIds: ['u-paola'] }, ADMIN)).rejects.toThrow(/rol Auxiliar/)
     // Un usuario inhabilitado deja de reemplazar.
-    const ruben = await servicios.usuariosAdministrados.obtener('u-ruben')
-    await servicios.usuariosAdministrados.editar('u-ruben', { llave: ruben.llave, nombre: ruben.nombre, gerenciaPrincipalId: ruben.gerenciaPrincipalId as string, rol: ruben.rol, activo: false }, ADMIN)
+    const hever = await servicios.usuariosAdministrados.obtener('u-hever')
+    await servicios.usuariosAdministrados.editar('u-hever', { llave: hever.llave, nombre: hever.nombre, gerenciaPrincipalId: hever.gerenciaPrincipalId as string, rol: hever.rol, activo: false }, ADMIN)
     expect((await listarTodo(servicios.usuarios)).some((u) => u.reemplazoDeAsignacion)).toBe(false)
   })
 })
@@ -374,13 +356,13 @@ describe('crear', () => {
 describe('rechazos en el repositorio', () => {
   it('rechaza una acción desde un estado no permitido, sin cambiar nada', async () => {
     const servicios = crearServicios()
-    const enviada = datos.solicitudes.find((s) => s.estado === 'enviada')!
+    const enviada = datos.solicitudes.find((s) => s.estado === 'completada')!
     const eventos = datos.historial.length
     const error = await rechazo(servicios.solicitudes.asignar([enviada.id], 'u-marco', ARCHIVO))
     expect(error).toBeInstanceOf(ErrorServicio)
     expect(error?.codigo).toBe('accion_no_permitida')
     expect(error?.message).toContain(enviada.codigoGenerico)
-    expect((await servicios.solicitudes.obtener(enviada.id)).estado).toBe('enviada')
+    expect((await servicios.solicitudes.obtener(enviada.id)).estado).toBe('completada')
     expect(await listarTodo(servicios.historial)).toHaveLength(eventos)
   })
 
@@ -596,117 +578,6 @@ describe('persistencia', () => {
     const copia = structuredClone(datos.solicitudes)
     await crearServicios().solicitudes.crear(NUEVA, ARCHIVO)
     expect(datos.solicitudes).toEqual(copia)
-  })
-})
-
-describe('el Inicio coincide con las listas después de cada cambio', () => {
-  const contexto = (servicios: ReturnType<typeof crearServicios>, actor: Actor): ContextoInicio => ({
-    servicios,
-    usuario: datos.usuarios.find((u) => u.id === actor.usuarioId)!,
-    rol: actor.rol,
-    usuarios: datos.usuarios,
-    configuracion: datos.configuracion,
-  })
-  const contador = async (servicios: ReturnType<typeof crearServicios>, actor: Actor, id: string) =>
-    (await cargarContadoresDeTrabajo(contexto(servicios, actor))).find((c) => c.id === id)!.valor!
-  // Archivo Central ya no tiene contadores en el Inicio: sus «por asignar» son las solicitudes de su lista de pendientes.
-  const porAsignarArchivo = async (servicios: ReturnType<typeof crearServicios>) =>
-    (await cargarBandeja(contexto(servicios, ARCHIVO))).filter((item) => item.tipo === 'Solicitud').length
-
-  it('crear una solicitud la suma a los pendientes por asignar de los Supervisores', async () => {
-    const servicios = crearServicios()
-    const archivoAntes = await porAsignarArchivo(servicios)
-    const creada = await servicios.solicitudes.crear(NUEVA, ARCHIVO)
-    expect(await porAsignarArchivo(servicios)).toBe(archivoAntes + 1)
-    const bandeja = await cargarBandeja(contexto(servicios, ARCHIVO))
-    expect(bandeja.some((item) => item.referencia === creada.codigoGenerico)).toBe(true)
-  })
-
-  it('asignar baja los por asignar y sube los asignados a esa persona', async () => {
-    const servicios = crearServicios()
-    const { id, codigoGenerico } = await servicios.solicitudes.crear(NUEVA, ARCHIVO)
-    const porAsignar = await porAsignarArchivo(servicios)
-
-    const deMarco = await contador(servicios, PRODUCCION, 'mis-solicitudes')
-    await servicios.solicitudes.asignar([id], PRODUCCION.usuarioId, ARCHIVO)
-    expect(await porAsignarArchivo(servicios)).toBe(porAsignar - 1)
-    expect(await contador(servicios, PRODUCCION, 'mis-solicitudes')).toBe(deMarco + 1)
-    const bandeja = await cargarBandeja(contexto(servicios, PRODUCCION))
-    expect(bandeja.some((item) => item.referencia === codigoGenerico)).toBe(true)
-    expect((await listarTodo(servicios.solicitudes, { filtros: { responsableId: PRODUCCION.usuarioId } })).some((s) => s.id === id)).toBe(true)
-  })
-
-  it('reasignar pasa la solicitud de una persona a otra', async () => {
-    const servicios = crearServicios()
-    const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
-    await servicios.solicitudes.asignar([recibida.id], PRODUCCION.usuarioId, ARCHIVO)
-    const deMarco = await contador(servicios, PRODUCCION, 'mis-solicitudes')
-    const deDaniela = await contador(servicios, OTRA_PRODUCCION, 'mis-solicitudes')
-    await servicios.solicitudes.asignar([recibida.id], OTRA_PRODUCCION.usuarioId, ARCHIVO)
-    expect(await contador(servicios, PRODUCCION, 'mis-solicitudes')).toBe(deMarco - 1)
-    expect(await contador(servicios, OTRA_PRODUCCION, 'mis-solicitudes')).toBe(deDaniela + 1)
-  })
-
-  it('cancelar la saca de los pendientes', async () => {
-    const servicios = crearServicios()
-    const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
-    const antes = await porAsignarArchivo(servicios)
-    await servicios.solicitudes.cancelar(recibida.id, 'Se retiró el pedido', ARCHIVO)
-    expect(await porAsignarArchivo(servicios)).toBe(antes - 1)
-    const bandeja = await cargarBandeja(contexto(servicios, ARCHIVO))
-    expect(bandeja.some((item) => item.referencia === recibida.codigoGenerico)).toBe(false)
-  })
-
-  it('los pendientes de Archivo Central coinciden con filtrar la lista por enviadas y recibidas', async () => {
-    const servicios = crearServicios()
-    const todas = await listarTodo(servicios.solicitudes)
-    const parametros = new URLSearchParams({ estado: 'enviada,recibida' })
-    expect(filtrarSolicitudes(todas, leerCriterios(parametros), datos.gerencias)).toHaveLength(await porAsignarArchivo(servicios))
-  })
-})
-
-describe('filtros de la lista', () => {
-  const todos = (texto = '') => leerCriterios(new URLSearchParams(texto))
-
-  it('lee varios estados de la URL e ignora los desconocidos', () => {
-    expect(todos('estado=enviada,recibida,inventado').estados).toEqual(['enviada', 'recibida'])
-  })
-
-  it('filtra por gerencia incluyendo sus subáreas', () => {
-    const resultado = filtrarSolicitudes(originales.solicitudes, todos('gerencia=g-corp'), originales.gerencias)
-    const area = idsConSubareas('g-corp', originales.gerencias)
-    expect(resultado.length).toBeGreaterThan(0)
-    expect(resultado).toHaveLength(originales.solicitudes.filter((s) => area.has(s.gerenciaId)).length)
-    expect(area.has('g-cas')).toBe(true)
-    expect(area.has('g-arch')).toBe(true)
-    expect(area.has('g-mant')).toBe(false)
-  })
-
-  it('filtra por responsable, incluido sin asignar', () => {
-    expect(filtrarSolicitudes(originales.solicitudes, todos('responsable=sin_asignar'), originales.gerencias).every((s) => s.responsableId === null)).toBe(true)
-    expect(filtrarSolicitudes(originales.solicitudes, todos('responsable=u-marco'), originales.gerencias).every((s) => s.responsableId === 'u-marco')).toBe(true)
-  })
-
-  it('filtra por rango de fechas, con los extremos incluidos', () => {
-    const resultado = filtrarSolicitudes(originales.solicitudes, todos('desde=2026-11-03&hasta=2026-11-04'), originales.gerencias)
-    expect(resultado.length).toBeGreaterThan(0)
-    expect(resultado.every((s) => s.fechaRecepcion >= '2026-11-03' && s.fechaRecepcion <= '2026-11-04')).toBe(true)
-    expect(resultado.map((s) => s.fechaRecepcion)).toContain('2026-11-03')
-  })
-
-  it('busca por texto sin importar tildes ni mayúsculas', () => {
-    const resultado = filtrarSolicitudes(originales.solicitudes, todos('q=OSCAR'), originales.gerencias)
-    expect(resultado.length).toBeGreaterThan(0)
-    expect(resultado.every((s) => s.solicitante === 'Óscar')).toBe(true)
-    expect(filtrarSolicitudes(originales.solicitudes, todos('q=2026-0140'), originales.gerencias)).toHaveLength(1)
-  })
-
-  it('los contadores por estado respetan los demás filtros, pero no el de estado', () => {
-    const conteo = contarPorEstado(originales.solicitudes, todos('estado=recibida&gerencia=g-mant'), originales.gerencias)
-    const area = idsConSubareas('g-mant', originales.gerencias)
-    for (const estado of ESTADOS_SOLICITUD) {
-      expect(conteo[estado]).toBe(originales.solicitudes.filter((s) => s.estado === estado && area.has(s.gerenciaId)).length)
-    }
   })
 })
 

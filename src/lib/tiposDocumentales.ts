@@ -19,6 +19,38 @@ const ORDEN_DE_TIPOS_DOCUMENTALES = [
 ]
 const POSICION_DE_TIPO = new Map(ORDEN_DE_TIPOS_DOCUMENTALES.map((nombre, indice) => [nombre, indice] as const))
 
+/** Las tres letras con las que empieza el código de un documento de cada Tipo documental: DOC-ATR-0915. */
+const SIGLAS_DE_TIPO: Record<string, string> = {
+  'Administración Tributaria': 'ATR',
+  'Proceso de Contratación': 'PRC',
+  'Respaldos Magnéticos': 'RMG',
+  Correspondencia: 'COR',
+  'Información Técnica': 'ITE',
+  'INFORMACION CONFIDENCIAL': 'ICO',
+  'Fiscalización de Contrato': 'FSC',
+  'Información Administrativa': 'IAD',
+  'Comprobante RT y EPP': 'CRE',
+  'Entrada de Material': 'EMA',
+  'Proceso de enajenación': 'PEN',
+  'ASIENTO CONTABLE': 'ACO',
+  'Recepción de Materiales': 'RMA',
+  'Biblioteca JUR': 'BJU',
+  'Salida de Mercancía': 'SMA',
+}
+
+/** La sigla del Tipo documental. Un tipo creado a mano usa las tres primeras letras de su nombre. */
+export function siglaDelTipo(tipo: ConNombres): string {
+  const grupo = tipo.grupo ?? tipo.nombre
+  return SIGLAS_DE_TIPO[grupo] ?? (grupo.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'X') || 'DOC')
+}
+
+/** El código que sigue en esa sigla: `DOC-ATR-0916` si el último era `DOC-ATR-0915`. Empieza en 0001. */
+export function siguienteCodigoDeDocumento(sigla: string, codigosExistentes: readonly (string | null)[]): string {
+  const patron = new RegExp(`^DOC-${sigla}-(\\d+)$`)
+  const mayor = Math.max(0, ...codigosExistentes.map((c) => Number(patron.exec(c ?? '')?.[1] ?? 0)))
+  return `DOC-${sigla}-${String(mayor + 1).padStart(4, '0')}`
+}
+
 /** El Tipo documental al que pertenece (el primer desplegable). Un tipo creado a mano, sin subtipos, es su propio tipo. */
 export const grupoDe = (tipo: ConNombres): string => tipo.grupo ?? tipo.nombre
 

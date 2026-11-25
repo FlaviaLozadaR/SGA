@@ -58,7 +58,7 @@ const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
 
 describe('los usuarios de ejemplo', () => {
   it('la gente de la demo no se repite: una persona por llave y por nombre, con un rol cada una', () => {
-    expect(base.usuarios.map((u) => u.nombre).sort()).toEqual(['Aaron', 'Alejandra Darinka Claudio Belaunde', 'Edmundo', 'Herman', 'Juan Carlos Antezana Gonzales', 'Mariela Escalante Dominguez', 'Samuel', 'Óscar'])
+    expect(base.usuarios.map((u) => u.nombre).sort()).toEqual(['Aaron David Rivero Mendoza', 'Alejandra Darinka Claudio Belaunde', 'Edmundo Arias Roque', 'Herman Rodriguez Diniz', 'Hever Ortiz Padilla', 'Juan Carlos Antezana Gonzales', 'Juan Carlos Sandoval Justiniano', 'Mariela Escalante Dominguez', 'Roberto Calle Vargas', 'Samuel Enrique Garcia Guazace', 'Óscar'])
     expect(new Set(base.usuarios.map((u) => u.nombre)).size).toBe(base.usuarios.length)
     expect(new Set(base.usuarios.map((u) => u.llave)).size).toBe(base.usuarios.length)
     expect(new Set(originales.usuarios.map((u) => u.llave)).size).toBe(TOTAL)
@@ -92,7 +92,7 @@ describe('los usuarios de ejemplo', () => {
 describe('la vista de usuarios', () => {
   it('muestra el rol principal y la gerencia principal de cada uno', () => {
     const daniela = vista.find((u) => u.id === 'u-daniela')!
-    expect(daniela).toMatchObject({ llave: 'USR003', rol: 'auxiliar', otrosRoles: [], gerenciaPrincipal: 'CORP', activo: false })
+    expect(daniela).toMatchObject({ llave: 'USR003', rol: 'auxiliar', otrosRoles: [], gerenciaPrincipal: 'CORP', activo: true })
     expect(daniela.gerenciaIds).toEqual(['g-corp', 'g-ope'])
     expect(vista.find((u) => u.id === 'u-elena')!.activo).toBe(false)
   })
@@ -152,10 +152,11 @@ describe('validaciones', () => {
 describe('la tabla: búsqueda, filtro, orden y páginas', () => {
   it('pagina y cuenta bien el rango', () => {
     const p1 = consultarUsuarios(vista, { porPagina: 4 })
-    expect([p1.filas.length, p1.total, p1.totalPaginas, p1.desde, p1.hasta]).toEqual([4, TOTAL, 3, 1, 4])
-    const p3 = consultarUsuarios(vista, { porPagina: 4, pagina: 3 })
-    expect([p3.desde, p3.hasta]).toEqual([9, TOTAL])
-    expect(consultarUsuarios(vista, { porPagina: 4, pagina: 99 }).pagina).toBe(3)
+    expect([p1.filas.length, p1.total, p1.totalPaginas, p1.desde, p1.hasta]).toEqual([4, TOTAL, Math.ceil(TOTAL / 4), 1, 4])
+    const ultima = Math.ceil(TOTAL / 4)
+    const pUltima = consultarUsuarios(vista, { porPagina: 4, pagina: ultima })
+    expect([pUltima.desde, pUltima.hasta]).toEqual([(ultima - 1) * 4 + 1, TOTAL])
+    expect(consultarUsuarios(vista, { porPagina: 4, pagina: 99 }).pagina).toBe(ultima)
   })
 
   it('busca por llave o por nombre, sin tildes ni mayúsculas', () => {
@@ -260,7 +261,7 @@ describe('el servicio de usuarios', () => {
     const inactivo = await sv.usuariosAdministrados.cambiarEstado('u-ruben', false, PAOLA)
     expect(inactivo).toEqual({ ...antes, activo: false })
     expect((await sv.obtenerCatalogos()).usuarios.find((u) => u.id === 'u-ruben')!.activo).toBe(false)
-    expect((await sv.usuarios.obtener('u-ruben')).roles).toEqual(['auxiliar'])
+    expect((await sv.usuarios.obtener('u-ruben')).roles).toEqual(['colaborador'])
     await rechaza(sv.usuariosAdministrados.cambiarEstado('u-ruben', false, PAOLA), 'datos_invalidos')
 
     const activo = await sv.usuariosAdministrados.cambiarEstado('u-ruben', true, ELENA)
@@ -331,7 +332,7 @@ describe('el servicio de usuarios', () => {
   })
 
   describe('editar todo desde la ventana', () => {
-    const base = { llave: 'USR004', nombre: 'Samuel', gerenciaPrincipalId: 'g-ope', rol: 'auxiliar' as const, activo: true }
+    const base = { llave: 'USR004', nombre: 'Samuel Enrique Garcia Guazace', gerenciaPrincipalId: 'g-ope', rol: 'auxiliar' as const, activo: true }
 
     it('cambia llave, nombres, gerencia principal, rol y estado de una vez, y deja un evento por cada cosa', async () => {
       const sv = serviciosDePrueba(clonar())

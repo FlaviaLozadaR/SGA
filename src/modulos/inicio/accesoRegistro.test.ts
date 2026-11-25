@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import { menuParaRol, PANTALLAS } from '@/navegacion/pantallas'
 import { rutaDe } from '@/navegacion/destinos'
-import { filtrarSolicitudesPorRegistrar } from '../solicitudes/filtros'
 import { destinoDeCrearRegistro, ESTADOS_SOLICITUD_POR_REGISTRAR } from './accesoRegistro'
 
 const solicitud = { id: 's-x', codigoGenerico: '2026-0999' }
@@ -37,31 +36,5 @@ describe('nombre y lugar de «Crear documento»', () => {
     expect(pantalla.roles).toEqual(['colaborador', 'auxiliar', 'administrador'])
     expect(menuParaRol('colaborador').some((p) => p.id === 'registro')).toBe(false)
     expect(rutaDe(destinoDeCrearRegistro({ id: 's-396', codigoGenerico: '2026-0134' }, []))).toBe('/registro?solicitud=2026-0134')
-  })
-})
-
-describe('buscador de «Crear registro»', () => {
-  const lista = datos.solicitudes.filter((s) => (ESTADOS_SOLICITUD_POR_REGISTRAR as readonly string[]).includes(s.estado))
-
-  it('sin texto se ven todas las solicitudes por registrar', () => {
-    expect(filtrarSolicitudesPorRegistrar(lista, '', datos.gerencias)).toHaveLength(lista.length)
-    expect(filtrarSolicitudesPorRegistrar(lista, '   ', datos.gerencias)).toHaveLength(lista.length)
-  })
-
-  it('busca por código, sin importar mayúsculas ni espacios de más', () => {
-    const una = lista[0]!
-    const resultado = filtrarSolicitudesPorRegistrar(lista, ` ${una.codigoGenerico.toLowerCase()} `, datos.gerencias)
-    expect(resultado.map((s) => s.id)).toContain(una.id)
-  })
-
-  it('busca por gerencia y por solicitante', () => {
-    const una = lista[0]!
-    expect(filtrarSolicitudesPorRegistrar(lista, una.solicitante, datos.gerencias).map((s) => s.id)).toContain(una.id)
-    const codigoGerencia = datos.gerencias.find((g) => g.id === una.gerenciaId)!.codigo
-    expect(filtrarSolicitudesPorRegistrar(lista, codigoGerencia, datos.gerencias).map((s) => s.id)).toContain(una.id)
-  })
-
-  it('si nada coincide, la lista queda vacía', () => {
-    expect(filtrarSolicitudesPorRegistrar(lista, 'zzzzzz', datos.gerencias)).toEqual([])
   })
 })

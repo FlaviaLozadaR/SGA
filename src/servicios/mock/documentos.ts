@@ -1,3 +1,4 @@
+import { siglaDelTipo, siguienteCodigoDeDocumento } from '@/lib/tiposDocumentales'
 import { formatearFecha } from '@/lib/fechas'
 import {
   CAMPOS_BASE,
@@ -9,7 +10,10 @@ import {
   motivoNoPermitidoDocumento,
   normalizarContenedor,
   problemasParaGuardar,
+  esArchivoIntermedio,
+  problemasDeLosDatos,
   problemasParaRegistrar,
+  siguienteRemesa,
   siguienteCodigoBarras,
   transicionDeRegistroValida,
   type Actor,
@@ -178,7 +182,9 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
         // Un documento ya registrado (por digitalizar o en digitalización) se corrige sin cambiar de estado, pero debe seguir completo.
         const esCorreccion = existente !== undefined && ESTADOS_DE_CORRECCION.includes(existente.estado)
         const exigeCompleto = registrar || esCorreccion
-        const problemas = exigeCompleto ? problemasParaRegistrar(datos, tipo, nombreCampo) : problemasParaGuardar(datos, tipo)
+        // En Control de Calidad y Digitalización no se piden caja real, contenedor ni páginas: la caja de cada etapa se anota aparte y las páginas llegan con el PDF.
+        const etapaNueva = solicitud.estado === 'en_calidad' || solicitud.estado === 'en_digitalizacion'
+        const problemas = exigeCompleto ? (etapaNueva ? problemasDeLosDatos(datos, tipo, nombreCampo) : problemasParaRegistrar(datos, tipo, nombreCampo)) : problemasParaGuardar(datos, tipo)
         if (problemas.length > 0) throw datosInvalidos(problemas.join(' '))
         comprobarRelaciones(datos, existente, exigeCompleto)
 
@@ -203,8 +209,13 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
             ? Object.fromEntries(Object.entries(existente.valoresCampos).filter(([campoId]) => !tipo.campos.some((c) => c.campoId === campoId)))
             : {}
 
+        // El sistema le da su código DOC-AAA-0000 al crearlo, salvo que quien lo registró ya le haya puesto uno propio. Un adjunto no lleva.
+        const codigoDocumento = datos.codigoDocumento ?? existente?.codigoDocumento ?? (tipo && !datos.documentoPadreId ? siguienteCodigoDeDocumento(siglaDelTipo(tipo), documentos.map((d) => d.codigoDocumento)) : null)
         const nuevo: Documento = {
           ...datos,
+          codigoDocumento,
+          pdf: existente?.pdf ?? null,
+          destinoDeArchivo: existente?.destinoDeArchivo ?? null,
           valoresCampos: { ...ocultos, ...datos.valoresCampos },
           id: existente?.id ?? siguienteId(documentos),
           codigoBarras: existente?.codigoBarras ?? siguienteCodigoBarras(documentos.map((d) => d.codigoBarras)),
@@ -319,6 +330,72 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
   return {
     ...base,
     guardar: (datos, actor, id) => escribir(datos, actor, id, false),
+    despacharAArchivoExterno(ids, datos, actor) {
+      return demora(() =>
+        almacen.transaccion(['documentos', 'historial'], () => {
+          if (actor.rol !== 'colaborador' && actor.rol !== 'auxiliar') throw accionNoPermitida('Solo el Supervisor o un Auxiliar despacha a Archivo Externo.')
+          const cajaExterna = datos.cajaExterna.trim()
+          const contenedor = datos.contenedor.trim()
+          if (cajaExterna === '' || contenedor === '') throw datosInvalidos('Indica la Caja Externa y su contenedor para despachar.')
+          const pedidos = [...new Set(ids)]
+          if (pedidos.length === 0) throw datosInvalidos('Elige al menos un documento de Archivo Intermedio.')
+          const documentos = pedidos.map((id) => {
+            const documento = almacen.datos.documentos.find((d) => d.id === id)
+            if (!documento) throw noEncontrado('No se encontró el documento.')
+            if (!esArchivoIntermedio(documento)) throw accionNoPermitida(`${documento.codigoDocumento ?? documento.codigoBarras}: solo se despachan documentos que están en Archivo Intermedio.`)
+            return documento
+          })
+          const fecha = ahora().slice(0, 19)
+          const remesa = siguienteRemesa(fecha.slice(0, 4), almacen.datos.documentos.map((d) => d.despachoExterno?.remesa))
+          const despacho = { cajaExterna, contenedor, remesa, fecha, porId: actor.usuarioId }
+          const porId = new Set(pedidos)
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => (porId.has(d.id) ? { ...d, despachoExterno: despacho } : d))
+          for (const documento of documentos) {
+            auditor('documento', documento.id, actor, {
+              accion: 'Despachó a Archivo Externo',
+              valorAnterior: 'Archivo Intermedio',
+              valorNuevo: 'Archivo Externo',
+              detalle: `Caja Externa ${cajaExterna}, contenedor ${contenedor}, remesa ${remesa}.`,
+            })
+          }
+          return structuredClone(almacen.datos.documentos.filter((d) => porId.has(d.id)))
+        }),
+      )
+    },
+
+    cargarPdf(id, pdf, actor) {
+      return demora(() =>
+        almacen.transaccion(['documentos', 'historial'], () => {
+          const documento = almacen.datos.documentos.find((d) => d.id === id)
+          if (!documento) throw noEncontrado('No se encontró el documento.')
+          const solicitud = almacen.datos.solicitudes.find((s) => s.id === documento.solicitudId)
+          if (!solicitud || solicitud.estado !== 'en_digitalizacion') throw accionNoPermitida('El PDF se carga cuando la solicitud está en Digitalización.')
+          if (!['por_digitalizar', 'en_digitalizacion'].includes(documento.estado)) throw accionNoPermitida('Este documento ya no admite un PDF nuevo.')
+          if (actor.rol !== 'colaborador' && !(actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)) {
+            throw accionNoPermitida('Solo quien digitaliza esta solicitud, o el Supervisor, carga el PDF.')
+          }
+          if (!/\.pdf$/i.test(pdf.nombre)) throw datosInvalidos('Solo se admiten archivos PDF.')
+          if (pdf.tamano <= 0) throw datosInvalidos('El archivo está vacío.')
+          const anterior = documento.pdf
+          const nuevo: Documento = {
+            ...documento,
+            estado: 'en_digitalizacion',
+            // El folio lo anotan en Producción (hojas físicas); si falta, se toma de las páginas del PDF.
+            folio: documento.folio?.trim() ? documento.folio : pdf.paginas ? String(pdf.paginas) : documento.folio,
+            pdf: { nombre: pdf.nombre, tamano: pdf.tamano, paginas: pdf.paginas, subidoPorId: actor.usuarioId, fecha: ahora().slice(0, 19) },
+          }
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => (d.id === id ? nuevo : d))
+          auditor('documento', id, actor, {
+            accion: anterior ? 'Reemplazó el PDF' : 'Cargó el PDF',
+            valorAnterior: anterior?.nombre ?? null,
+            valorNuevo: pdf.nombre,
+            ...(pdf.paginas ? { detalle: `${pdf.paginas} ${pdf.paginas === 1 ? 'página' : 'páginas'}.` } : {}),
+          })
+          return structuredClone(nuevo)
+        }),
+      )
+    },
+
     registrar: (datos, actor, id) => escribir(datos, actor, id, true),
     buscarDuplicados(datos, excluirId) {
       return demora(() => {

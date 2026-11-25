@@ -1,6 +1,6 @@
 import { idsConSubareas } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
-import type { Documento, EstadoDocumento, Gerencia, Id, Proveedor, Solicitud, TipoDocumental } from '@/modelo'
+import type { Documento, EstadoDocumento, FormatoSolicitud, Gerencia, Id, Proveedor, Solicitud, TipoDocumental } from '@/modelo'
 import { textoBusquedaDoc } from '../busqueda/busqueda'
 import type { Etapa } from '../inicio/etapas'
 
@@ -24,9 +24,11 @@ export interface FiltrosRepositorio {
   /** Una gerencia y sus subáreas; vacío: todas. */
   gerenciaId: Id | ''
   tipoDocumentalId: Id | ''
+  origen: FormatoSolicitud | ''
+  etapa: Etapa | ''
 }
 
-export const FILTROS_REPOSITORIO_VACIOS: FiltrosRepositorio = { texto: '', gerenciaId: '', tipoDocumentalId: '' }
+export const FILTROS_REPOSITORIO_VACIOS: FiltrosRepositorio = { texto: '', gerenciaId: '', tipoDocumentalId: '', origen: '', etapa: '' }
 
 interface Catalogos {
   gerencias: readonly Gerencia[]
@@ -60,6 +62,8 @@ export function buscarEnRepositorio(
       if (!etapa) return []
       if (gerencias && !gerencias.has(documento.gerenciaId)) return []
       if (filtros.tipoDocumentalId && documento.tipoDocumentalId !== filtros.tipoDocumentalId) return []
+      if (filtros.origen && documento.formato !== filtros.origen) return []
+      if (filtros.etapa && etapa !== filtros.etapa) return []
       const solicitud = solicitudDe.get(documento.solicitudId)
       if (palabras.length > 0) {
         const indice = normalizarTexto(`${textoBusquedaDoc(documento, catalogos)} ${solicitud?.codigoGenerico ?? ''}`)

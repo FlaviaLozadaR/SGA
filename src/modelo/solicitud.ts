@@ -1,4 +1,4 @@
-import type { FechaISO, Id, NivelSeguridad, Rol } from './comunes'
+import type { FechaHoraISO, FechaISO, Id, NivelSeguridad, Rol } from './comunes'
 import { esSolicitante, puede, puedeAsignarSolicitudes, puedeCrearSolicitud, puedeRecibirSolicitudes } from './permisos'
 
 /**
@@ -7,7 +7,7 @@ import { esSolicitante, puede, puedeAsignarSolicitudes, puedeCrearSolicitud, pue
  * deshabilitar, y los repositorios, para rechazar.
  */
 
-export const ESTADOS_SOLICITUD = ['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion', 'completada', 'cancelada'] as const
+export const ESTADOS_SOLICITUD = ['enviada', 'recibida', 'asignada', 'en_proceso', 'en_calidad', 'en_digitalizacion', 'completada', 'cancelada'] as const
 export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number]
 
 export const FORMATOS_SOLICITUD = ['fisico', 'digital'] as const
@@ -17,6 +17,13 @@ export const PRIORIDADES_SOLICITUD = ['estandar', 'prioritaria'] as const
 export type PrioridadSolicitud = (typeof PRIORIDADES_SOLICITUD)[number]
 
 /** Agrupa los documentos que llegan juntos, con un código genérico. */
+/** Lo que se anota al recoger los documentos físicos: cuándo, quién los recogió y, si hace falta, una observación. */
+export interface RecoleccionFisica {
+  fechaHora: FechaHoraISO
+  recolectadoPorId: Id
+  observacion: string | null
+}
+
 export interface Solicitud {
   id: Id
   /** `SOL-AAAA-NNNN`. Lo genera el sistema; nunca se escribe a mano. */
@@ -42,6 +49,10 @@ export interface Solicitud {
   /** Nombres de los archivos que quien entrega sube cuando el documento es digital. */
   archivosEntregados?: string[]
   motivoCancelacion: string | null
+  /** Solo en las físicas, una vez recogidas. */
+  recoleccion?: RecoleccionFisica | null
+  /** Quien trabajó la solicitud en Producción: queda preseleccionado al enviarla a Digitalización. */
+  responsableDeProduccionId?: Id | null
 }
 
 export const ACCIONES_SOLICITUD = [
@@ -52,19 +63,29 @@ export const ACCIONES_SOLICITUD = [
   'comenzar_registro',
   'completar',
   'reabrir',
+  'enviar_a_calidad',
+  'enviar_a_digitalizacion',
+  'enviar_a_archivo',
 ] as const
 export type AccionSolicitud = (typeof ACCIONES_SOLICITUD)[number]
 
 /** Para cada acción: desde qué estados se puede hacer y a qué estado lleva. */
 export const TRANSICIONES_SOLICITUD: Record<AccionSolicitud, Partial<Record<EstadoSolicitud, EstadoSolicitud>>> = {
   recibir: { enviada: 'recibida' },
-  // Reasignar no cambia el estado.
-  asignar: { recibida: 'asignada', asignada: 'asignada', en_proceso: 'en_proceso' },
+  // Asignar a quien recoge (o, en lo digital, a quien lo trabaja) no cambia la etapa: la física sigue en Recolección hasta que se recoge.
+  asignar: { enviada: 'enviada', recibida: 'asignada', asignada: 'asignada', en_proceso: 'en_proceso' },
   cambiar_ubicacion: { enviada: 'enviada', recibida: 'recibida', asignada: 'asignada', en_proceso: 'en_proceso' },
   // Con el registro en marcha se puede cancelar solo si todos sus documentos siguen en borrador (lo exige el servicio); sus borradores se anulan.
   cancelar: { enviada: 'cancelada', recibida: 'cancelada', asignada: 'cancelada', en_proceso: 'cancelada' },
-  comenzar_registro: { asignada: 'en_proceso', en_proceso: 'en_proceso' },
+  // Al guardar el primer documento en Ingreso, la solicitud pasa sola a Producción.
+  comenzar_registro: { recibida: 'en_proceso', asignada: 'en_proceso', en_proceso: 'en_proceso' },
   completar: { en_proceso: 'en_digitalizacion' },
+  // Producción → Control de Calidad: la pasa quien la trabajó, y la revisa el Supervisor que se elija.
+  enviar_a_calidad: { en_proceso: 'en_calidad' },
+  // Control de Calidad → Digitalización: la pasa el Supervisor que la revisó.
+  enviar_a_digitalizacion: { en_calidad: 'en_digitalizacion' },
+  // Digitalización → Archivo: la pasa quien digitalizó (el responsable) o el Supervisor.
+  enviar_a_archivo: { en_digitalizacion: 'completada' },
   // Faltó subir algo: el registro vuelve a abrirse mientras la solicitud no esté terminada (completada).
   reabrir: { en_digitalizacion: 'en_proceso' },
 }
@@ -108,6 +129,13 @@ function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): 
     case 'reabrir':
       // Cualquier Supervisor puede registrar, cerrar o reabrir el registro, sea o no el responsable asignado.
       return puede('registrar_documentos', actor.rol)
+    case 'enviar_a_digitalizacion':
+      return actor.rol === 'colaborador'
+    case 'enviar_a_archivo':
+      return actor.rol === 'colaborador' || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)
+    case 'enviar_a_calidad':
+      // La pasa a Calidad quien la trabajó (el responsable) o el Supervisor.
+      return actor.rol === 'colaborador' || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)
   }
 }
 
@@ -128,9 +156,12 @@ const MOTIVOS_POR_ACCION: Record<AccionSolicitud, string> = {
   asignar: 'Solo se puede asignar una solicitud recibida o en curso.',
   cambiar_ubicacion: 'No se cambia la ubicación de una solicitud en digitalización, completada o cancelada.',
   cancelar: 'Solo se puede cancelar antes de que termine el registro.',
-  comenzar_registro: 'Solo se puede registrar una solicitud asignada o en proceso.',
+  comenzar_registro: 'Solo se puede registrar una solicitud que ya ingresó (recibida, asignada o en proceso).',
   completar: 'Solo se puede finalizar el registro de una solicitud en proceso.',
   reabrir: 'Solo se puede reabrir el registro de una solicitud que está en digitalización: si ya está completada, no se reabre.',
+  enviar_a_calidad: 'Solo se puede enviar a Control de Calidad una solicitud que está en Producción.',
+  enviar_a_digitalizacion: 'Solo se puede enviar a Digitalización una solicitud que está en Control de Calidad.',
+  enviar_a_archivo: 'Solo se puede enviar al Archivo una solicitud que está en Digitalización.',
 }
 
 /** Quién puede abrir el detalle de una solicitud. */

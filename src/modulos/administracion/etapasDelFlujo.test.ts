@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cajaEsObligatoria, cajasParaGuardar, esFisica, etapaDeLaSolicitud, etapasDelPanel, pideCaja } from './etapasDelFlujo'
+import { cajasDelDocumento, cajasParaGuardar, problemasDeLaCaja } from '@/modelo'
+import { cajaCompleta, esFisica, etapaDeLaSolicitud, etapasDelPanel, exigeCajaDeTrabajo } from './etapasDelFlujo'
 
 const solicitud = (estado: Parameters<typeof etapaDeLaSolicitud>[0]['estado'], formato: 'fisico' | 'digital' = 'fisico') => ({ id: 's-1', estado, formato })
 const nadaEnCalidad = new Set<string>()
@@ -32,23 +33,40 @@ describe('lo físico y lo digital', () => {
     expect(esFisica({ formato: 'digital' })).toBe(false)
   })
 
-  it('solo lo físico pide caja, y no en Recolección', () => {
-    expect(pideCaja(true, 'produccion')).toBe(true)
-    expect(pideCaja(true, 'recoleccion')).toBe(false)
-    expect(pideCaja(false, 'produccion')).toBe(false)
+  it('la caja y el contenedor de trabajo se piden solo en lo físico, en Producción, Control de Calidad y Digitalización', () => {
+    for (const etapa of ['produccion', 'calidad', 'digitalizacion'] as const) expect(exigeCajaDeTrabajo(true, etapa), etapa).toBe(true)
+    for (const etapa of ['recoleccion', 'ingreso', 'archivo'] as const) expect(exigeCajaDeTrabajo(true, etapa), etapa).toBe(false)
+    expect(exigeCajaDeTrabajo(false, 'produccion')).toBe(false)
+    expect(exigeCajaDeTrabajo(true, null)).toBe(false)
   })
 
-  it('la caja de la etapa actual es obligatoria; las demás son opcionales', () => {
-    expect(cajaEsObligatoria(true, 'digitalizacion', 'digitalizacion')).toBe(true)
-    expect(cajaEsObligatoria(true, 'digitalizacion', 'ingreso')).toBe(false)
-    expect(cajaEsObligatoria(true, 'recoleccion', 'recoleccion')).toBe(false)
-    expect(cajaEsObligatoria(false, 'produccion', 'produccion')).toBe(false)
+  it('«completa» es tener la caja y el contenedor', () => {
+    expect(cajaCompleta({ caja: '3', contenedor: '12' })).toBe(true)
+    expect(cajaCompleta({ caja: '3', contenedor: ' ' })).toBe(false)
+    expect(cajaCompleta(undefined)).toBe(false)
   })
 })
 
 describe('lo que se guarda', () => {
-  it('solo las etapas con una caja escrita, sin espacios sobrantes', () => {
-    expect(cajasParaGuardar({ ingreso: '  ', produccion: ' 01 ', archivo: '' })).toEqual({ produccion: '01' })
-    expect(cajasParaGuardar({})).toEqual({})
+  it('solo lo escrito, sin espacios sobrantes', () => {
+    expect(cajasParaGuardar({ trabajo: { caja: ' 3 ', contenedor: ' 12 ' }, archivo_intermedio: { caja: '', contenedor: '' } })).toEqual({
+      cajasPorEtapa: { trabajo: '3' },
+      contenedoresPorEtapa: { trabajo: '12' },
+    })
+    expect(cajasParaGuardar({})).toEqual({ cajasPorEtapa: {}, contenedoresPorEtapa: {} })
+  })
+
+  it('los documentos anotados antes del contenedor toman su primera caja de etapa como la de trabajo', () => {
+    expect(cajasDelDocumento({ cajasPorEtapa: { ingreso: '1', calidad: '5' } })).toEqual({ trabajo: { caja: '5', contenedor: '' } })
+    expect(cajasDelDocumento({ cajasPorEtapa: { trabajo: '7', archivo_intermedio: '9' }, contenedoresPorEtapa: { trabajo: '2', archivo_intermedio: '4' } })).toEqual({
+      trabajo: { caja: '7', contenedor: '2' },
+      archivo_intermedio: { caja: '9', contenedor: '4' },
+    })
+  })
+
+  it('dice qué falta: la caja, el contenedor o los dos', () => {
+    expect(problemasDeLaCaja({ cajasPorEtapa: { trabajo: '3' } }, 'trabajo')).toEqual([expect.stringContaining('contenedor')])
+    expect(problemasDeLaCaja({}, 'archivo_intermedio')).toHaveLength(2)
+    expect(problemasDeLaCaja({ cajasPorEtapa: { trabajo: '3' }, contenedoresPorEtapa: { trabajo: '1' } }, 'trabajo')).toEqual([])
   })
 })

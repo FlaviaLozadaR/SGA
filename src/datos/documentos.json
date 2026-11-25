@@ -42,7 +42,7 @@
       "c-monto": "12350",
       "c-nro-solicitud": "3101"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0481",
     "fechaDocumento": "2026-10-12",
     "folio": null,
     "observaciones": null,
@@ -83,7 +83,7 @@
       "c-hes": "1000000110",
       "c-no-ajur": "AJUR-302"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0481",
     "fechaDocumento": "2026-07-23",
     "folio": null,
     "observaciones": null,
@@ -120,7 +120,7 @@
     "fechaRegistro": "2026-11-04",
     "documentoPadreId": null,
     "valoresCampos": {},
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0482",
     "fechaDocumento": "2026-10-10",
     "folio": null,
     "observaciones": null,
@@ -170,7 +170,7 @@
       "c-monto": "13400",
       "c-nro-solicitud": "3104"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0482",
     "fechaDocumento": "2026-05-15",
     "folio": null,
     "observaciones": null,
@@ -209,7 +209,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0483",
     "fechaDocumento": "2026-08-31",
     "folio": null,
     "observaciones": null,
@@ -260,7 +260,7 @@
       "c-nro-solicitud": "3106",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0483",
     "fechaDocumento": "2026-10-25",
     "folio": null,
     "observaciones": null,
@@ -310,7 +310,7 @@
       "c-monto": "14450",
       "c-nro-solicitud": "3107"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0484",
     "fechaDocumento": "2026-09-13",
     "folio": null,
     "observaciones": null,
@@ -361,7 +361,7 @@
       "c-nro-solicitud": "3108",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0485",
     "fechaDocumento": "2026-06-15",
     "folio": null,
     "observaciones": null,
@@ -411,7 +411,7 @@
       "c-monto": "15150",
       "c-nro-solicitud": "3109"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0486",
     "fechaDocumento": "2026-05-21",
     "folio": null,
     "observaciones": null,
@@ -462,7 +462,7 @@
       "c-nro-solicitud": "3110",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0487",
     "fechaDocumento": "2026-07-02",
     "folio": null,
     "observaciones": null,
@@ -512,7 +512,7 @@
       "c-monto": "15850",
       "c-nro-solicitud": "3111"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0488",
     "fechaDocumento": "2026-07-03",
     "folio": null,
     "observaciones": null,
@@ -562,7 +562,7 @@
       "c-monto": "16200",
       "c-nro-solicitud": "3112"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0489",
     "fechaDocumento": "2026-05-24",
     "folio": null,
     "observaciones": null,
@@ -613,7 +613,7 @@
       "c-nro-solicitud": "3113",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0490",
     "fechaDocumento": "2026-08-24",
     "folio": null,
     "observaciones": null,
@@ -664,7 +664,7 @@
       "c-nro-solicitud": "3114",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0491",
     "fechaDocumento": "2026-10-01",
     "folio": null,
     "observaciones": null,
@@ -715,7 +715,7 @@
       "c-nro-solicitud": "3115",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0492",
     "fechaDocumento": "2026-05-15",
     "folio": null,
     "observaciones": null,
@@ -757,7 +757,7 @@
       "c-addenda-no": "1",
       "c-no-ajur": "AJUR-316"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0484",
     "fechaDocumento": "2026-09-03",
     "folio": null,
     "observaciones": null,
@@ -807,7 +807,7 @@
       "c-monto": "17950",
       "c-nro-solicitud": "3117"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0493",
     "fechaDocumento": "2026-06-02",
     "folio": null,
     "observaciones": null,
@@ -857,7 +857,7 @@
       "c-monto": "18300",
       "c-nro-solicitud": "3118"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0494",
     "fechaDocumento": "2026-10-14",
     "folio": null,
     "observaciones": null,
@@ -898,7 +898,7 @@
       "c-hes": "1000001786",
       "c-no-ajur": "AJUR-319"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0485",
     "fechaDocumento": "2026-06-23",
     "folio": null,
     "observaciones": null,
@@ -937,7 +937,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0486",
     "fechaDocumento": "2026-06-23",
     "folio": null,
     "observaciones": null,
@@ -978,7 +978,7 @@
       "c-hes": "1000001909",
       "c-no-ajur": "AJUR-321"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0487",
     "fechaDocumento": "2026-09-08",
     "folio": null,
     "observaciones": null,
@@ -1019,7 +1019,7 @@
       "c-hes": "1000002019",
       "c-no-ajur": "AJUR-322"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0488",
     "fechaDocumento": "2026-05-20",
     "folio": null,
     "observaciones": null,
@@ -1058,7 +1058,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0489",
     "fechaDocumento": "2026-09-03",
     "folio": null,
     "observaciones": null,
@@ -1109,7 +1109,7 @@
       "c-nro-solicitud": "3124",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0495",
     "fechaDocumento": "2026-08-30",
     "folio": null,
     "observaciones": null,
@@ -1159,7 +1159,7 @@
       "c-monto": "20750",
       "c-nro-solicitud": "3125"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0496",
     "fechaDocumento": "2026-10-21",
     "folio": null,
     "observaciones": null,
@@ -1200,7 +1200,7 @@
       "c-hes": "1000002362",
       "c-no-ajur": "AJUR-326"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0490",
     "fechaDocumento": "2026-06-19",
     "folio": null,
     "observaciones": null,
@@ -1250,7 +1250,7 @@
       "c-monto": "21450",
       "c-nro-solicitud": "3127"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0497",
     "fechaDocumento": "2026-05-13",
     "folio": null,
     "observaciones": null,
@@ -1292,7 +1292,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-tipo-documento": "Adenda Contractural"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0491",
     "fechaDocumento": "2026-08-25",
     "folio": null,
     "observaciones": null,
@@ -1333,7 +1333,7 @@
       "c-hes": "1000002595",
       "c-no-ajur": "AJUR-329"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0492",
     "fechaDocumento": "2026-05-29",
     "folio": null,
     "observaciones": null,
@@ -1375,7 +1375,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-tipo-documento": "Adenda Contractural"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0493",
     "fechaDocumento": "2026-06-08",
     "folio": null,
     "observaciones": null,
@@ -1416,7 +1416,7 @@
       "c-hes": "1000002718",
       "c-no-ajur": "AJUR-331"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0494",
     "fechaDocumento": "2026-08-21",
     "folio": null,
     "observaciones": null,
@@ -1458,7 +1458,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-tipo-documento": "Adenda Contractural"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0495",
     "fechaDocumento": "2026-06-20",
     "folio": null,
     "observaciones": null,
@@ -1509,7 +1509,7 @@
       "c-nro-solicitud": "3133",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0498",
     "fechaDocumento": "2026-05-22",
     "folio": null,
     "observaciones": null,
@@ -1560,7 +1560,7 @@
       "c-nro-solicitud": "3134",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0499",
     "fechaDocumento": "2026-09-12",
     "folio": null,
     "observaciones": null,
@@ -1601,7 +1601,7 @@
       "c-hes": "1000003061",
       "c-no-ajur": "AJUR-335"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0496",
     "fechaDocumento": "2026-09-01",
     "folio": null,
     "observaciones": null,
@@ -1652,7 +1652,7 @@
       "c-nro-solicitud": "3136",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0500",
     "fechaDocumento": "2026-05-20",
     "folio": null,
     "observaciones": null,
@@ -1694,7 +1694,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-tipo-documento": "Adenda Contractural"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-PRC-0497",
     "fechaDocumento": "2026-09-27",
     "folio": null,
     "observaciones": null,
@@ -1744,7 +1744,7 @@
       "c-monto": "25300",
       "c-nro-solicitud": "3138"
     },
-    "codigoDocumento": null,
+    "codigoDocumento": "DOC-FSC-0501",
     "fechaDocumento": "2026-07-29",
     "folio": null,
     "observaciones": null,
@@ -1794,7 +1794,7 @@
       "c-monto": "25650",
       "c-nro-solicitud": "3139"
     },
-    "codigoDocumento": "BM-REF-001",
+    "codigoDocumento": "DOC-FSC-0502",
     "fechaDocumento": "2026-03-30",
     "folio": null,
     "observaciones": null,
@@ -1883,7 +1883,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100587"
     },
-    "codigoDocumento": "CS-REF-001",
+    "codigoDocumento": "DOC-PRC-0498",
     "fechaDocumento": "2025-08-21",
     "folio": null,
     "observaciones": null,
@@ -1924,7 +1924,7 @@
       "c-hes": "1000003540",
       "c-no-ajur": "AJUR-342"
     },
-    "codigoDocumento": "PC-REF-001",
+    "codigoDocumento": "DOC-PRC-0499",
     "fechaDocumento": "2025-12-07",
     "folio": null,
     "observaciones": null,
@@ -1966,7 +1966,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-tipo-documento": "Adenda Contractural"
     },
-    "codigoDocumento": "AD-REF-001",
+    "codigoDocumento": "DOC-PRC-0500",
     "fechaDocumento": "2025-07-06",
     "folio": null,
     "observaciones": null,
@@ -2008,7 +2008,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-tipo-documento": "Adenda Contractural"
     },
-    "codigoDocumento": "AD-REF-002",
+    "codigoDocumento": "DOC-PRC-0501",
     "fechaDocumento": "2025-12-24",
     "folio": null,
     "observaciones": null,
@@ -2047,7 +2047,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100587"
     },
-    "codigoDocumento": "CS-REF-002",
+    "codigoDocumento": "DOC-PRC-0502",
     "fechaDocumento": "2026-03-19",
     "folio": null,
     "observaciones": null,
@@ -2088,7 +2088,7 @@
       "c-hes": "1000003689",
       "c-no-ajur": "AJUR-346"
     },
-    "codigoDocumento": "PC-REF-002",
+    "codigoDocumento": "DOC-PRC-0503",
     "fechaDocumento": "2025-09-30",
     "folio": null,
     "observaciones": null,
@@ -2138,7 +2138,7 @@
       "c-monto": "28450",
       "c-nro-solicitud": "3147"
     },
-    "codigoDocumento": "FP-REF-002",
+    "codigoDocumento": "DOC-FSC-0503",
     "fechaDocumento": "2026-04-13",
     "folio": null,
     "observaciones": null,
@@ -2180,7 +2180,7 @@
       "c-addenda-no": "1",
       "c-no-ajur": "AJUR-348"
     },
-    "codigoDocumento": "PC-REF-003",
+    "codigoDocumento": "DOC-PRC-0504",
     "fechaDocumento": "2026-03-18",
     "folio": null,
     "observaciones": null,
@@ -2222,7 +2222,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-tipo-documento": "Adenda Contractural"
     },
-    "codigoDocumento": "AD-REF-003",
+    "codigoDocumento": "DOC-PRC-0505",
     "fechaDocumento": "2026-03-19",
     "folio": null,
     "observaciones": null,
@@ -2266,7 +2266,7 @@
       "c-destino": "Servicios Andinos de Ingeniería S.R.L.",
       "c-refgestion": "RGT-350"
     },
-    "codigoDocumento": "AD-REF-004",
+    "codigoDocumento": "DOC-PRC-0506",
     "fechaDocumento": "2026-02-03",
     "folio": null,
     "observaciones": null,
@@ -2316,7 +2316,7 @@
       "c-monto": "29850",
       "c-nro-solicitud": "3151"
     },
-    "codigoDocumento": "FP-REF-003",
+    "codigoDocumento": "DOC-FSC-0504",
     "fechaDocumento": "2026-03-29",
     "folio": null,
     "observaciones": null,
@@ -2366,7 +2366,7 @@
       "c-monto": "30200",
       "c-nro-solicitud": "3152"
     },
-    "codigoDocumento": "FP-REF-004",
+    "codigoDocumento": "DOC-FSC-0505",
     "fechaDocumento": "2025-11-14",
     "folio": null,
     "observaciones": null,
@@ -2407,7 +2407,7 @@
       "c-hes": "1000003974",
       "c-no-ajur": "AJUR-353"
     },
-    "codigoDocumento": "PC-REF-004",
+    "codigoDocumento": "DOC-PRC-0507",
     "fechaDocumento": "2025-09-29",
     "folio": null,
     "observaciones": null,
@@ -2457,7 +2457,7 @@
       "c-monto": "30900",
       "c-nro-solicitud": "3154"
     },
-    "codigoDocumento": "FP-REF-005",
+    "codigoDocumento": "DOC-FSC-0506",
     "fechaDocumento": "2026-09-16",
     "folio": null,
     "observaciones": null,
@@ -2498,7 +2498,7 @@
       "c-hes": "1000004097",
       "c-no-ajur": "AJUR-355"
     },
-    "codigoDocumento": "PC-REF-005",
+    "codigoDocumento": "DOC-PRC-0508",
     "fechaDocumento": "2026-03-23",
     "folio": null,
     "observaciones": null,
@@ -2548,7 +2548,7 @@
       "c-monto": "31600",
       "c-nro-solicitud": "3156"
     },
-    "codigoDocumento": "BM-REF-002",
+    "codigoDocumento": "DOC-FSC-0507",
     "fechaDocumento": "2026-01-20",
     "folio": null,
     "observaciones": null,
@@ -2592,7 +2592,7 @@
       "c-destino": "Servicios Andinos de Ingeniería S.R.L.",
       "c-refgestion": "RGT-357"
     },
-    "codigoDocumento": "AD-REF-005",
+    "codigoDocumento": "DOC-PRC-0509",
     "fechaDocumento": "2026-08-26",
     "folio": null,
     "observaciones": null,
@@ -2636,7 +2636,7 @@
       "c-destino": "Inspecciones Técnicas Sucre S.R.L.",
       "c-refgestion": "RGT-358"
     },
-    "codigoDocumento": "AD-REF-006",
+    "codigoDocumento": "DOC-PRC-0510",
     "fechaDocumento": "2025-11-30",
     "folio": null,
     "observaciones": null,
@@ -2677,7 +2677,7 @@
       "c-hes": "1000004343",
       "c-no-ajur": "AJUR-359"
     },
-    "codigoDocumento": "PC-REF-006",
+    "codigoDocumento": "DOC-PRC-0511",
     "fechaDocumento": "2026-08-07",
     "folio": null,
     "observaciones": null,
@@ -2716,7 +2716,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234"
     },
-    "codigoDocumento": "CS-REF-003",
+    "codigoDocumento": "DOC-PRC-0512",
     "fechaDocumento": "2026-05-22",
     "folio": null,
     "observaciones": null,
@@ -2766,7 +2766,7 @@
       "c-monto": "33350",
       "c-nro-solicitud": "3161"
     },
-    "codigoDocumento": "FP-REF-006",
+    "codigoDocumento": "DOC-FSC-0508",
     "fechaDocumento": "2020-11-20",
     "folio": null,
     "observaciones": null,
@@ -2809,7 +2809,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-001",
+    "codigoDocumento": "DOC-ATR-0481",
     "fechaDocumento": "2026-07-13",
     "folio": null,
     "observaciones": null,
@@ -2852,7 +2852,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-002",
+    "codigoDocumento": "DOC-ATR-0482",
     "fechaDocumento": "2026-02-24",
     "folio": null,
     "observaciones": null,
@@ -2895,7 +2895,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-003",
+    "codigoDocumento": "DOC-ATR-0483",
     "fechaDocumento": "2025-06-17",
     "folio": null,
     "observaciones": null,
@@ -2945,7 +2945,7 @@
       "c-monto": "34750",
       "c-nro-solicitud": "3165"
     },
-    "codigoDocumento": "FP-REF-007",
+    "codigoDocumento": "DOC-FSC-0509",
     "fechaDocumento": "2020-11-26",
     "folio": null,
     "observaciones": null,
@@ -2988,7 +2988,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-004",
+    "codigoDocumento": "DOC-ATR-0484",
     "fechaDocumento": "2025-07-08",
     "folio": null,
     "observaciones": null,
@@ -3031,7 +3031,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-005",
+    "codigoDocumento": "DOC-ATR-0485",
     "fechaDocumento": "2025-08-12",
     "folio": null,
     "observaciones": null,
@@ -3074,7 +3074,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-006",
+    "codigoDocumento": "DOC-ATR-0486",
     "fechaDocumento": "2025-08-31",
     "folio": null,
     "observaciones": null,
@@ -3124,7 +3124,7 @@
       "c-monto": "36150",
       "c-nro-solicitud": "3169"
     },
-    "codigoDocumento": "FP-REF-008",
+    "codigoDocumento": "DOC-FSC-0510",
     "fechaDocumento": "2026-06-24",
     "folio": null,
     "observaciones": null,
@@ -3167,7 +3167,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-007",
+    "codigoDocumento": "DOC-ATR-0487",
     "fechaDocumento": "2026-07-14",
     "folio": null,
     "observaciones": null,
@@ -3217,7 +3217,7 @@
       "c-monto": "36850",
       "c-nro-solicitud": "3171"
     },
-    "codigoDocumento": "FP-REF-009",
+    "codigoDocumento": "DOC-FSC-0511",
     "fechaDocumento": "2025-07-11",
     "folio": null,
     "observaciones": null,
@@ -3267,7 +3267,7 @@
       "c-monto": "37200",
       "c-nro-solicitud": "3172"
     },
-    "codigoDocumento": "FP-REF-010",
+    "codigoDocumento": "DOC-FSC-0512",
     "fechaDocumento": "2025-07-25",
     "folio": null,
     "observaciones": null,
@@ -3317,7 +3317,7 @@
       "c-monto": "37550",
       "c-nro-solicitud": "3173"
     },
-    "codigoDocumento": "FP-REF-011",
+    "codigoDocumento": "DOC-FSC-0513",
     "fechaDocumento": "2025-06-20",
     "folio": null,
     "observaciones": null,
@@ -3356,7 +3356,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "101142"
     },
-    "codigoDocumento": "FP-REF-012",
+    "codigoDocumento": "DOC-PRC-0513",
     "fechaDocumento": "2025-08-13",
     "folio": null,
     "observaciones": null,
@@ -3399,7 +3399,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-008",
+    "codigoDocumento": "DOC-ATR-0488",
     "fechaDocumento": "2026-07-13",
     "folio": null,
     "observaciones": null,
@@ -3442,7 +3442,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-009",
+    "codigoDocumento": "DOC-ATR-0489",
     "fechaDocumento": "2025-06-09",
     "folio": null,
     "observaciones": null,
@@ -3481,7 +3481,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234"
     },
-    "codigoDocumento": "FP-REF-013",
+    "codigoDocumento": "DOC-PRC-0514",
     "fechaDocumento": "2025-12-17",
     "folio": null,
     "observaciones": null,
@@ -3524,7 +3524,7 @@
       "c-objeto": "Dato de ejemplo",
       "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
     },
-    "codigoDocumento": "LC-REF-010",
+    "codigoDocumento": "DOC-ATR-0490",
     "fechaDocumento": "2025-09-21",
     "folio": null,
     "observaciones": null,
@@ -3615,7 +3615,7 @@
       "c-monto": "40000",
       "c-nro-solicitud": "3180"
     },
-    "codigoDocumento": "BM-REF-003",
+    "codigoDocumento": "DOC-FSC-0514",
     "fechaDocumento": "2026-07-21",
     "folio": null,
     "observaciones": null,
@@ -3665,7 +3665,7 @@
       "c-monto": "40350",
       "c-nro-solicitud": "3181"
     },
-    "codigoDocumento": "BM-REF-004",
+    "codigoDocumento": "DOC-FSC-0515",
     "fechaDocumento": "2026-01-24",
     "folio": null,
     "observaciones": null,
@@ -3704,7 +3704,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234"
     },
-    "codigoDocumento": "CS-REF-004",
+    "codigoDocumento": "DOC-PRC-0515",
     "fechaDocumento": "2025-12-16",
     "folio": null,
     "observaciones": null,
@@ -3755,7 +3755,7 @@
       "c-nro-solicitud": "3183",
       "c-firma-de-fiscal-de-campo-peb": "true"
     },
-    "codigoDocumento": "IF-REF-001",
+    "codigoDocumento": "DOC-FSC-0516",
     "fechaDocumento": "2026-01-01",
     "folio": null,
     "observaciones": null,
@@ -3802,7 +3802,7 @@
       "c-volumen-tomo": "1",
       "c-nro-solicitud": "355"
     },
-    "codigoDocumento": "IF-REF-002",
+    "codigoDocumento": "DOC-COR-0481",
     "fechaDocumento": "2026-07-21",
     "folio": null,
     "observaciones": null,
@@ -3843,7 +3843,7 @@
       "c-hes": "1000005263",
       "c-no-ajur": "AJUR-385"
     },
-    "codigoDocumento": "PC-REF-008",
+    "codigoDocumento": "DOC-PRC-0516",
     "fechaDocumento": "2026-07-25",
     "folio": null,
     "observaciones": null,
@@ -3884,7 +3884,7 @@
       "c-hes": "1000005373",
       "c-no-ajur": "AJUR-386"
     },
-    "codigoDocumento": "PC-REF-009",
+    "codigoDocumento": "DOC-PRC-0517",
     "fechaDocumento": "2026-02-17",
     "folio": null,
     "observaciones": null,
@@ -3926,7 +3926,7 @@
       "c-gerencia": "PROD",
       "c-gestion": "2026"
     },
-    "codigoDocumento": "PC-REF-010",
+    "codigoDocumento": "DOC-CRE-0481",
     "fechaDocumento": "2026-01-14",
     "folio": null,
     "observaciones": null,
@@ -3965,7 +3965,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234"
     },
-    "codigoDocumento": "CS-REF-005",
+    "codigoDocumento": "DOC-PRC-0518",
     "fechaDocumento": "2025-11-03",
     "folio": null,
     "observaciones": null,
@@ -4004,7 +4004,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234"
     },
-    "codigoDocumento": "CS-REF-006",
+    "codigoDocumento": "DOC-PRC-0519",
     "fechaDocumento": "2026-04-10",
     "folio": null,
     "observaciones": null,
@@ -4043,7 +4043,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100587"
     },
-    "codigoDocumento": "CS-REF-007",
+    "codigoDocumento": "DOC-PRC-0520",
     "fechaDocumento": "2026-03-26",
     "folio": null,
     "observaciones": null,
@@ -4093,7 +4093,7 @@
       "c-monto": "43850",
       "c-nro-solicitud": "3191"
     },
-    "codigoDocumento": "BM-REF-005",
+    "codigoDocumento": "DOC-FSC-0517",
     "fechaDocumento": "2025-09-21",
     "folio": null,
     "observaciones": null,
@@ -4143,7 +4143,7 @@
       "c-monto": "44200",
       "c-nro-solicitud": "3192"
     },
-    "codigoDocumento": "BM-REF-006",
+    "codigoDocumento": "DOC-FSC-0518",
     "fechaDocumento": "2025-06-16",
     "folio": null,
     "observaciones": null,
@@ -4190,7 +4190,7 @@
       "c-volumen-tomo": "1",
       "c-nro-solicitud": "355"
     },
-    "codigoDocumento": "IF-REF-003",
+    "codigoDocumento": "DOC-COR-0482",
     "fechaDocumento": "2026-01-06",
     "folio": null,
     "observaciones": null,
@@ -4229,7 +4229,7 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "102310"
     },
-    "codigoDocumento": "CS-REF-008",
+    "codigoDocumento": "DOC-PRC-0521",
     "fechaDocumento": "2025-12-23",
     "folio": null,
     "observaciones": null,
@@ -4279,7 +4279,7 @@
       "c-monto": "45250",
       "c-nro-solicitud": "3195"
     },
-    "codigoDocumento": "BM-REF-007",
+    "codigoDocumento": "DOC-FSC-0519",
     "fechaDocumento": "2026-03-14",
     "folio": null,
     "observaciones": null,
@@ -4321,7 +4321,7 @@
       "c-gerencia": "PROD",
       "c-gestion": "2026"
     },
-    "codigoDocumento": "PC-REF-011",
+    "codigoDocumento": "DOC-CRE-0482",
     "fechaDocumento": "2026-02-28",
     "folio": null,
     "observaciones": null,
@@ -4371,7 +4371,7 @@
       "c-monto": "45950",
       "c-nro-solicitud": "3197"
     },
-    "codigoDocumento": "BM-REF-008",
+    "codigoDocumento": "DOC-FSC-0520",
     "fechaDocumento": "2025-08-03",
     "folio": null,
     "observaciones": null,
@@ -4418,7 +4418,7 @@
       "c-volumen-tomo": "1",
       "c-nro-solicitud": "355"
     },
-    "codigoDocumento": "IF-REF-004",
+    "codigoDocumento": "DOC-COR-0483",
     "fechaDocumento": "2026-06-03",
     "folio": null,
     "observaciones": null,
@@ -4459,7 +4459,7 @@
       "c-descripcion": "Dato de ejemplo",
       "c-refgestion": "1098"
     },
-    "codigoDocumento": "DOC-REF-001",
+    "codigoDocumento": "DOC-ITE-0481",
     "fechaDocumento": "2012-01-10",
     "folio": null,
     "observaciones": null,
@@ -4500,7 +4500,7 @@
       "c-descripcion": "Dato de ejemplo",
       "c-refgestion": "1099"
     },
-    "codigoDocumento": "DOC-REF-002",
+    "codigoDocumento": "DOC-ITE-0482",
     "fechaDocumento": "2025-05-08",
     "folio": null,
     "observaciones": null,
@@ -4541,7 +4541,7 @@
       "c-descripcion": "Dato de ejemplo",
       "c-refgestion": "1100"
     },
-    "codigoDocumento": "DOC-REF-003",
+    "codigoDocumento": "DOC-ITE-0483",
     "fechaDocumento": "2025-10-22",
     "folio": null,
     "observaciones": null,
@@ -4582,7 +4582,7 @@
       "c-descripcion": "Dato de ejemplo",
       "c-refgestion": "1101"
     },
-    "codigoDocumento": "DOC-REF-004",
+    "codigoDocumento": "DOC-ITE-0484",
     "fechaDocumento": "2025-08-11",
     "folio": null,
     "observaciones": null,
@@ -4623,7 +4623,7 @@
       "c-descripcion": "Dato de ejemplo",
       "c-refgestion": "1102"
     },
-    "codigoDocumento": "DOC-REF-005",
+    "codigoDocumento": "DOC-ITE-0485",
     "fechaDocumento": "2025-05-27",
     "folio": null,
     "observaciones": null,
@@ -4664,7 +4664,7 @@
       "c-descripcion": "Dato de ejemplo",
       "c-refgestion": "1103"
     },
-    "codigoDocumento": "DOC-REF-006",
+    "codigoDocumento": "DOC-ITE-0486",
     "fechaDocumento": "2025-05-10",
     "folio": null,
     "observaciones": null,
@@ -4705,7 +4705,7 @@
       "c-descripcion": "Dato de ejemplo",
       "c-refgestion": "1104"
     },
-    "codigoDocumento": "DOC-REF-007",
+    "codigoDocumento": "DOC-ITE-0487",
     "fechaDocumento": "2025-08-07",
     "folio": null,
     "observaciones": null,
@@ -4746,7 +4746,7 @@
       "c-descripcion": "Dato de ejemplo",
       "c-refgestion": "1105"
     },
-    "codigoDocumento": "DOC-REF-008",
+    "codigoDocumento": "DOC-ITE-0488",
     "fechaDocumento": "2025-05-02",
     "folio": null,
     "observaciones": null,
@@ -4787,7 +4787,7 @@
       "c-descripcion": "Dato de ejemplo",
       "c-refgestion": "1106"
     },
-    "codigoDocumento": "DOC-REF-009",
+    "codigoDocumento": "DOC-ITE-0489",
     "fechaDocumento": "2025-10-04",
     "folio": null,
     "observaciones": null,
@@ -4830,7 +4830,7 @@
       "c-nro-solicitud": "20260141",
       "c-objeto": "Anexo Revisión de Tarifas Servicio Transporte"
     },
-    "codigoDocumento": "DOC-PRC-0475",
+    "codigoDocumento": "DOC-PRC-0522",
     "fechaDocumento": null,
     "folio": null,
     "observaciones": null,

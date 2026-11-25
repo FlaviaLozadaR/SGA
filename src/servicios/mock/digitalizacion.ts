@@ -11,6 +11,7 @@ import {
   paginasActivas,
   puedeCambiarEstado,
   puedeEnviarseACalidad,
+  puedeGestionarOperaciones,
   puedeOperarDigitalizacion,
   renumerar,
   resumirPaginas,
@@ -49,6 +50,31 @@ export function crearRepositorioDigitalizacion(almacen: Almacen, ahora: () => st
   }
   function exigirDigitalizacion(actor: Actor) {
     if (!puedeOperarDigitalizacion(actor)) throw accionNoPermitida('Solo un Supervisor puede hacer esto.')
+  }
+
+  function enviarACalidad(documentoId: Id, actor: Actor, desdeOperaciones = false) {
+    return demora(() =>
+      almacen.transaccion(['documentos', 'historial'], () => {
+        if (desdeOperaciones) {
+          if (!puedeGestionarOperaciones(actor.rol)) {
+            throw accionNoPermitida('Solo el Supervisor, el Auxiliar o el Administrador puede cambiar etapas en Operaciones.')
+          }
+        } else {
+          exigirDigitalizacion(actor)
+        }
+        const documento = documentoDe(documentoId)
+        if (!puedeEnviarseACalidad(documento)) throw accionNoPermitida('Este documento no está esperando que lo envíen a Calidad.')
+        const nuevo: Documento = { ...documento, estado: 'en_calidad' }
+        guardarDocumento(nuevo)
+        auditor('documento', documentoId, actor, {
+          accion: 'Envió a Calidad',
+          valorAnterior: documento.estado,
+          valorNuevo: 'en_calidad',
+          detalle: 'Corregido a mano tras la observación de imagen.',
+        })
+        return structuredClone(nuevo)
+      }),
+    )
   }
 
   /** Corregir un documento que Calidad había devuelto por la imagen lo vuelve a poner en digitalización. */
@@ -333,22 +359,11 @@ export function crearRepositorioDigitalizacion(almacen: Almacen, ahora: () => st
     },
 
     enviarACalidad(documentoId, actor) {
-      return demora(() =>
-        almacen.transaccion(['documentos', 'historial'], () => {
-          exigirDigitalizacion(actor)
-          const documento = documentoDe(documentoId)
-          if (!puedeEnviarseACalidad(documento)) throw accionNoPermitida('Este documento no está esperando que lo envíen a Calidad.')
-          const nuevo: Documento = { ...documento, estado: 'en_calidad' }
-          guardarDocumento(nuevo)
-          auditor('documento', documentoId, actor, {
-            accion: 'Envió a Calidad',
-            valorAnterior: documento.estado,
-            valorNuevo: 'en_calidad',
-            detalle: 'Corregido a mano tras la observación de imagen.',
-          })
-          return structuredClone(nuevo)
-        }),
-      )
+      return enviarACalidad(documentoId, actor)
+    },
+
+    enviarACalidadDesdeOperaciones(documentoId, actor) {
+      return enviarACalidad(documentoId, actor, true)
     },
 
     marcarReescanear(documentoId, actor, motivo) {

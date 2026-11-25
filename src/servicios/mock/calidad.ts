@@ -11,6 +11,7 @@ import {
   motivoNoPuedeDecidir,
   problemaDelMotivo,
   puedeCambiarEstado,
+  puedeGestionarOperaciones,
   type Actor,
   type Caja,
   type Documento,
@@ -176,6 +177,43 @@ export function crearRepositorioCalidad(almacen: Almacen, ahora: () => string): 
     return aprobado
   }
 
+  function aprobarLote(loteId: Id, actor: Actor, desdeOperaciones = false): Promise<ResultadoAprobacionLote> {
+    return demora(() =>
+      almacen.transaccion(TABLAS_DE_APROBACION, (): ResultadoAprobacionLote => {
+        const lote = almacen.datos.lotes.find((l) => l.id === loteId)
+        if (!lote) throw noEncontrado('El lote no existe.')
+        const delLote = almacen.datos.documentos.filter((d) => d.loteId === loteId)
+        let motivo: string | null
+        if (desdeOperaciones) {
+          if (!puedeGestionarOperaciones(actor.rol)) {
+            throw accionNoPermitida('Solo el Supervisor, el Auxiliar o el Administrador puede cambiar etapas en Operaciones.')
+          }
+          if (lote.estado === 'aprobado') motivo = 'Este lote ya está aprobado: la decisión ya se tomó.'
+          else if (lote.estado !== 'en_calidad') motivo = 'Este lote no está en Control de calidad.'
+          else if (!delLote.some((documento) => documento.estado === 'en_calidad')) motivo = 'Este lote no tiene documentos en calidad por aprobar.'
+          else motivo = null
+        } else {
+          motivo = motivoNoPuedeAprobarLote(lote, delLote, actor)
+        }
+        if (motivo) throw accionNoPermitida(motivo)
+
+        const publicados = delLote
+          .filter((d) => d.estado === 'en_calidad')
+          .map((documento) => {
+            if (!puedeCambiarEstado(documento.estado, 'publicado')) throw accionNoPermitida('Este documento no puede cambiar a ese estado.')
+            return publicar(documento, actor, `Aprobado con el lote ${lote.codigo}.`)
+          })
+        const { cajas, solicitudes } = avanzarCajasYSolicitudes(publicados, actor, `Se aprobó el lote ${lote.codigo}.`)
+        const aprobado = sincronizarLote(
+          loteId,
+          actor,
+          `Una sola aprobación: se publicaron ${publicados.length === 1 ? 'un documento' : `${publicados.length} documentos`}.`,
+        )
+        return structuredClone({ lote: aprobado ?? lote, documentos: publicados, cajas, solicitudes })
+      }),
+    )
+  }
+
   return {
     aprobar(documentoId, actor) {
       return demora(() =>
@@ -193,29 +231,11 @@ export function crearRepositorioCalidad(almacen: Almacen, ahora: () => string): 
     },
 
     aprobarLote(loteId, actor) {
-      return demora(() =>
-        almacen.transaccion(TABLAS_DE_APROBACION, (): ResultadoAprobacionLote => {
-          const lote = almacen.datos.lotes.find((l) => l.id === loteId)
-          if (!lote) throw noEncontrado('El lote no existe.')
-          const delLote = almacen.datos.documentos.filter((d) => d.loteId === loteId)
-          const motivo = motivoNoPuedeAprobarLote(lote, delLote, actor)
-          if (motivo) throw accionNoPermitida(motivo)
+      return aprobarLote(loteId, actor)
+    },
 
-          const publicados = delLote
-            .filter((d) => d.estado === 'en_calidad')
-            .map((documento) => {
-              if (!puedeCambiarEstado(documento.estado, 'publicado')) throw accionNoPermitida('Este documento no puede cambiar a ese estado.')
-              return publicar(documento, actor, `Aprobado con el lote ${lote.codigo}.`)
-            })
-          const { cajas, solicitudes } = avanzarCajasYSolicitudes(publicados, actor, `Se aprobó el lote ${lote.codigo}.`)
-          const aprobado = sincronizarLote(
-            loteId,
-            actor,
-            `Una sola aprobación: se publicaron ${publicados.length === 1 ? 'un documento' : `${publicados.length} documentos`}.`,
-          )
-          return structuredClone({ lote: aprobado ?? lote, documentos: publicados, cajas, solicitudes })
-        }),
-      )
+    aprobarLoteDesdeOperaciones(loteId, actor) {
+      return aprobarLote(loteId, actor, true)
     },
 
     devolver(documentoId, datos: DatosDevolucion, actor) {

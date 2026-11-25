@@ -22,9 +22,10 @@ export type EstadoDocumento = (typeof ESTADOS_DOCUMENTO)[number]
  * (error de datos) o al paso 3 (error de imagen). No hay borrado: solo anulación.
  */
 export const TRANSICIONES_DOCUMENTO: Record<EstadoDocumento, readonly EstadoDocumento[]> = {
-  borrador: ['por_digitalizar', 'anulado'],
-  por_digitalizar: ['en_digitalizacion', 'anulado'],
-  en_digitalizacion: ['en_calidad', 'por_digitalizar', 'anulado'],
+  // De Producción se pasa a Control de Calidad; el camino de antes (borrador → por digitalizar) sigue valiendo para los datos anteriores.
+  borrador: ['en_calidad', 'por_digitalizar', 'anulado'],
+  por_digitalizar: ['en_digitalizacion', 'publicado', 'anulado'],
+  en_digitalizacion: ['en_calidad', 'por_digitalizar', 'publicado', 'anulado'],
   en_calidad: ['observado_datos', 'observado_imagen', 'publicado', 'por_digitalizar'],
   observado_datos: ['en_calidad', 'anulado'],
   observado_imagen: ['en_digitalizacion', 'anulado'],
@@ -34,6 +35,34 @@ export const TRANSICIONES_DOCUMENTO: Record<EstadoDocumento, readonly EstadoDocu
 
 export function puedeCambiarEstado(desde: EstadoDocumento, hacia: EstadoDocumento): boolean {
   return TRANSICIONES_DOCUMENTO[desde].includes(hacia)
+}
+
+/** A dónde va un documento al llegar a Archivo: Archivo Intermedio o Custodia Externa. */
+export const DESTINOS_DE_ARCHIVO = ['AI', 'CE'] as const
+export type DestinoDeArchivo = (typeof DESTINOS_DE_ARCHIVO)[number]
+export const ETIQUETAS_DESTINO_DE_ARCHIVO: Record<DestinoDeArchivo, string> = { AI: 'Archivo Intermedio (AI)', CE: 'Custodia Externa (CE)' }
+
+/** Cuando documentos de Archivo Intermedio se empacan en una Caja Externa y se despachan al almacén de custodia: ya son Archivo Final. */
+export interface DespachoExterno {
+  /** La caja del almacén de custodia donde se empacaron. */
+  cajaExterna: string
+  /** El contenedor (número de cocido) dentro de esa caja. */
+  contenedor: string
+  /** El número de remesa del despacho, igual para todos los documentos que salieron juntos: REM-2026-0038. */
+  remesa: string
+  fecha: FechaHoraISO
+  porId: Id
+}
+
+/** El PDF que se carga en Digitalización: solo PDF. */
+export interface PdfDelDocumento {
+  nombre: string
+  /** En bytes. */
+  tamano: number
+  /** Páginas que se pudieron contar; `null` si no se pudo. */
+  paginas: number | null
+  subidoPorId: Id
+  fecha: FechaHoraISO
 }
 
 export const CLASES_DOCUMENTO = ['fiscalizacion', 'contrato'] as const
@@ -85,6 +114,16 @@ export interface Documento {
   tema: string | null
   /** Por qué se registró aunque ya existía otro igual (una copia, una versión…). */
   motivoDuplicado: string | null
+  /** El PDF cargado en Digitalización; `null` o ausente si todavía no se cargó. */
+  pdf?: PdfDelDocumento | null
+  /** Dónde queda al llegar a Archivo. */
+  destinoDeArchivo?: DestinoDeArchivo | null
+  /** Su despacho a Archivo Externo; con él, el documento ya es Archivo Final. */
+  despachoExterno?: DespachoExterno | null
+  /** Documento físico: la caja donde está. `trabajo` sirve a Producción, Control de Calidad y Digitalización; después, `archivo_intermedio` o `custodia_externa`. Es una anotación. */
+  cajasPorEtapa?: Partial<Record<string, string>>
+  /** El contenedor (número de cocido) dentro de cada una de esas cajas, con las mismas claves. */
+  contenedoresPorEtapa?: Partial<Record<string, string>>
   /** Cómo va la limpieza automática de su escaneo; `null` o ausente si todavía no se escaneó. */
   limpieza?: EstadoLimpiezaDocumento | null
   /** Por qué terminó con error, o quién la canceló. */

@@ -72,7 +72,7 @@ const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
 }
 
 async function conCaja(sv: Servicios, tipo: DatosCaja['tipo'] = 'temporal') {
-  return sv.cajas.crear({ ...CAJA, tipo }, MARCO)
+  return sv.cajas.crear({ ...CAJA, tipo }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
 }
 
 describe('el código de un cocido', () => {
@@ -147,8 +147,8 @@ describe('los cocidos se crean al guardar un documento', () => {
 
   it('no hay forma de escribir un código: los documentos no lo piden ni lo aceptan', async () => {
     const sv = nuevosServicios()
-    // El repositorio solo lee, previsualiza e imprime: ninguna operación recibe un código.
-    expect(Object.keys(sv.contenedores).sort()).toEqual(['imprimirEtiquetas', 'listar', 'obtener', 'previsualizar'])
+    // El repositorio lee, previsualiza, imprime y crea contenedores con el número que escribe el Supervisor: ninguna operación recibe un código.
+    expect(Object.keys(sv.contenedores).sort()).toEqual(['crear', 'imprimirEtiquetas', 'listar', 'obtener', 'previsualizar'])
   })
 })
 

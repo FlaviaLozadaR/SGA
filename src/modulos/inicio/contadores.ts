@@ -4,8 +4,10 @@ import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { listarTodo } from '@/servicios'
 import { cargarVistaDeLaGerencia, type VistaDeLaGerencia } from './gerenciaDelGestor'
 import { archivadosDelMes, resumir, textosDelFlujo, type ResumenDeEtapas } from './etapas'
-import * as p from './pendientes'
 import type { Contador, ContextoInicio } from './tipos'
+
+/** Las solicitudes que todavía esperan a quien las reciba o las asigne. */
+const ESTADOS_SOLICITUD_POR_ASIGNAR = ['enviada', 'recibida'] as const
 
 /** Promedio de días entre recibir y aprobar; `null` si no hay lotes aprobados. */
 export function diasPromedioAprobacion(lotes: readonly Lote[]): number | null {
@@ -33,7 +35,7 @@ export function crearContadoresDelFlujo(
       etiqueta: 'En Recolección e Ingreso',
       valor: resumen.porEtapa.recoleccion + resumen.porEtapa.ingreso,
       ayuda: textos.ingreso,
-      destino: { pantallaId: 'entrega-documental', filtros: { estado: p.ESTADOS_SOLICITUD_POR_ASIGNAR } },
+      destino: { pantallaId: 'entrega-documental', filtros: { estado: ESTADOS_SOLICITUD_POR_ASIGNAR } },
     },
     {
       id: 'en-proceso-y-control',
@@ -122,7 +124,7 @@ export function contadoresDeGestor(vista: VistaDeLaGerencia, lotes: readonly Lot
       ayuda: 'En flujo de Archivo',
       destino: { pantallaId: 'entrega-documental', filtros: { estado: ['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion'] } },
     },
-    { id: 'gerencia-archivados', etiqueta: 'Documentos Archivados', valor: archivados, ayuda: `Repositorio ${ruta}`, destino: { pantallaId: 'busqueda', filtros: { estado: 'publicado' } } },
+    { id: 'gerencia-archivados', etiqueta: 'Documentos Archivados', valor: archivados, ayuda: `Repositorio ${ruta}`, destino: { pantallaId: 'busqueda-repositorio', filtros: { etapa: 'archivo' } } },
     {
       id: 'gerencia-tiempo',
       etiqueta: 'Tiempo Promedio Cierre',
@@ -144,127 +146,4 @@ async function contadoresDelFlujo(ctx: ContextoInicio): Promise<Contador[]> {
   const resumen = resumir(solicitudes, documentos)
   const archivados = archivadosDelMes(lotes, documentos, ctx.configuracion.fechaReferencia)
   return crearContadoresDelFlujo(resumen, archivados)
-}
-
-/** Cinco números, uno por etapa del flujo: lo asignado a mí, lo que debo corregir, mis cajas, la cola de escaneo y los lotes por aprobar. */
-export async function cargarContadoresDeTrabajo(ctx: ContextoInicio): Promise<Contador[]> {
-  const [produccion, digitalizacion, calidad] = await Promise.all([
-    contadoresProduccion(ctx),
-    contadoresDigitalizacion(ctx),
-    contadoresCalidad(ctx),
-  ])
-  const elegir = (lista: Contador[], id: string) => lista.filter((c) => c.id === id)
-  return [
-    ...elegir(produccion, 'mis-solicitudes'),
-    ...elegir(produccion, 'documentos-por-corregir'),
-    ...elegir(produccion, 'mis-cajas'),
-    ...elegir(digitalizacion, 'cola'),
-    ...elegir(calidad, 'lotes-pendientes'),
-  ]
-}
-
-async function contadoresProduccion(ctx: ContextoInicio): Promise<Contador[]> {
-  const [solicitudes, documentos, cajas] = await Promise.all([
-    p.misSolicitudesAsignadas(ctx),
-    p.misDocumentosPorCorregir(ctx),
-    p.misCajasEnTrabajo(ctx),
-  ])
-  const responsable = ctx.usuario.id
-  return [
-    {
-      id: 'mis-solicitudes',
-      etiqueta: 'Mis solicitudes asignadas',
-      valor: solicitudes.length,
-      ayuda: 'Asignadas o en proceso',
-      destino: { pantallaId: 'solicitudes', filtros: { responsable: ctx.usuario.id, estado: p.ESTADOS_SOLICITUD_ACTIVA_PRODUCCION } },
-    },
-    {
-      id: 'documentos-por-corregir',
-      etiqueta: 'Documentos por corregir',
-      valor: documentos.length,
-      ayuda: 'En borrador u observados por datos',
-      destino: {
-        pantallaId: 'busqueda',
-        filtros: { gestor: responsable, estado: p.ESTADOS_PRODUCCION_POR_CORREGIR },
-      },
-    },
-    {
-      id: 'mis-cajas',
-      etiqueta: 'Cajas que trabajo',
-      valor: cajas.length,
-      ayuda: 'Abiertas o en el flujo',
-      destino: { pantallaId: 'cajas', filtros: { responsable, estado: p.ESTADOS_CAJA_EN_TRABAJO } },
-    },
-  ]
-}
-
-async function contadoresDigitalizacion(ctx: ContextoInicio): Promise<Contador[]> {
-  const [cola, lotes, paginas] = await Promise.all([
-    p.colaDigitalizacion(ctx),
-    p.lotesEnCalidad(ctx),
-    p.paginasDudosas(ctx),
-  ])
-  return [
-    {
-      id: 'cola',
-      etiqueta: 'Cola de digitalización',
-      valor: cola.length,
-      ayuda: 'Por digitalizar, en curso u observados por imagen',
-      destino: { pantallaId: 'cola-digitalizacion', filtros: { estado: p.ESTADOS_COLA_DIGITALIZACION } },
-    },
-    {
-      id: 'lotes-enviados',
-      etiqueta: 'Lotes enviados a calidad',
-      valor: lotes.length,
-      ayuda: 'Esperando la aprobación',
-      destino: { pantallaId: 'subida', filtros: { estado: 'en_calidad' } },
-    },
-    {
-      id: 'paginas-dudosas',
-      etiqueta: 'Páginas dudosas',
-      valor: paginas.length,
-      ayuda: 'Pendientes de revisar',
-      destino: { pantallaId: 'limpieza', filtros: { estadoLimpieza: 'dudosa' } },
-    },
-  ]
-}
-
-async function contadoresCalidad(ctx: ContextoInicio): Promise<Contador[]> {
-  const [lotes, documentos, aprobados, porRevisar] = await Promise.all([
-    p.lotesEnCalidad(ctx),
-    p.documentosObservados(ctx),
-    p.lotesAprobados(ctx),
-    p.documentosPorRevisar(ctx),
-  ])
-  return [
-    {
-      id: 'documentos-por-revisar',
-      etiqueta: 'Documentos por revisar',
-      valor: porRevisar.length,
-      ayuda: 'Una sola decisión por documento',
-      destino: { pantallaId: 'calidad', filtros: { estado: 'en_calidad' } },
-    },
-    {
-      id: 'lotes-pendientes',
-      etiqueta: 'Lotes pendientes de aprobar',
-      valor: lotes.length,
-      ayuda: 'Una sola aprobación por lote',
-      destino: { pantallaId: 'calidad', filtros: { estado: 'en_calidad' } },
-    },
-    {
-      id: 'documentos-observados',
-      etiqueta: 'Documentos con observaciones',
-      valor: documentos.length,
-      ayuda: 'Devueltos por datos o por imagen',
-      destino: { pantallaId: 'calidad', filtros: { estado: p.ESTADOS_DOCUMENTO_OBSERVADO } },
-    },
-    {
-      id: 'dias-promedio',
-      etiqueta: 'Días entre recibir y aprobar',
-      valor: diasPromedioAprobacion(aprobados),
-      formato: 'dias',
-      ayuda: `Promedio de ${aprobados.length} lotes aprobados`,
-      destino: { pantallaId: 'calidad' },
-    },
-  ]
 }

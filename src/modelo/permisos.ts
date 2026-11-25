@@ -22,14 +22,15 @@ export type Accion = (typeof ACCIONES)[number]
 
 const COLABORADOR: readonly Rol[] = ['colaborador', 'auxiliar']
 const SOLO_COLABORADOR: readonly Rol[] = ['colaborador']
+const ROLES_GESTION_OPERACIONES: readonly Rol[] = ['colaborador', 'auxiliar', 'administrador']
 const USUARIO: readonly Rol[] = ['usuario']
 const GESTOR: readonly Rol[] = ['gestor']
 const ADMINISTRADOR: readonly Rol[] = ['administrador']
 
 export const PERMISOS: Record<Accion, readonly Rol[]> = {
   recibir_solicitud: COLABORADOR,
-  /** Asignan el Supervisor y el Administrador; un Auxiliar puede hacerlo si el Supervisor lo designó de reemplazo (ver `puedeAsignarSolicitudes`). */
-  asignar_responsable: [...SOLO_COLABORADOR, ...ADMINISTRADOR],
+  /** Asigna solo el Supervisor; un Auxiliar puede hacerlo únicamente si el Supervisor lo designó de reemplazo (ver `puedeAsignarSolicitudes`). */
+  asignar_responsable: SOLO_COLABORADOR,
   registrar_documentos: COLABORADOR,
   /** Crear y editar los documentos de una solicitud. El Administrador también puede; el resto del registro es de quien trabaja el flujo. */
   crear_documentos: [...COLABORADOR, ...ADMINISTRADOR],
@@ -48,6 +49,9 @@ export const PERMISOS: Record<Accion, readonly Rol[]> = {
 export const esSolicitante = (rol: Rol): boolean => rol === 'usuario' || rol === 'gestor'
 
 export const puede = (accion: Accion, rol: Rol): boolean => PERMISOS[accion].includes(rol)
+
+/** En Operaciones, Supervisor, Auxiliar y Administrador pueden gestionar etapas y responsables. */
+export const puedeGestionarOperaciones = (rol: Rol): boolean => ROLES_GESTION_OPERACIONES.includes(rol)
 
 /** Los roles que hacen el trabajo del flujo (Supervisor y Auxiliares). Son los que pueden ser responsables de una solicitud. */
 export const ROLES_COLABORADORES: readonly Rol[] = COLABORADOR

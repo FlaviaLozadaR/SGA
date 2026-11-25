@@ -1,4 +1,4 @@
-import type { EtapaDeCaja, Solicitud } from '@/modelo'
+import type { CajaYContenedor, EtapaDeCaja, Solicitud } from '@/modelo'
 
 /**
  * «Estado en el flujo» de un documento nuevo: hereda la etapa de su solicitud (los cambios de etapa se hacen a nivel de la solicitud).
@@ -31,6 +31,8 @@ export function etapaDeLaSolicitud(solicitud: Pick<Solicitud, 'id' | 'estado' | 
     case 'asignada':
     case 'en_proceso':
       return 'produccion'
+    case 'en_calidad':
+      return 'calidad'
     case 'en_digitalizacion':
       return enCalidad.has(solicitud.id) ? 'calidad' : 'digitalizacion'
     case 'completada':
@@ -46,18 +48,11 @@ export function etapasDelPanel(fisico: boolean): EtapaDelPanel[] {
   return fisico ? ['recoleccion', ...comunes] : comunes
 }
 
-/** ¿Esta etapa pide la caja? Solo en documentos físicos, y no en Recolección (el papel todavía no llegó a una caja). */
-export const pideCaja = (fisico: boolean, etapa: EtapaDelPanel): etapa is EtapaDeCaja => fisico && etapa !== 'recoleccion'
+/** Las etapas que comparten una misma caja y contenedor: Producción, Control de Calidad y Digitalización. */
+export const ETAPAS_CON_CAJA_DE_TRABAJO: readonly EtapaDelPanel[] = ['produccion', 'calidad', 'digitalizacion']
 
-/** La caja de la etapa en la que está la solicitud es obligatoria: ahí está el papel hoy. */
-export const cajaEsObligatoria = (fisico: boolean, actual: EtapaDelPanel | null, etapa: EtapaDelPanel): boolean => pideCaja(fisico, etapa) && actual === etapa
+/** ¿La caja de trabajo es obligatoria ahora? Solo en documentos físicos, mientras la solicitud está en una de esas tres etapas. */
+export const exigeCajaDeTrabajo = (fisico: boolean, etapaActual: EtapaDelPanel | null): boolean => fisico && etapaActual !== null && ETAPAS_CON_CAJA_DE_TRABAJO.includes(etapaActual)
 
-/** Lo que se guarda: solo las etapas con una caja escrita, sin espacios sobrantes. */
-export function cajasParaGuardar(cajas: Partial<Record<EtapaDeCaja, string>>): Partial<Record<EtapaDeCaja, string>> {
-  const resultado: Partial<Record<EtapaDeCaja, string>> = {}
-  for (const [etapa, texto] of Object.entries(cajas) as [EtapaDeCaja, string][]) {
-    const limpio = texto.trim()
-    if (limpio !== '') resultado[etapa] = limpio
-  }
-  return resultado
-}
+/** ¿La caja y el contenedor están completos? */
+export const cajaCompleta = (valor: CajaYContenedor | undefined): boolean => (valor?.caja ?? '').trim() !== '' && (valor?.contenedor ?? '').trim() !== ''

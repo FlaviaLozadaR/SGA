@@ -97,7 +97,7 @@ export function PantallaRegistro() {
               </Button>
             )}
             <Button asChild variant="outline" size="sm">
-              <Link to="/solicitudes">Ir a solicitudes</Link>
+              <Link to={rutaDe({ pantallaId: 'entrega-documental' })}>Ir a Entrega documental</Link>
             </Button>
           </div>
         </MensajeError>
@@ -155,7 +155,7 @@ export function PantallaRegistro() {
       <div className="space-y-4">
         <EncabezadoPagina titulo="No se puede registrar aquí" descripcion={motivo} />
         <Button asChild>
-          <Link to={rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } })}>Ver la solicitud</Link>
+          <Link to={rutaDe({ pantallaId: 'entrega-documental' })}>Ir a Entrega documental</Link>
         </Button>
       </div>
     )
@@ -211,7 +211,7 @@ function EditorConLote({ solicitud, documento, padre, plantilla, documentos, caj
   }, [datosLote])
 
   const rutaLote = datosLote
-    ? rutaDe({ pantallaId: 'registro-lote', filtros: { solicitud: solicitud.codigoGenerico } })
+    ? rutaDe({ pantallaId: 'entrega-documental' })
     : null
 
   /** Actualiza el item en el lote guardado y navega al siguiente o al lote. */
@@ -240,7 +240,7 @@ function EditorConLote({ solicitud, documento, padre, plantilla, documentos, caj
       if (datosLote.siguienteId) {
         // El siguiente se abre desde el lote, no desde aquí
       }
-      navegar(rutaDe({ pantallaId: 'registro-lote', filtros: { solicitud: solicitud.codigoGenerico } }))
+      navegar(rutaDe({ pantallaId: 'entrega-documental' }))
     },
     [datosLote, navegar, solicitud.codigoGenerico],
   )
@@ -249,7 +249,7 @@ function EditorConLote({ solicitud, documento, padre, plantilla, documentos, caj
     (itemId: string | null) => {
       if (!itemId || !datosLote) return
       // Volvemos al lote para que él elija el item correcto
-      navegar(rutaDe({ pantallaId: 'registro-lote', filtros: { solicitud: solicitud.codigoGenerico } }))
+      navegar(rutaDe({ pantallaId: 'entrega-documental' }))
     },
     [datosLote, navegar, solicitud.codigoGenerico],
   )
@@ -257,8 +257,8 @@ function EditorConLote({ solicitud, documento, padre, plantilla, documentos, caj
   return (
     <div className="space-y-4">
       {/* Volver, siempre arriba a la izquierda: al lote si se revisa un documento del lote; si no, a la solicitud. */}
-      <BotonVolver a={rutaLote ?? rutaDe({ pantallaId: 'detalle-solicitud', parametros: { id: solicitud.id } })}>
-        {rutaLote ? 'Volver al lote' : 'Volver a la solicitud'}
+      <BotonVolver a={rutaLote ?? rutaDe({ pantallaId: 'entrega-documental' })}>
+        {rutaLote ? 'Volver al lote' : 'Volver a Entrega documental'}
       </BotonVolver>
       {datosLote && rutaLote && (
         <BarraNavLote

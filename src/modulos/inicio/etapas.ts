@@ -6,13 +6,13 @@ export const dos = (n: number) => String(n).padStart(2, '0')
 
 export type Etapa = 'recoleccion' | 'ingreso' | 'procesamiento' | 'calidad' | 'digitalizacion' | 'archivo'
 
-export const ETAPAS: { id: Etapa; titulo: string; ayuda: string; icono: LucideIcon; barra: string }[] = [
-  { id: 'recoleccion', titulo: '01. Recolección', ayuda: 'Entrega física pendiente de retiro en estación', icono: Truck, barra: 'bg-orange-600' },
-  { id: 'ingreso', titulo: '02. Ingreso', ayuda: 'Documentación recibida en mesa de archivo', icono: Inbox, barra: 'bg-sky-600' },
-  { id: 'procesamiento', titulo: '03. Producción', ayuda: 'Clasificación y carga de metadatos', icono: Layers, barra: 'bg-teal-500' },
-  { id: 'calidad', titulo: '04. Control de Calidad', ayuda: 'Verificación de campos y legibilidad', icono: ClipboardCheck, barra: 'bg-amber-500' },
-  { id: 'digitalizacion', titulo: '05. Digitalización', ayuda: 'Escaneo e indexación OCR de soporte físico', icono: ScanLine, barra: 'bg-sky-500' },
-  { id: 'archivo', titulo: '06. Archivo', ayuda: 'Resguardo definitivo y disponible para consulta', icono: Archive, barra: 'bg-primary' },
+export const ETAPAS: { id: Etapa; titulo: string; ayuda: string; icono: LucideIcon; barra: string; tono: string }[] = [
+  { id: 'recoleccion', titulo: '01. Recolección', ayuda: 'Entrega física pendiente de retiro en estación', icono: Truck, barra: 'bg-orange-600', tono: 'text-orange-600' },
+  { id: 'ingreso', titulo: '02. Ingreso', ayuda: 'Documentación recibida en mesa de archivo', icono: Inbox, barra: 'bg-sky-600', tono: 'text-sky-700' },
+  { id: 'procesamiento', titulo: '03. Producción', ayuda: 'Clasificación y carga de metadatos', icono: Layers, barra: 'bg-teal-500', tono: 'text-teal-600' },
+  { id: 'calidad', titulo: '04. Control de Calidad', ayuda: 'Verificación de campos y legibilidad', icono: ClipboardCheck, barra: 'bg-amber-500', tono: 'text-amber-600' },
+  { id: 'digitalizacion', titulo: '05. Digitalización', ayuda: 'Escaneo e indexación OCR de soporte físico', icono: ScanLine, barra: 'bg-sky-500', tono: 'text-sky-600' },
+  { id: 'archivo', titulo: '06. Archivo', ayuda: 'Resguardo definitivo y disponible para consulta', icono: Archive, barra: 'bg-primary', tono: 'text-primary' },
 ]
 
 /** En qué etapa del flujo está una solicitud. Calidad no es un estado de la solicitud: sale de sus documentos. */

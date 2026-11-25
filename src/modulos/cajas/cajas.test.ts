@@ -5,8 +5,9 @@ import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { listarTodo } from '@/servicios'
 
 // cx-401: temporal, g-prod, abierta, responsableId: u-daniela (10 documentos con contenedores)
-const ACTOR_PRODUCCION = { usuarioId: 'u-daniela', rol: 'auxiliar' as const }
-const ACTOR_ARCHIVO = { usuarioId: 'u-daniela', rol: 'auxiliar' as const }
+// Solo el Supervisor crea y cierra cajas.
+const ACTOR_PRODUCCION = { usuarioId: 'u-lucia', rol: 'colaborador' as const }
+const ACTOR_ARCHIVO = { usuarioId: 'u-lucia', rol: 'colaborador' as const }
 const CAJA_TEMPORAL_ID = 'cx-401'
 const GERENCIA_PROD = 'g-prod'
 
