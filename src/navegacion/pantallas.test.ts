@@ -42,9 +42,11 @@ describe('catálogo de pantallas', () => {
     for (const id of ['catalogo-campos', 'tipos-documentales', 'seguridad', 'administracion']) expect(ids, id).not.toContain(id)
   })
 
-  it('«Nueva entrega» (crear solicitud) no está en el menú: se llega por el botón, y al Auxiliar solo le sirve con reemplazo', () => {
+  it('«Nueva entrega» (crear solicitud) no está en el menú: se llega por el botón, la usan todos los roles', () => {
     const p = PANTALLAS.find((x) => x.id === 'nueva-solicitud')!
-    expect(p).toMatchObject({ titulo: 'Nueva entrega', fueraDelMenu: true, conReemplazo: true })
+    expect(p).toMatchObject({ titulo: 'Nueva entrega', fueraDelMenu: true })
+    expect([...p.roles].sort()).toEqual([...ROLES].sort())
+    expect(p.conReemplazo).toBeUndefined()
     for (const rol of ROLES) expect(menuParaRol(rol, true).map((x) => x.id), rol).not.toContain('nueva-solicitud')
     // «Nuevo documento» es la catalogación de un documento: la ven quienes registran.
     for (const rol of ['colaborador', 'auxiliar', 'administrador'] as const) expect(menuParaRol(rol).map((x) => x.id), rol).toContain('nuevo-documento')
@@ -69,17 +71,9 @@ describe('catálogo de pantallas', () => {
     expect(PANTALLAS.find((p) => p.id === 'busqueda')!.roles).not.toContain('gestor')
   })
 
-  it('«Registro masivo» está en la sección Registro, para el Supervisor y el Auxiliar', () => {
-    expect(PANTALLAS.find((p) => p.id === 'registro-masivo')).toMatchObject({ ruta: '/registro-masivo', titulo: 'Registro masivo', seccion: 'Registro' })
-    for (const rol of ROLES) {
-      const ids = menuParaRol(rol).map((p) => p.id)
-      expect(ids.includes('registro-masivo'), rol).toBe(rol === 'colaborador' || rol === 'auxiliar')
-    }
-  })
-
   it('el administrador solo administra', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).map((p) => p.id)
-    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'indicadores', 'configuracion-sistema'].sort())
+    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'etiqueta', 'cajas', 'indicadores', 'configuracion-sistema'].sort())
   })
 
   it('el menú del Supervisor y Auxiliar respeta el orden del sidebar y deja las opciones restantes debajo de Reportes', () => {
@@ -89,27 +83,27 @@ describe('catálogo de pantallas', () => {
       'busqueda-repositorio',
       'nuevo-documento',
       'operaciones',
-      'archivo-final',
-      'cajas',
-      'indicadores',
-      'registro-masivo',
       'etiqueta',
+      'cajas',
+      'archivo-final',
+      'indicadores',
     ])
-    expect(menuParaRol('colaborador').map((p) => p.tituloMenu ?? p.titulo)[7]).toBe('Reportes')
+    expect(menuParaRol('colaborador').map((p) => p.tituloMenu ?? p.titulo)[8]).toBe('Reportes')
     expect(menuParaRol('auxiliar').map((p) => p.id)).toEqual([
       'inicio',
       'entrega-documental',
       'busqueda-repositorio',
       'nuevo-documento',
       'operaciones',
-      'archivo-final',
-      'registro-masivo',
       'etiqueta',
+      'cajas',
+      'archivo-final',
+      'indicadores',
     ])
   })
 
   it('«Configuración» usa el icono de engranaje y no lleva una separación en el menú', () => {
-    expect(menuParaRol('administrador').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'indicadores', 'configuracion-sistema'])
+    expect(menuParaRol('administrador').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'etiqueta', 'cajas', 'archivo-final', 'indicadores', 'configuracion-sistema'])
     const configuracion = menuParaRol('administrador').at(-1)!
     expect(configuracion).toMatchObject({
       id: 'configuracion-sistema',
@@ -119,7 +113,7 @@ describe('catálogo de pantallas', () => {
     })
     expect(configuracion.separada).toBeUndefined()
     expect(menuParaRol('usuario').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda'])
-    expect(menuParaRol('auxiliar').map((p) => p.id)).not.toContain('indicadores')
+    expect(menuParaRol('auxiliar').map((p) => p.id)).toContain('indicadores')
     // Cada paso del proceso va en su orden.
     const pasos = menuParaRol('colaborador').flatMap((p) => (p.paso ? [p.paso] : []))
     expect(pasos).toEqual([...pasos].sort())

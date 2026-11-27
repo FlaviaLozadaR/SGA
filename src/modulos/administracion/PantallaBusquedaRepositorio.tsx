@@ -1,26 +1,28 @@
+import { textoSinResponsable } from '@/modelo'
 import { Eye, FileText, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { SelectorFiltrable } from '@/components/comunes/SelectorFiltrable'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { idsConAncestros, idsConSubareas } from '@/lib/gerencias'
-import type { FormatoSolicitud } from '@/modelo'
+import { gruposVisiblesDeTipos } from '@/lib/tiposDocumentales'
+import { ETIQUETAS_PROCESO_DE_CAJA, type Caja, type Documento, type FormatoSolicitud } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
+import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { paginarEntrega, rutaDeCodigos } from '../documentos/entrega'
 import { ETAPAS, type Etapa } from '../inicio/etapas'
 import { cargarVistaDeLaGerencia } from '../inicio/gerenciaDelGestor'
 import { buscarEnRepositorio, FILTROS_REPOSITORIO_VACIOS, type FiltrosRepositorio, type ResultadoRepositorio } from './repositorio'
 
-const TODOS = '__todos__'
 const COLOR_ETAPA: Record<Etapa, string> = {
   recoleccion: 'text-orange-600',
   ingreso: 'text-sky-600',
@@ -54,12 +56,13 @@ export function PantallaBusquedaRepositorio() {
   }, [usuario.id, rol])
 
   const consulta = useConsulta(async () => {
+    const cajas = await listarTodo(servicios.cajas)
     if (esGestor) {
       const vista = await cargarVistaDeLaGerencia(servicios, usuario)
-      return { documentos: vista.documentos, solicitudes: vista.solicitudes, gerenciaId: vista.gerenciaId }
+      return { cajas, documentos: vista.documentos, solicitudes: vista.solicitudes, gerenciaId: vista.gerenciaId }
     }
     const [documentos, solicitudes] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes)])
-    return { documentos, solicitudes, gerenciaId: null }
+    return { cajas, documentos, solicitudes, gerenciaId: null }
   }, `busqueda-repositorio:${esGestor ? usuario.id : rol}`)
 
   const gerenciaDelGestor = consulta.datos?.gerenciaId ?? null
@@ -73,6 +76,9 @@ export function PantallaBusquedaRepositorio() {
     const ancestros = idsConAncestros(gerenciaDelGestor, gerencias)
     return gerencias.filter((gerencia) => gerenciasPermitidas.has(gerencia.id) || ancestros.has(gerencia.id))
   }, [esGestor, gerenciaDelGestor, gerencias, gerenciasPermitidas])
+
+  // Los mismos Tipos documentales que se ofrecen al catalogar, en el mismo orden.
+  const nombresDeTipos = useMemo(() => gruposVisiblesDeTipos(tiposDocumentales.filter((t) => t.visibleEnSelector !== false)).map((g) => g.grupo), [tiposDocumentales])
 
   const resultados = useMemo(
     () => (consulta.datos ? buscarEnRepositorio(consulta.datos.documentos, consulta.datos.solicitudes, filtros, { gerencias, tiposDocumentales, proveedores }) : []),
@@ -89,13 +95,15 @@ export function PantallaBusquedaRepositorio() {
     const tipo = tiposDocumentales.find((item) => item.id === id)
     return tipo?.grupo && tipo.subtipo ? `${tipo.grupo} · ${tipo.subtipo}` : tipo?.nombre ?? 'Pendiente de catalogación'
   }
+  /** Dónde está el documento: el proceso y la ubicación son los de su caja. */
+  const dondeEsta = (documento: Documento) => datosDeUbicacion(documento, consulta.datos?.cajas ?? [])
   const codigoVisible = (r: ResultadoRepositorio) =>
     r.documento.codigoDocumento ?? (r.documento.estado === 'borrador' ? 'En catalogación' : r.documento.codigoBarras)
   const codigoSolicitudVisible = (codigo: string) => codigo.replace(/^SOL-/, '')
   const etiquetaEtapa = (etapa: Etapa) => ETAPAS.find((item) => item.id === etapa)!.titulo.slice(4)
   const responsableDe = (r: ResultadoRepositorio) => {
-    const responsableId = r.solicitud?.responsableId ?? r.documento.gestorId
-    return responsableId ? usuarios.find((usuario) => usuario.id === responsableId)?.nombre ?? responsableId : 'Pendiente de asignar'
+    const responsableId = r.solicitud?.estado === 'en_calidad' ? r.solicitud.responsableId : (r.solicitud?.responsableId ?? r.documento.gestorId)
+    return responsableId ? usuarios.find((usuario) => usuario.id === responsableId)?.nombre ?? responsableId : r.solicitud ? textoSinResponsable(r.solicitud) : 'Pendiente de asignar'
   }
 
   return (
@@ -146,22 +154,16 @@ export function PantallaBusquedaRepositorio() {
           deshabilitado={esGestor && !gerenciaDelGestor}
           permiteVaciar
         />
-        <Select
-          value={filtros.tipoDocumentalId || TODOS}
-          onValueChange={(valor) => cambiar({ tipoDocumentalId: valor === TODOS ? '' : valor })}
-        >
-          <SelectTrigger aria-label="Tipo documental" className="h-10 w-full bg-background text-sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="max-h-[34rem]">
-            <SelectItem value={TODOS}>Todos los Tipos</SelectItem>
-            {tiposDocumentales.map((tipo) => (
-              <SelectItem key={tipo.id} value={tipo.id}>
-                {tipo.nombre}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SelectorFiltrable
+          aria-label="Tipo documental"
+          className="h-10 bg-background"
+          opciones={nombresDeTipos}
+          valor={filtros.tipo}
+          alCambiar={(tipo) => cambiar({ tipo })}
+          textoTodos="Todos los Tipos"
+          placeholderBusqueda="Buscar tipo documental…"
+          textoSinResultados="No hay tipos con ese nombre."
+        />
       </div>
 
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-64 w-full rounded-xl" role="status" aria-label="Cargando" />}>
@@ -214,6 +216,13 @@ export function PantallaBusquedaRepositorio() {
                         <td className="min-w-56 px-3 py-3">
                           <span className="block font-medium">{r.documento.titulo}</span>
                           <span className="text-xs text-muted-foreground">{tipoDe(r.documento.tipoDocumentalId)}</span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                            {dondeEsta(r.documento).map(([etiqueta, valor]) => (
+                              <span key={etiqueta} className="mr-3 inline-block">
+                                {etiqueta}: <span className="font-mono text-foreground">{valor}</span>
+                              </span>
+                            ))}
+                          </span>
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">{rutaDeCodigos(r.documento.gerenciaId, gerencias)}</td>
                         <td className="whitespace-nowrap px-3 py-3">
@@ -310,6 +319,11 @@ export function PantallaBusquedaRepositorio() {
                 </DatoFicha>
                 <DatoFicha etiqueta="Responsable Tratante">{responsableDe(ficha)}</DatoFicha>
                 <DatoFicha etiqueta="Solicitante Original">{ficha.solicitud?.solicitante ?? '—'}</DatoFicha>
+                {dondeEsta(ficha.documento).map(([etiqueta, valor]) => (
+                  <DatoFicha key={etiqueta} etiqueta={etiqueta}>
+                    <span className="font-mono">{valor}</span>
+                  </DatoFicha>
+                ))}
               </dl>
 
               <div className="mt-auto border-t p-4">
@@ -323,6 +337,21 @@ export function PantallaBusquedaRepositorio() {
       </Sheet>
     </div>
   )
+}
+
+function datosDeUbicacion(documento: Documento, cajas: readonly Caja[]): [string, string][] {
+  const actual = cajaActualDe(documento, cajas)
+  return [
+    ...(actual
+      ? ([
+          ['Proceso', ETIQUETAS_PROCESO_DE_CAJA[actual.caja.proceso]],
+          ['Ubicación', actual.caja.ubicacion || '—'],
+          ['Caja', actual.caja.numero],
+          ['Contenedor', actual.contenedor || '—'],
+        ] as [string, string][])
+      : []),
+    ['Código de barras', documento.codigoBarras],
+  ]
 }
 
 function DatoFicha({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {

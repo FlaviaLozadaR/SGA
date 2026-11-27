@@ -8,11 +8,13 @@ import { filasDeOperaciones } from './operaciones'
 
 const supervisor = { usuarioId: 'u-lucia', rol: 'colaborador' as const }
 
-/** Los dos primeros documentos que ya están en Archivo Intermedio (publicados, sin despachar). */
+/** Un documento de cada una de dos solicitudes distintas que están en Archivo Intermedio (publicadas, sin despachar). */
 function enIntermedio() {
   const copia = structuredClone(datos)
-  const ids = copia.documentos.filter((d) => esArchivoIntermedio(d)).slice(0, 2).map((d) => d.id)
-  return { copia, ids }
+  const enOficinas = copia.documentos.filter((d) => esArchivoIntermedio(d))
+  const primero = enOficinas[0]!
+  const segundo = enOficinas.find((d) => d.solicitudId !== primero.solicitudId)!
+  return { copia, ids: [primero.id, segundo.id] }
 }
 
 describe('de Archivo Intermedio a Archivo Externo (Archivo Final)', () => {
@@ -21,7 +23,9 @@ describe('de Archivo Intermedio a Archivo Externo (Archivo Final)', () => {
     expect(ids).toHaveLength(2)
     const sv = serviciosDePrueba(copia)
     const despachados = await sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: ' CAJA-EXT-0108 ', contenedor: 'CONT-0465' }, supervisor)
-    expect(despachados.map((d) => d.despachoExterno?.remesa)).toEqual(['REM-2026-0001', 'REM-2026-0001'])
+    // Sale solo lo marcado: no arrastra al resto de la solicitud.
+    expect(despachados.map((d) => d.id).sort()).toEqual([...ids].sort())
+    expect(new Set(despachados.map((d) => d.despachoExterno?.remesa))).toEqual(new Set(['REM-2026-0001']))
     expect(despachados[0]!.despachoExterno).toMatchObject({ cajaExterna: 'CAJA-EXT-0108', contenedor: 'CONT-0465', porId: 'u-lucia', fecha: '2026-11-05T10:30:00' })
     expect(despachados.every((d) => esArchivoFinal(d))).toBe(true)
     // Otro despacho recibe la remesa que sigue.
@@ -38,11 +42,21 @@ describe('de Archivo Intermedio a Archivo Externo (Archivo Final)', () => {
     await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: '', contenedor: 'K' }, supervisor)).rejects.toThrow(/Caja Externa/)
     await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: ' ' }, supervisor)).rejects.toThrow(/Caja Externa/)
     await expect(sv.documentos.despacharAArchivoExterno([], { cajaExterna: 'C', contenedor: 'K' }, supervisor)).rejects.toThrow()
-    for (const actor of [{ usuarioId: 'u-paola', rol: 'administrador' }, { usuarioId: 'u-oscar', rol: 'usuario' }] as const) {
+    for (const actor of [{ usuarioId: 'u-oscar', rol: 'usuario' }] as const) {
       await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: 'K' }, actor), actor.rol).rejects.toThrow()
     }
     await sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: 'K' }, { usuarioId: 'u-marco', rol: 'auxiliar' })
     await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: 'K' }, supervisor)).rejects.toThrow(/Archivo Intermedio/)
+  })
+
+  it('sin indicar caja ni cocido, cada documento sale en su caja y su cocido, y la caja queda en custodia', async () => {
+    const copia = structuredClone(datos)
+    const doc = copia.documentos.find((d) => esArchivoIntermedio(d) && d.cajaId === 'cx-380' && d.contenedor)!
+    const sv = serviciosDePrueba(copia)
+    const [despachado] = await sv.documentos.despacharAArchivoExterno([doc.id], {}, supervisor)
+    const caja = (await listarTodo(sv.cajas)).find((c) => c.id === 'cx-380')!
+    expect(despachado!.despachoExterno).toMatchObject({ cajaExterna: caja.numero, contenedor: doc.contenedor })
+    expect(caja).toMatchObject({ proceso: 'CE', procesoAnterior: 'AI' })
   })
 
   it('lo despachado sale de Operaciones y queda en Archivo Final, con su historial', async () => {
@@ -55,8 +69,9 @@ describe('de Archivo Intermedio a Archivo Externo (Archivo Final)', () => {
     expect(filasDeOperaciones(solicitudes, documentos, historial).some((f) => f.documento?.id === ids[0])).toBe(false)
     expect(filasDeOperaciones(solicitudes, documentos, historial).some((f) => f.documento?.id === ids[1])).toBe(true)
     const finales = filasDeArchivoFinal(documentos, solicitudes, historial)
-    expect(finales.map((f) => f.documento.id)).toEqual([ids[0]])
-    expect(historial.at(-1)).toMatchObject({ entidad: 'documento', entidadId: ids[0], accion: 'Despachó a Archivo Externo' })
+    expect(finales.map((f) => f.documento.id)).toContain(ids[0])
+    expect(new Set(finales.map((f) => f.solicitud.id)).size).toBe(1)
+    expect(historial.at(-1)).toMatchObject({ entidad: 'documento', accion: 'Despachó a Archivo Externo' })
   })
 })
 
@@ -78,11 +93,12 @@ describe('la pantalla de Archivo Final', () => {
   it('se busca por caja, contenedor, remesa, código o responsable, y se filtra por origen', async () => {
     const filas = await conUnDespacho()
     const buscar = (texto: string, extra = {}) => filtrarArchivoFinal(filas, { ...FILTROS_DE_ARCHIVO_FINAL_VACIOS, texto, ...extra }, nombreDe)
-    for (const texto of ['caja-ext-0108', 'cont-0465', 'REM-2026-0001', filas[0]!.solicitud.codigoGenerico, 'juan carlos']) expect(buscar(texto), texto).toHaveLength(1)
+    for (const texto of ['caja-ext-0108', 'cont-0465', 'REM-2026-0001', filas[0]!.solicitud.codigoGenerico, 'juan carlos']) expect(buscar(texto).length, texto).toBeGreaterThan(0)
+    expect(buscar('caja-ext-0108')).toHaveLength(filas.length)
     expect(buscar('zzzzzz')).toHaveLength(0)
     const formato = filas[0]!.solicitud.formato
-    expect(buscar('', { origen: formato })).toHaveLength(1)
-    expect(buscar('', { origen: formato === 'digital' ? 'fisico' : 'digital' })).toHaveLength(0)
+    expect(buscar('', { origen: formato }).length).toBeGreaterThan(0)
+    expect(buscar('', { origen: formato === 'digital' ? 'fisico' : 'digital' }).every((f) => f.solicitud.formato !== formato)).toBe(true)
     expect(buscar('', { desde: '2099-01-01' })).toHaveLength(0)
   })
 

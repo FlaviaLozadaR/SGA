@@ -1,4 +1,5 @@
-import { Building2, FileText, History, Inbox, User } from 'lucide-react'
+import { textoSinResponsable } from '@/modelo'
+import { Building2, FileText, ScrollText, Inbox, User } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
@@ -39,8 +40,8 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
   const abierto = solicitud !== null && documento !== null
   const tipo = tiposDocumentales.find((item) => item.id === documento?.tipoDocumentalId)
   const nombreTipo = tipo?.grupo && tipo.subtipo ? `${tipo.grupo} · ${tipo.subtipo}` : tipo?.nombre ?? documento?.tipoDocumentalId ?? 'Sin tipo documental'
-  const responsableId = solicitud?.responsableId ?? documento?.gestorId
-  const responsable = responsableId ? nombreUsuario(responsableId) : 'Pendiente de asignar'
+  const responsableId = solicitud?.estado === 'en_calidad' ? solicitud.responsableId : (solicitud?.responsableId ?? documento?.gestorId)
+  const responsable = responsableId ? nombreUsuario(responsableId) : solicitud ? textoSinResponsable(solicitud) : 'Pendiente de asignar'
   const gerencia = solicitud ? rutaGerencia(solicitud.gerenciaId, gerencias).replace(/\s*\/\s*/g, '/') : ''
 
   return (
@@ -49,12 +50,12 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
         {abierto && (
           <>
             <div className="border-b px-5 pt-3 pb-2 pr-12">
-              <p className="font-mono text-[10px] font-medium text-primary">
+              <p className="font-mono text-xs font-medium text-primary">
                 {codigoVisible(solicitud.codigoGenerico)} <span className="px-1 text-muted-foreground">·</span> {documento.codigoDocumento ?? documento.codigoBarras}
               </p>
-              <SheetTitle className="mt-1 text-sm leading-5">{documento.titulo}</SheetTitle>
+              <SheetTitle className="mt-1 text-lg leading-6">{documento.titulo}</SheetTitle>
               <SheetDescription asChild>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px]">
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                   <span className="inline-flex items-center gap-1 text-sky-700">
                     <Inbox className="size-3" aria-hidden />
                     {etapa}
@@ -67,7 +68,7 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
               </SheetDescription>
             </div>
 
-            <dl className="mx-5 my-2 divide-y rounded-lg border px-3 text-[10px]">
+            <dl className="mx-5 my-2 divide-y rounded-lg border px-3 text-sm">
               <DatoLog etiqueta="Tipo Documental" icono={FileText}>
                 {nombreTipo}
               </DatoLog>
@@ -80,7 +81,7 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
             </dl>
 
             <section className="min-h-0 flex-1 overflow-y-auto border-t px-5 py-2">
-              <h3 className="mb-2 text-xs font-semibold">
+              <h3 className="mb-2 text-sm font-semibold">
                 Historial del Proceso ({eventos.length})
               </h3>
               <EstadoBloque
@@ -98,10 +99,10 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
                           className={`absolute top-1 left-0 size-2 rounded-full ring-2 ring-background ${indice === filas.length - 1 ? 'bg-primary' : 'bg-muted-foreground/50'}`}
                           aria-hidden
                         />
-                        <p className="font-mono text-[9px] text-muted-foreground">{formatearFechaHora(evento.fecha)}</p>
-                        <p className="mt-0.5 text-[11px] font-semibold leading-4">{evento.accion}</p>
-                        <p className="text-[10px] text-muted-foreground">Por: {nombreUsuario(evento.usuarioId)}</p>
-                        {evento.detalle && <p className="mt-0.5 text-[9px] leading-[14px] text-muted-foreground">{evento.detalle}</p>}
+                        <p className="font-mono text-xs text-muted-foreground">{formatearFechaHora(evento.fecha)}</p>
+                        <p className="mt-0.5 text-sm font-semibold leading-5">{evento.accion}</p>
+                        <p className="text-xs text-muted-foreground">Por: {nombreUsuario(evento.usuarioId)}</p>
+                        {evento.detalle && <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{evento.detalle}</p>}
                       </li>
                     ))}
                   </ol>
@@ -110,8 +111,8 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
             </section>
 
             <div className="border-t p-2">
-              <Button className="h-8 w-full text-xs" onClick={alCerrar}>
-                <History className="size-3.5" aria-hidden />
+              <Button className="h-8 w-full text-sm" onClick={alCerrar}>
+                <ScrollText className="size-3.5" aria-hidden />
                 Cerrar Log
               </Button>
             </div>

@@ -14,10 +14,8 @@ import { descriptoresDelTipo, type DescriptorCampo } from './campos'
 import { crearEsquema, datosAValores, leerValor, tituloSugerido, valoresADatos } from './formulario'
 
 /**
- * Registro masivo: muchos documentos de un mismo tipo y de una misma solicitud, pegados desde Excel. Entran como borrador, sin
- * caja ni contenedor: esos dos datos se completan al revisar cada borrador en «Crear documento».
- * Todo está aquí como funciones puras: las reglas son las mismas del formulario de «Crear documento» (`crearEsquema`), así que
- * lo que vale en uno vale en el otro.
+ * Validar los datos de un documento por columnas, como funciones puras: las reglas son las mismas del formulario de «Crear
+ * documento» (`crearEsquema`). Lo usa «Nuevo documento»; la caja y el contenedor no se piden aquí.
  */
 
 export interface ColumnaMasiva {
@@ -174,70 +172,3 @@ export function validarFilas(
     return { vacia: false, errores, datos: Object.keys(errores).length === 0 ? datos : null }
   })
 }
-
-export interface ResumenMasivo {
-  conDatos: number
-  validas: number
-  conErrores: number
-}
-
-export function resumirFilas(validadas: readonly FilaValidada[]): ResumenMasivo {
-  const conDatos = validadas.filter((f) => !f.vacia)
-  const validas = conDatos.filter((f) => Object.keys(f.errores).length === 0).length
-  return { conDatos: conDatos.length, validas, conErrores: conDatos.length - validas }
-}
-
-// ---------- Pegar desde Excel y leer archivos ----------
-
-/** El texto que copia Excel: filas separadas por salto de línea y celdas por tabulador. */
-export function parsearPegado(texto: string): string[][] {
-  const lineas = texto.replace(/\r\n?/g, '\n').split('\n')
-  while (lineas.length > 0 && lineas[lineas.length - 1] === '') lineas.pop()
-  return lineas.map((linea) => linea.split('\t').map((celda) => celda.trim()))
-}
-
-/** Pone lo pegado desde la celda (fila, columna) hacia abajo y a la derecha, agregando filas si hacen falta. */
-export function aplicarPegado(filas: readonly (readonly string[])[], pegado: readonly (readonly string[])[], desdeFila: number, desdeColumna: number, columnas: number): string[][] {
-  const nuevas = filas.map((f) => [...f])
-  pegado.forEach((celdas, i) => {
-    const fila = desdeFila + i
-    while (nuevas.length <= fila) nuevas.push(Array<string>(columnas).fill(''))
-    celdas.forEach((celda, j) => {
-      const columna = desdeColumna + j
-      if (columna < columnas) nuevas[fila]![columna] = celda
-    })
-  })
-  return nuevas
-}
-
-/**
- * Las filas de un archivo de Excel, ya acomodadas en las columnas de la tabla. Si la primera fila trae los títulos de las
- * columnas se usan para acomodar (aunque vengan en otro orden); si no, se toman en el orden de la tabla.
- */
-export function filasDesdeMatriz(matriz: readonly (readonly unknown[])[], columnas: readonly ColumnaMasiva[]): string[][] {
-  const texto = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim())
-  const [primera = [], ...resto] = matriz
-  const titulos = primera.map((c) => normalizarTexto(texto(c)))
-  const posiciones = columnas.map((c) => titulos.indexOf(normalizarTexto(c.etiqueta)))
-  const traeTitulos = posiciones.some((p) => p >= 0)
-  const cuerpo = traeTitulos ? resto : matriz
-  return cuerpo.map((fila) => columnas.map((_, i) => texto(fila[traeTitulos ? (posiciones[i] ?? -1) : i])))
-}
-
-/**
- * Las columnas de la tabla que el archivo no trae, por su título. Solo tiene sentido si la primera fila son títulos; si no
- * hay ninguno que coincida (un archivo sin títulos), devuelve una lista vacía porque se leyó por posición.
- */
-export function columnasQueNoTraeElArchivo(matriz: readonly (readonly unknown[])[], columnas: readonly ColumnaMasiva[]): ColumnaMasiva[] {
-  const [primera = []] = matriz
-  const titulos = primera.map((c) => normalizarTexto(c === null || c === undefined ? '' : String(c)))
-  const traen = columnas.map((c) => titulos.includes(normalizarTexto(c.etiqueta)))
-  if (!traen.some(Boolean)) return []
-  return columnas.filter((_, i) => !traen[i])
-}
-
-/** La plantilla para descargar: los títulos de las columnas y una fila de ejemplo. */
-export function matrizDePlantilla(columnas: readonly ColumnaMasiva[]): string[][] {
-  return [columnas.map((c) => c.etiqueta), columnas.map((c) => c.ejemplo ?? (c.opciones[0] ?? ''))]
-}
-

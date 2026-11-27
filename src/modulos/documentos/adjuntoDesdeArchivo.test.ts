@@ -67,7 +67,8 @@ describe('crear un adjunto desde un archivo', () => {
     expect(adjunto.codigoBarras).not.toBe(padre.codigoBarras)
     expect(adjunto).toMatchObject({ titulo: 'BM-19', cantidadPaginas: 2, cajaId: caja.id, contenedor: 'Cocido 01', gerenciaId: 'g-mant', solicitudId: 's-396' })
     expect(adjunto.codigoDocumento).toBeNull()
-    expect(adjunto.folio).toBeNull()
+    // El folio es de la solicitud: el adjunto lleva el mismo.
+    expect(adjunto.folio).toBe(padre.folio)
 
     const todos = await listarTodo(sv.documentos, { filtros: { solicitudId: 's-396' } })
     expect(adjuntosDelDocumento(todos, padre.id).map((d) => d.id)).toEqual([adjunto.id])

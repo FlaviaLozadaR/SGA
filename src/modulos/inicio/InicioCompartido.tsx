@@ -8,12 +8,11 @@ import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { formatearEntero } from '@/lib/numeros'
-import { ETIQUETAS_ROL, motivoNoPuedeRegistrarEn, type Documento, type Solicitud } from '@/modelo'
-import { puedeCrearSolicitud } from '@/modelo/permisos'
+import { textoSinResponsable, ETIQUETAS_ROL, type Documento, type Solicitud } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { useActor, useSesion } from '@/sesion/sesion'
+import { useSesion } from '@/sesion/sesion'
 import { archivadosDelMes, ETAPAS, etapaDe, resumir } from './etapas'
 import { BienvenidaDelInicio, EtapasDelFlujo, TarjetasDelFlujo } from './InicioFlujo'
 import { crearContadoresDelFlujo } from './contadores'
@@ -21,8 +20,6 @@ import { BotonReemplazante } from './TarjetaReemplazos'
 
 export function InicioCompartido() {
   const { usuario, rol } = useSesion()
-  const { esReemplazo } = useActor()
-  const actor = useActor()
   const { gerencias, tiposDocumentales, usuarios, configuracion } = useDatosComunes()
   const consulta = useConsulta(async () => {
     const [solicitudes, documentos, lotes] = await Promise.all([
@@ -40,9 +37,6 @@ export function InicioCompartido() {
         ? 'Supervisa las solicitudes y el avance del flujo documental.'
         : 'Apoya el registro y seguimiento de las solicitudes documentales.'
   const destinoBusqueda = 'busqueda-repositorio'
-  // Acceso aparte a «Crear documento» (la pantalla con lectura OCR): se abre con la última solicitud en la que se puede registrar.
-  const paraCrearDocumento = (consulta.datos?.solicitudes ?? []).find((s) => s.estado !== 'cancelada' && motivoNoPuedeRegistrarEn(s, actor) === null)
-  const etiquetaEntrega = rol === 'administrador' || !puedeCrearSolicitud(rol, esReemplazo) ? 'Solicitudes generadas' : 'Registrar Entrega'
 
   return (
     <div className="space-y-5">
@@ -58,7 +52,7 @@ export function InicioCompartido() {
             <Button asChild>
               <Link to={rutaDe({ pantallaId: 'entrega-documental' })}>
                 <Inbox aria-hidden />
-                {etiquetaEntrega}
+                Registrar Entrega
               </Link>
             </Button>
             <Button asChild variant="outline">
@@ -73,24 +67,11 @@ export function InicioCompartido() {
                 Catalogar Documento
               </Link>
             </Button>
-            <Button
-              asChild={Boolean(paraCrearDocumento)}
-              variant="ghost"
-              size="sm"
-              disabled={!paraCrearDocumento}
-              title={paraCrearDocumento ? 'Ver la pantalla Crear documento (con lectura OCR)' : 'No hay una solicitud en la que se pueda registrar ahora'}
-            >
-              {paraCrearDocumento ? (
-                <Link to={rutaDe({ pantallaId: 'registro', filtros: { solicitud: paraCrearDocumento.codigoGenerico, nuevo: '1' } })}>
-                  <FileSearch aria-hidden />
-                  Crear documento (OCR)
-                </Link>
-              ) : (
-                <>
-                  <FileSearch aria-hidden />
-                  Crear documento (OCR)
-                </>
-              )}
+            <Button asChild variant="ghost" size="sm" title="Nuevo documento con lectura OCR">
+              <Link to={rutaDe({ pantallaId: 'nuevo-documento', filtros: { ocr: '1' } })}>
+                <FileSearch aria-hidden />
+                Crear documento (OCR)
+              </Link>
             </Button>
             {rol === 'colaborador' && <BotonReemplazante />}
           </>
@@ -182,7 +163,7 @@ function ActividadReciente({
               const etapa = ETAPAS.find((e) => e.id === etapaDe(solicitud, enCalidad))
               const responsable = solicitud.responsableId
                 ? (usuarios.find((u) => u.id === solicitud.responsableId)?.nombre ?? 'Usuario desconocido')
-                : 'Pendiente de asignar'
+                : textoSinResponsable(solicitud)
               const descripcionSolicitud =
                 solicitud.tipoDocumentalIds
                   .map((id) => tiposDocumentales.find((tipo) => tipo.id === id)?.nombre)

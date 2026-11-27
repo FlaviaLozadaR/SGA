@@ -27,8 +27,8 @@ export function etapaDeLaSolicitud(solicitud: Pick<Solicitud, 'id' | 'estado' | 
     case 'enviada':
       return esFisica(solicitud) ? 'recoleccion' : 'ingreso'
     case 'recibida':
-      return 'ingreso'
     case 'asignada':
+      return 'ingreso'
     case 'en_proceso':
       return 'produccion'
     case 'en_calidad':

@@ -77,10 +77,10 @@ describe('las gerencias con su ruta', () => {
 describe('la lista en pantalla', () => {
   it('se pagina de a 25 y la página se mantiene dentro de lo posible', () => {
     const cien = Array.from({ length: 60 }, (_, i) => i)
-    expect(paginarEntrega(cien, 1)).toMatchObject({ total: 60, pagina: 1, totalPaginas: 3 })
-    expect(paginarEntrega(cien, 1).filas).toHaveLength(25)
-    expect(paginarEntrega(cien, 3).filas).toEqual(cien.slice(50))
-    expect(paginarEntrega(cien, 99).pagina).toBe(3)
+    expect(paginarEntrega(cien, 1)).toMatchObject({ total: 60, pagina: 1, totalPaginas: 4 })
+    expect(paginarEntrega(cien, 1).filas).toHaveLength(15)
+    expect(paginarEntrega(cien, 4).filas).toEqual(cien.slice(45))
+    expect(paginarEntrega(cien, 99).pagina).toBe(4)
     expect(paginarEntrega([], 1)).toMatchObject({ total: 0, pagina: 1, totalPaginas: 1, filas: [] })
   })
 

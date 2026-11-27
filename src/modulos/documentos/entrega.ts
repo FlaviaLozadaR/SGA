@@ -61,7 +61,7 @@ export function traerDocumentos(documentos: readonly Documento[], consulta: Cons
     .sort((a, b) => a.codigoBarras.localeCompare(b.codigoBarras))
 }
 
-export const TAMANO_PAGINA_DE_ENTREGA = 25
+export const TAMANO_PAGINA_DE_ENTREGA = 15
 
 export interface PaginaDeEntrega<T> {
   filas: T[]

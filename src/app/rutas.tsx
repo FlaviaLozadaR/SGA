@@ -16,7 +16,6 @@ import { PantallaBusquedaRepositorio } from '@/modulos/administracion/PantallaBu
 import { PantallaConfiguracionSistema } from '@/modulos/administracion/PantallaConfiguracionSistema'
 import { PantallaEntregaDocumental } from '@/modulos/administracion/PantallaEntregaDocumental'
 import { PantallaDocumentoEntrega } from '@/modulos/administracion/PantallaDocumentoEntrega'
-import { PantallaRegistroMasivo } from '@/modulos/documentos/PantallaRegistroMasivo'
 import { PantallaSeguridad } from '@/modulos/administracion/PantallaSeguridad'
 import { PantallaTiposDocumentales } from '@/modulos/administracion/PantallaTiposDocumentales'
 import { PantallaEtiqueta } from '@/modulos/cajas/PantallaEtiqueta'
@@ -53,7 +52,6 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'catalogo-campos': PantallaCatalogoCampos,
   'tipos-documentales': PantallaTiposDocumentales,
   seguridad: PantallaSeguridad,
-  'registro-masivo': PantallaRegistroMasivo,
   'entrega-documental': PantallaEntregaDocumental,
   'detalle-documento-entrega': PantallaDocumentoEntrega,
   'busqueda-repositorio': PantallaBusquedaRepositorio,

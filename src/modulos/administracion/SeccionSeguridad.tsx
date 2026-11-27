@@ -540,7 +540,7 @@ function DialogoUsuario({ alta, edicion, usuario, usuarios, gerencias, misGerenc
               {edicion.rol === 'colaborador' && (
                 <fieldset className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
                   <legend className="px-1 font-medium">Auxiliares que lo ayudan</legend>
-                  <p className="text-muted-foreground">Entre ellos, el Supervisor elige desde su Inicio quién lo reemplaza para asignar y crear solicitudes mientras no esté.</p>
+                  <p className="text-muted-foreground">Entre ellos, el Supervisor elige desde su Inicio quién lo reemplaza para asignar solicitudes mientras no esté.</p>
                   <SelectorDePersonas
                     personas={usuarios.filter((u) => u.rol === 'auxiliar' && (u.activo || edicion.auxiliaresIds.includes(u.id))).map((u) => ({ id: u.id, nombre: u.activo ? u.nombre : `${u.nombre} (inhabilitado)`, detalle: u.llave }))}
                     elegidas={edicion.auxiliaresIds}

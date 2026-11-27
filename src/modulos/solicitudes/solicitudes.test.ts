@@ -126,8 +126,7 @@ describe('reglas de estado', () => {
 
   it('el Supervisor y el administrador la crean ya recibida; el Auxiliar solo si es el reemplazo; el Usuario la crea enviada', () => {
     expect(estadoInicialPara('colaborador')).toBe('recibida')
-    expect(estadoInicialPara('auxiliar')).toBeNull()
-    expect(estadoInicialPara('auxiliar', true)).toBe('recibida')
+    expect(estadoInicialPara('auxiliar')).toBe('recibida')
     expect(estadoInicialPara('administrador')).toBe('recibida')
     expect(estadoInicialPara('usuario')).toBe('enviada')
   })
@@ -221,18 +220,12 @@ describe('el Usuario', () => {
   })
 })
 
-describe('crear solicitudes depende del reemplazo', () => {
-  it('con «Nadie» designado, un Auxiliar no puede crear solicitudes; con reemplazo, solo el designado', async () => {
+describe('crear solicitudes no depende del reemplazo', () => {
+  it('cualquier Auxiliar crea solicitudes, esté o no designado de reemplazo', async () => {
     const servicios = crearServicios()
-    await expect(servicios.solicitudes.crear(NUEVA, PRODUCCION)).rejects.toThrow(/reemplaza/)
-    expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
-    await servicios.solicitudes.designarReemplazos(['u-marco'], ARCHIVO)
-    expect((await servicios.solicitudes.crear(NUEVA, PRODUCCION)).estado).toBe('recibida')
-    // Otro Auxiliar sigue sin poder.
-    await expect(servicios.solicitudes.crear(NUEVA, OTRA_PRODUCCION)).rejects.toThrow(/reemplaza/)
-    // Al quitar el reemplazo, vuelve a ser solo del Supervisor.
-    await servicios.solicitudes.designarReemplazos([], ARCHIVO)
-    await expect(servicios.solicitudes.crear(NUEVA, PRODUCCION)).rejects.toThrow(/reemplaza/)
+    for (const actor of [PRODUCCION, OTRA_PRODUCCION, ARCHIVO]) {
+      expect((await servicios.solicitudes.crear(NUEVA, actor)).estado).toBe('recibida')
+    }
   })
 
   it('el administrador la crea siempre, sin depender del reemplazo', async () => {
@@ -324,15 +317,6 @@ describe('crear', () => {
     const servicios = crearServicios()
     expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
     expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
-  })
-
-  it('rechaza a un Auxiliar que no es reemplazo, sin dejar rastro', async () => {
-    const servicios = crearServicios()
-    const antes = datos.solicitudes.length
-    const error = await rechazo(servicios.solicitudes.crear(NUEVA, OTRO_USUARIO))
-    expect(error?.codigo).toBe('accion_no_permitida')
-    expect(await listarTodo(servicios.solicitudes)).toHaveLength(antes)
-    expect(await listarTodo(servicios.historial)).toHaveLength(datos.historial.length)
   })
 
   it('rechaza datos inválidos', async () => {

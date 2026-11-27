@@ -80,11 +80,11 @@ describe('contadores del flujo en el Inicio', () => {
   it('son cuatro: ingreso, proceso y control, digitalización y archivados este mes', async () => {
     const c = valores(await cargarContadores(contexto('auxiliar')))
     expect(Object.keys(c)).toEqual(['en-ingreso', 'en-proceso-y-control', 'en-digitalizacion', 'archivados-este-mes'])
-    expect(c['en-ingreso']).toBe(datos.solicitudes.filter((s) => ['enviada', 'recibida'].includes(s.estado)).length)
+    expect(c['en-ingreso']).toBe(datos.solicitudes.filter((s) => ['enviada', 'recibida', 'asignada'].includes(s.estado)).length)
     const enCalidad = new Set(datos.documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId))
     const digitalizacion = datos.solicitudes.filter((s) => s.estado === 'en_digitalizacion')
     expect(c['en-digitalizacion']).toBe(digitalizacion.filter((s) => !enCalidad.has(s.id)).length)
-    expect(c['en-proceso-y-control']).toBe(datos.solicitudes.filter((s) => ['asignada', 'en_proceso'].includes(s.estado)).length + digitalizacion.filter((s) => enCalidad.has(s.id)).length)
+    expect(c['en-proceso-y-control']).toBe(datos.solicitudes.filter((s) => ['en_proceso'].includes(s.estado)).length + digitalizacion.filter((s) => enCalidad.has(s.id)).length)
   })
 
   it('«archivados este mes» cuenta los documentos publicados de lotes aprobados en el mes de la fecha de referencia', async () => {
@@ -96,7 +96,7 @@ describe('contadores del flujo en el Inicio', () => {
 
   it('el texto de apoyo sale de los datos: físicas y digitales, y el porcentaje con código de barras', async () => {
     const c = await cargarContadores(contexto('auxiliar'))
-    const ingreso = datos.solicitudes.filter((s) => ['enviada', 'recibida'].includes(s.estado))
+    const ingreso = datos.solicitudes.filter((s) => ['enviada', 'recibida', 'asignada'].includes(s.estado))
     expect(c[0]!.ayuda).toBe(`${ingreso.filter((s) => s.formato !== 'digital').length} físicas · ${ingreso.filter((s) => s.formato === 'digital').length} digitales`)
     expect(c[3]!.ayuda).toMatch(/^(\d+% con código de trazabilidad|Sin documentos archivados este mes)$/)
     // Si un documento archivado pierde su código, el porcentaje baja.
@@ -158,7 +158,7 @@ describe('contadores del Usuario', () => {
     expect(despues['mis-activas']).toBe(antes['mis-activas']! + 1)
     expect(despues['mis-enviadas']).toBe(antes['mis-enviadas']! + 1)
     expect(valores(await cargarContadores(contexto('usuario', 'u-hernan')))['mis-enviadas']).toBe(
-      datos.solicitudes.filter((s) => s.solicitanteId === 'u-hernan' && ['enviada', 'recibida'].includes(s.estado)).length,
+      datos.solicitudes.filter((s) => s.solicitanteId === 'u-hernan' && ['enviada', 'recibida', 'asignada'].includes(s.estado)).length,
     )
   })
 })

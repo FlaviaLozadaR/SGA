@@ -1,4 +1,4 @@
-import { Link2, TriangleAlert } from 'lucide-react'
+import { Check, FileText, HardDrive, Link2, Plus, TriangleAlert, Undo2, Eye } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -7,7 +7,6 @@ import { SelectorDeSubtipo, SelectorDeTipo, useSelectoresDeTipo } from '@/compon
 import { MensajeError } from '@/components/comunes/MensajeError'
 import { SelectorConBuscador } from '@/components/comunes/SelectorConBuscador'
 import { descripcionDeLaSolicitud } from '../solicitudes/descripcion'
-import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { CasillaDestacada } from '@/components/comunes/CasillaDestacada'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,14 +19,25 @@ import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
 import { rutaGerencia, tipoAplicaAGerencia } from '@/lib/gerencias'
 import { subtipoDe } from '@/lib/tiposDocumentales'
+import { normalizarTexto } from '@/lib/texto'
+import { BotonVolver } from '@/components/comunes/BotonVolver'
 import { listarCocidos } from '../cajas/cocidos'
-import { DESTINOS_DE_ARCHIVO, ESTADOS_EDITABLES, ETIQUETAS_DESTINO_DE_ARCHIVO, ETIQUETAS_ROL, esOperativo, motivoNoPuedeRegistrarEn, type CajaYContenedor, type ClaveDeCaja, type Documento, type Proveedor, cajasDelDocumento, cajasParaGuardar, siguienteCodigoBarras } from '@/modelo'
+import { guardarArchivoDelRegistro, obtenerArchivoDelRegistro } from '../documentos/archivoDelRegistro'
+import { descriptoresDelTipo } from '../documentos/campos'
+import { sugerenciasDelOcr } from '../documentos/sugerencias'
+import { LectorOcrDelDocumento, type LecturaAplicada } from './LectorOcrDelDocumento'
+import type { ResultadoOcr } from '@/servicios'
+import { textoSinResponsable, ETIQUETAS_ROL, esOperativo, motivoNoPermitidoDocumento, motivoNoPuedeRegistrarEn, type CajaYContenedor, type ClaveDeAnotacion, ETAPAS_DE_TRABAJO, cajasDeCadaEtapa, type Documento, type Proveedor, cajasParaGuardar, siguienteCodigoBarras, compartidoDeLaSolicitud, esArchivoFinal, ETIQUETAS_PROCESO_DE_CAJA, motivoCajaDeOtraGerencia, puedeEnCajas } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { columnasDelTipo, validarFilas, type ColumnaMasiva, type ContextoMasivo } from '../documentos/registroMasivo'
 import { rutaDe } from '@/navegacion/destinos'
+import { DialogoDevolverSolicitud } from './DialogoDevolverSolicitud'
 import { DialogoEnviarAEtapa } from './DialogoEnviarAEtapa'
+import { ObservacionesDeEtapa } from '../solicitudes/ObservacionesDeEtapa'
+import { ultimaCajaAnotada } from './SelectoresDeCaja'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { PanelImagenDelDocumento } from './PanelImagenDelDocumento'
 import { EstadoEnElFlujo } from './EstadoEnElFlujo'
 import { cajaCompleta, esFisica, etapaDeLaSolicitud, exigeCajaDeTrabajo } from './etapasDelFlujo'
@@ -48,7 +58,7 @@ const CAMPO = 'h-11 w-full bg-background'
 
 /**
  * «Nuevo documento (catalogación operativa)»: se elige la solicitud y el tipo documental, y se llenan los campos de ese tipo.
- * Usa las mismas reglas del formulario de «Crear documento» y del registro masivo. El documento queda como borrador: la caja y el
+ * Usa las mismas reglas del formulario de «Crear documento». El documento queda como borrador: la caja y el
  * contenedor se eligen al revisarlo. La etapa y el responsable que se muestran a la derecha son informativos: la etapa se
  * actualiza sola según el avance, y el responsable es el de la solicitud.
  */
@@ -56,7 +66,7 @@ const CAMPO = 'h-11 w-full bg-background'
 function valoresDeDocumento(documento: Documento, columnas: readonly ColumnaMasiva[], proveedores: readonly Proveedor[]): Record<string, string> {
   const valores: Record<string, string> = {}
   for (const c of columnas) {
-    if (c.id === 'titulo' || c.id === 'cantidadPaginas') continue
+    if (c.id === 'cantidadPaginas') continue
     if (c.id.startsWith('valoresCampos.')) valores[c.id] = documento.valoresCampos[c.id.slice('valoresCampos.'.length)] ?? ''
     else if (c.id === 'proveedorId') valores[c.id] = proveedores.find((p) => p.id === documento.proveedorId)?.nombre ?? ''
     else if (c.id === 'fechaInicio' || c.id === 'fechaFinal') valores[c.id] = documento[c.id] ? formatearFecha(documento[c.id]) : ''
@@ -72,6 +82,16 @@ export function PantallaNuevoDocumento() {
   const [parametros] = useSearchParams()
   const solicitudPedida = parametros.get('solicitud')
   const documentoPedido = parametros.get('documento')
+  // De qué pantalla se llegó, para poder volver a ella.
+  const desde = parametros.get('desde')
+  const pestanaDeOrigen = parametros.get('pestana')
+  // La misma pantalla, con la lectura OCR: se sube el archivo y sus datos llegan a las casillas.
+  const conOcr = parametros.get('ocr') === '1'
+  const [archivoOcr, setArchivoOcr] = useState<File | null>(null)
+  // Solo manda el tipo que la persona eligió; el que viene puesto de entrada lo puede cambiar la lectura.
+  const [tipoDeLaPersona, setTipoDeLaPersona] = useState(false)
+  // Lo que puso la última lectura: al subir otro archivo se reemplaza, pero lo que la persona cambió se queda.
+  const puestoPorOcr = useRef<Record<string, string>>({})
   const { gerencias, proveedores, campos, tiposDocumentales, usuarios } = useDatosComunes()
 
   const consulta = useConsulta(async () => {
@@ -90,20 +110,25 @@ export function PantallaNuevoDocumento() {
   const [documentoId, setDocumentoId] = useState('')
   const cargadoDe = useRef('')
   const autoElegida = useRef('')
-  // La gerencia propietaria empieza siendo la de la solicitud; se puede cambiar por cualquiera de la lista.
-  const [gerenciaElegida, setGerenciaElegida] = useState('')
   const [valores, setValores] = useState<Record<string, string>>({})
   // Documento físico: la caja de cada etapa.
-  const [cajas, setCajas] = useState<Partial<Record<ClaveDeCaja, CajaYContenedor>>>({})
-  // El destino que se eligió al enviar al Archivo: su caja y contenedor pasan a ser obligatorios.
-  const [destinoPedido, setDestinoPedido] = useState<ClaveDeCaja | null>(null)
-  // El folio: la cantidad de hojas físicas, que se anota en Producción.
+  const [cajas, setCajas] = useState<Partial<Record<ClaveDeAnotacion, CajaYContenedor>>>({})
+  // El folio: la cantidad de documentos de la solicitud. Como la caja, es el mismo para todos.
   const [folio, setFolio] = useState('')
+  // La caja, el contenedor y el folio solo se exigen al querer pasar de etapa, no al guardar.
+  const [avanzando, setAvanzando] = useState(false)
+  const compartidoDe = useRef('')
+  // En lo digital el folio sale solo (la cantidad de documentos); aquí queda lo que se escriba para corregirlo. `null`: sin tocar.
+  const [folioDigital, setFolioDigital] = useState<string | null>(null)
+  // La casilla «Verificación de Control de Calidad conforme»: una sola, de toda la solicitud.
+  const [conforme, setConforme] = useState(false)
   const [intentado, setIntentado] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [enviandoACalidad, setEnviandoACalidad] = useState(false)
   const [enviandoADigitalizacion, setEnviandoADigitalizacion] = useState(false)
   const [enviandoAlArchivo, setEnviandoAlArchivo] = useState(false)
+  const [terminandoIngreso, setTerminandoIngreso] = useState(false)
+  const [devolviendo, setDevolviendo] = useState(false)
   const [pestana, setPestana] = useState<'datos' | 'imagen'>('datos')
   const [error, setError] = useState<unknown>(null)
 
@@ -111,12 +136,13 @@ export function PantallaNuevoDocumento() {
     // Un Auxiliar ve solo sus solicitudes (las que tiene asignadas, ya ingresadas) para hacer su propio seguimiento; el Supervisor y el Administrador ven todas.
     () =>
       (consulta.datos?.solicitudes ?? []).filter(
-        (s) => s.estado !== 'cancelada' && motivoNoPuedeRegistrarEn(s, actor) === null && (actor.rol !== 'auxiliar' || s.responsableId === actor.usuarioId),
+        (s) => s.id === solicitudPedida || (s.estado !== 'cancelada' && motivoNoPuedeRegistrarEn(s, actor) === null && (actor.rol !== 'auxiliar' || s.responsableId === actor.usuarioId)),
       ),
-    [consulta.datos, actor],
+    [consulta.datos, actor, solicitudPedida],
   )
   const solicitudBase = solicitudes.find((s) => s.id === solicitudId)
-  const solicitud = useMemo(() => (solicitudBase ? { ...solicitudBase, gerenciaId: gerenciaElegida || solicitudBase.gerenciaId } : undefined), [solicitudBase, gerenciaElegida])
+  // Todos los documentos de una solicitud son de su gerencia: una caja no puede mezclar gerencias.
+  const solicitud = solicitudBase
   // Al entrar, ya viene elegida la última solicitud recibida; después se puede cambiar.
   const eligioPorDefecto = useRef(false)
   useEffect(() => {
@@ -138,8 +164,12 @@ export function PantallaNuevoDocumento() {
   }, [tipoId, tiposDisponibles])
   const tipo = tiposDisponibles.find((t) => t.id === tipoId)
   const selectoresDeTipo = useSelectoresDeTipo(tiposDisponibles, tipoId, (id) => {
+    setTipoDeLaPersona(true)
     setTipoId(id)
+    const descripcion = valores.titulo
     limpiar()
+    // La descripción no depende del tipo: se queda.
+    if (descripcion) setValores({ titulo: descripcion })
   })
   const columnas = useMemo(() => columnasDelTipo(tipo, campos), [tipo, campos])
   // El título lo arma el sistema y las páginas se cuentan al adjuntar el archivo: aquí solo se llenan los campos del tipo y las observaciones.
@@ -158,32 +188,31 @@ export function PantallaNuevoDocumento() {
   const errores: Record<string, string> = vacia ? obligatoriasVacias : (validada?.errores ?? {})
   const hayErrores = Object.keys(errores).length > 0
 
-  const responsable = solicitud?.responsableId ? (usuarios.find((u) => u.id === solicitud.responsableId)?.nombre ?? 'Usuario desconocido') : 'Sin asignar'
+  const responsable = solicitud?.responsableId ? (usuarios.find((u) => u.id === solicitud.responsableId)?.nombre ?? 'Usuario desconocido') : solicitud ? textoSinResponsable(solicitud) : 'Sin asignar'
 
   const documentoEditado = documentosDeLaSolicitud.find((d) => d.id === documentoId)
   /** Se edita hasta Calidad; y en Control de Calidad, quien revisa (el Supervisor) corrige lo que vea mal. */
-  const seEdita = (d: Documento) => ESTADOS_EDITABLES.includes(d.estado) || (d.estado === 'en_calidad' && solicitud?.estado === 'en_calidad')
+  const seEdita = (d: Documento) => Boolean(solicitudBase) && motivoNoPermitidoDocumento(d, solicitudBase!, actor) === null
+  // Si el documento abierto no se puede cambiar, se dice por qué: nunca se abre otro en su lugar.
+  const motivoSoloLectura = solicitudBase && documentoEditado ? motivoNoPermitidoDocumento(documentoEditado, solicitudBase, actor) : null
 
   /** Elegir uno de los documentos que ya tiene la solicitud (o «nuevo»): sus datos vuelven a las casillas. */
   function elegirDocumento(id: string) {
     setPestana('datos')
     setIntentado(false)
     setError(null)
+    setArchivoOcr(null)
+    if (conOcr && id !== '') void obtenerArchivoDelRegistro(id).then((archivo) => archivo && setArchivoOcr(archivo))
     if (id === '') {
       setDocumentoId('')
       cargadoDe.current = ''
       setValores({})
-      setCajas({})
-      setFolio('')
       return
     }
     const documento = documentosDeLaSolicitud.find((d) => d.id === id)
     if (!documento) return
     setDocumentoId(id)
-    setGerenciaElegida(documento.gerenciaId)
     setTipoId(documento.tipoDocumentalId)
-    setCajas(cajasDelDocumento(documento))
-    setFolio(documento.folio ?? '')
     cargadoDe.current = ''
   }
 
@@ -191,9 +220,10 @@ export function PantallaNuevoDocumento() {
   useEffect(() => {
     if (!solicitudId || !consulta.datos || autoElegida.current === solicitudId) return
     autoElegida.current = solicitudId
-    const puedeEditarse = (d: Documento) => ESTADOS_EDITABLES.includes(d.estado) || (d.estado === 'en_calidad' && solicitud?.estado === 'en_calidad')
-    const pedido = documentosDeLaSolicitud.find((d) => d.id === documentoPedido && puedeEditarse(d))
-    const pendiente = pedido ?? documentosDeLaSolicitud.find(puedeEditarse)
+    const pedido = documentosDeLaSolicitud.find((d) => d.id === documentoPedido)
+    // Con OCR se viene a cargar un documento nuevo: no se abre uno que ya existe.
+    // Quien solo mira ve el primero.
+    const pendiente = pedido ?? (conOcr ? undefined : (documentosDeLaSolicitud.find(seEdita) ?? documentosDeLaSolicitud[0]))
     if (pendiente) elegirDocumento(pendiente.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solicitudId, consulta.datos])
@@ -206,19 +236,40 @@ export function PantallaNuevoDocumento() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentoEditado, tipo, columnas])
 
+  // Lo que la solicitud ya tiene anotado (caja, contenedor y folio) aparece al elegirla.
+  // Si parte de la solicitud ya pasó al Archivo, cada lado muestra lo suyo: el que pasó, su caja; los pendientes, la de ellos.
+  const pendientes = documentosDeLaSolicitud.filter((d) => d.estado !== 'publicado')
+  const yaPaso = documentoEditado?.estado === 'publicado' && solicitudBase?.estado !== 'completada'
+  useEffect(() => {
+    const suyo = documentoEditado?.estado === 'publicado' ? documentoEditado : undefined
+    const clave = `${solicitudId}:${suyo?.id ?? ''}`
+    if (!solicitudId || !consulta.datos || compartidoDe.current === clave) return
+    compartidoDe.current = clave
+    const base = suyo ? [suyo] : pendientes.length > 0 ? pendientes : documentosDeLaSolicitud
+    const compartido = compartidoDeLaSolicitud(base)
+    setCajas({ ...compartido.cajas, ...cajasDeCadaEtapa(base) })
+    setFolio(compartido.folio ?? '')
+    setFolioDigital(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [solicitudId, consulta.datos, documentoId])
+
   function elegirSolicitud(id: string) {
     setSolicitudId(id)
     setDocumentoId('')
     cargadoDe.current = ''
     autoElegida.current = ''
-    setGerenciaElegida('')
     setTipoId('')
+    setTipoDeLaPersona(false)
+    setArchivoOcr(null)
+    compartidoDe.current = ''
+    setCajas({})
+    setFolio('')
     limpiar()
   }
   function limpiar() {
+    puestoPorOcr.current = {}
     setValores({})
-    setCajas({})
-    setFolio('')
+    setAvanzando(false)
     setIntentado(false)
     setError(null)
   }
@@ -227,9 +278,20 @@ export function PantallaNuevoDocumento() {
   }
 
   const enCalidad = useMemo(() => new Set((consulta.datos?.documentos ?? []).filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)), [consulta.datos])
-  const etapaActual = solicitud ? etapaDeLaSolicitud(solicitud, enCalidad) : null
+  const etapaActual = solicitud ? (yaPaso ? 'archivo' : etapaDeLaSolicitud(solicitud, enCalidad)) : null
   const fisico = solicitud ? esFisica(solicitud) : false
-  const cajasGuardadas = cajasParaGuardar(cajas)
+  // La etapa de trabajo actual empieza con la última caja anotada; se puede dejar o cambiar. Lo que quede es «donde está hoy».
+  const etapaDeTrabajo = ETAPAS_DE_TRABAJO.find((e) => e === etapaActual)
+  // Lo físico anota caja, contenedor y folio en cada una de sus etapas; lo digital no usa caja.
+  const etapaConCaja = fisico ? etapaDeTrabajo : undefined
+  // Solo valen las cajas de la gerencia del registro: si lo anotado antes es de otra, no se muestra ni se guarda.
+  const cajasPropias = (Object.entries(cajas) as [ClaveDeAnotacion, CajaYContenedor][]).filter(
+    ([, valor]) => !motivoCajaDeOtraGerencia(consulta.datos?.cajasCreadas ?? [], [valor.caja], solicitudBase?.gerenciaId ?? ''),
+  )
+  const cajasDeLaGerencia: Partial<Record<ClaveDeAnotacion, CajaYContenedor>> = Object.fromEntries(cajasPropias)
+  const deEstaEtapa = etapaConCaja ? (cajasDeLaGerencia[etapaConCaja] ?? cajasDeLaGerencia.trabajo) : undefined
+  const cajasVisibles: Partial<Record<ClaveDeAnotacion, CajaYContenedor>> = etapaConCaja && deEstaEtapa ? { ...cajasDeLaGerencia, [etapaConCaja]: deEstaEtapa, trabajo: deEstaEtapa } : cajasDeLaGerencia
+  const cajasGuardadas = cajasParaGuardar(cajasVisibles)
   // En un documento físico, la caja de la etapa actual es obligatoria: ahí está el papel hoy.
   // El código de barras: el del documento guardado o, si es nuevo, el que le tocaría.
   const codigoDeBarras = (() => {
@@ -246,18 +308,36 @@ export function PantallaNuevoDocumento() {
     if (!datos) return []
     const cocidos = listarCocidos(datos.cajasCreadas, datos.documentos, datos.contenedores)
     return datos.cajasCreadas
-      .filter((c) => c.estado !== 'cerrada')
-      .map((c) => ({ numero: c.numero, tipo: c.tipo, contenedores: cocidos.filter((k) => k.cajaId === c.id).map((k) => k.texto) }))
+      .filter((c) => c.estado !== 'cerrada' && c.gerenciaId === solicitudBase?.gerenciaId)
+      .map((c) => ({
+        numero: c.numero,
+        contenedores: cocidos.filter((k) => k.cajaId === c.id).map((k) => k.texto),
+        detalle: `Proceso ${ETIQUETAS_PROCESO_DE_CAJA[c.proceso]}${c.ubicacion ? ` · Ubicación ${c.ubicacion}` : ''}`,
+      }))
       .sort((a, b) => a.numero.localeCompare(b.numero, undefined, { numeric: true }))
-  }, [consulta.datos])
-  const exigidas: ClaveDeCaja[] = [...(exigeCajaDeTrabajo(fisico, etapaActual) ? (['trabajo'] as const) : []), ...(fisico && destinoPedido ? [destinoPedido] : [])]
+  }, [consulta.datos, solicitudBase?.gerenciaId])
+  // Lo físico anota el folio en cada etapa; en lo digital es la cantidad de documentos y no se escribe.
+  const pideFolio = exigeCajaDeTrabajo(fisico, etapaActual)
+  const exigidas: ClaveDeAnotacion[] = pideFolio && etapaConCaja ? [etapaConCaja] : []
   const folioValido = /^[1-9]\d*$/.test(folio.trim())
-  const cajaFalta = Boolean(solicitud && (exigidas.some((clave) => !cajaCompleta(cajas[clave])) || (exigidas.includes('trabajo') && !folioValido)))
+  const folioAutomatico = String(documentosDeLaSolicitud.length)
+  const folioDeLoDigital = folioDigital ?? solicitudBase?.folioCorregido ?? folioAutomatico
+  const cajaFalta = Boolean(solicitud && (exigidas.some((clave) => !cajaCompleta(cajasVisibles[clave])) || (pideFolio && !folioValido)))
 
-  async function guardar(agregarOtro: boolean): Promise<boolean> {
+  const [buscado, setBuscado] = useState('')
+  const documentosVisibles = documentosDeLaSolicitud.filter((d) => normalizarTexto(`${d.codigoDocumento ?? ''} ${d.codigoBarras} ${d.titulo}`).includes(normalizarTexto(buscado)))
+  const faltaDescripcion = (valores.titulo ?? '').trim() === ''
+  const enControlDeCalidad = solicitud?.estado === 'en_calidad'
+  /** El Supervisor verifica la solicitud completa, una sola vez. */
+  const verificando = enControlDeCalidad && actor.rol === 'colaborador'
+  const verificacion = solicitud?.verificacionDeCalidad ?? null
+  useEffect(() => setConforme(Boolean(verificacion)), [solicitudId, verificacion?.fecha]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function guardar(agregarOtro: boolean, paraAvanzar = false): Promise<boolean> {
     setIntentado(true)
+    setAvanzando(paraAvanzar)
     setError(null)
-    if (!validada?.datos || cajaFalta) return false
+    if (!validada?.datos || faltaDescripcion || (paraAvanzar && cajaFalta)) return false
     setGuardando(true)
     try {
       // Si se corrige un documento que ya existe, se conserva lo que este formulario no toca (título, páginas, caja física, etc.).
@@ -265,7 +345,6 @@ export function PantallaNuevoDocumento() {
         ? {
             documentoPadreId: documentoEditado.documentoPadreId,
             codigoDocumento: documentoEditado.codigoDocumento,
-            titulo: documentoEditado.titulo,
             fechaDocumento: documentoEditado.fechaDocumento,
             folio: folio.trim() || null,
             observaciones: documentoEditado.observaciones,
@@ -286,16 +365,27 @@ export function PantallaNuevoDocumento() {
         actor,
         documentoEditado?.id,
       )
+      // El archivo se queda en este computador, para que Digitalización lo tome sin volver a subirlo.
+      if (conOcr && archivoOcr) await guardarArchivoDelRegistro(guardado.id, archivoOcr).catch(() => toast.error('El documento se guardó, pero no se pudo conservar el archivo.'))
+      // Digital: si el folio se escribió a mano, queda anotado; igual a la cuenta (o vacío), vuelve a ser automático.
+      if (solicitud && !fisico && folioDigital !== null) {
+        const cantidad = String(documentosDeLaSolicitud.length + (documentoEditado ? 0 : 1))
+        const escrito = folioDigital.trim()
+        await servicios.solicitudes.corregirFolio(solicitud.id, escrito === '' || escrito === cantidad ? null : escrito, actor)
+        setFolioDigital(null)
+      }
       toast.success(documentoEditado ? `Documento ${guardado.codigoBarras}: cambios guardados.` : `Documento ${guardado.codigoBarras} guardado como borrador.`)
       if (agregarOtro) {
         limpiar()
         setDocumentoId('')
+        setArchivoOcr(null)
         cargadoDe.current = ''
       } else {
         // Se queda en el documento guardado, para seguir completándolo.
         cargadoDe.current = guardado.id
         setDocumentoId(guardado.id)
       }
+      if (verificando && solicitud && conforme !== Boolean(verificacion)) await servicios.solicitudes.verificarCalidad(solicitud.id, conforme, actor)
       consulta.reintentar()
       return true
     } catch (e) {
@@ -318,7 +408,7 @@ export function PantallaNuevoDocumento() {
   const quienHizoProduccion = responsablesPosibles.some((u) => u.id === candidatoDeProduccion) ? candidatoDeProduccion : ''
 
   /** Digitalización → Archivo: la pasa quien digitalizó (el responsable) o el Supervisor. */
-  const puedeEnviarAlArchivo = Boolean(solicitud && documentoEditado && solicitud.estado === 'en_digitalizacion' && (actor.rol === 'colaborador' || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)))
+  const puedeEnviarAlArchivo = Boolean(solicitud && documentoEditado && !yaPaso && solicitud.estado === 'en_digitalizacion' && (actor.rol === 'colaborador' || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)))
   const quienDigitaliza = responsablesPosibles.some((u) => u.id === solicitud?.responsableId) ? (solicitud?.responsableId ?? '') : ''
 
   async function cargarPdf(archivo: File, paginas: number | null) {
@@ -334,11 +424,12 @@ export function PantallaNuevoDocumento() {
   }
 
   async function continuarAlArchivo() {
-    if (!(await guardar(false))) {
-      toast.error('Completa lo marcado en rojo (campos obligatorios, y la caja, el contenedor y el folio) para continuar.')
+    if (!(await guardar(false, true))) {
+      toast.error('Completa lo marcado en rojo (campos obligatorios y lo que pide la etapa en el panel de la derecha) para continuar.')
       return
     }
-    if (!documentoEditado?.pdf) {
+    // Con varios documentos pendientes pueden pasar otros: la ventana dice a cuáles les falta el PDF.
+    if (pendientes.length <= 1 && !documentoEditado?.pdf) {
       toast.error('Carga el PDF del documento en la pestaña Imagen antes de enviarlo al Archivo.')
       setPestana('imagen')
       return
@@ -347,8 +438,12 @@ export function PantallaNuevoDocumento() {
   }
 
   async function continuarADigitalizacion() {
-    if (!(await guardar(false))) {
-      toast.error('Completa lo marcado en rojo (campos obligatorios, y la caja, el contenedor y el folio) para continuar.')
+    if (!(await guardar(false, true))) {
+      toast.error('Completa lo marcado en rojo (campos obligatorios y lo que pide la etapa en el panel de la derecha) para continuar.')
+      return
+    }
+    if (!conforme) {
+      toast.error('Marca la verificación de Control de Calidad antes de continuar.')
       return
     }
     setEnviandoADigitalizacion(true)
@@ -356,11 +451,69 @@ export function PantallaNuevoDocumento() {
 
   async function continuarACalidad() {
     // Primero se guardan los cambios; si falta algo obligatorio, se marca en rojo y no avanza.
-    if (!(await guardar(false))) {
-      toast.error('Completa lo marcado en rojo (campos obligatorios, y la caja, el contenedor y el folio) para continuar.')
+    if (!(await guardar(false, true))) {
+      toast.error('Completa lo marcado en rojo (campos obligatorios y lo que pide la etapa en el panel de la derecha) para continuar.')
       return
     }
     setEnviandoACalidad(true)
+  }
+
+  /** Pone en las casillas lo que se leyó. Lo que la persona ya escribió no se pisa. */
+  function aplicarLectura(resultado: ResultadoOcr): LecturaAplicada {
+    const reconocido = tiposDisponibles.find((t) => t.id === resultado.tipoDocumentalId)
+    const usado = tipoDeLaPersona ? tipo : (reconocido ?? tipo)
+    const descriptores = descriptoresDelTipo(usado, campos)
+    const { porClave, sinAplicar } = sugerenciasDelOcr(resultado, descriptores, proveedores)
+    const cambioDeTipo = Boolean(usado && usado.id !== tipoId)
+    if (usado && cambioDeTipo) setTipoId(usado.id)
+    const anterior = puestoPorOcr.current
+    const nuevos: Record<string, string> = {}
+    puestoPorOcr.current = nuevos
+    setValores((actuales) => {
+      const siguientes: Record<string, string> = cambioDeTipo ? (actuales.titulo ? { titulo: actuales.titulo } : {}) : { ...actuales }
+      for (const [clave, valor] of Object.entries(anterior)) if (siguientes[clave] === valor) delete siguientes[clave]
+      for (const sugerencia of Object.values(porClave)) {
+        if (!sugerencia || (siguientes[sugerencia.clave] ?? '').trim() !== '') continue
+        // El proveedor se elige por su nombre.
+        const valor = descriptores.find((d) => d.clave === sugerencia.clave)?.control === 'proveedor' ? (proveedores.find((p) => p.id === sugerencia.valor)?.nombre ?? '') : sugerencia.valor
+        siguientes[sugerencia.clave] = valor
+        nuevos[sugerencia.clave] = valor
+      }
+      if (resultado.paginas.length > 0 && !Number(siguientes.cantidadPaginas)) {
+        siguientes.cantidadPaginas = String(resultado.paginas.length)
+        nuevos.cantidadPaginas = siguientes.cantidadPaginas
+      }
+      return siguientes
+    })
+    return { sugerencias: porClave, sinAplicar, etiquetas: Object.fromEntries(descriptores.map((d) => [d.clave, d.etiqueta])) }
+  }
+
+  /** Ingreso dura hasta que se decide terminarlo, con los documentos que se hayan registrado. */
+  const enIngreso = Boolean(solicitud && (solicitud.estado === 'recibida' || solicitud.estado === 'asignada'))
+  const puedeTerminarIngreso = enIngreso && documentosDeLaSolicitud.length > 0 && (actor.rol === 'colaborador' || actor.rol === 'auxiliar')
+  /** En Control de Calidad, con demasiados errores el Supervisor devuelve la solicitud completa. */
+  const puedeDevolver = solicitud?.estado === 'en_calidad' && actor.rol === 'colaborador'
+
+  async function pedirTerminarIngreso() {
+    // Lo que se esté editando se guarda primero; algo escrito y sin guardar no se deja atrás.
+    if (documentoEditado && !motivoSoloLectura) {
+      if (!(await guardar(false, true))) return void toast.error('Completa lo marcado en rojo antes de terminar el ingreso.')
+    } else if (!documentoEditado && Object.values(valores).some((v) => v.trim() !== '')) {
+      return void toast.error('Tienes un documento sin guardar: guárdalo o pulsa «Limpiar» antes de terminar el ingreso.')
+    }
+    setTerminandoIngreso(true)
+  }
+
+  async function terminarIngreso() {
+    if (!solicitud) return
+    try {
+      await servicios.solicitudes.comenzarRegistro(solicitud.id, actor)
+      toast.success(`${solicitud.codigoGenerico} pasó a Producción.`)
+      setTerminandoIngreso(false)
+      consulta.reintentar()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo pasar a Producción.')
+    }
   }
 
   const faltantes: string[] = []
@@ -418,14 +571,17 @@ export function PantallaNuevoDocumento() {
 
   return (
     <div className="space-y-6">
+      {desde === 'operaciones' && <BotonVolver a={rutaDe({ pantallaId: 'operaciones', filtros: pestanaDeOrigen ? { etapa: pestanaDeOrigen } : {} })}>Volver a Operaciones</BotonVolver>}
+      {desde === 'archivo' && <BotonVolver a={rutaDe({ pantallaId: 'archivo-final' })}>Volver a Archivo Final</BotonVolver>}
+      {desde === 'entrega' && <BotonVolver a={rutaDe({ pantallaId: 'entrega-documental' })}>Volver a Entrega documental</BotonVolver>}
       <div>
         <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-          Nuevo documento (catalogación operativa)
+          {conOcr ? 'Nuevo documento con lectura OCR' : 'Nuevo documento (catalogación operativa)'}
         </h1>
         <p className="text-sm text-muted-foreground">Una misma solicitud de ingreso puede contener varios tipos documentales. Selecciona la solicitud y el tipo documental.</p>
       </div>
 
-      {documentoEditado && (
+      {(
         <div role="tablist" aria-label="Documento" className="flex gap-1 border-b">
           {(['datos', 'imagen'] as const).map((id) => {
             return (
@@ -444,6 +600,8 @@ export function PantallaNuevoDocumento() {
         </div>
       )}
 
+      {pestana === 'imagen' && !documentoEditado && <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Guarda o abre un documento para ver y cargar su imagen.</p>}
+
       {documentoEditado && pestana === 'imagen' ? (
         <PanelImagenDelDocumento
           documento={documentoEditado}
@@ -455,10 +613,76 @@ export function PantallaNuevoDocumento() {
         />
       ) : null}
 
+      {conOcr && pestana === 'datos' && (
+        <LectorOcrDelDocumento
+          archivo={archivoOcr}
+          alElegirArchivo={setArchivoOcr}
+          tipoElegido={tipoDeLaPersona || documentoEditado ? tipoId || null : null}
+          proveedores={proveedores}
+          alLeer={aplicarLectura}
+          deshabilitado={!solicitud || Boolean(motivoSoloLectura)}
+        />
+      )}
+
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-96 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
-          <div className={`grid gap-6 lg:grid-cols-[1fr_22rem] ${documentoEditado && pestana === 'imagen' ? 'hidden' : ''}`}>
-            <section className="space-y-6 rounded-xl border bg-card p-6" aria-label="Datos del documento">
+          <div className={`grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[18rem_minmax(0,1fr)_22rem] ${pestana === 'imagen' ? 'hidden' : ''}`}>
+            {/* Los documentos de la solicitud, a un lado: el recuadro mide lo que ocupan y, si pasan del alto de las otras secciones, se desplazan. */}
+            <div className="min-w-0 lg:col-span-2 2xl:relative 2xl:col-span-1">
+              <section className="flex max-h-80 flex-col overflow-hidden rounded-xl border bg-card text-sm 2xl:absolute 2xl:inset-x-0 2xl:top-0 2xl:max-h-full" aria-label="Documentos de la solicitud">
+                <div className="space-y-2 border-b p-4">
+                  <p>
+                    Documentos ya vinculados{solicitud ? <> a <strong className="font-mono text-primary">{solicitud.codigoGenerico}</strong></> : null}: <strong>{documentosDeLaSolicitud.length}</strong>
+                  </p>
+                  {solicitud?.estado === 'en_digitalizacion' && pendientes.length < documentosDeLaSolicitud.length && (
+                    <p className="text-xs text-muted-foreground">
+                      {documentosDeLaSolicitud.length - pendientes.length} de {documentosDeLaSolicitud.length} ya pasaron al Archivo.
+                    </p>
+                  )}
+                  {solicitud && documentosDeLaSolicitud.length > 0 && documentoId !== '' && !enControlDeCalidad && solicitud.estado !== 'completada' && (
+                    <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => { limpiar(); elegirDocumento('') }}>
+                      <Plus aria-hidden />
+                      Nuevo documento
+                    </Button>
+                  )}
+                  {documentosDeLaSolicitud.length > 0 && (
+                    <Input type="search" aria-label="Buscar en los documentos de la solicitud" placeholder="Buscar código o descripción…" className="h-9" value={buscado} onChange={(e) => setBuscado(e.target.value)} />
+                  )}
+                </div>
+                {documentosDeLaSolicitud.length === 0 ? (
+                  <p className="p-4 text-xs text-muted-foreground">{solicitud ? 'Primer documento de esta solicitud.' : 'Elige la solicitud para ver sus documentos.'}</p>
+                ) : (
+                  <ul className="min-h-0 flex-1 divide-y overflow-y-auto" aria-label="Documentos registrados en esta solicitud">
+                    {documentosVisibles.map((d) => (
+                      <li key={d.id}>
+                        <button
+                          type="button"
+                          aria-current={d.id === documentoId ? 'true' : undefined}
+                          onClick={() => elegirDocumento(d.id)}
+                          className={`block w-full space-y-0.5 border-l-2 px-4 py-2.5 text-left hover:bg-muted/60 ${d.id === documentoId ? 'border-primary bg-primary/10' : 'border-transparent'}`}
+                        >
+                          <span className="block font-mono text-xs font-semibold text-primary">{d.codigoDocumento ?? d.codigoBarras}</span>
+                          {d.estado === 'publicado' && solicitud?.estado !== 'completada' && (
+                            <span className="inline-block rounded bg-emerald-100 px-1.5 text-[11px] font-medium text-emerald-900">{esArchivoFinal(d) ? 'Archivo Externo' : 'Archivo Intermedio'}</span>
+                          )}
+                          <span className="line-clamp-2 text-[13px] leading-snug">{d.titulo}</span>
+                        </button>
+                      </li>
+                    ))}
+                    {documentosVisibles.length === 0 && <li className="p-4 text-xs text-muted-foreground">Ningún documento coincide.</li>}
+                  </ul>
+                )}
+              </section>
+            </div>
+            <section className="min-w-0 space-y-6 rounded-xl border bg-card p-6 self-start" aria-label="Datos del documento">
+              {motivoSoloLectura && (
+                <div className="flex justify-end">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
+                    <Eye className="size-4" aria-hidden />
+                    Lectura
+                  </span>
+                </div>
+              )}
               {/* 1. Trazabilidad */}
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -468,7 +692,7 @@ export function PantallaNuevoDocumento() {
                   </h2>
                   <span className="text-xs text-muted-foreground">Relación 1 solicitud : N documentos</span>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3">
                   <SelectorConBuscador
                     id="solicitud-de-ingreso"
                     className={CAMPO}
@@ -497,42 +721,35 @@ export function PantallaNuevoDocumento() {
                     textoVacio="No hay solicitudes con ese código, título o solicitante."
                     pistaAcotar="Escribe más del código, el título o el solicitante para acotar."
                   />
-                  <div className="flex h-11 items-center rounded-md border bg-muted/40 px-3 text-sm text-muted-foreground">
-                    {solicitud ? `${ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]} · Solicita: ${solicitud.solicitante}` : 'Origen y solicitante de la solicitud'}
-                  </div>
-                </div>
-                {solicitud && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-                    <span>
-                      Documentos ya vinculados a <strong className="font-mono text-primary">{solicitud.codigoGenerico}</strong>: <strong>{documentosDeLaSolicitud.length}</strong>
-                    </span>
-                    {documentosDeLaSolicitud.length === 0 ? (
-                      <span className="font-mono text-xs text-muted-foreground">Primer documento de esta solicitud</span>
+                  <div className="flex min-h-11 flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                    {solicitud ? (
+                      <>
+                        {solicitud.formato === 'digital' ? <HardDrive className="size-4 shrink-0 text-sky-700" aria-hidden /> : <FileText className="size-4 shrink-0 text-primary" aria-hidden />}
+                        <span className={`font-medium ${solicitud.formato === 'digital' ? 'text-sky-700' : 'text-foreground'}`}>{ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}</span>
+                        <span aria-hidden>·</span>
+                        <span>
+                          Solicita: <span className="font-medium text-foreground">{solicitud.solicitante}</span>
+                        </span>
+                      </>
                     ) : (
-                      <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                        Documento
-                        <select
-                          aria-label="Documento de la solicitud"
-                          className="h-8 max-w-64 rounded-md border bg-background px-2 font-mono text-xs text-foreground"
-                          value={documentoId}
-                          onChange={(e) => elegirDocumento(e.target.value)}
-                        >
-                          <option value="">Nuevo documento</option>
-                          {documentosDeLaSolicitud.map((d) => (
-                            <option key={d.id} value={d.id} disabled={!seEdita(d)}>
-                              {d.codigoDocumento ?? d.codigoBarras}
-                              {seEdita(d) ? '' : ' (ya no se edita)'}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      'Origen y solicitante de la solicitud'
                     )}
                   </div>
-                )}
+                </div>
               </div>
 
+              {solicitud?.estado === 'en_proceso' && solicitud.devolucionDeCalidad && (
+                <div role="alert" className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+                  <p>
+                    <strong>Control de Calidad devolvió esta solicitud</strong> ({usuarios.find((u) => u.id === solicitud.devolucionDeCalidad!.porId)?.nombre ?? 'Supervisor'}): {solicitud.devolucionDeCalidad.motivo}
+                  </p>
+                </div>
+              )}
+
               {/* 2. Tipo documental y gerencia */}
-              <div className="grid gap-4 border-t pt-5 sm:grid-cols-3">
+              <Bloqueable lectura={Boolean(motivoSoloLectura)}>
+              <div className="grid grid-cols-1 gap-4 border-t pt-5 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="nuevo-tipo">2. Tipo documental</Label>
                   <SelectorDeTipo selectores={selectoresDeTipo} id="nuevo-tipo" className={CAMPO} deshabilitado={!solicitud} textoVacio={solicitud ? 'Elige el tipo' : 'Primero elige la solicitud'} />
@@ -543,9 +760,32 @@ export function PantallaNuevoDocumento() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>Gerencia propietaria</Label>
-                  <SelectorGerencia aria-label="Gerencia propietaria" className={CAMPO} gerencias={gerencias} valor={solicitud?.gerenciaId ?? null} alCambiar={(id) => id && setGerenciaElegida(id)} deshabilitado={!solicitud} textoVacio="—" />
+                  <div className="flex h-11 items-center rounded-md border bg-muted/40 px-3 text-sm" title="Es la gerencia de la solicitud: todos sus documentos y su caja son de la misma">
+                    {solicitud ? rutaGerencia(solicitud.gerenciaId, gerencias).replaceAll(' / ', '/') : '—'}
+                  </div>
                 </div>
               </div>
+              </Bloqueable>
+
+              <Bloqueable lectura={Boolean(motivoSoloLectura)}>
+              <div className="space-y-1.5">
+                <Label htmlFor="descripcion-del-documento">
+                  Descripción del documento <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="descripcion-del-documento"
+                  value={valores.titulo ?? ''}
+                  onChange={(e) => poner('titulo', e.target.value)}
+                  maxLength={200}
+                  autoComplete="off"
+                  disabled={!solicitud || Boolean(motivoSoloLectura)}
+                  placeholder="Ej. Asiento contable de proveedores, octubre"
+                  aria-invalid={intentado && faltaDescripcion ? true : undefined}
+                  className={`h-11 ${intentado && faltaDescripcion ? 'border-destructive' : ''}`}
+                />
+                {intentado && faltaDescripcion && <p className="text-xs text-destructive">Escribe una descripción del documento.</p>}
+              </div>
+              </Bloqueable>
 
               {faltantes.length > 0 && (
                 <div role="alert" className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
@@ -561,20 +801,32 @@ export function PantallaNuevoDocumento() {
                 </div>
               )}
 
+              {/* Lo que ya pasó al Archivo se anuncia arriba con «Lectura»; aquí solo se explica cuando es por otra razón. */}
+              {motivoSoloLectura && documentoEditado?.estado !== 'publicado' && (
+                <p role="status" className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {motivoSoloLectura}
+                </p>
+              )}
+
               {/* 3. Campos de Búsqueda: solo los propios del subtipo */}
+              <Bloqueable lectura={Boolean(motivoSoloLectura)}>
               {tipo && (
-                <div className="space-y-4 border-t pt-5">
+                <fieldset disabled={Boolean(motivoSoloLectura)} className="min-w-0 space-y-4 border-t pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold">
                       3. Campos de Búsqueda — {subtipoDe(tipo)} ({delTipo.length})
                     </h2>
+                    <span className="text-xs text-muted-foreground">
+                      Los campos con <span className="text-destructive">*</span> son obligatorios
+                    </span>
                   </div>
                   {delTipo.length === 0 && <p className="text-sm text-muted-foreground">Este tipo documental todavía no tiene campos propios.</p>}
-                  <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
                     {delTipo.map(renderCampo)}
                   </div>
 
-                  {intentado && (hayErrores || cajaFalta) && (
+                  {intentado && (hayErrores || faltaDescripcion || (avanzando && cajaFalta)) && (
                     <div role="alert" className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
                       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
                       <p>No se puede guardar todavía: corrige los campos marcados.</p>
@@ -583,16 +835,53 @@ export function PantallaNuevoDocumento() {
                   {intentado && vacia && !hayErrores && <p className="text-sm text-destructive">Llena al menos un campo del documento.</p>}
                   {error != null && <MensajeError error={error} />}
 
+                  {verificando && (
+                    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
+                      <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={conforme} onChange={(e) => setConforme(e.target.checked)} />
+                      <span className="space-y-1">
+                        <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                          Verificación de Control de Calidad conforme
+                          {verificacion && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
+                              <Check className="size-3" aria-hidden />
+                              Verificado
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {verificacion
+                            ? `La verificó ${usuarios.find((u) => u.id === verificacion.porId)?.nombre ?? 'un Supervisor'}.`
+                            : `Marca la casilla para certificar que la solicitud completa (${documentosDeLaSolicitud.length} ${documentosDeLaSolicitud.length === 1 ? 'documento' : 'documentos'}) está conforme, y pulsa «Guardar cambios» o «Continuar».`}
+                        </span>
+                      </span>
+                    </label>
+                  )}
+
                   <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-                    <Button type="button" variant="outline" onClick={limpiar} disabled={guardando}>
-                      Limpiar
-                    </Button>
-                    <Button type="button" variant="outline" className="border-primary text-primary" onClick={() => void guardar(true)} disabled={guardando}>
-                      Guardar y agregar otro
-                    </Button>
+                    {!enControlDeCalidad && (
+                      <>
+                        <Button type="button" variant="outline" onClick={limpiar} disabled={guardando}>
+                          Limpiar
+                        </Button>
+                        <Button type="button" variant="outline" className="border-primary text-primary" onClick={() => void guardar(true)} disabled={guardando}>
+                          Guardar y agregar otro
+                        </Button>
+                      </>
+                    )}
+                    {puedeDevolver && (
+                      <Button type="button" variant="outline" className="border-destructive text-destructive" onClick={() => setDevolviendo(true)} disabled={guardando}>
+                        <Undo2 aria-hidden />
+                        Devolver al Auxiliar
+                      </Button>
+                    )}
                     <Button type="button" onClick={() => void guardar(false)} disabled={guardando}>
                       {guardando ? 'Guardando…' : documentoEditado ? 'Guardar cambios' : 'Guardar documento'}
                     </Button>
+                    {puedeTerminarIngreso && (
+                      <Button type="button" className="bg-sky-700 text-white hover:bg-sky-800" onClick={() => void pedirTerminarIngreso()} disabled={guardando}>
+                        Terminar ingreso y pasar a Producción
+                      </Button>
+                    )}
                     {puedeEnviarAlArchivo && (
                       <Button type="button" className="bg-sky-700 text-white hover:bg-sky-800" onClick={() => void continuarAlArchivo()} disabled={guardando}>
                         Enviar al Archivo
@@ -609,61 +898,91 @@ export function PantallaNuevoDocumento() {
                       </Button>
                     )}
                   </div>
-                </div>
+                </fieldset>
               )}
+              </Bloqueable>
             </section>
 
             {/* 4. Estado en el flujo y responsable */}
+            <div className="min-w-0 self-start">
             <EstadoEnElFlujo
               codigoSolicitud={solicitud?.codigoGenerico ?? null}
               etapaActual={etapaActual}
               fisico={fisico}
-              cajas={cajas}
-              alCambiarCaja={(clave, campo, valor) => setCajas((actuales) => ({ ...actuales, [clave]: { caja: '', contenedor: '', ...actuales[clave], [campo]: valor } }))}
+              cajas={cajasVisibles}
+              alCambiarCaja={(clave, campo, valor) =>
+                setCajas((actuales) => ({ ...actuales, [clave]: { caja: '', contenedor: '', ...(actuales[clave] ?? (clave === etapaDeTrabajo ? actuales.trabajo : undefined)), [campo]: valor } }))
+              }
               exigidas={exigidas}
               opcionesDeCaja={opcionesDeCaja}
-              puedeCrearCajas={actor.rol === 'colaborador'}
+              puedeCrearCajas={puedeEnCajas('crear', actor.rol)}
               codigoDeBarras={codigoDeBarras}
-              folio={folio}
-              alCambiarFolio={setFolio}
-              destinoDeArchivo={documentoEditado?.destinoDeArchivo ?? null}
-              intentado={intentado}
+              folio={solicitud && !fisico ? folioDeLoDigital : folio}
+              alCambiarFolio={solicitud && !fisico ? setFolioDigital : setFolio}
+              destinoDeArchivo={documentoEditado?.estado === 'publicado' ? (esArchivoFinal(documentoEditado) ? 'CE' : 'AI') : null}
+              intentado={intentado && avanzando}
+              totalDocumentos={documentosDeLaSolicitud.length}
               responsable={responsable}
               totalCampos={tipo ? delTipo.length : null}
             />
+            {solicitud && (
+              <div className="mt-4">
+                <ObservacionesDeEtapa solicitudId={solicitud.id} />
+              </div>
+            )}
+            </div>
           </div>
         )}
       </EstadoBloque>
+      {terminandoIngreso && solicitud && (
+        <Dialog open onOpenChange={(abierto) => !abierto && setTerminandoIngreso(false)}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>¿Terminar el ingreso de {solicitud.codigoGenerico}?</DialogTitle>
+              <DialogDescription>
+                Pasa a Producción con {documentosDeLaSolicitud.length} {documentosDeLaSolicitud.length === 1 ? 'documento registrado' : 'documentos registrados'}.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setTerminandoIngreso(false)}>
+                Seguir registrando
+              </Button>
+              <Button type="button" onClick={() => void terminarIngreso()}>
+                Pasar a Producción
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+      {devolviendo && solicitud && (
+        <DialogoDevolverSolicitud solicitud={solicitud} totalDocumentos={documentosDeLaSolicitud.length} supervisores={supervisores} actor={actor} alCerrar={() => setDevolviendo(false)} alTerminar={() => consulta.reintentar()} />
+      )}
       {enviandoAlArchivo && solicitud && (
         <DialogoEnviarAEtapa
           titulo="Enviar al Archivo"
           asunto={documentoEditado?.titulo ?? descripcionDeLaSolicitud(solicitud, tiposDocumentales)}
-          indicacion="Confirme o modifique el responsable que realizará la etapa de Archivo y elija el destino."
+          indicacion="Confirme o modifique el responsable que realizará la etapa de Archivo. Pasa a Archivo Intermedio."
           etiqueta="Responsable asignado"
           opciones={responsablesPosibles.map((u) => ({ id: u.id, texto: `${u.nombre} (${ETIQUETAS_ROL[u.roles[0]!]})` }))}
           inicial={quienDigitaliza}
           notaDeLaEleccion="Preseleccionado automáticamente por haber realizado la etapa de Digitalización."
-          destino={{ etiqueta: 'Destino del archivo', opciones: DESTINOS_DE_ARCHIVO.map((d) => ({ id: d, texto: ETIQUETAS_DESTINO_DE_ARCHIVO[d] })) }}
+          cajasDelDestino={fisico ? opcionesDeCaja : undefined}
+          cajaInicial={[ultimaCajaAnotada(documentosDeLaSolicitud), cajasVisibles.trabajo].find((c) => c && opcionesDeCaja.some((o) => o.numero === c.caja))}
+          documentos={pendientes.map((d) => ({ id: d.id, codigo: d.codigoDocumento ?? d.codigoBarras, titulo: d.titulo, ...(d.pdf ? {} : { falta: 'Falta cargar el PDF' }) }))}
           textoDelBoton="Enviar al Archivo"
           alCerrar={() => setEnviandoAlArchivo(false)}
-          alConfirmar={async (responsableId, destinoId) => {
-            // El destino pide su propia caja y su contenedor (número de cocido): si faltan, se marcan y se vuelve a intentar.
-            const clave: ClaveDeCaja = destinoId === 'AI' ? 'archivo_intermedio' : 'custodia_externa'
-            if (fisico && !cajaCompleta(cajas[clave])) {
-              setDestinoPedido(clave)
-              setIntentado(true)
-              setEnviandoAlArchivo(false)
-              toast.error(`Anota la caja y el contenedor de ${destinoId === 'AI' ? 'Archivo Intermedio' : 'Custodia Externa'} (panel de la derecha) y vuelve a enviarlo.`)
-              return
-            }
-            setDestinoPedido(clave)
-            if (!(await guardar(false))) {
+          alConfirmar={async (responsableId, _destino, caja, _atendieron, documentoIds) => {
+            if (!(await guardar(false, true))) {
               setEnviandoAlArchivo(false)
               return
             }
             try {
-              await servicios.solicitudes.enviarAlArchivo(solicitud.id, responsableId, destinoId as (typeof DESTINOS_DE_ARCHIVO)[number], actor)
-              toast.success(`${solicitud.codigoGenerico}: enviada al Archivo.`)
+              const despues = await servicios.solicitudes.enviarAlArchivo(solicitud.id, responsableId, 'AI', actor, caja, documentoIds)
+              toast.success(
+                despues.estado === 'completada'
+                  ? `${solicitud.codigoGenerico}: enviada al Archivo.`
+                  : `${solicitud.codigoGenerico}: pasaron ${documentoIds!.length} al Archivo; quedan ${pendientes.length - documentoIds!.length} en Digitalización.`,
+              )
               setEnviandoAlArchivo(false)
               navegar(rutaDe({ pantallaId: 'operaciones', filtros: { etapa: 'archivo' } }))
             } catch (e) {
@@ -681,11 +1000,12 @@ export function PantallaNuevoDocumento() {
           opciones={responsablesPosibles.map((u) => ({ id: u.id, texto: `${u.nombre} (${ETIQUETAS_ROL[u.roles[0]!]})` }))}
           inicial={quienHizoProduccion}
           notaDeLaEleccion="Preseleccionado automáticamente por haber realizado la etapa de Producción."
+          atendieron={{ supervisores, inicial: supervisores.some((u) => u.id === actor.usuarioId) ? [actor.usuarioId] : [] }}
           textoDelBoton="Enviar a Digitalización"
           alCerrar={() => setEnviandoADigitalizacion(false)}
-          alConfirmar={async (responsableId) => {
+          alConfirmar={async (responsableId, _destino, _caja, atendieronIds) => {
             try {
-              await servicios.solicitudes.enviarADigitalizacion(solicitud.id, responsableId, actor)
+              await servicios.solicitudes.enviarADigitalizacion(solicitud.id, responsableId, actor, atendieronIds)
               toast.success(`${solicitud.codigoGenerico}: enviada a Digitalización.`)
               setEnviandoADigitalizacion(false)
               navegar(rutaDe({ pantallaId: 'operaciones', filtros: { etapa: 'digitalizacion' } }))
@@ -696,26 +1016,47 @@ export function PantallaNuevoDocumento() {
         />
       )}
       {enviandoACalidad && solicitud && (
-        <DialogoEnviarAEtapa
-          titulo="Enviar a Control de Calidad"
-          asunto={documentoEditado?.titulo ?? descripcionDeLaSolicitud(solicitud, tiposDocumentales)}
-          indicacion="Seleccione el usuario con rol Supervisor que realizará la revisión en Control de Calidad."
-          etiqueta="Supervisor asignado"
-          opciones={supervisores.map((u) => ({ id: u.id, texto: u.nombre }))}
-          textoDelBoton="Enviar a Control de Calidad"
-          alCerrar={() => setEnviandoACalidad(false)}
-          alConfirmar={async (supervisorId) => {
-            try {
-              await servicios.solicitudes.enviarACalidad(solicitud.id, supervisorId, actor)
-              toast.success(`${solicitud.codigoGenerico}: enviada a Control de Calidad.`)
-              setEnviandoACalidad(false)
-              navegar(rutaDe({ pantallaId: 'operaciones', filtros: { etapa: 'calidad' } }))
-            } catch (e) {
-              toast.error(e instanceof Error ? e.message : 'No se pudo enviar a Control de Calidad.')
-            }
-          }}
-        />
+        <Dialog open onOpenChange={(abierto) => !abierto && setEnviandoACalidad(false)}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Enviar a Control de Calidad</DialogTitle>
+              <DialogDescription>
+                {solicitud.codigoGenerico} pasa a Control de Calidad sin un responsable: la pueden revisar los Supervisores. Al terminar, anotan quién la atendió.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEnviandoACalidad(false)}>
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await servicios.solicitudes.enviarACalidad(solicitud.id, actor)
+                    toast.success(`${solicitud.codigoGenerico}: enviada a Control de Calidad.`)
+                    setEnviandoACalidad(false)
+                    navegar(rutaDe({ pantallaId: 'operaciones', filtros: { etapa: 'calidad' } }))
+                  } catch (e) {
+                    toast.error(e instanceof Error ? e.message : 'No se pudo enviar a Control de Calidad.')
+                  }
+                }}
+              >
+                Enviar a Control de Calidad
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
+    </div>
+  )
+}
+
+/** En modo lectura, lo de adentro no responde y tocarlo avisa por qué. */
+function Bloqueable({ lectura, children }: { lectura: boolean; children: React.ReactNode }) {
+  if (!lectura) return <>{children}</>
+  return (
+    <div onClick={() => toast.info('Modo lectura: este documento no se puede modificar.', { id: 'solo-lectura' })} className="cursor-not-allowed">
+      <div className="pointer-events-none">{children}</div>
     </div>
   )
 }

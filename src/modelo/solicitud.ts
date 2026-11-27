@@ -24,6 +24,33 @@ export interface RecoleccionFisica {
   observacion: string | null
 }
 
+/** Acción que queda en el historial al corregir la recolección. No es un avance del flujo: no reinicia el tiempo de la etapa. */
+export const ACCION_CORREGIR_RECOLECCION = 'Corrigió la fecha de recolección'
+
+/** Qué se lee cuando una solicitud no tiene responsable: en Control de Calidad es lo normal, la ven los Supervisores. */
+export const textoSinResponsable = (solicitud: { estado: EstadoSolicitud }): string => (solicitud.estado === 'en_calidad' ? 'Supervisores (sin responsable único)' : 'Pendiente de asignar')
+
+/** Por qué se demoró una etapa. Lista de ejemplo, editable; «Otro» exige explicar. */
+export const MOTIVOS_DE_DEMORA = [
+  'Documento deteriorado',
+  'Caja mal etiquetada',
+  'Faltan páginas',
+  'Información incompleta',
+  'Sistema caído',
+  'Otro',
+] as const
+
+/** Una incidencia anotada en una etapa. Solo se agregan. */
+export interface ObservacionDeEtapa {
+  id: Id
+  /** La etapa en la que estaba la solicitud al anotarla. */
+  etapa: string
+  motivo: string
+  texto: string
+  porId: Id
+  fecha: FechaHoraISO
+}
+
 export interface Solicitud {
   id: Id
   /** `SOL-AAAA-NNNN`. Lo genera el sistema; nunca se escribe a mano. */
@@ -53,6 +80,16 @@ export interface Solicitud {
   recoleccion?: RecoleccionFisica | null
   /** Quien trabajó la solicitud en Producción: queda preseleccionado al enviarla a Digitalización. */
   responsableDeProduccionId?: Id | null
+  /** Si Control de Calidad la devolvió a Producción: por qué, quién y cuándo. Se borra al volver a enviarla. */
+  devolucionDeCalidad?: { motivo: string; porId: Id; fecha: string } | null
+  /** El Supervisor que dio la solicitud por conforme en Control de Calidad: se pide para que pueda salir de ahí. */
+  verificacionDeCalidad?: { porId: Id; fecha: string } | null
+  /** Los Supervisores que la atendieron en Control de Calidad: se anota al terminar (allí no hay un responsable). */
+  atendidaEnCalidadPorIds?: Id[]
+  /** Solo en las digitales: el folio escrito a mano, por si la cuenta automática de documentos no es la correcta. */
+  folioCorregido?: string | null
+  /** Observaciones del procesamiento: lo que demoró cada etapa. */
+  incidencias?: ObservacionDeEtapa[]
 }
 
 export const ACCIONES_SOLICITUD = [
@@ -65,6 +102,7 @@ export const ACCIONES_SOLICITUD = [
   'reabrir',
   'enviar_a_calidad',
   'enviar_a_digitalizacion',
+  'devolver_a_produccion',
   'enviar_a_archivo',
 ] as const
 export type AccionSolicitud = (typeof ACCIONES_SOLICITUD)[number]
@@ -84,6 +122,8 @@ export const TRANSICIONES_SOLICITUD: Record<AccionSolicitud, Partial<Record<Esta
   enviar_a_calidad: { en_proceso: 'en_calidad' },
   // Control de Calidad → Digitalización: la pasa el Supervisor que la revisó.
   enviar_a_digitalizacion: { en_calidad: 'en_digitalizacion' },
+  // Control de Calidad → Producción: con demasiados errores, un Supervisor devuelve la solicitud completa.
+  devolver_a_produccion: { en_calidad: 'en_proceso' },
   // Digitalización → Archivo: la pasa quien digitalizó (el responsable) o el Supervisor.
   enviar_a_archivo: { en_digitalizacion: 'completada' },
   // Faltó subir algo: el registro vuelve a abrirse mientras la solicitud no esté terminada (completada).
@@ -108,9 +148,9 @@ export interface Actor {
 }
 
 /** Estado con el que nace una solicitud, según quién la crea. `null`: ese rol no puede crearla. */
-export function estadoInicialPara(rol: Rol, esReemplazo = false): EstadoSolicitud | null {
+export function estadoInicialPara(rol: Rol): EstadoSolicitud | null {
   if (puede('pedir_documentos', rol)) return 'enviada'
-  return puedeCrearSolicitud(rol, esReemplazo) ? 'recibida' : null
+  return puedeCrearSolicitud(rol) ? 'recibida' : null
 }
 
 function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): boolean {
@@ -130,6 +170,7 @@ function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): 
       // Cualquier Supervisor puede registrar, cerrar o reabrir el registro, sea o no el responsable asignado.
       return puede('registrar_documentos', actor.rol)
     case 'enviar_a_digitalizacion':
+    case 'devolver_a_produccion':
       return actor.rol === 'colaborador'
     case 'enviar_a_archivo':
       return actor.rol === 'colaborador' || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)
@@ -161,6 +202,7 @@ const MOTIVOS_POR_ACCION: Record<AccionSolicitud, string> = {
   reabrir: 'Solo se puede reabrir el registro de una solicitud que está en digitalización: si ya está completada, no se reabre.',
   enviar_a_calidad: 'Solo se puede enviar a Control de Calidad una solicitud que está en Producción.',
   enviar_a_digitalizacion: 'Solo se puede enviar a Digitalización una solicitud que está en Control de Calidad.',
+  devolver_a_produccion: 'Solo se puede devolver una solicitud que está en Control de Calidad.',
   enviar_a_archivo: 'Solo se puede enviar al Archivo una solicitud que está en Digitalización.',
 }
 

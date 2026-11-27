@@ -27,11 +27,11 @@ interface Props {
 /** La ruta con lo de arriba en gris y la gerencia propia en negrita: PEB/CORP/ **CAS**. */
 function Ruta({ ruta }: { ruta: string }) {
   const corte = ruta.lastIndexOf('/')
-  if (corte < 0) return <span className="font-mono font-semibold">{ruta}</span>
+  if (corte < 0) return <span className="font-semibold">{ruta}</span>
   return (
     <>
-      <span className="font-mono text-muted-foreground">{ruta.slice(0, corte + 1)}</span>
-      <span className="font-mono font-semibold">{ruta.slice(corte + 1)}</span>
+      <span className="text-muted-foreground">{ruta.slice(0, corte + 1)}</span>
+      <span className="font-semibold">{ruta.slice(corte + 1)}</span>
     </>
   )
 }
@@ -51,7 +51,7 @@ export function SelectorGerencia({ gerencias, valor, alCambiar, textoVacio, perm
     alCambiar(id)
     setAbierto(false)
   }
-  const fila = 'h-7 cursor-pointer gap-2 rounded-md px-2.5 py-0 font-mono text-xs data-[selected=true]:bg-primary/10 data-[selected=true]:text-foreground'
+  const fila = 'h-8 cursor-pointer gap-2 rounded-md px-2.5 py-0 text-sm data-[selected=true]:bg-primary/10 data-[selected=true]:text-foreground'
 
   return (
     <Popover open={abierto} onOpenChange={setAbierto}>
@@ -62,25 +62,25 @@ export function SelectorGerencia({ gerencias, valor, alCambiar, textoVacio, perm
           aria-expanded={abierto}
           disabled={deshabilitado}
           className={cn(
-            'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 font-mono text-sm shadow-xs transition-colors outline-none',
+            'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs transition-colors outline-none',
             'hover:border-primary/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive',
             abierto && 'border-primary ring-[3px] ring-primary/15',
             className,
           )}
           {...control}
         >
-          <span className={cn('truncate', !elegida && 'font-sans text-muted-foreground')}>{elegida ? <Ruta ruta={elegida.ruta} /> : vacio}</span>
+          <span className={cn('truncate', !elegida && 'text-muted-foreground')}>{elegida ? <Ruta ruta={elegida.ruta} /> : vacio}</span>
           <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', abierto && 'rotate-180')} aria-hidden />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={4} className="w-[max(var(--radix-popover-trigger-width),17rem)] overflow-hidden rounded-lg p-0 shadow-lg">
+      <PopoverContent align="start" sideOffset={4} className="w-[max(var(--radix-popover-trigger-width),18rem)] overflow-hidden rounded-lg p-0 shadow-lg">
         <Command>
-          <CommandInput placeholder="Buscar gerencia…" aria-label="Buscar gerencia" className="h-9 text-sm" />
-          <CommandList className="max-h-64 p-1.5">
+          <CommandInput placeholder="Buscar gerencia…" aria-label="Buscar gerencia" className="h-10 text-sm" />
+          <CommandList className="max-h-80 p-1.5">
             <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">No hay gerencias con ese nombre.</CommandEmpty>
             <CommandGroup className="p-0">
               {permiteVaciar && (
-                <CommandItem value={textoTodas} onSelect={() => elegir(null)} className={cn(fila, 'mb-1 border-b border-dashed rounded-b-none pb-0.5 font-sans font-medium')}>
+                <CommandItem value={textoTodas} onSelect={() => elegir(null)} className={cn(fila, 'mb-1 rounded-b-none border-b border-dashed font-medium')}>
                   <span className="flex-1 truncate">{textoTodas}</span>
                   {!valor && <Check className="size-3.5 text-primary" aria-label="Elegida" />}
                 </CommandItem>
@@ -89,7 +89,7 @@ export function SelectorGerencia({ gerencias, valor, alCambiar, textoVacio, perm
                 <CommandItem key={g.id} value={`${g.ruta} ${g.nombre}`} disabled={Boolean(noElegible?.(g.id))} onSelect={() => elegir(g.id)} className={fila}>
                   <span className="flex-1 truncate">
                     <Ruta ruta={g.ruta} />
-                    {noElegible?.(g.id) && <span className="font-sans text-muted-foreground"> ({noElegible(g.id)})</span>}
+                    {noElegible?.(g.id) && <span className="text-muted-foreground"> ({noElegible(g.id)})</span>}
                   </span>
                   {valor === g.id && <Check className="size-3.5 text-primary" aria-label="Elegida" />}
                 </CommandItem>

@@ -1,5 +1,5 @@
-import { normalizarContenedor, problemasDeCaja, puedeEnCajas, siguienteNumeroCaja, type Actor, type Caja, type DatosCaja, type Id } from '@/modelo'
-import type { RepositorioCajas } from '../contratos'
+import { contenedorEnCaja, ETIQUETAS_PROCESO_DE_CAJA, normalizarContenedor, problemasDeCaja, puedeEnCajas, siguienteNumeroCaja, type Actor, type Caja, type DatosCaja, type Id } from '@/modelo'
+import type { CambiosDeCaja, RepositorioCajas } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'
 import { crearRepositorio, demora } from './repositorio'
@@ -9,6 +9,16 @@ import { crearRepositorio, demora } from './repositorio'
 export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): RepositorioCajas {
   const base = crearRepositorio(() => almacen.datos.cajas, 'la caja')
   const auditor = crearAuditor(almacen, ahora)
+  /** Cada precinto tiene un código único impreso: no puede estar en dos cajas. */
+  const precintoRepetido = (precintos: readonly (string | null)[], propia?: Id): string | null => {
+    for (const precinto of precintos) {
+      if (!precinto) continue
+      const otra = almacen.datos.cajas.find((c) => c.id !== propia && [c.precinto1, c.precinto2].some((p) => p?.toLowerCase() === precinto.toLowerCase()))
+      if (otra) return `El precinto ${precinto} ya está en la caja ${otra.numero}.`
+    }
+    return null
+  }
+  const tieneDocumentos = (caja: Caja) => almacen.datos.documentos.some((d) => d.estado !== 'anulado' && contenedorEnCaja(caja, d) !== null)
 
   return {
     ...base,
@@ -28,6 +38,8 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
           if (problemas.length > 0) throw datosInvalidos(problemas.join(' '))
           if (!almacen.datos.gerencias.some((g) => g.id === datos.gerenciaId)) throw datosInvalidos('La gerencia indicada no existe.')
 
+          const repetido = precintoRepetido([datos.precinto1, datos.precinto2])
+          if (repetido) throw datosInvalidos(repetido)
           const cajas = almacen.datos.cajas
           const escrito = datos.numero?.trim()
           // Los números de caja se reciclan: solo no puede haber dos abiertas con el mismo.
@@ -35,7 +47,7 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
             throw datosInvalidos(`Ya hay una caja abierta con el número ${escrito}.`)
           }
           const caja: Caja = {
-            id: siguienteId(cajas),
+            id: siguienteId(cajas, almacen.datos.historial),
             numero: datos.numero?.trim() ? datos.numero.trim() : siguienteNumeroCaja(cajas, datos.tipo),
             codigoAnterior: datos.codigoAnterior,
             tipo: datos.tipo,
@@ -44,7 +56,8 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
             estado: 'abierta',
             responsableId: actor.usuarioId,
             // Una caja temporal está en el proceso de Archivo Intermedio; una definitiva, en Archivo Central.
-            proceso: datos.tipo === 'temporal' ? 'AI' : 'AC',
+            proceso: datos.proceso ?? (datos.tipo === 'temporal' ? 'AI' : 'AC'),
+            procesoAnterior: null,
             precinto1: datos.precinto1,
             precinto2: datos.precinto2,
             descripcion: datos.descripcion,
@@ -55,31 +68,68 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
             accion: 'Creó la caja',
             valorAnterior: null,
             valorNuevo: caja.numero,
-            detalle: `Caja ${caja.tipo} en ${caja.ubicacion}${caja.codigoAnterior ? ` · Código anterior ${caja.codigoAnterior}` : ''}`,
+            detalle: [`Caja ${caja.numero}`, caja.ubicacion && `Ubicación: ${caja.ubicacion}`, caja.codigoAnterior && `Código anterior ${caja.codigoAnterior}`].filter(Boolean).join(' · '),
           })
           return structuredClone(caja)
         }),
       )
     },
 
-    actualizar(id: Id, datos: Partial<Pick<Caja, 'ubicacion' | 'precinto1' | 'precinto2' | 'descripcion'>>, actor: Actor) {
+    actualizar(id: Id, cambios: CambiosDeCaja, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['cajas', 'historial'], () => {
           if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite modificar cajas.')
           const actual = almacen.datos.cajas.find((c) => c.id === id)
           if (!actual) throw noEncontrado('La caja indicada no existe.')
           if (actual.estado === 'cerrada') throw accionNoPermitida('No se puede modificar una caja cerrada.')
-          const actualizada: Caja = { ...actual, ...datos }
+          const actualizada: Caja = { ...actual, ...cambios }
+          actualizada.ubicacion = actualizada.ubicacion.trim()
+          actualizada.descripcion = actualizada.descripcion.trim()
+          actualizada.codigoAnterior = actualizada.codigoAnterior?.trim() || null
+          actualizada.precinto1 = actualizada.precinto1?.trim() || null
+          actualizada.precinto2 = actualizada.precinto2?.trim() || null
           const problemas = problemasDeCaja(actualizada)
           if (problemas.length > 0) throw datosInvalidos(problemas.join(' '))
+          if (actualizada.gerenciaId !== actual.gerenciaId) {
+            if (!almacen.datos.gerencias.some((g) => g.id === actualizada.gerenciaId)) throw datosInvalidos('La gerencia indicada no existe.')
+            if (tieneDocumentos(actual)) throw accionNoPermitida('No se cambia la gerencia: la caja ya tiene documentos.')
+          }
+          const repetido = precintoRepetido([actualizada.precinto1, actualizada.precinto2], id)
+          if (repetido) throw datosInvalidos(repetido)
+          if (actualizada.proceso !== actual.proceso) actualizada.procesoAnterior = actual.proceso
           almacen.datos.cajas = almacen.datos.cajas.map((c) => (c.id === id ? actualizada : c))
-          auditor('caja', id, actor, {
-            accion: 'Modificó la caja',
-            valorAnterior: actual.ubicacion,
-            valorNuevo: actualizada.ubicacion,
-            detalle: 'Datos actualizados',
-          })
+
+          const rutaDe = (gerenciaId: Id) => almacen.datos.gerencias.find((g) => g.id === gerenciaId)?.codigo ?? gerenciaId
+          const comparados: [string, string | null, string | null][] = [
+            ['Cambió la gerencia', rutaDe(actual.gerenciaId), rutaDe(actualizada.gerenciaId)],
+            ['Cambió el proceso', ETIQUETAS_PROCESO_DE_CAJA[actual.proceso], ETIQUETAS_PROCESO_DE_CAJA[actualizada.proceso]],
+            ['Cambió la ubicación', actual.ubicacion || null, actualizada.ubicacion || null],
+            ['Cambió la descripción', actual.descripcion || null, actualizada.descripcion || null],
+            ['Cambió el código anterior', actual.codigoAnterior, actualizada.codigoAnterior],
+            ['Cambió el precinto 1', actual.precinto1, actualizada.precinto1],
+            ['Cambió el precinto 2', actual.precinto2, actualizada.precinto2],
+          ]
+          for (const [accion, antes, despues] of comparados) {
+            if (antes !== despues) auditor('caja', id, actor, { accion, valorAnterior: antes, valorNuevo: despues })
+          }
           return structuredClone(actualizada)
+        }),
+      )
+    },
+
+    eliminar(id: Id, actor: Actor) {
+      return demora(() =>
+        almacen.transaccion(['cajas', 'contenedores', 'documentos', 'historial'], () => {
+          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite eliminar cajas.')
+          const caja = almacen.datos.cajas.find((c) => c.id === id)
+          if (!caja) throw noEncontrado('La caja indicada no existe.')
+          // Solo importan los documentos: los lotes que apunten a una caja vacía no impiden eliminarla.
+          if (tieneDocumentos(caja)) throw accionNoPermitida(`La caja ${caja.numero} tiene documentos: no se puede eliminar.`)
+          // Lo que alguna vez estuvo aquí y ya está en otra parte (por ejemplo, despachado) deja de apuntar a la caja.
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => (d.cajaId === id ? { ...d, cajaId: null } : d))
+          almacen.datos.cajas = almacen.datos.cajas.filter((c) => c.id !== id)
+          almacen.datos.contenedores = almacen.datos.contenedores.filter((c) => c.cajaId !== id)
+          auditor('caja', id, actor, { accion: 'Eliminó la caja', valorAnterior: caja.numero, valorNuevo: null })
         }),
       )
     },
@@ -163,7 +213,9 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
   }
 }
 
-function siguienteId(cajas: readonly Caja[]): Id {
-  const numeros = cajas.map((c) => Number(/^cx-(\d+)$/.exec(c.id)?.[1] ?? 0))
+/** Nunca reutiliza el id de una caja eliminada: su historial sigue ahí y no se debe mezclar. */
+function siguienteId(cajas: readonly Caja[], historial: readonly { entidad: string; entidadId: Id }[]): Id {
+  const usados = [...cajas.map((c) => c.id), ...historial.filter((e) => e.entidad === 'caja').map((e) => e.entidadId)]
+  const numeros = usados.map((id) => Number(/^cx-(\d+)$/.exec(id)?.[1] ?? 0))
   return `cx-${Math.max(0, ...numeros) + 1}`
 }

@@ -1,4 +1,4 @@
-import type { FechaHoraISO, FechaISO, Id, NivelSeguridad, ProcesoArchivo } from './comunes'
+import type { FechaHoraISO, FechaISO, Id, NivelSeguridad } from './comunes'
 import type { EstadoLimpiezaDocumento } from './limpieza'
 
 // La solicitud (paso 1) y sus reglas están en `solicitud.ts`.
@@ -52,6 +52,8 @@ export interface DespachoExterno {
   remesa: string
   fecha: FechaHoraISO
   porId: Id
+  /** Quien hace el traslado; en los despachos anteriores no está y vale quien lo registró. */
+  responsableId?: Id
 }
 
 /** El PDF que se carga en Digitalización: solo PDF. */
@@ -124,6 +126,8 @@ export interface Documento {
   cajasPorEtapa?: Partial<Record<string, string>>
   /** El contenedor (número de cocido) dentro de cada una de esas cajas, con las mismas claves. */
   contenedoresPorEtapa?: Partial<Record<string, string>>
+  /** Se sacó de su caja en Archivo Intermedio y todavía no se puso en otra. */
+  sinCaja?: boolean
   /** Cómo va la limpieza automática de su escaneo; `null` o ausente si todavía no se escaneó. */
   limpieza?: EstadoLimpiezaDocumento | null
   /** Por qué terminó con error, o quién la canceló. */
@@ -137,6 +141,19 @@ export interface Documento {
 export const ESTADOS_CAJA = ['abierta', 'en_digitalizacion', 'en_calidad', 'aprobada', 'cerrada'] as const
 export type EstadoCaja = (typeof ESTADOS_CAJA)[number]
 
+/** En qué proceso está una caja. Lista que dio el cliente; se puede ampliar. */
+export const PROCESOS_DE_CAJA = ['AI', 'DIG', 'AC', 'CE', 'virtual', 'descarte', 'asiento_contable'] as const
+export type ProcesoDeCaja = (typeof PROCESOS_DE_CAJA)[number]
+export const ETIQUETAS_PROCESO_DE_CAJA: Record<ProcesoDeCaja, string> = {
+  AI: 'AI-PRODUCCION',
+  DIG: 'DIG',
+  AC: 'AC',
+  CE: 'CE',
+  virtual: 'Caja virtual',
+  descarte: 'Descarte',
+  asiento_contable: 'Asiento contable',
+}
+
 export interface Caja {
   /** Identificador interno: los números de caja se reciclan y no deben mezclar historiales. */
   id: Id
@@ -148,7 +165,9 @@ export interface Caja {
   gerenciaId: Id
   estado: EstadoCaja
   responsableId: Id | null
-  proceso: ProcesoArchivo
+  proceso: ProcesoDeCaja
+  /** Se anota solo al cambiar el proceso. */
+  procesoAnterior?: ProcesoDeCaja | null
   precinto1: string | null
   precinto2: string | null
   descripcion: string

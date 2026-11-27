@@ -60,10 +60,10 @@ export const ROLES_COLABORADORES: readonly Rol[] = COLABORADOR
 export const esOperativo = (rol: Rol): boolean => ROLES_COLABORADORES.includes(rol)
 
 /**
- * Crea solicitudes («Nuevo documento») el Supervisor, el Administrador y, mientras dure, el Auxiliar que el Supervisor designó
- * de reemplazo. Sin reemplazo, un Auxiliar no puede. El Usuario pide documentos por su propia vía («Nueva entrega»).
+ * Crea solicitudes («Nueva entrega») el Supervisor, el Auxiliar y el Administrador. El Usuario y el Gestor las piden por su
+ * propia vía, con el mismo botón.
  */
-export const puedeCrearSolicitud = (rol: Rol, esReemplazo = false): boolean => rol === 'colaborador' || rol === 'administrador' || (rol === 'auxiliar' && esReemplazo)
+export const puedeCrearSolicitud = (rol: Rol): boolean => rol === 'colaborador' || rol === 'auxiliar' || rol === 'administrador'
 
 /** Recibe solicitudes (y cambia su vagón) quien trabaja el flujo y el Administrador. */
 export const puedeRecibirSolicitudes = (rol: Rol): boolean => puede('recibir_solicitud', rol) || rol === 'administrador'

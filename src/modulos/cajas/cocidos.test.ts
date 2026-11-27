@@ -148,7 +148,7 @@ describe('los cocidos se crean al guardar un documento', () => {
   it('no hay forma de escribir un código: los documentos no lo piden ni lo aceptan', async () => {
     const sv = nuevosServicios()
     // El repositorio lee, previsualiza, imprime y crea contenedores con el número que escribe el Supervisor: ninguna operación recibe un código.
-    expect(Object.keys(sv.contenedores).sort()).toEqual(['crear', 'imprimirEtiquetas', 'listar', 'obtener', 'previsualizar'])
+    expect(Object.keys(sv.contenedores).sort()).toEqual(['crear', 'eliminar', 'imprimirEtiquetas', 'listar', 'obtener', 'previsualizar'])
   })
 })
 

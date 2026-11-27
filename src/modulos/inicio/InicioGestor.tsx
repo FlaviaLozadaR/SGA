@@ -1,3 +1,4 @@
+import { textoSinResponsable } from '@/modelo'
 import { FileText, Plus, Search } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
@@ -123,7 +124,7 @@ export function InicioGestor() {
                                 {etapa ? etapa.titulo.slice(4) : 'Cancelada'}
                               </span>
                             </td>
-                            <td className="px-5 py-3">{s.responsableId ? (usuarios.find((u) => u.id === s.responsableId)?.nombre ?? 'Usuario desconocido') : 'Pendiente de asignar'}</td>
+                            <td className="px-5 py-3">{s.responsableId ? (usuarios.find((u) => u.id === s.responsableId)?.nombre ?? 'Usuario desconocido') : textoSinResponsable(s)}</td>
                           </tr>
                         )
                       })}

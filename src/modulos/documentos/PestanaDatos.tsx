@@ -88,6 +88,8 @@ export function PestanaDatos({
                 name="gerenciaId"
                 render={({ field }) => (
                   <SelectorGerencia
+                    // La gerencia es la de la solicitud: sus documentos y su caja no se mezclan con otra.
+                    deshabilitado
                     {...c}
                     gerencias={gerencias}
                     valor={field.value || null}

@@ -11,6 +11,17 @@ import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { BarraLateral } from './BarraLateral'
 import { BotonRestablecer, tomarAvisoPendiente } from './BotonRestablecer'
 
+/** Las pantallas con el ancho del diseño de referencia, cada una con su margen de arriba y abajo. */
+const PANTALLAS_ANCHAS: Record<string, string> = {
+  inicio: 'lg:py-8',
+  'entrega-documental': 'lg:py-6',
+  'busqueda-repositorio': 'lg:py-4',
+  'detalle-documento-entrega': 'lg:py-8',
+  'archivo-final': 'lg:py-8',
+  etiqueta: 'lg:py-6',
+  indicadores: 'lg:py-8',
+}
+
 export function AppShell() {
   const [menuAbierto, setMenuAbierto] = useState(false)
   const pantalla = usePantallaActual()
@@ -71,15 +82,14 @@ export function AppShell() {
           <div
             className={cn(
               'mx-auto w-full p-4 print:max-w-none print:p-0',
-              pantalla?.id === 'inicio'
-                ? 'max-w-[77rem] lg:p-8'
-                : pantalla?.id === 'entrega-documental'
-                  ? 'max-w-[77rem] lg:px-8 lg:py-6'
-                  : pantalla?.id === 'busqueda-repositorio'
-                    ? 'max-w-[77rem] lg:px-8 lg:py-4'
-                    : pantalla?.anchoCompleto
-                      ? 'max-w-[1800px] lg:p-8'
-                      : 'max-w-6xl lg:p-8',
+              // «Nuevo documento» usa todo el ancho: lleva la lista de documentos, el formulario y el estado.
+              pantalla?.id === 'nuevo-documento'
+                ? 'max-w-none lg:px-8 lg:py-8'
+                : PANTALLAS_ANCHAS[pantalla?.id ?? '']
+                ? ['max-w-[85rem] lg:px-8', PANTALLAS_ANCHAS[pantalla?.id ?? '']]
+                : pantalla?.anchoCompleto
+                  ? 'max-w-[1800px] lg:p-8'
+                  : 'max-w-6xl lg:p-8',
             )}
           >
             <Outlet />

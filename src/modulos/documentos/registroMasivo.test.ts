@@ -4,13 +4,7 @@ import { listarTodo } from '@/servicios'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { descriptoresDelTipo } from './campos'
 import {
-  aplicarPegado,
   columnasDelTipo,
-  columnasQueNoTraeElArchivo,
-  filasDesdeMatriz,
-  matrizDePlantilla,
-  parsearPegado,
-  resumirFilas,
   validarFilas,
   type ColumnaMasiva,
   type ContextoMasivo,
@@ -181,7 +175,6 @@ describe('validar filas', () => {
     mala[indiceDe('cantidadPaginas')] = '0'
     const validadas = validarFilas([filaValida(), mala, columnas.map(() => ''), filaValida()], columnas, contexto())
     expect(validadas.map((f) => (f.vacia ? 'vacia' : Object.keys(f.errores).length === 0 ? 'ok' : 'error'))).toEqual(['ok', 'error', 'vacia', 'ok'])
-    expect(resumirFilas(validadas)).toEqual({ conDatos: 3, validas: 2, conErrores: 1 })
   })
 
   it('avisa de un documento repetido entre las propias filas, y de uno que ya existe', () => {
@@ -201,59 +194,6 @@ describe('validar filas', () => {
     const duplicado = { ...existente, ...guardados, id: 'd-existente', codigoBarras: '999999999', estado: 'publicado' as const }
     const [c] = validarFilas([primera], columnas, contexto([duplicado as never]))
     expect(Object.values(c!.errores)[0]).toMatch(/Ya existe un documento igual \(999999999\)/)
-  })
-})
-
-describe('pegar desde Excel', () => {
-  it('separa filas por salto de línea y celdas por tabulador, y descarta la línea final vacía', () => {
-    expect(parsearPegado('111\talguna\t11\r\n222\totra\t12\r\n')).toEqual([
-      ['111', 'alguna', '11'],
-      ['222', 'otra', '12'],
-    ])
-  })
-
-  it('pone lo pegado desde la celda elegida, agrega filas y no pasa de la última columna', () => {
-    const base = [['', '', ''], ['', '', '']]
-    const resultado = aplicarPegado(base, [['a', 'b'], ['c', 'd'], ['e', 'f']], 1, 2, 3)
-    expect(resultado).toEqual([
-      ['', '', ''],
-      ['', '', 'a'],
-      ['', '', 'c'],
-      ['', '', 'e'],
-    ])
-    expect(base).toEqual([['', '', ''], ['', '', '']])
-  })
-})
-
-describe('archivos de Excel y plantilla', () => {
-  it('con los títulos en la primera fila, acomoda las columnas aunque vengan en otro orden', () => {
-    const matriz = [['Páginas', 'Título', 'Otra cosa'], [5, 'Libro 1', 'x'], [7, 'Libro 2', 'y']]
-    const filas = filasDesdeMatriz(matriz, columnas)
-    expect(filas).toHaveLength(2)
-    expect(filas[0]![indiceDe('titulo')]).toBe('Libro 1')
-    expect(filas[0]![indiceDe('cantidadPaginas')]).toBe('5')
-    expect(filas[1]![indiceDe('cantidadPaginas')]).toBe('7')
-    expect(filas[0]).toHaveLength(columnas.length)
-  })
-
-  it('avisa qué columnas del tipo no trae el archivo (por ejemplo, uno hecho para otro tipo)', () => {
-    const deOtroTipo = [['Título', 'Páginas', 'Columna de otro tipo'], ['Libro', 5, 'x']]
-    const faltan = columnasQueNoTraeElArchivo(deOtroTipo, columnas).map((c) => c.id)
-    expect(faltan).toEqual(columnas.slice(2).map((c) => c.id))
-    // Un archivo completo no tiene faltantes; uno sin títulos se lee por posición y no se avisa.
-    expect(columnasQueNoTraeElArchivo([columnas.map((c) => c.etiqueta), columnas.map(() => 'x')], columnas)).toEqual([])
-    expect(columnasQueNoTraeElArchivo([['Mi libro', '9']], columnas)).toEqual([])
-  })
-
-  it('sin títulos, toma las columnas en el orden de la tabla', () => {
-    const filas = filasDesdeMatriz([['Mi libro', '9', 'X-1']], columnas)
-    expect(filas[0]!.slice(0, 3)).toEqual(['Mi libro', '9', 'X-1'])
-  })
-
-  it('la plantilla trae los títulos de las columnas y una fila de ejemplo', () => {
-    const [titulos, ejemplo] = matrizDePlantilla(columnas)
-    expect(titulos).toEqual(columnas.map((c) => c.etiqueta))
-    expect(ejemplo).toHaveLength(columnas.length)
   })
 })
 

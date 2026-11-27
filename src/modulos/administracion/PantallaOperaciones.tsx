@@ -1,5 +1,5 @@
-import { Building2, CalendarDays, FileText, History, MapPin, Search, Truck, User } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Building2, CalendarDays, ChevronDown, ChevronRight, FileText, ScrollText, MapPin, Package, Search, User } from 'lucide-react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { Button } from '@/components/ui/button'
@@ -10,16 +10,23 @@ import { useConsulta } from '@/hooks/useConsulta'
 import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { rutaGerencia } from '@/lib/gerencias'
-import { cajasDelDocumento, type Documento, type Solicitud } from '@/modelo'
+import { textoSinResponsable, cajasDelDocumento, motivoNoPuedeRegistrarEn, type Documento, type Solicitud } from '@/modelo'
 import { esOperativo, puedeAsignarSolicitudes } from '@/modelo/permisos'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { ETAPAS, dos } from '../inicio/etapas'
-import { contarPorEtapa, ESTADOS_ASIGNABLES_DESDE_OPERACIONES, eventoDeRecoleccion, filasDeOperaciones, filtrarOperaciones, formatearTranscurrido, transicionesDeEtapa, type FilaDeOperaciones, type PestanaDeOperaciones } from './operaciones'
+import { agruparPorSolicitud, contarPorEtapa, ESTADOS_ASIGNABLES_DESDE_OPERACIONES, eventoDeRecoleccion, filasDeOperaciones, filtrarOperaciones, formatearTranscurrido, transicionesDeEtapa, type FilaDeOperaciones, type PestanaDeOperaciones } from './operaciones'
 import { Link, useSearchParams } from 'react-router-dom'
-import { DialogoDespachoExterno } from './DialogoDespachoExterno'
+import { paginarEntrega } from '../documentos/entrega'
+import { DialogoCorregirRecoleccion } from './DialogoCorregirRecoleccion'
+import { ObservacionesDeEtapa } from '../solicitudes/ObservacionesDeEtapa'
+import { resumirHistorial, type LineaDeHistorial } from './historialResumido'
+import { etapaDelDocumento } from './repositorio'
+import { ArchivoIntermedioPorCaja } from '../cajas/ArchivoIntermedioPorCaja'
+import { ArchivoIntermedioPorDocumento } from '../cajas/ArchivoIntermedioPorDocumento'
+import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { DialogoRecoleccion } from './DialogoRecoleccion'
 
 /** En Operaciones la última etapa se llama «Archivo Intermedio»: de ahí salen a Archivo Externo. */
@@ -31,6 +38,7 @@ const PESTANAS: { id: PestanaDeOperaciones; etiqueta: string }[] = [
 ]
 /** Cada cuánto se vuelve a leer la lista, para que el seguimiento se mantenga al día sin recargar. */
 const REFRESCO_MS = 30_000
+const POR_PAGINA = 15
 
 /**
  * «Operaciones y seguimiento»: todas las solicitudes activas y sus documentos por etapa, con quién es el responsable y cuánto
@@ -42,10 +50,12 @@ export function PantallaOperaciones() {
   const [parametros, setParametros] = useSearchParams()
   const [texto, setTexto] = useState('')
   const [recogiendo, setRecogiendo] = useState<Solicitud | null>(null)
-  // Archivo Intermedio: los documentos marcados para despachar a Archivo Externo.
-  const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set())
-  const [despachando, setDespachando] = useState<readonly Documento[] | null>(null)
-  const [logAbierto, setLogAbierto] = useState<FilaDeOperaciones | null>(null)
+  const [logAbierto, setLogAbierto] = useState<(FilaDeOperaciones & { variosDocumentos?: boolean }) | null>(null)
+  // Las solicitudes con sus documentos a la vista.
+  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set())
+  const vista = parametros.get('vista') === 'caja' ? 'caja' : 'documento'
+  // Lo marcado en Archivo Intermedio se conserva al pasar de Vista Documento a Vista Caja y al revés.
+  const [marcadosAI, setMarcadosAI] = useState<ReadonlySet<string>>(new Set())
   const pestanaPedida = parametros.get('etapa')
   const pestana: PestanaDeOperaciones = PESTANAS.some((p) => p.id === pestanaPedida) ? (pestanaPedida as PestanaDeOperaciones) : 'todas'
 
@@ -55,7 +65,15 @@ export function PantallaOperaciones() {
       listarTodo(servicios.documentos),
       listarTodo(servicios.historial),
     ])
-    return { filas: filasDeOperaciones(solicitudes, documentos, historial) }
+    // Solicitudes de las que ya pasó una parte al Archivo y todavía queda algo en Digitalización.
+    const parciales = new Map<string, string>()
+    for (const s of solicitudes) {
+      if (s.estado !== 'en_digitalizacion') continue
+      const suyos = documentos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado')
+      const pasaron = suyos.filter((d) => d.estado === 'publicado').length
+      if (pasaron > 0) parciales.set(s.id, `${pasaron} de ${suyos.length} ya en Archivo`)
+    }
+    return { filas: filasDeOperaciones(solicitudes, documentos, historial), parciales }
   }, 'operaciones')
   const { reintentar } = consulta
   useEffect(() => {
@@ -63,16 +81,36 @@ export function PantallaOperaciones() {
     return () => window.clearInterval(reloj)
   }, [reintentar])
 
-  const puedeDespachar = actor.rol === 'colaborador' || actor.rol === 'auxiliar'
+  /** Una solicitud que todavía no tiene documentos, en la que esta persona puede registrar. */
+  const sePuedeRegistrar = (f: FilaDeOperaciones) => !f.documento && motivoNoPuedeRegistrarEn(f.solicitud, actor) === null
   const equipo = useMemo(() => usuarios.filter((u) => u.activo && u.roles.some(esOperativo)), [usuarios])
   const nombreDe = (id: string | null) => (id ? (usuarios.find((u) => u.id === id)?.nombre ?? 'Usuario desconocido') : 'Pendiente de asignar')
   const filas = consulta.datos?.filas ?? []
-  const cuenta = useMemo(() => contarPorEtapa(filas), [filas])
+  // Hasta Digitalización se sigue por solicitud; en Archivo Intermedio, por documento o por caja.
+  const cuenta = useMemo(() => contarPorEtapa(agruparPorSolicitud(filas).map((g) => g.filas[0]!)), [filas])
   const visibles = useMemo(() => filtrarOperaciones(filas, pestana, texto, (id) => (id ? nombreDe(id) : '')), [filas, pestana, texto, usuarios]) // eslint-disable-line react-hooks/exhaustive-deps
   const tipoDe = (id: string) => tiposDocumentales.find((t) => t.id === id)?.nombre ?? '—'
+  const grupos = useMemo(() => agruparPorSolicitud(visibles), [visibles])
+  const [paginaPedida, setPagina] = useState(1)
+  // Al cambiar de pestaña o de búsqueda se vuelve a la primera.
+  useEffect(() => setPagina(1), [pestana, texto])
+  const { filas: gruposDeLaPagina, pagina, totalPaginas } = paginarEntrega(grupos, paginaPedida, POR_PAGINA)
+  const descripcionDe = (s: Solicitud) => s.observaciones?.trim() || s.tipoDocumentalIds.map((id) => tipoDe(id)).join(', ') || 'Sin descripción'
+  // Se dice de dónde se viene, para que el documento tenga cómo volver a esta misma pestaña.
+  const abrir = (solicitudId: string, documentoId?: string) =>
+    rutaDe({ pantallaId: 'nuevo-documento', filtros: { solicitud: solicitudId, ...(documentoId ? { documento: documentoId } : {}), desde: 'operaciones', ...(pestana === 'todas' ? {} : { pestana }) } })
+  const rutaDeDocumento = (f: FilaDeOperaciones) => abrir(f.solicitud.id, f.documento!.id)
+  function alternarAbierta(id: string) {
+    setAbiertas((actuales) => {
+      const siguiente = new Set(actuales)
+      if (siguiente.has(id)) siguiente.delete(id)
+      else siguiente.add(id)
+      return siguiente
+    })
+  }
 
   function elegirPestana(id: PestanaDeOperaciones) {
-    setMarcados(new Set())
+    setMarcadosAI(new Set())
     setParametros(id === 'todas' ? {} : { etapa: id }, { replace: true })
   }
 
@@ -108,7 +146,7 @@ export function PantallaOperaciones() {
         </div>
         <div className="relative w-full max-w-xs" role="search">
           <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
-          <Input type="search" aria-label="Filtrar" placeholder="Filtrar por código o responsable…" className="pl-8" value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <Input type="search" aria-label="Filtrar" placeholder={pestana === 'archivo' ? 'Buscar solicitud, documento o caja…' : 'Filtrar por código o responsable…'} className="pl-8" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </div>
       </div>
 
@@ -131,35 +169,62 @@ export function PantallaOperaciones() {
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-64 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
           <>
-            {pestana === 'archivo' && (
-              <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-5 py-4" aria-label="Archivo Intermedio">
-                <p className="max-w-3xl text-sm">
-                  <strong className="text-primary">Archivo Intermedio (Oficinas PEB):</strong> Seleccione uno o varios documentos para empacar en una Caja Externa, asignar su Contenedor y despachar al
-                  almacén de custodia.
-                </p>
-                <Button type="button" disabled={!puedeDespachar || marcados.size === 0} onClick={() => setDespachando(filas.flatMap((f) => (f.documento && marcados.has(f.documento.id) ? [f.documento] : [])))}>
-                  <Truck aria-hidden />
-                  Enviar a Archivo Externo{marcados.size > 0 ? ` (${marcados.size})` : ''}
-                </Button>
-              </section>
-            )}
+          {pestana === 'archivo' ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div role="group" aria-label="Vista de la tabla" className="flex gap-1 rounded-lg bg-muted p-1 text-sm">
+                  {(
+                    [
+                      ['documento', 'Vista Documento', FileText],
+                      ['caja', 'Vista Caja', Package],
+                    ] as const
+                  ).map(([id, titulo, Icono]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={vista === id}
+                      onClick={() => setParametros({ etapa: 'archivo', ...(id === 'caja' ? { vista: id } : {}) }, { replace: true })}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium ${vista === id ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                      <Icono className="size-4" aria-hidden />
+                      {titulo}
+                    </button>
+                  ))}
+                </div>
+                {actor.rol !== 'usuario' && (
+                  <Link
+                    to="/cajas?pestana=organizar"
+                    state={{ marcados: [...marcadosAI] }}
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-amarillo pr-3 pl-4 text-sm font-semibold whitespace-nowrap text-neutral-900 shadow-sm transition hover:shadow-md hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                  >
+                    <Package className="size-4" aria-hidden />
+                    Organizar cajas
+                    {marcadosAI.size > 0 && <span className="min-w-5 rounded-full bg-white/70 px-1.5 text-center text-xs tabular-nums">{marcadosAI.size}</span>}
+                    <ChevronRight className="size-4" aria-hidden />
+                  </Link>
+                )}
+              </div>
+              {vista === 'caja' ? (
+                <ArchivoIntermedioPorCaja texto={texto} alCambiar={reintentar} soloEnvio seleccionCompartida={{ marcados: marcadosAI, alMarcar: setMarcadosAI }} />
+              ) : (
+                <ArchivoIntermedioPorDocumento
+                  texto={texto}
+                  alCambiar={reintentar}
+                  seleccionCompartida={{ marcados: marcadosAI, alMarcar: setMarcadosAI }}
+                  alVerLogDeSolicitud={(solicitudId) => {
+                    const fila = filas.find((f) => f.solicitud.id === solicitudId && f.etapa === 'archivo')
+                    if (fila) setLogAbierto({ ...fila, variosDocumentos: true })
+                  }}
+                />
+              )}
+            </div>
+          ) : (
           <section className="rounded-xl border bg-card" aria-label="Operaciones">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
-                    {pestana === 'archivo' && (
-                      <th scope="col" className="w-10 px-4 py-2.5">
-                        <input
-                          type="checkbox"
-                          aria-label="Marcar todos los documentos de Archivo Intermedio"
-                          disabled={!puedeDespachar}
-                          checked={visibles.some((f) => f.documento) && visibles.every((f) => !f.documento || marcados.has(f.documento.id))}
-                          onChange={(e) => setMarcados(new Set(e.target.checked ? visibles.flatMap((f) => (f.documento ? [f.documento.id] : [])) : []))}
-                        />
-                      </th>
-                    )}
-                    {['Cód. ingreso', 'Cód. documento', 'Solicitud / tipo', 'Origen / estación', 'Gerencia propietaria', 'Etapa', 'Responsable', 'Tiempo', ...(pestana === 'archivo' ? ['Acciones'] : []), 'Log'].map((t) => (
+                    {['Cód. ingreso', 'Cód. documento', 'Solicitud / tipo', 'Origen / estación', 'Gerencia propietaria', 'Etapa', 'Responsable', 'Tiempo', 'Log'].map((t) => (
                       <th key={t} scope="col" className={`px-4 py-2.5 ${t === 'Tiempo' ? 'text-right' : ''}`}>
                         {t}
                       </th>
@@ -167,54 +232,58 @@ export function PantallaOperaciones() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibles.map((f) => {
+                  {gruposDeLaPagina.map((g) => {
+                    const f = g.filas[0]!
+                    const varios = g.filas.length > 1
+                    const abierta = abiertas.has(g.id)
                     const etapa = ETAPAS.find((e) => e.id === f.etapa)!
                     const reasignable = puedeAsignarSolicitudes(actor.rol, actor.esReemplazo) && (ESTADOS_ASIGNABLES_DESDE_OPERACIONES as readonly string[]).includes(f.solicitud.estado)
-                    const tiempo = f.etapa === 'archivo' ? 'Completado' : formatearTranscurrido(f.desde)
+                    const tiempo = f.etapa === 'archivo' ? 'Completado' : formatearTranscurrido(g.desde)
                     const transiciones = transicionesDeEtapa(f, actor)
                     return (
-                      <tr key={f.id} className="border-b last:border-0">
-                        {pestana === 'archivo' && (
-                          <td className="px-4 py-3">
-                            {f.documento && (
-                              <input
-                                type="checkbox"
-                                aria-label={`Marcar ${f.documento.codigoDocumento ?? f.documento.codigoBarras}`}
-                                disabled={!puedeDespachar}
-                                checked={marcados.has(f.documento.id)}
-                                onChange={(e) => {
-                                  const documentoId = f.documento!.id
-                                  setMarcados((actuales) => {
-                                    const siguiente = new Set(actuales)
-                                    if (e.target.checked) siguiente.add(documentoId)
-                                    else siguiente.delete(documentoId)
-                                    return siguiente
-                                  })
-                                }}
-                              />
-                            )}
-                          </td>
-                        )}
-                        <td className="px-4 py-3 font-mono text-xs font-semibold text-primary">{f.solicitud.codigoGenerico}</td>
+                      <Fragment key={g.id}>
+                      <tr className="border-b last:border-0">
+                        <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-primary">
+                          {sePuedeRegistrar(f) || f.documento ? (
+                            <Link to={abrir(f.solicitud.id)} className="underline-offset-2 hover:underline" title={f.documento ? 'Abrir la solicitud completa' : 'Registrar el documento de esta solicitud'}>
+                              {f.solicitud.codigoGenerico}
+                            </Link>
+                          ) : (
+                            f.solicitud.codigoGenerico
+                          )}
+                        </td>
                         <td className="px-4 py-3 font-mono text-xs">
-                          {f.documento ? (
+                          {varios ? (
+                            <button type="button" aria-expanded={abierta} onClick={() => alternarAbierta(g.id)} className="inline-flex items-center gap-1 font-sans text-xs font-semibold whitespace-nowrap text-primary hover:underline">
+                              <ChevronRight className={`size-3.5 transition-transform ${abierta ? 'rotate-90' : ''}`} aria-hidden />
+                              {g.filas.length} documentos
+                            </button>
+                          ) : f.documento ? (
                             <Link
-                              to={rutaDe({ pantallaId: 'nuevo-documento', filtros: { solicitud: f.solicitud.id, documento: f.documento.id } })}
+                              to={abrir(f.solicitud.id, f.documento.id)}
                               className="font-semibold text-primary underline-offset-2 hover:underline"
                               title="Abrir el documento"
                             >
                               {f.documento.codigoDocumento ?? f.documento.codigoBarras}
+                            </Link>
+                          ) : sePuedeRegistrar(f) ? (
+                            <Link to={abrir(f.solicitud.id)} className="font-sans font-semibold whitespace-nowrap text-primary underline-offset-2 hover:underline">
+                              Registrar documento
                             </Link>
                           ) : (
                             '—'
                           )}
                         </td>
                         <td className="min-w-56 px-4 py-3">
-                          <span className="block font-medium">{f.documento?.titulo ?? f.solicitud.tipoDocumentalIds.map((id) => tipoDe(id)).join(', ')}</span>
+                          <span className="block font-medium">{varios ? descripcionDe(f.solicitud) : (f.documento?.titulo ?? f.solicitud.tipoDocumentalIds.map((id) => tipoDe(id)).join(', '))}</span>
                           <span className="text-xs text-muted-foreground">
-                            {f.documento ? tipoDe(f.documento.tipoDocumentalId) : `Solicita: ${f.solicitud.solicitante}`}
+                            {f.documento && !varios ? tipoDe(f.documento.tipoDocumentalId) : `Solicita: ${f.solicitud.solicitante}`}
+                            {g.etapa === 'calidad' && f.solicitud.estado === 'en_calidad' ? (f.solicitud.verificacionDeCalidad ? ' · Verificada' : ' · Sin verificar') : ''}
                             {f.documento && f.etapa === 'archivo' && f.solicitud.formato === 'fisico' ? ` · ${detalleDeArchivo(f.documento)}` : ''}
                           </span>
+                          {consulta.datos?.parciales.has(f.solicitud.id) && (
+                            <span className="mt-0.5 block text-xs font-medium text-azul-oscuro">{consulta.datos.parciales.get(f.solicitud.id)}</span>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
@@ -270,16 +339,34 @@ export function PantallaOperaciones() {
                               ))}
                             </select>
                           ) : (
-                            <span>{nombreDe(f.solicitud.responsableId)}</span>
+                            <span>{f.solicitud.responsableId ? nombreDe(f.solicitud.responsableId) : textoSinResponsable(f.solicitud)}</span>
                           )}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap text-muted-foreground">{tiempo ?? '—'}</td>
                         <td className="px-4 py-3 text-center">
-                          <Button type="button" variant="ghost" size="icon" aria-label={`Ver log de ${f.solicitud.codigoGenerico}`} onClick={() => setLogAbierto(f)}>
-                            <History className="size-4" aria-hidden />
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Ver log de ${f.solicitud.codigoGenerico}`} onClick={() => setLogAbierto({ ...f, variosDocumentos: varios })}>
+                            <ScrollText className="size-4" aria-hidden />
                           </Button>
                         </td>
                       </tr>
+                      {varios && abierta && (
+                        <tr className="border-b bg-muted/30">
+                          <td colSpan={10} className="px-4 py-2">
+                            <ul className="divide-y rounded-lg border bg-card" aria-label={`Documentos de ${f.solicitud.codigoGenerico}`}>
+                              {g.filas.map((x) => (
+                                <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
+                                  <Link to={rutaDeDocumento(x)} className="font-mono text-xs font-semibold text-primary underline-offset-2 hover:underline" title="Abrir el documento">
+                                    {x.documento!.codigoDocumento ?? x.documento!.codigoBarras}
+                                  </Link>
+                                  <span className="min-w-0 flex-1 truncate">{x.documento!.titulo}</span>
+                                  <span className="text-xs text-muted-foreground">{tipoDe(x.documento!.tipoDocumentalId)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     )
                   })}
                   {visibles.length === 0 && (
@@ -293,15 +380,30 @@ export function PantallaOperaciones() {
               </table>
             </div>
             {recogiendo && <DialogoRecoleccion solicitud={recogiendo} equipo={equipo} actor={actor} alCerrar={() => setRecogiendo(null)} alTerminar={reintentar} />}
+            {totalPaginas > 1 && (
+              <nav className="flex items-center justify-between gap-3 border-t px-4 py-2.5 text-sm" aria-label="Páginas">
+                <span className="text-muted-foreground">
+                  Página {pagina} de {totalPaginas}
+                </span>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+                    Anterior
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={pagina >= totalPaginas} onClick={() => setPagina(pagina + 1)}>
+                    Siguiente
+                  </Button>
+                </div>
+              </nav>
+            )}
             <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
-              {dos(visibles.length)} {visibles.length === 1 ? 'fila' : 'filas'} · Se actualiza solo cada 30 segundos. El tiempo cuenta desde el último cambio registrado.
+              {dos(grupos.length)} {grupos.length === 1 ? 'fila' : 'filas'} · Se actualiza solo cada 30 segundos. El tiempo cuenta desde el último cambio registrado.
             </p>
           </section>
+          )}
           </>
         )}
       </EstadoBloque>
-      {despachando && <DialogoDespachoExterno documentos={despachando} actor={actor} alCerrar={() => setDespachando(null)} alTerminar={() => { setMarcados(new Set()); reintentar() }} />}
-      <PanelLogOperaciones fila={logAbierto} alCerrar={() => setLogAbierto(null)} />
+      <PanelLogOperaciones fila={logAbierto && { ...(filas.find((f) => f.id === logAbierto.id) ?? logAbierto), variosDocumentos: logAbierto.variosDocumentos }} alCerrar={() => setLogAbierto(null)} alCambiar={reintentar} />
     </div>
   )
 }
@@ -310,7 +412,7 @@ export function PantallaOperaciones() {
 function detalleDeArchivo(documento: Documento): string {
   const intermedio = cajasDelDocumento(documento).archivo_intermedio
   const partes = [
-    documento.folio?.trim() ? `Folio: ${documento.folio.trim()} hojas` : null,
+    documento.folio?.trim() ? `Folio: ${documento.folio.trim()}` : null,
     intermedio?.caja.trim() ? `Caja: ${intermedio.caja.trim()}` : null,
     intermedio?.contenedor.trim() ? `Contenedor: ${intermedio.contenedor.trim()}` : null,
   ]
@@ -322,17 +424,24 @@ function ayudaEtapaSinCambio(fila: FilaDeOperaciones): string {
   return 'La etapa no se cambia aquí: avanza sola con el trabajo del flujo.'
 }
 
-function PanelLogOperaciones({ fila, alCerrar }: { fila: FilaDeOperaciones | null; alCerrar: () => void }) {
+function PanelLogOperaciones({ fila, alCerrar, alCambiar }: { fila: (FilaDeOperaciones & { variosDocumentos?: boolean }) | null; alCerrar: () => void; alCambiar: () => void }) {
   const { gerencias, tiposDocumentales, usuarios } = useDatosComunes()
+  const actor = useActor()
+  const [corrigiendo, setCorrigiendo] = useState(false)
+  // Por defecto, el historial resumido; el completo, solo si se pide.
+  const [completo, setCompleto] = useState(false)
+  useEffect(() => setCompleto(false), [fila?.id])
   const consulta = useConsulta(async () => {
-    if (!fila) return { documentos: [], eventosSolicitud: [], eventosDocumento: [] }
-    const [documentos, eventosSolicitud, eventosDocumento] = await Promise.all([
+    if (!fila) return { documentos: [], eventosSolicitud: [], eventosDocumento: [], cajas: [] }
+    const [documentos, eventosSolicitud, eventosDocumento, cajas] = await Promise.all([
       listarTodo(servicios.documentos, { filtros: { solicitudId: fila.solicitud.id } }),
       listarTodo(servicios.historial, { filtros: { entidad: 'solicitud', entidadId: fila.solicitud.id } }),
       listarTodo(servicios.historial, { filtros: { entidad: 'documento' } }),
+      listarTodo(servicios.cajas),
     ])
     const idsDocumentos = new Set(documentos.map((documento) => documento.id))
     return {
+      cajas,
       documentos,
       eventosSolicitud,
       eventosDocumento: eventosDocumento.filter((evento) => idsDocumentos.has(evento.entidadId)),
@@ -342,11 +451,45 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: FilaDeOperaciones | nul
   const historial = [...(consulta.datos?.eventosSolicitud ?? []), ...(consulta.datos?.eventosDocumento ?? [])].sort(
     (a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id),
   )
+  const documentoPorId = new Map(documentos.map((d) => [d.id, d]))
+  const resumido = resumirHistorial(consulta.datos?.eventosSolicitud ?? [], consulta.datos?.eventosDocumento ?? [], documentos, (id) => {
+    const t = tiposDocumentales.find((item) => item.id === documentoPorId.get(id)?.tipoDocumentalId)
+    return t?.grupo && t.subtipo ? `${t.grupo} · ${t.subtipo}` : (t?.nombre ?? '')
+  })
+  const modificaciones = resumido.filter((l) => l.esModificacion)
+  const lineas: LineaDeHistorial[] = completo
+    ? historial.map((e) => {
+        const d = documentoPorId.get(e.entidadId)
+        return { id: e.id, fecha: e.fecha, titulo: d ? `${e.accion} (${d.codigoDocumento ?? d.codigoBarras})` : e.accion, usuarioId: e.usuarioId, ...(e.detalle ? { detalle: e.detalle } : {}), esModificacion: modificaciones.some((m) => m.id === e.id) }
+      })
+    : resumido
+  /** Dónde está hoy cada documento: su etapa y, si va en caja, cuál y en qué cocido. */
+  const dondeQuedo = (d: Documento) => {
+    if (d.despachoExterno) return `Archivo Externo · Caja ${d.despachoExterno.cajaExterna} · ${d.despachoExterno.contenedor}`
+    const etapa = d.estado === 'publicado' ? 'Archivo Intermedio' : nombreDeEtapaDe(d)
+    const actual = cajaActualDe(d, consulta.datos?.cajas ?? [])
+    return [etapa, actual && `Caja ${actual.caja.numero}`, actual?.contenedor].filter(Boolean).join(' · ')
+  }
+  const nombreDeEtapaDe = (d: Documento) => {
+    const suya = fila && etapaDelDocumento(d, fila.solicitud)
+    const etapa = ETAPAS.find((e) => e.id === suya)
+    return etapa ? tituloDeEtapa(etapa) : ''
+  }
+  // En Archivo Intermedio la solicitud puede estar repartida: arriba va la caja y el cocido de todos sus documentos, si son uno.
+  const resumenDeLugar = (que: (actual: NonNullable<ReturnType<typeof cajaActualDe>>) => string, plural: string) => {
+    const valores = [...new Set(documentos.flatMap((d) => cajaActualDe(d, consulta.datos?.cajas ?? []) ?? []).map(que).filter(Boolean))]
+    return valores.length === 0 ? 'Sin caja' : valores.length === 1 ? valores[0]! : `Repartida en ${valores.length} ${plural} (ver documentos)`
+  }
   const eventoRecoleccion = eventoDeRecoleccion(consulta.datos?.eventosSolicitud ?? [])
   // Lo que se anotó al recoger; en las anteriores, lo que dice el historial.
   const anotada = fila?.solicitud.recoleccion ?? null
   const recoleccion = anotada ? { fecha: anotada.fechaHora, usuarioId: anotada.recolectadoPorId } : eventoRecoleccion
   const nombreUsuario = (id: string) => usuarios.find((usuario) => usuario.id === id)?.nombre ?? id
+  // El folio, la caja y el contenedor son de cada documento; la caja que se muestra es la de la etapa en que está.
+  const documento = documentos.find((d) => d.id === fila?.documento?.id) ?? fila?.documento ?? null
+  const lugar = documento ? cajasDelDocumento(documento)[fila?.etapa === 'archivo' ? 'archivo_intermedio' : 'trabajo'] : undefined
+  const etapaActual = ETAPAS.find((e) => e.id === fila?.etapa)
+  const nombreEtapa = etapaActual ? tituloDeEtapa(etapaActual) : ''
   const descripcionSolicitud =
     fila?.solicitud.observaciones?.trim() ||
     fila?.solicitud.tipoDocumentalIds.map((id) => tiposDocumentales.find((tipo) => tipo.id === id)?.nombre).filter(Boolean).join(', ') ||
@@ -358,20 +501,20 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: FilaDeOperaciones | nul
 
   return (
     <Sheet open={fila !== null} onOpenChange={(abierto) => !abierto && alCerrar()}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[390px]">
+      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[520px]">
         {fila && (
           <>
-            <div className="border-b px-5 pt-4 pb-3 pr-12">
-              <p className="font-mono text-xs font-medium text-primary">{fila.solicitud.codigoGenerico}</p>
-              <SheetTitle className="mt-1 text-base leading-5">{fila.documento?.titulo ?? 'Historial de la solicitud'}</SheetTitle>
-              <SheetDescription className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <div className="border-b px-6 pt-5 pb-4 pr-12">
+              <p className="font-mono text-sm font-semibold text-primary">{fila.solicitud.codigoGenerico}</p>
+              <SheetTitle className="mt-1 text-xl leading-7">{(!fila.variosDocumentos && fila.documento?.titulo) || 'Historial de la solicitud'}</SheetTitle>
+              <SheetDescription className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 <span className="inline-flex items-center gap-1">
                   <FileText className="size-3.5" aria-hidden />
-                  {fila.documento?.codigoDocumento ?? fila.documento?.codigoBarras ?? ETIQUETAS_FORMATO_SOLICITUD[fila.solicitud.formato]}
+                  {fila.variosDocumentos ? `${documentos.length} documentos` : (fila.documento?.codigoDocumento ?? fila.documento?.codigoBarras ?? ETIQUETAS_FORMATO_SOLICITUD[fila.solicitud.formato])}
                 </span>
                 {fila.documento && (
                   <span className="inline-flex items-center gap-1">
-                    {ETAPAS.find((etapa) => etapa.id === fila.etapa)?.titulo.slice(4)}
+                    {nombreEtapa}
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1">
@@ -379,38 +522,53 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: FilaDeOperaciones | nul
                   {rutaGerencia(fila.solicitud.gerenciaId, gerencias)}
                 </span>
               </SheetDescription>
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
                 <User className="size-3.5" aria-hidden />
-                Responsable actual: {fila.solicitud.responsableId ? nombreUsuario(fila.solicitud.responsableId) : 'Pendiente de asignar'}
+                Responsable actual: {fila.solicitud.responsableId ? nombreUsuario(fila.solicitud.responsableId) : textoSinResponsable(fila.solicitud)}
               </p>
             </div>
-            <section className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <section className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
               <EstadoBloque
                 consulta={consulta}
                 esqueleto={<Skeleton className="mb-4 h-40 w-full rounded-lg" role="status" aria-label="Cargando información de la solicitud" />}
               >
                 {() => (
                   <>
-                    <dl className="mb-5 divide-y rounded-lg border px-3 text-xs">
+                    <dl className="mb-6 divide-y rounded-xl border bg-muted/20 px-4 text-sm">
                       <DatoLog etiqueta="Solicitud">{descripcionSolicitud}</DatoLog>
                       <DatoLog etiqueta="Gerencia Propietaria">{rutaGerencia(fila.solicitud.gerenciaId, gerencias)}</DatoLog>
                       <DatoLog etiqueta="Solicitante">{fila.solicitud.solicitante}</DatoLog>
+                      {(fila.solicitud.atendidaEnCalidadPorIds?.length ?? 0) > 0 && (
+                        <DatoLog etiqueta="Atendió en Control de Calidad">{fila.solicitud.atendidaEnCalidadPorIds!.map(nombreUsuario).join(', ')}</DatoLog>
+                      )}
                       <DatoLog etiqueta="Responsable Actual">
-                        {fila.solicitud.responsableId ? nombreUsuario(fila.solicitud.responsableId) : 'Pendiente de asignar'}
+                        {fila.solicitud.responsableId ? nombreUsuario(fila.solicitud.responsableId) : textoSinResponsable(fila.solicitud)}
                       </DatoLog>
+                      {documento && <DatoLog etiqueta="Folio (documentos)">{documento.folio?.trim() || 'Pendiente de registrar'}</DatoLog>}
+                      {documento && fila.solicitud.formato === 'fisico' && (
+                        <>
+                          <DatoLog etiqueta={`Caja (${nombreEtapa})`}>{fila.etapa === 'archivo' ? resumenDeLugar((a) => a.caja.numero, 'cajas') : lugar?.caja.trim() || 'Pendiente de registrar'}</DatoLog>
+                          <DatoLog etiqueta="Contenedor">{fila.etapa === 'archivo' ? resumenDeLugar((a) => a.contenedor, 'cocidos') : lugar?.contenedor.trim() || 'Pendiente de registrar'}</DatoLog>
+                        </>
+                      )}
                       {fila.solicitud.formato === 'fisico' && (
                         <>
                           <DatoLog etiqueta="Ubicación / Estación">
                             <span className="inline-flex items-center gap-1">
-                              <MapPin className="size-3 text-emerald-700" aria-hidden />
+                              <MapPin className="size-4 text-emerald-700" aria-hidden />
                               {fila.solicitud.ubicacionTemporal ?? 'Sin ubicación registrada'}
                             </span>
                           </DatoLog>
                           <DatoLog etiqueta="Fecha de Recolección">
                             <span className="inline-flex items-center gap-1">
-                              <CalendarDays className="size-3 text-emerald-700" aria-hidden />
+                              <CalendarDays className="size-4 text-emerald-700" aria-hidden />
                               {recoleccion ? formatearFechaHora(recoleccion.fecha) : 'Pendiente de registrar'}
                             </span>
+                            {recoleccion && actor.rol === 'colaborador' && (
+                              <button type="button" className="mt-1 block w-full text-right text-sm font-medium text-primary hover:underline" onClick={() => setCorrigiendo(true)}>
+                                Editar fecha y hora
+                              </button>
+                            )}
                           </DatoLog>
                           <DatoLog etiqueta="Recolectado por">{recoleccion ? nombreUsuario(recoleccion.usuarioId) : 'Pendiente de registrar'}</DatoLog>
                           {anotada?.observacion && <DatoLog etiqueta="Observación de la recolección">{anotada.observacion}</DatoLog>}
@@ -421,37 +579,61 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: FilaDeOperaciones | nul
                       )}
                     </dl>
 
-                    <h3 className="mb-2 text-sm font-semibold">Documentos vinculados ({documentos.length})</h3>
-                    {documentos.length === 0 ? (
-                      <p className="mb-5 rounded-lg border border-dashed px-3 py-4 text-xs text-muted-foreground">Todavía no hay documentos vinculados.</p>
+                    <div className="mb-6 empty:hidden">
+                      {/* Aquí solo se leen: se anotan en «Nuevo documento». */}
+                      <ObservacionesDeEtapa solicitudId={fila.solicitud.id} soloLectura />
+                    </div>
+
+                    {/* Con muchos documentos empieza plegado, para que el historial quede a la mano. */}
+                    <details key={fila.id} open={documentos.length <= 3 || fila.etapa === 'archivo'} className="group mb-6">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg py-1 text-base font-semibold [&::-webkit-details-marker]:hidden">
+                        Documentos vinculados ({documentos.length})
+                        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                      </summary>
+                                          {documentos.length === 0 ? (
+                      <p className="mb-5 rounded-lg border border-dashed px-4 py-4 text-sm text-muted-foreground">Todavía no hay documentos vinculados.</p>
                     ) : (
-                      <ul className="mb-5 divide-y rounded-lg border">
+                      <ul className="mt-3 divide-y rounded-xl border">
                         {documentos.map((documento) => (
-                          <li key={documento.id} className="flex items-start justify-between gap-3 px-3 py-2.5">
+                          <li key={documento.id} className="flex items-start justify-between gap-4 px-4 py-3">
                             <div className="min-w-0">
-                              <p className="text-xs font-medium">{documento.titulo}</p>
-                              <p className="text-[11px] text-muted-foreground">{tipoDeDocumento(documento.tipoDocumentalId)}</p>
+                              <p className="text-sm font-medium">{documento.titulo}</p>
+                              <p className="text-xs text-muted-foreground">{tipoDeDocumento(documento.tipoDocumentalId)}</p>
+                              {fila.solicitud.formato === 'fisico' && <p className="mt-0.5 text-xs font-medium text-azul-oscuro">{dondeQuedo(documento)}</p>}
                             </div>
-                            <span className="shrink-0 pt-0.5 font-mono text-[10px] font-semibold text-primary">
+                            <span className="shrink-0 pt-0.5 font-mono text-xs font-semibold text-primary">
                               {documento.codigoDocumento ?? documento.codigoBarras}
                             </span>
                           </li>
                         ))}
                       </ul>
                     )}
-                    <h3 className="mb-3 text-sm font-semibold">Historial del proceso ({historial.length})</h3>
-                    {historial.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">Esta solicitud todavía no tiene eventos.</p>
+                    </details>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-base font-semibold">Historial del proceso ({lineas.length})</h3>
+                      {(completo || historial.length > resumido.length) && (
+                        <button type="button" className="text-sm font-medium text-primary hover:underline" onClick={() => setCompleto(!completo)}>
+                          {completo ? 'Ver el resumen' : `Ver historial completo (${historial.length})`}
+                        </button>
+                      )}
+                    </div>
+                    {lineas.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Esta solicitud todavía no tiene eventos.</p>
                     ) : (
                       <ol className="space-y-0">
-                        {historial.map((evento, indice) => (
-                          <li key={evento.id} className="relative pb-4 pl-5 last:pb-0">
-                            {indice < historial.length - 1 && <span className="absolute top-2 bottom-0 left-[3px] w-px bg-border" aria-hidden />}
-                            <span className={`absolute top-1 left-0 size-2 rounded-full ring-2 ring-background ${indice === historial.length - 1 ? 'bg-primary' : 'bg-muted-foreground/50'}`} aria-hidden />
-                            <p className="font-mono text-[10px] text-muted-foreground">{formatearFechaHora(evento.fecha)}</p>
-                            <p className="mt-0.5 text-xs font-semibold">{evento.accion}</p>
-                            <p className="text-[11px] text-muted-foreground">Por: {nombreUsuario(evento.usuarioId)}</p>
-                            {evento.detalle && <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{evento.detalle}</p>}
+                        {lineas.map((linea, indice) => (
+                          <li key={linea.id} className="relative pb-5 pl-6 last:pb-0">
+                            {indice < lineas.length - 1 && <span className="absolute top-2 bottom-0 left-[3px] w-px bg-border" aria-hidden />}
+                            <span className={`absolute top-1 left-0 size-2 rounded-full ring-2 ring-background ${linea.esModificacion ? 'bg-amber-500' : indice === lineas.length - 1 ? 'bg-primary' : 'bg-muted-foreground/50'}`} aria-hidden />
+                            <p className="font-mono text-xs text-muted-foreground">
+                              {formatearFechaHora(linea.fecha)}
+                              {linea.hasta ? ` – ${linea.hasta.slice(0, 10) === linea.fecha.slice(0, 10) ? linea.hasta.slice(11, 16) : formatearFechaHora(linea.hasta)}` : ''}
+                            </p>
+                            <p className={`mt-0.5 text-sm font-semibold ${linea.esModificacion ? 'text-amber-800' : ''}`}>{linea.titulo}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Por: <span className={linea.esModificacion ? 'font-semibold text-foreground' : ''}>{nombreUsuario(linea.usuarioId)}</span>
+                            </p>
+                            {linea.detalle && <p className="mt-1 text-xs leading-5 text-muted-foreground">{linea.detalle}</p>}
                           </li>
                         ))}
                       </ol>
@@ -460,7 +642,19 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: FilaDeOperaciones | nul
                 )}
               </EstadoBloque>
             </section>
-            <div className="border-t p-3">
+            {corrigiendo && recoleccion && (
+              <DialogoCorregirRecoleccion
+                solicitud={fila.solicitud}
+                fechaActual={recoleccion.fecha}
+                actor={actor}
+                alCerrar={() => setCorrigiendo(false)}
+                alTerminar={() => {
+                  consulta.reintentar()
+                  alCambiar()
+                }}
+              />
+            )}
+            <div className="border-t p-4">
               <Button className="w-full" onClick={alCerrar}>
                 Cerrar log
               </Button>
@@ -474,7 +668,7 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: FilaDeOperaciones | nul
 
 function DatoLog({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 py-2.5">
+    <div className="flex items-start justify-between gap-4 py-3">
       <dt className="shrink-0 text-muted-foreground">{etiqueta}</dt>
       <dd className="max-w-[65%] text-right font-medium">{children}</dd>
     </div>

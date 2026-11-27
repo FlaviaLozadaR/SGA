@@ -1,5 +1,7 @@
 import {
+  Activity,
   Archive,
+  Box,
   Boxes,
   BarChart3,
   FilePlus2,
@@ -8,10 +10,10 @@ import {
   Files,
   Home,
   ListTree,
-  FileSpreadsheet,
   Inbox,
   Layers,
   type LucideIcon,
+  Printer,
   ScanLine,
   Search,
   Settings,
@@ -92,7 +94,6 @@ export const PANTALLAS: readonly Pantalla[] = [
     roles: [...ROLES_COLABORADORES, 'gestor', 'usuario', 'administrador'],
     // Se llega desde el botón «Nueva entrega» de Entrega documental, de Solicitudes y del Inicio.
     fueraDelMenu: true,
-    conReemplazo: true,
     activaEn: 'entrega-documental',
     seccion: 'Solicitudes',
     icono: FilePlus2,
@@ -285,9 +286,10 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'cajas',
     numero: 6,
     ruta: '/cajas',
-    titulo: 'Caja',
-    descripcion: 'Crear las cajas (temporales y definitivas) y sus contenedores. Solo el Supervisor.',
-    roles: ['colaborador'],
+    titulo: 'Cajas',
+    descripcion: 'Las cajas y sus contenedores: crearlas, organizarlas y consultar Archivo Externo. El administrador las consulta.',
+    roles: ['colaborador', 'auxiliar', 'administrador'],
+    anchoCompleto: true,
     seccion: 'Vista general',
     icono: Boxes,
     parte: 5,
@@ -311,7 +313,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     titulo: 'Reportes e indicadores de gestión',
     tituloMenu: 'Reportes',
     descripcion: 'Volumen documental por gerencia, tiempos por etapa, origen físico vs digital y carga por responsable. Se descargan en Excel o CSV.',
-    roles: ['administrador', 'colaborador'],
+    roles: ['administrador', 'colaborador', 'auxiliar'],
     seccion: 'Vista general',
     icono: BarChart3,
     anchoCompleto: true,
@@ -330,18 +332,6 @@ export const PANTALLAS: readonly Pantalla[] = [
     anchoCompleto: true,
     parte: 9,
   },
-  {
-    id: 'registro-masivo',
-    numero: 5,
-    ruta: '/registro-masivo',
-    titulo: 'Registro masivo',
-    descripcion: 'Registra muchos documentos de una vez, pegándolos desde Excel y corrigiendo lo que se marque en rosado.',
-    roles: ROLES_COLABORADORES,
-    seccion: 'Registro',
-    icono: FileSpreadsheet,
-    anchoCompleto: true,
-    parte: 9,
-  },
 ]
 
 /** Una opción del menú: la pantalla, el paso del proceso al que pertenece (si lo tiene) y si va separada al final. */
@@ -349,9 +339,11 @@ export interface ItemMenu extends Pantalla {
   /** 1 Entrega · 2 Registro · 3 Digitalización · 4 Calidad · 5 Publicado. */
   paso?: 1 | 2 | 3 | 4 | 5
   separada?: boolean
+  /** Va dentro del desplegable «Operaciones», con este nombre. */
+  enOperaciones?: string
 }
 
-type EntradaMenu = { id: string; paso?: ItemMenu['paso']; separada?: boolean }
+type EntradaMenu = { id: string; paso?: ItemMenu['paso']; separada?: boolean; enOperaciones?: string; icono?: LucideIcon }
 
 /**
  * El menú de cada rol, en una sola lista y en el orden acordado para el sidebar. Lo que no está aquí no sale en el menú de
@@ -362,28 +354,20 @@ const MENU_DEL_FLUJO: EntradaMenu[] = [
   { id: 'entrega-documental' },
   { id: 'busqueda-repositorio' },
   { id: 'nuevo-documento', paso: 2 },
-  { id: 'operaciones' },
+  // Las tres van dentro del desplegable «Operaciones».
+  { id: 'operaciones', enOperaciones: 'Seguimiento', icono: Activity },
+  { id: 'etiqueta', paso: 2, enOperaciones: 'Etiquetas', icono: Printer },
+  { id: 'cajas', enOperaciones: 'Cajas', icono: Box },
   { id: 'archivo-final' },
   { id: 'indicadores' },
-  { id: 'registro-masivo', paso: 2 },
-  { id: 'etiqueta', paso: 2 },
 ]
 
 const MENU_POR_ROL: Record<Rol, EntradaMenu[]> = {
   gestor: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda-repositorio' }],
   usuario: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda' }],
-  colaborador: [...MENU_DEL_FLUJO.slice(0, 6), { id: 'cajas' }, ...MENU_DEL_FLUJO.slice(6)],
+  colaborador: MENU_DEL_FLUJO,
   auxiliar: MENU_DEL_FLUJO,
-  administrador: [
-    { id: 'inicio' },
-    { id: 'entrega-documental' },
-    { id: 'busqueda-repositorio' },
-    { id: 'nuevo-documento' },
-    { id: 'operaciones' },
-    { id: 'archivo-final' },
-    { id: 'indicadores' },
-    { id: 'configuracion-sistema' },
-  ],
+  administrador: [...MENU_DEL_FLUJO, { id: 'configuracion-sistema' }],
 }
 
 /** El id de la opción del menú que se marca como activa en esta pantalla, para este rol. */
@@ -396,11 +380,11 @@ export function idDelMenuActivo(pantalla: Pantalla | undefined, rol: Rol): strin
 }
 
 export function menuParaRol(rol: Rol, esReemplazo = false): ItemMenu[] {
-  return MENU_POR_ROL[rol].flatMap(({ id, paso, separada }): ItemMenu[] => {
+  return MENU_POR_ROL[rol].flatMap(({ id, paso, separada, enOperaciones, icono }): ItemMenu[] => {
     const pantalla = PANTALLAS.find((p) => p.id === id)
     if (!pantalla || pantalla.fueraDelMenu || pantalla.ocultaEnMenu?.includes(rol) || !pantalla.roles.includes(rol)) return []
     if (pantalla.conReemplazo && rol === 'auxiliar' && !esReemplazo) return []
-    return [{ ...pantalla, paso, separada }]
+    return [{ ...pantalla, paso, separada, enOperaciones, icono: icono ?? pantalla.icono }]
   })
 }
 

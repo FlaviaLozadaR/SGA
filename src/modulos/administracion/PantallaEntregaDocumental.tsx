@@ -1,4 +1,5 @@
-import { ArrowRight, Building2, CalendarDays, Check, ChevronDown, FileText, History, Inbox, MapPin, Plus, Printer, Search, User, type LucideIcon } from 'lucide-react'
+import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
+import { ArrowRight, Building2, CalendarDays, Check, ChevronDown, FileText, ScrollText, Inbox, MapPin, Plus, Printer, Search, User, type LucideIcon } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Avatar } from '@/components/comunes/Avatar'
@@ -13,13 +14,13 @@ import { ahoraLocalISO, formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { cn } from '@/lib/utils'
-import { puedeCrearSolicitud, puedeEnCajas, type Documento, type Solicitud } from '@/modelo'
+import { textoSinResponsable, puedeCrearSolicitud, puedeEnCajas, type Documento, type Solicitud } from '@/modelo'
 import { cargarVistaDeLaGerencia } from '@/modulos/inicio/gerenciaDelGestor'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
 import { destinoEtiquetaDeDocumento, destinoEtiquetasDeSolicitud } from '@/modulos/documentos/etiquetas'
 import { useDatosComunes } from '@/sesion/datos-comunes'
-import { useActor, useSesion } from '@/sesion/sesion'
+import { useSesion } from '@/sesion/sesion'
 import { ETAPAS, etapaDe, type Etapa } from '../inicio/etapas'
 import { PanelLogEntrega } from './PanelLogEntrega'
 import { TrazabilidadEntrega } from './TrazabilidadEntrega'
@@ -34,7 +35,7 @@ const ORIGENES: { id: Origen; etiqueta: string }[] = [
 const codigoVisible = (codigo: string) => codigo.replace(/^SOL-/, '')
 
 /**
- * «Entrega documental» del administrador: el historial de todas las solicitudes generadas, con su origen, su gerencia y la etapa
+ * «Entrega documental» del administrador: el historial de todas las solicitudes generadas (que ahora se llama Registrar entrega, que esta en la pantalla de inicio), con su origen, su gerencia y la etapa
  * en la que están. Solo se mira: el administrador no crea ni mueve solicitudes.
  */
 export function PantallaEntregaDocumental() {
@@ -44,8 +45,7 @@ export function PantallaEntregaDocumental() {
   const esUsuario = rol === 'usuario'
   const esGestor = rol === 'gestor'
   const puedeImprimirEtiquetas = puedeEnCajas('imprimir_etiqueta', rol)
-  const { esReemplazo } = useActor()
-  const puedeNuevaEntrega = esUsuario || esGestor || puedeCrearSolicitud(rol, esReemplazo)
+  const puedeNuevaEntrega = esUsuario || esGestor || puedeCrearSolicitud(rol)
   const estados = (parametros.get('estado') ?? '').split(',').filter(Boolean)
   const etapaSolicitada = parametros.get('etapa')
   const [texto, setTexto] = useState('')
@@ -92,13 +92,14 @@ export function PantallaEntregaDocumental() {
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consulta.datos, texto, origen, gerencias, tiposDocumentales, parametros, etapaSolicitada])
+  const paginas = usePaginas(visibles, `${texto}|${origen}|${etapaSolicitada}|${estados.join()}`)
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 tabIndex={-1} className="text-xl leading-7 font-semibold tracking-tight outline-none">
-            Solicitudes generadas
+            Registrar Entrega
           </h1>
           <p className="text-sm text-muted-foreground">
             {esGestor ? 'Las entregas digitales y solicitudes de recolección física de tu Gerencia.' : esUsuario ? 'Tus entregas digitales y solicitudes de recolección física.' : 'Historial completo de entregas digitales y solicitudes de recolección física registradas.'}
@@ -137,7 +138,7 @@ export function PantallaEntregaDocumental() {
 
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-64 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
-          <section className="rounded-xl border bg-card" aria-label="Solicitudes generadas">
+          <section className="rounded-xl border bg-card" aria-label="Registrar Entrega">
             <p className="px-5 py-2.5 text-xs text-muted-foreground">
               Solicitudes mostradas: <strong className="text-foreground">{visibles.length}</strong>
             </p>
@@ -153,7 +154,7 @@ export function PantallaEntregaDocumental() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibles.map((s) => {
+                  {paginas.filas.map((s) => {
                     const documentos = documentosDe(s.id)
                     const expandida = solicitudExpandida === s.id
                     const etapa = ETAPAS.find((e) => e.id === etapaDe(s, consulta.datos!.enCalidad))
@@ -266,11 +267,18 @@ export function PantallaEntregaDocumental() {
                                                   size="xs"
                                                   onClick={() => setLogAbierto({ solicitud: s, documento })}
                                                 >
-                                                  <History className="size-3" aria-hidden />
+                                                  <ScrollText className="size-3" aria-hidden />
                                                   Ver log
                                                 </Button>
                                                 <Button asChild variant="link" size="xs">
-                                                  <Link to={rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: documento.id } })}>
+                                                  <Link
+                                                    to={
+                                                      // El equipo de archivo ve la misma pantalla de «Nuevo documento»; quien solo consulta, la de lectura.
+                                                      esUsuario || esGestor
+                                                        ? rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: documento.id } })
+                                                        : rutaDe({ pantallaId: 'nuevo-documento', filtros: { solicitud: s.id, documento: documento.id, desde: 'entrega' } })
+                                                    }
+                                                  >
                                                     Documento
                                                     <ArrowRight className="size-3" aria-hidden />
                                                   </Link>
@@ -307,6 +315,7 @@ export function PantallaEntregaDocumental() {
                 </tbody>
               </table>
             </div>
+            <Paginacion {...paginas} />
           </section>
         )}
       </EstadoBloque>
@@ -350,7 +359,7 @@ export function PantallaEntregaDocumental() {
                           {nombre}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">Pendiente de asignar</span>
+                        <span className="text-muted-foreground">{textoSinResponsable(abierta)}</span>
                       )
                     })()}
                   </DatoDelDetalle>

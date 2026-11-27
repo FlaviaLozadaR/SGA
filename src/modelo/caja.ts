@@ -1,5 +1,5 @@
 import type { FechaISO, Id } from './comunes'
-import type { Caja, EstadoCaja } from './flujo'
+import type { Caja, EstadoCaja, ProcesoDeCaja } from './flujo'
 
 /** Estados desde los que una caja pasa sola a «Aprobada» cuando todos sus documentos quedan publicados. */
 export const ESTADOS_DE_CAJA_APROBABLES: readonly EstadoCaja[] = ['abierta', 'en_digitalizacion', 'en_calidad']
@@ -10,6 +10,8 @@ export interface DatosCaja {
   /** El número lo escribe quien crea la caja (el sistema no lo asigna por ahora). Vacío: el sistema pone uno de 9 dígitos. */
   numero?: string
   tipo: 'temporal' | 'definitiva'
+  /** Si no se indica, sale del tipo. */
+  proceso?: ProcesoDeCaja
   gerenciaId: Id
   ubicacion: string
   /** El código viejo de la caja, si tenía uno (por eso a veces se ven dos códigos). */
@@ -66,9 +68,9 @@ export function problemasDeCaja(datos: DatosCaja): string[] {
   const problemas: string[] = []
   if (datos.numero !== undefined) problemas.push(...problemasDelNumero(datos.numero, 'la caja'))
   if (!datos.gerenciaId) problemas.push('Elige la gerencia de la caja.')
-  if (datos.ubicacion.trim() === '') problemas.push('Indica la ubicación de la caja.')
-  if (datos.codigoAnterior && !FORMATO_NUMERO_CAJA.test(datos.codigoAnterior)) {
-    problemas.push('El código anterior debe tener 9 dígitos.')
+  // El código viejo es el que la caja ya traía (por ejemplo «P06109»): se acepta como venga.
+  if (datos.codigoAnterior && datos.codigoAnterior.trim().length > 20) {
+    problemas.push('El código anterior admite hasta 20 caracteres.')
   }
   if (datos.precinto1 && datos.precinto2 && datos.precinto1.trim() === datos.precinto2.trim()) {
     problemas.push('Los dos precintos no pueden ser iguales.')

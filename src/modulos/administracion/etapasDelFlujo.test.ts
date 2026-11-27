@@ -8,7 +8,7 @@ const nadaEnCalidad = new Set<string>()
 describe('la etapa que hereda un documento nuevo', () => {
   it('sale del estado de su solicitud', () => {
     expect(etapaDeLaSolicitud(solicitud('recibida'), nadaEnCalidad)).toBe('ingreso')
-    expect(etapaDeLaSolicitud(solicitud('asignada'), nadaEnCalidad)).toBe('produccion')
+    expect(etapaDeLaSolicitud(solicitud('asignada'), nadaEnCalidad)).toBe('ingreso')
     expect(etapaDeLaSolicitud(solicitud('en_proceso'), nadaEnCalidad)).toBe('produccion')
     expect(etapaDeLaSolicitud(solicitud('en_digitalizacion'), nadaEnCalidad)).toBe('digitalizacion')
     expect(etapaDeLaSolicitud(solicitud('completada'), nadaEnCalidad)).toBe('archivo')

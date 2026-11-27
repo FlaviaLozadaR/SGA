@@ -1,3 +1,4 @@
+import { conEtapasCoherentes } from '@/datos/coherencia'
 import { siglaDelTipo, siguienteCodigoDeDocumento } from '@/lib/tiposDocumentales'
 import type { DatosEjemplo } from '@/datos'
 import { ErrorServicio } from '../errores'
@@ -77,6 +78,8 @@ export class Almacen {
       if (tablas.documentos) {
         this.datosActuales.documentos = conCodigosDeDocumento(tablas.documentos, this.datosActuales.tiposDocumentales)
       }
+      // Lo guardado antes podía mezclar etapas dentro de una solicitud: se acomoda al cargar, sin pedir restablecer.
+      if ((tablas.documentos || tablas.solicitudes) && sinMezclaDeEtapas(this.base)) Object.assign(this.datosActuales, conEtapasCoherentes(this.datosActuales.solicitudes, this.datosActuales.documentos))
     } catch {
       // Lo guardado está dañado: se vuelve a los datos de ejemplo.
       this.olvidarGuardado()
@@ -137,6 +140,12 @@ export class Almacen {
 }
 
 /** A los documentos que no tienen código se les da el siguiente de su sigla, en el orden en que se registraron. Los adjuntos no llevan. */
+/** ¿Los datos de partida ya respetan que cada solicitud esté en una sola etapa? Solo entonces se acomoda lo guardado. */
+function sinMezclaDeEtapas(base: DatosEjemplo): boolean {
+  const { solicitudes, documentos } = conEtapasCoherentes(base.solicitudes, base.documentos)
+  return solicitudes.every((s, i) => s === base.solicitudes[i]) && documentos.every((d, i) => d === base.documentos[i])
+}
+
 function conCodigosDeDocumento(documentos: DatosEjemplo['documentos'], tipos: DatosEjemplo['tiposDocumentales']): DatosEjemplo['documentos'] {
   const codigos: (string | null)[] = documentos.map((d) => d.codigoDocumento)
   const nuevos = new Map<string, string>()

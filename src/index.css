@@ -27,6 +27,45 @@
   --color-ring: var(--ring);
 }
 
+/*
+ * Colores de la empresa. El verde principal es el único verde de la aplicación: también reemplaza a los verdes de Tailwind
+ * (emerald y green), con sus tonos claros y oscuros sacados de él. Los demás son de apoyo.
+ */
+@theme {
+  --color-verde: #008542;
+  --color-amarillo: #fdc82f;
+  --color-verde-agua: #00b2a9;
+  --color-verde-claro: #c4d600;
+  --color-amarillo-claro: #ebff00;
+  --color-naranja: #ed8b00;
+  --color-gris: #75787b;
+  --color-azul-oscuro: #006298;
+  --color-azul-claro: #3ddaff;
+
+  --color-emerald-50: color-mix(in oklab, #008542 7%, white);
+  --color-emerald-100: color-mix(in oklab, #008542 14%, white);
+  --color-emerald-200: color-mix(in oklab, #008542 28%, white);
+  --color-emerald-300: color-mix(in oklab, #008542 45%, white);
+  --color-emerald-400: color-mix(in oklab, #008542 65%, white);
+  --color-emerald-500: color-mix(in oklab, #008542 85%, white);
+  --color-emerald-600: color-mix(in oklab, #008542 100%, white);
+  --color-emerald-700: color-mix(in oklab, #008542 100%, white);
+  --color-emerald-800: color-mix(in oklab, #008542 82%, black);
+  --color-emerald-900: color-mix(in oklab, #008542 65%, black);
+  --color-emerald-950: color-mix(in oklab, #008542 45%, black);
+  --color-green-50: color-mix(in oklab, #008542 7%, white);
+  --color-green-100: color-mix(in oklab, #008542 14%, white);
+  --color-green-200: color-mix(in oklab, #008542 28%, white);
+  --color-green-300: color-mix(in oklab, #008542 45%, white);
+  --color-green-400: color-mix(in oklab, #008542 65%, white);
+  --color-green-500: color-mix(in oklab, #008542 85%, white);
+  --color-green-600: color-mix(in oklab, #008542 100%, white);
+  --color-green-700: color-mix(in oklab, #008542 100%, white);
+  --color-green-800: color-mix(in oklab, #008542 82%, black);
+  --color-green-900: color-mix(in oklab, #008542 65%, black);
+  --color-green-950: color-mix(in oklab, #008542 45%, black);
+}
+
 /* Acento verde discreto sobre neutros. Cambiar la marca se reduce a estas variables. */
 :root {
   --radius: 0.5rem;
@@ -36,18 +75,18 @@
   --card-foreground: oklch(0.24 0.012 165);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.24 0.012 165);
-  --primary: oklch(0.44 0.085 162);
-  --primary-foreground: oklch(0.985 0.005 160);
+  --primary: #008542;
+  --primary-foreground: #ffffff;
   --secondary: oklch(0.96 0.004 160);
   --secondary-foreground: oklch(0.3 0.012 165);
   --muted: oklch(0.96 0.004 160);
   --muted-foreground: oklch(0.48 0.012 165);
-  --accent: oklch(0.95 0.018 162);
-  --accent-foreground: oklch(0.34 0.07 162);
+  --accent: color-mix(in oklab, #008542 9%, white);
+  --accent-foreground: color-mix(in oklab, #008542 75%, black);
   --destructive: oklch(0.52 0.18 27);
   --border: oklch(0.91 0.005 160);
   --input: oklch(0.88 0.006 160);
-  --ring: oklch(0.6 0.08 162);
+  --ring: #008542;
 }
 
 @layer base {
@@ -56,6 +95,17 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+}
+
+/* Los avisos de la pantalla no se imprimen. */
+@media print {
+  body {
+    background: #ffffff;
+  }
+
+  [data-sonner-toaster] {
+    display: none !important;
   }
 }
 

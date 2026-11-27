@@ -1,8 +1,8 @@
 import { normalizarTexto } from '@/lib/texto'
-import { esArchivoFinal, puedeEjecutar, type Actor, type Documento, type EventoHistorial, type Id, type Solicitud } from '@/modelo'
+import { ACCION_CORREGIR_RECOLECCION, esArchivoFinal, puedeEjecutar, type Actor, type Documento, type EventoHistorial, type Id, type Solicitud } from '@/modelo'
 import type { Etapa } from '../inicio/etapas'
 import { etapaDe } from '../inicio/etapas'
-import { ETAPA_DE_DOCUMENTO } from './repositorio'
+import { etapaDelDocumento } from './repositorio'
 
 /**
  * «Operaciones y seguimiento»: una fila por documento (con la solicitud a la que pertenece) y una fila por cada solicitud que
@@ -23,7 +23,8 @@ export interface TransicionDeEtapa {
   accion: 'recibir'
 }
 
-const ultimoCambio = (eventos: readonly EventoHistorial[]) => eventos.reduce((max, e) => (e.fecha > max ? e.fecha : max), '')
+// Corregir un dato de la recolección no es avanzar: el tiempo de la etapa sigue contando igual.
+const ultimoCambio = (eventos: readonly EventoHistorial[]) => eventos.reduce((max, e) => (e.accion !== ACCION_CORREGIR_RECOLECCION && e.fecha > max ? e.fecha : max), '')
 
 export function eventoDeRecoleccion(eventos: readonly EventoHistorial[]): EventoHistorial | null {
   return (
@@ -54,7 +55,7 @@ export function filasDeOperaciones(solicitudes: readonly Solicitud[], documentos
 
   const deDocumentos = vigentes.flatMap((documento): FilaDeOperaciones[] => {
     const solicitud = solicitudDe.get(documento.solicitudId)
-    const etapa = ETAPA_DE_DOCUMENTO[documento.estado]
+    const etapa = etapaDelDocumento(documento, solicitud)
     if (!solicitud || !etapa || solicitud.estado === 'cancelada') return []
     // Despachado a Archivo Externo: ya es Archivo Final y sale de Operaciones.
     if (esArchivoFinal(documento)) return []
@@ -68,6 +69,32 @@ export function filasDeOperaciones(solicitudes: readonly Solicitud[], documentos
   })
   // Lo registrado más recientemente, primero: por su código, sin importar si trae el «SOL-» de antes (que ordenaría mal).
   return [...deSolicitudes, ...deDocumentos].sort((a, b) => claveDeCodigo(b.solicitud.codigoGenerico).localeCompare(claveDeCodigo(a.solicitud.codigoGenerico)) || a.id.localeCompare(b.id))
+}
+
+/** Las filas de una misma solicitud en una misma etapa, juntas. */
+export interface GrupoDeOperaciones {
+  id: string
+  solicitud: Solicitud
+  etapa: Etapa
+  /** Una por documento; una sola, sin documento, si la solicitud todavía no tiene. */
+  filas: FilaDeOperaciones[]
+  /** El último cambio de cualquiera de ellas. */
+  desde: string
+}
+
+/** Junta las filas por solicitud y etapa, en el orden en que vienen. */
+export function agruparPorSolicitud(filas: readonly FilaDeOperaciones[]): GrupoDeOperaciones[] {
+  const grupos = new Map<string, GrupoDeOperaciones>()
+  for (const fila of filas) {
+    const id = `${fila.solicitud.id}:${fila.etapa}`
+    const grupo = grupos.get(id)
+    if (!grupo) grupos.set(id, { id, solicitud: fila.solicitud, etapa: fila.etapa, filas: [fila], desde: fila.desde })
+    else {
+      grupo.filas.push(fila)
+      if (fila.desde > grupo.desde) grupo.desde = fila.desde
+    }
+  }
+  return [...grupos.values()]
 }
 
 export type PestanaDeOperaciones = Etapa | 'todas'

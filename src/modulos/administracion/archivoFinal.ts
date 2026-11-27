@@ -60,7 +60,7 @@ function textoDeBusqueda(fila: FilaDeArchivoFinal, nombreDe: (id: Id) => string)
     despacho.contenedor,
     despacho.remesa,
     cajasDelDocumento(documento).archivo_intermedio?.caja,
-    nombreDe(despacho.porId),
+    nombreDe(despacho.responsableId ?? despacho.porId),
   ]
     .filter(Boolean)
     .join(' ')

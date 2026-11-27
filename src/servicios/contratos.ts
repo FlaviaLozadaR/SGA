@@ -137,11 +137,21 @@ export type NuevaSolicitud = Pick<
 export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   crear(nueva: NuevaSolicitud, actor: Actor): Promise<Solicitud>
   recibir(ids: readonly Id[], datos: { ubicacionTemporal: string | null; recoleccion?: RecoleccionFisica }, actor: Actor): Promise<Solicitud[]>
+  /** El Supervisor corrige la fecha y hora en que se recogieron los documentos físicos; queda en el historial. */
+  corregirRecoleccion(id: Id, fechaHora: string, actor: Actor): Promise<Solicitud>
+  /** En una digital, reemplaza el folio automático por el escrito; con `null` vuelve a ser la cantidad de documentos. */
+  corregirFolio(id: Id, folio: string | null, actor: Actor): Promise<Solicitud>
+  /** Anota una incidencia en la etapa en que está la solicitud; la etapa la determina el sistema. */
+  anotarObservacion(id: Id, observacion: { motivo: string; texto: string }, actor: Actor): Promise<Solicitud>
+  /** Un Supervisor devuelve la solicitud completa de Control de Calidad a Producción, diciendo por qué. */
+  devolverAProduccion(id: Id, motivo: string, actor: Actor, atendieronIds?: readonly Id[]): Promise<Solicitud>
+  /** Un Supervisor marca (o desmarca) la solicitud completa como conforme en Control de Calidad. */
+  verificarCalidad(id: Id, conforme: boolean, actor: Actor): Promise<Solicitud>
   asignar(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Solicitud[]>
   /** Asigna o reasigna desde Operaciones a Supervisor, Auxiliar o Administrador, sin el requisito de reemplazo. */
   asignarDesdeOperaciones(ids: readonly Id[], responsableId: Id, actor: Actor): Promise<Solicitud[]>
   /**
-   * El Supervisor elige quiénes lo reemplazan ahora para asignar y crear solicitudes (una lista vacía es «nadie»). Solo vale
+   * El Supervisor elige quiénes lo reemplazan ahora para asignar solicitudes (una lista vacía es «nadie»). Solo vale
    * elegir Auxiliares activos de su lista, la que define el administrador. Devuelve los elegidos.
    */
   designarReemplazos(ids: readonly Id[], actor: Actor): Promise<Usuario[]>
@@ -152,17 +162,18 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
    * Producción → Control de Calidad. La pasa quien la trabajó (el responsable) o el Supervisor, y la revisa el Supervisor elegido, que
    * pasa a ser su responsable. Exige al menos un documento, todos completos (y, si es física, con la caja de Producción).
    */
-  enviarACalidad(id: Id, supervisorId: Id, actor: Actor): Promise<Solicitud>
+  enviarACalidad(id: Id, actor: Actor): Promise<Solicitud>
   /**
    * Control de Calidad → Digitalización. La pasa el Supervisor que la revisó y elige quién digitaliza. Exige los datos completos y,
    * si es física, la caja de Control de Calidad.
    */
-  enviarADigitalizacion(id: Id, responsableId: Id, actor: Actor): Promise<Solicitud>
+  enviarADigitalizacion(id: Id, responsableId: Id, actor: Actor, atendieronIds?: readonly Id[]): Promise<Solicitud>
   /**
    * Digitalización → Archivo. La pasa quien digitalizó o el Supervisor, y elige el responsable y el destino (Archivo Intermedio o
    * Custodia Externa). Exige el PDF de cada documento y, si es física, la caja de Digitalización. Los documentos quedan publicados.
    */
-  enviarAlArchivo(id: Id, responsableId: Id, destino: DestinoDeArchivo, actor: Actor): Promise<Solicitud>
+  /** Con `documentoIds` pasan solo esos: la solicitud sigue en Digitalización hasta que pase el último. Sin ellos, pasa toda. */
+  enviarAlArchivo(id: Id, responsableId: Id, destino: DestinoDeArchivo, actor: Actor, caja?: { caja: string; contenedor: string }, documentoIds?: readonly Id[]): Promise<Solicitud>
   /**
    * El responsable de Producción cierra la fase de registro. Los documentos
    * quedan en estado `por_digitalizar`, listos para Digitalización.
@@ -190,10 +201,15 @@ export interface RepositorioDocumentos extends Repositorio<Documento> {
   /** Digitalización: anota el PDF cargado (solo PDF). Con el primero, el documento pasa a «en digitalización». */
   cargarPdf(id: Id, pdf: Pick<PdfDelDocumento, 'nombre' | 'tamano' | 'paginas'>, actor: Actor): Promise<Documento>
   /**
-   * Archivo Intermedio → Archivo Externo (Archivo Final): empaca varios documentos en una Caja Externa con su contenedor y los despacha
-   * al almacén de custodia. Todos salen con la misma remesa. Lo hacen el Supervisor o los Auxiliares.
+   * Archivo Intermedio → Archivo Externo (Archivo Final): salen solo los documentos indicados, con la misma remesa. Sin `cajaExterna`
+   * viajan en su propia caja; sin `contenedor`, cada uno conserva su cocido. Lo hacen el Supervisor, los Auxiliares o el administrador.
    */
-  despacharAArchivoExterno(ids: readonly Id[], datos: { cajaExterna: string; contenedor: string }, actor: Actor): Promise<Documento[]>
+  despacharAArchivoExterno(ids: readonly Id[], datos: { cajaExterna?: string; contenedor?: string; responsableId?: Id }, actor: Actor): Promise<Documento[]>
+  /**
+   * Organizar las cajas en Archivo Intermedio: pone documentos en una caja y un cocido, o con `null` los saca de su caja.
+   * La caja tiene que ser de la gerencia de los documentos.
+   */
+  moverEnArchivoIntermedio(ids: readonly Id[], destino: { cajaId: Id; contenedor: string } | null, actor: Actor): Promise<Documento[]>
 }
 
 export interface MovimientoDocumento {
@@ -201,10 +217,14 @@ export interface MovimientoDocumento {
   contenedor: string
 }
 
+export type CambiosDeCaja = Partial<Pick<Caja, 'gerenciaId' | 'codigoAnterior' | 'proceso' | 'ubicacion' | 'descripcion' | 'precinto1' | 'precinto2'>>
+
 export interface RepositorioCajas extends Repositorio<Caja> {
   /** El número de 9 dígitos lo genera el sistema. */
   crear(datos: DatosCaja, actor: Actor): Promise<Caja>
-  actualizar(id: Id, datos: Partial<Pick<Caja, 'ubicacion' | 'precinto1' | 'precinto2' | 'descripcion'>>, actor: Actor): Promise<Caja>
+  actualizar(id: Id, datos: CambiosDeCaja, actor: Actor): Promise<Caja>
+  /** Solo una caja vacía: con documentos se perdería dónde están. */
+  eliminar(id: Id, actor: Actor): Promise<void>
   cerrar(params: { cajaOrigenId: Id; cajaDestinoId: Id; movimientos: MovimientoDocumento[] }, actor: Actor): Promise<{ cajaOrigen: Caja; cajaDestino: Caja; documentos: Documento[] }>
   /** Deja constancia en el historial de que se imprimió la etiqueta. */
   imprimirEtiqueta(id: Id, actor: Actor): Promise<void>
@@ -390,6 +410,8 @@ export interface CocidoPedido {
 export interface RepositorioContenedores extends Repositorio<Contenedor> {
   /** El Supervisor crea un contenedor (cocido) dentro de una caja; el número lo escribe él. */
   crear(datos: { cajaId: Id; texto: string }, actor: Actor): Promise<Contenedor>
+  /** Quita un cocido de una caja; solo si está vacío. */
+  eliminar(cajaId: Id, texto: string, actor: Actor): Promise<void>
   /**
    * Cada cocido tal como está o, si aún no tiene registro, con el código que recibiría al imprimirlo. Con varios cocidos
    * nuevos, los códigos son consecutivos y salen en el mismo orden en que se asignarán al imprimir.

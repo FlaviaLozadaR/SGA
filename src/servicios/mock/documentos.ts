@@ -1,6 +1,14 @@
 import { siglaDelTipo, siguienteCodigoDeDocumento } from '@/lib/tiposDocumentales'
 import { formatearFecha } from '@/lib/fechas'
 import {
+  motivoCajaDeOtraGerencia,
+  contenedorEnCaja,
+  cajasDelDocumento,
+  ETIQUETAS_PROCESO_DE_CAJA,
+  problemasDelNumero,
+  puedeEnCajas,
+  esOperativo,
+  compartidoDeLaSolicitud,
   CAMPOS_BASE,
   DEFINICION_CAMPOS_BASE,
   ESTADOS_DE_CORRECCION,
@@ -27,6 +35,7 @@ import type { RepositorioDocumentos } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'
 import { asegurarContenedor } from './contenedores'
+import { anotarMovimientosEnCajas } from './movimientosDeCajas'
 import { crearRepositorio, demora } from './repositorio'
 
 const MAXIMO_RESUMEN = 400
@@ -165,6 +174,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
   function escribir(datosCrudos: DatosDocumento, actor: Actor, id: Id | undefined, registrar: boolean): Promise<Documento> {
     return demora(() =>
       almacen.transaccion(['documentos', 'solicitudes', 'historial', 'observaciones', 'contenedores'], () => {
+        const antesDeMover = almacen.datos.documentos
         const solicitud = almacen.datos.solicitudes.find((s) => s.id === datosCrudos.solicitudId)
         if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
         const existente = id ? almacen.datos.documentos.find((d) => d.id === id) : undefined
@@ -172,6 +182,9 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
 
         const motivo = motivoNoPermitidoDocumento(existente ?? null, solicitud, actor)
         if (motivo) throw accionNoPermitida(motivo)
+        // Una solicitud es de una sola gerencia, y su caja no puede mezclar gerencias.
+        const deOtraGerencia = motivoCajaDeOtraGerencia(almacen.datos.cajas, Object.values(datosCrudos.cajasPorEtapa ?? {}).map(String), solicitud.gerenciaId)
+        if (deOtraGerencia) throw datosInvalidos(deOtraGerencia)
 
         const tipo = buscarTipo(datosCrudos.tipoDocumentalId)
         const datosLimpios = limpiar(datosCrudos, tipo)
@@ -228,9 +241,27 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
           motivoDuplicado: duplicados.length > 0 ? datos.motivoDuplicado : null,
         }
 
+        // La caja, el contenedor y el folio son de la solicitud: lo anotado aquí vale para todos sus documentos, y uno nuevo lo hereda.
+        const hermanos = documentos.filter((d) => d.solicitudId === nuevo.solicitudId && d.id !== nuevo.id && d.estado !== 'anulado' && d.estado !== 'publicado')
+        // Se juntan las anotaciones de todas las etapas; lo que se acaba de escribir manda.
+        const enOrden = [...hermanos, ...(existente ? [existente] : []), nuevo]
+        const cajasPorEtapa: Record<string, string> = Object.assign({}, ...enOrden.map((d) => d.cajasPorEtapa ?? {}))
+        const contenedoresPorEtapa: Record<string, string> = Object.assign({}, ...enOrden.map((d) => d.contenedoresPorEtapa ?? {}))
+        // En lo digital el folio es la cantidad de documentos de la solicitud; en lo físico, el que se anota.
+        const folioComun =
+          solicitud.formato === 'digital' ? (solicitud.folioCorregido ?? String(documentos.filter((d) => d.solicitudId === nuevo.solicitudId && d.id !== nuevo.id && d.estado !== 'anulado').length + 1)) : (compartidoDeLaSolicitud([nuevo]).folio ?? compartidoDeLaSolicitud(existente ? [existente, ...hermanos] : hermanos).folio)
+        if (Object.keys(cajasPorEtapa).length > 0 || Object.keys(contenedoresPorEtapa).length > 0) Object.assign(nuevo, { cajasPorEtapa, contenedoresPorEtapa })
+        if (folioComun) nuevo.folio = folioComun
+        const conLoComun = (d: Documento): Documento => ({
+          ...d,
+          ...(nuevo.cajasPorEtapa ? { cajasPorEtapa: nuevo.cajasPorEtapa, contenedoresPorEtapa: nuevo.contenedoresPorEtapa ?? {} } : {}),
+          ...(folioComun ? { folio: folioComun } : {}),
+        })
+        const idsHermanos = new Set(hermanos.map((d) => d.id))
+
         almacen.datos.documentos = existente
-          ? documentos.map((d) => (d.id === nuevo.id ? nuevo : d))
-          : [...documentos, nuevo]
+          ? documentos.map((d) => (d.id === nuevo.id ? nuevo : idsHermanos.has(d.id) ? conLoComun(d) : d))
+          : [...documentos.map((d) => (idsHermanos.has(d.id) ? conLoComun(d) : d)), nuevo]
 
         // El cocido donde queda el documento recibe su registro y su código, si todavía no los tenía.
         if (nuevo.cajaId && nuevo.contenedor) asegurarContenedor(almacen, ahora, nuevo.cajaId, nuevo.contenedor)
@@ -252,8 +283,8 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
           }
         }
 
-        // El primer documento de una solicitud asignada la pone en marcha, con su propio registro.
-        iniciarRegistroDeLaSolicitud(solicitud, actor)
+        // Guardar no mueve la solicitud: sigue en Ingreso hasta que se termina de registrar. Registrarlo sí la pone en marcha.
+        if (registrar) iniciarRegistroDeLaSolicitud(solicitud, actor)
 
         const cambios = existente ? resumirCambios(existente, nuevo) : null
         if (!existente) {
@@ -291,6 +322,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
             })
           }
         }
+        anotarMovimientosEnCajas(almacen, auditor, antesDeMover, actor)
         return structuredClone(nuevo)
       }),
     )
@@ -330,13 +362,79 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
   return {
     ...base,
     guardar: (datos, actor, id) => escribir(datos, actor, id, false),
+    moverEnArchivoIntermedio(ids, destino, actor) {
+      return demora(() =>
+        almacen.transaccion(['documentos', 'contenedores', 'historial'], () => {
+          const antesDeMover = almacen.datos.documentos
+          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite organizar las cajas.')
+          const pedidos = [...new Set(ids)]
+          if (pedidos.length === 0) throw datosInvalidos('Marca al menos un documento.')
+          const elegidos = pedidos.map((id) => {
+            const documento = almacen.datos.documentos.find((d) => d.id === id)
+            if (!documento) throw noEncontrado('No se encontró el documento.')
+            if (!esArchivoIntermedio(documento)) throw accionNoPermitida(`${documento.codigoDocumento ?? documento.codigoBarras}: solo se organizan documentos que están en Archivo Intermedio.`)
+            if (almacen.datos.solicitudes.find((s) => s.id === documento.solicitudId)?.formato === 'digital') throw accionNoPermitida('Los documentos digitales no van en cajas.')
+            return documento
+          })
+          const caja = destino ? almacen.datos.cajas.find((c) => c.id === destino.cajaId) : undefined
+          const contenedor = destino?.contenedor.trim() ?? ''
+          if (destino) {
+            if (!caja) throw noEncontrado('La caja indicada no existe.')
+            if (caja.estado === 'cerrada') throw accionNoPermitida(`La caja ${caja.numero} está cerrada.`)
+            const problema = problemasDelNumero(contenedor, 'el cocido')[0]
+            if (problema) throw datosInvalidos(problema)
+            if (elegidos.some((d) => d.gerenciaId !== caja.gerenciaId)) throw datosInvalidos(`La caja ${caja.numero} es de otra gerencia: una caja no puede mezclar gerencias.`)
+            asegurarContenedor(almacen, ahora, caja.id, contenedor)
+          }
+          const dondeEstaba = (d: Documento) => {
+            for (const c of almacen.datos.cajas) {
+              const suyo = contenedorEnCaja(c, d)
+              if (suyo !== null) return `Caja ${c.numero}${suyo ? ` · ${suyo}` : ''}`
+            }
+            return 'Sin caja'
+          }
+          const antes = new Map(elegidos.map((d) => [d.id, dondeEstaba(d)]))
+          const porId = new Set(pedidos)
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => {
+            if (!porId.has(d.id)) return d
+            if (!caja) return { ...d, cajaId: null, contenedor: null, sinCaja: true }
+            return {
+              ...d,
+              cajaId: caja.id,
+              contenedor,
+              sinCaja: false,
+              cajasPorEtapa: { ...d.cajasPorEtapa, archivo_intermedio: caja.numero },
+              contenedoresPorEtapa: { ...d.contenedoresPorEtapa, archivo_intermedio: contenedor },
+            }
+          })
+          const despues = caja ? `Caja ${caja.numero} · ${contenedor}` : 'Sin caja'
+          for (const documento of elegidos) {
+            auditor('documento', documento.id, actor, { accion: caja ? 'Movido de caja' : 'Sacado de su caja', valorAnterior: antes.get(documento.id)!, valorNuevo: despues })
+          }
+          anotarMovimientosEnCajas(almacen, auditor, antesDeMover, actor)
+          return structuredClone(almacen.datos.documentos.filter((d) => porId.has(d.id)))
+        }),
+      )
+    },
     despacharAArchivoExterno(ids, datos, actor) {
       return demora(() =>
-        almacen.transaccion(['documentos', 'historial'], () => {
-          if (actor.rol !== 'colaborador' && actor.rol !== 'auxiliar') throw accionNoPermitida('Solo el Supervisor o un Auxiliar despacha a Archivo Externo.')
-          const cajaExterna = datos.cajaExterna.trim()
-          const contenedor = datos.contenedor.trim()
-          if (cajaExterna === '' || contenedor === '') throw datosInvalidos('Indica la Caja Externa y su contenedor para despachar.')
+        almacen.transaccion(['documentos', 'cajas', 'historial'], () => {
+          const antesDeMover = almacen.datos.documentos
+          if (actor.rol !== 'colaborador' && actor.rol !== 'auxiliar' && actor.rol !== 'administrador') {
+            throw accionNoPermitida('Solo el Supervisor, un Auxiliar o el administrador envía a Archivo Externo.')
+          }
+          const responsableId = datos.responsableId ?? actor.usuarioId
+          const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
+          if (datos.responsableId && (!responsable?.activo || !responsable.roles.some(esOperativo))) throw datosInvalidos('Elige quién hace el traslado, entre las personas activas del equipo.')
+          // Cada documento sale en la caja indicada o, si no se indica, en la suya; y conserva su cocido salvo que se indique otro.
+          const lugarDe = (d: Documento) => {
+            for (const caja of almacen.datos.cajas) {
+              const contenedor = contenedorEnCaja(caja, d)
+              if (contenedor !== null) return { caja: caja.numero, contenedor }
+            }
+            const anotada = cajasDelDocumento(d).archivo_intermedio
+            return { caja: anotada?.caja ?? '', contenedor: anotada?.contenedor ?? '' }
+          }
           const pedidos = [...new Set(ids)]
           if (pedidos.length === 0) throw datosInvalidos('Elige al menos un documento de Archivo Intermedio.')
           const documentos = pedidos.map((id) => {
@@ -345,17 +443,43 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
             if (!esArchivoIntermedio(documento)) throw accionNoPermitida(`${documento.codigoDocumento ?? documento.codigoBarras}: solo se despachan documentos que están en Archivo Intermedio.`)
             return documento
           })
+          const destinos = new Map(
+            documentos.map((d) => {
+              const lugar = lugarDe(d)
+              const cajaExterna = datos.cajaExterna !== undefined ? datos.cajaExterna.trim() : lugar.caja.trim()
+              const contenedor = datos.contenedor !== undefined ? datos.contenedor.trim() : lugar.contenedor.trim()
+              if (cajaExterna === '' || contenedor === '') throw datosInvalidos(`${d.codigoDocumento ?? d.codigoBarras}: indica la Caja Externa y su contenedor para despachar.`)
+              return [d.id, { cajaExterna, contenedor }]
+            }),
+          )
+          // Una caja de custodia no puede tener cosas de gerencias diferentes, ni ahora ni sumando a un envío anterior.
+          const gerenciaDe = (solicitudId: Id) => almacen.datos.solicitudes.find((s) => s.id === solicitudId)?.gerenciaId
+          const numeros = new Set([...destinos.values()].map((x) => x.cajaExterna.toLowerCase()))
+          for (const numero of numeros) {
+            const enEsaCaja = [...documentos.filter((d) => destinos.get(d.id)!.cajaExterna.toLowerCase() === numero), ...almacen.datos.documentos.filter((d) => d.despachoExterno?.cajaExterna.toLowerCase() === numero)]
+            if (new Set(enEsaCaja.map((d) => gerenciaDe(d.solicitudId))).size > 1) {
+              throw datosInvalidos(`La caja ${numero.toUpperCase()} no puede tener documentos de gerencias diferentes: usa una caja por gerencia.`)
+            }
+          }
           const fecha = ahora().slice(0, 19)
           const remesa = siguienteRemesa(fecha.slice(0, 4), almacen.datos.documentos.map((d) => d.despachoExterno?.remesa))
-          const despacho = { cajaExterna, contenedor, remesa, fecha, porId: actor.usuarioId }
-          const porId = new Set(pedidos)
-          almacen.datos.documentos = almacen.datos.documentos.map((d) => (porId.has(d.id) ? { ...d, despachoExterno: despacho } : d))
+          const porId = new Set(documentos.map((d) => d.id))
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => (porId.has(d.id) ? { ...d, despachoExterno: { ...destinos.get(d.id)!, remesa, fecha, porId: actor.usuarioId, responsableId } } : d))
+          anotarMovimientosEnCajas(almacen, auditor, antesDeMover, actor)
+          // La caja que recibe queda en custodia externa.
+          for (const caja of almacen.datos.cajas) {
+            const recibe = documentos.some((d) => d.gerenciaId === caja.gerenciaId && destinos.get(d.id)!.cajaExterna.toLowerCase() === caja.numero.toLowerCase())
+            if (!recibe || caja.estado === 'cerrada' || caja.proceso === 'CE') continue
+            almacen.datos.cajas = almacen.datos.cajas.map((c) => (c.id === caja.id ? { ...c, proceso: 'CE' as const, procesoAnterior: c.proceso } : c))
+            auditor('caja', caja.id, actor, { accion: 'Cambió el proceso', valorAnterior: ETIQUETAS_PROCESO_DE_CAJA[caja.proceso], valorNuevo: ETIQUETAS_PROCESO_DE_CAJA.CE })
+          }
           for (const documento of documentos) {
+            const destino = destinos.get(documento.id)!
             auditor('documento', documento.id, actor, {
               accion: 'Despachó a Archivo Externo',
               valorAnterior: 'Archivo Intermedio',
               valorNuevo: 'Archivo Externo',
-              detalle: `Caja Externa ${cajaExterna}, contenedor ${contenedor}, remesa ${remesa}.`,
+              detalle: `Traslado: ${responsable?.nombre ?? responsableId}. Caja Externa ${destino.cajaExterna}, contenedor ${destino.contenedor}, remesa ${remesa}.`,
             })
           }
           return structuredClone(almacen.datos.documentos.filter((d) => porId.has(d.id)))

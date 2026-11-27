@@ -140,10 +140,10 @@ export function motivoNoPuedeRegistrarEn(solicitud: Solicitud, actor: Actor): st
   if (!puede('crear_documentos', actor.rol)) {
     return 'Solo un Supervisor, un Auxiliar o el Administrador puede crear documentos.'
   }
-  // El administrador cataloga en la etapa que sea: el documento hereda la etapa de su solicitud. Una cancelada no admite nada.
+  // En Control de Calidad solo verifican y corrigen los Supervisores (todos, a la vez si hace falta).
+  if (solicitud.estado === 'en_calidad' && actor.rol !== 'colaborador') return `${solicitud.codigoGenerico} está en Control de Calidad: solo la revisan los Supervisores.`
+  // El administrador cataloga en las demás etapas. Una cancelada no admite nada.
   if (actor.rol === 'administrador' && solicitud.estado !== 'cancelada') return null
-  // En Control de Calidad la revisa el Supervisor (que corrige lo que vea mal); nadie más edita.
-  if (solicitud.estado === 'en_calidad' && actor.rol !== 'colaborador') return `${solicitud.codigoGenerico} está en Control de Calidad: solo la revisa el Supervisor.`
   if (!(ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS as readonly string[]).includes(solicitud.estado)) {
     return `${solicitud.codigoGenerico} está ${solicitud.estado === 'cancelada' ? 'cancelada' : solicitud.estado === 'en_digitalizacion' || solicitud.estado === 'completada' ? 'cerrada al registro' : solicitud.formato === 'fisico' && solicitud.estado === 'enviada' ? 'todavía en Recolección (se registran documentos cuando se recoge y pasa a Ingreso)' : 'a la espera de que se le asigne un responsable'}: ya no admite documentos nuevos.`
   }
@@ -158,7 +158,8 @@ export function motivoNoPermitidoDocumento(documento: Documento | null, solicitu
   if (!documento && (solicitud.estado === 'en_calidad' || solicitud.estado === 'en_digitalizacion')) {
     return `${solicitud.codigoGenerico} está en ${solicitud.estado === 'en_calidad' ? 'Control de Calidad' : 'Digitalización'}: ya no admite documentos nuevos.`
   }
-  const editableEnCalidad = documento?.estado === 'en_calidad' && solicitud.estado === 'en_calidad'
+  // En Control de Calidad corrige quien revisa, aunque la solicitud todavía figure en otra etapa por sus otros documentos.
+  const editableEnCalidad = documento?.estado === 'en_calidad' && actor.rol === 'colaborador'
   if (documento && !ESTADOS_EDITABLES.includes(documento.estado) && !editableEnCalidad) {
     return 'Este documento ya no se puede editar: solo se edita hasta que llega a Calidad (borrador, por digitalizar o en digitalización) o si Calidad lo devolvió por un error de datos.'
   }
@@ -261,7 +262,45 @@ export interface CajaYContenedor {
 
 export type CajasDelDocumento = Partial<Record<ClaveDeCaja, CajaYContenedor>>
 
+/**
+ * Cada etapa de trabajo anota su caja y su contenedor, que pueden ser los mismos o no. La clave `trabajo` guarda lo último
+ * anotado: es donde está el papel hoy.
+ */
+export const ETAPAS_DE_TRABAJO = ['produccion', 'calidad', 'digitalizacion'] as const
+export type EtapaDeTrabajo = (typeof ETAPAS_DE_TRABAJO)[number]
+export type ClaveDeAnotacion = ClaveDeCaja | EtapaDeTrabajo
+
+/** Lo que cada etapa de trabajo anotó en esos documentos. */
+export function cajasDeCadaEtapa(documentos: readonly ConCajas[]): Partial<Record<EtapaDeTrabajo, CajaYContenedor>> {
+  const resultado: Partial<Record<EtapaDeTrabajo, CajaYContenedor>> = {}
+  for (const etapa of ETAPAS_DE_TRABAJO) {
+    const caja = documentos.map((d) => d.cajasPorEtapa?.[etapa]?.trim()).find(Boolean)
+    const contenedor = documentos.map((d) => d.contenedoresPorEtapa?.[etapa]?.trim()).find(Boolean)
+    if (caja || contenedor) resultado[etapa] = { caja: caja ?? '', contenedor: contenedor ?? '' }
+  }
+  return resultado
+}
+
 type ConCajas = Pick<Documento, 'cajasPorEtapa' | 'contenedoresPorEtapa'>
+
+/**
+ * ¿En qué contenedor de esta caja está el documento? `null` si no está en ella. Vale lo último anotado (custodia, Archivo
+ * Intermedio o la caja de trabajo); los documentos sin anotación usan la caja que tienen asignada. Los números de caja se
+ * reciclan: por número solo coincide una caja abierta y de la misma gerencia.
+ */
+export function contenedorEnCaja(
+  caja: { id: Id; numero: string; gerenciaId: Id; estado: string },
+  documento: ConCajas & Pick<Documento, 'cajaId' | 'contenedor' | 'gerenciaId' | 'sinCaja' | 'despachoExterno'>,
+): string | null {
+  const porNumero = (numero: string) => caja.estado !== 'cerrada' && caja.gerenciaId === documento.gerenciaId && numero.trim().toLowerCase() === caja.numero.toLowerCase()
+  // Despachado a Archivo Externo: ya no está en la caja donde estaba, sino en la externa.
+  if (documento.despachoExterno) return porNumero(documento.despachoExterno.cajaExterna) ? documento.despachoExterno.contenedor.trim() : null
+  if (documento.sinCaja) return null
+  const anotadas = cajasDelDocumento(documento)
+  const ultima = [anotadas.custodia_externa, anotadas.archivo_intermedio, anotadas.trabajo].find((c) => c?.caja.trim())
+  if (ultima) return porNumero(ultima.caja) ? ultima.contenedor.trim() : null
+  return documento.cajaId === caja.id ? (documento.contenedor?.trim() ?? '') : null
+}
 
 /**
  * La caja y el contenedor de cada lugar. Los documentos anotados antes del contenedor traen la caja por etapa (producción, calidad,
@@ -280,10 +319,10 @@ export function cajasDelDocumento(documento: ConCajas): CajasDelDocumento {
 }
 
 /** Lo que se guarda: solo lo escrito, sin espacios sobrantes. */
-export function cajasParaGuardar(cajas: Partial<Record<ClaveDeCaja, CajaYContenedor>>): { cajasPorEtapa: Record<string, string>; contenedoresPorEtapa: Record<string, string> } {
+export function cajasParaGuardar(cajas: Partial<Record<ClaveDeAnotacion, CajaYContenedor>>): { cajasPorEtapa: Record<string, string>; contenedoresPorEtapa: Record<string, string> } {
   const cajasPorEtapa: Record<string, string> = {}
   const contenedoresPorEtapa: Record<string, string> = {}
-  for (const [clave, valor] of Object.entries(cajas) as [ClaveDeCaja, CajaYContenedor][]) {
+  for (const [clave, valor] of Object.entries(cajas) as [ClaveDeAnotacion, CajaYContenedor][]) {
     if (valor.caja.trim() !== '') cajasPorEtapa[clave] = valor.caja.trim()
     if (valor.contenedor.trim() !== '') contenedoresPorEtapa[clave] = valor.contenedor.trim()
   }
@@ -300,9 +339,36 @@ export function problemasDeLaCaja(documento: ConCajas, clave: ClaveDeCaja): stri
   return problemas
 }
 
-/** El folio es la cantidad de hojas físicas del documento: un número entero que se anota en Producción. */
+/** El folio es la cantidad de documentos que tiene la solicitud: un número entero, el mismo en todos ellos. */
 export function problemasDelFolio(documento: Pick<Documento, 'folio'>): string[] {
-  return /^[1-9]\d*$/.test((documento.folio ?? '').trim()) ? [] : ['Indica el folio: cuántas hojas físicas tiene el documento (un número).']
+  return /^[1-9]\d*$/.test((documento.folio ?? '').trim()) ? [] : ['Indica el folio: cuántos documentos tiene la solicitud (un número).']
+}
+
+/**
+ * Todos los documentos de una solicitud van en la misma caja y contenedor, con el mismo folio. Esto junta lo que ya se anotó
+ * en cualquiera de ellos.
+ */
+export function compartidoDeLaSolicitud(documentos: readonly (ConCajas & Pick<Documento, 'folio'>)[]): { cajas: CajasDelDocumento; folio: string | null } {
+  const cajas: CajasDelDocumento = {}
+  for (const documento of documentos) {
+    for (const [clave, valor] of Object.entries(cajasDelDocumento(documento)) as [ClaveDeCaja, CajaYContenedor][]) {
+      const antes = cajas[clave]
+      cajas[clave] = { caja: antes?.caja || valor.caja, contenedor: antes?.contenedor || valor.contenedor }
+    }
+  }
+  return { cajas, folio: documentos.map((d) => d.folio?.trim()).find(Boolean) ?? null }
+}
+
+/**
+ * Una caja no puede tener cosas de gerencias diferentes. Mira las cajas creadas (sin cerrar) con esos números y devuelve el
+ * motivo si alguna es de otra gerencia; `null` si todo está bien.
+ */
+export function motivoCajaDeOtraGerencia(cajas: readonly { numero: string; gerenciaId: Id; estado: string }[], numeros: readonly string[], gerenciaId: Id): string | null {
+  for (const numero of numeros.map((n) => n.trim().toLowerCase()).filter(Boolean)) {
+    const conEseNumero = cajas.filter((c) => c.estado !== 'cerrada' && c.numero.toLowerCase() === numero)
+    if (conEseNumero.length > 0 && !conEseNumero.some((c) => c.gerenciaId === gerenciaId)) return `La caja ${conEseNumero[0]!.numero} es de otra gerencia: una caja no puede mezclar gerencias.`
+  }
+  return null
 }
 
 // ---------- Archivo Intermedio y Archivo Final ----------

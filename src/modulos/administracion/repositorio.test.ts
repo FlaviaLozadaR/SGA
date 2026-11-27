@@ -4,7 +4,8 @@ import { idsConSubareas } from '@/lib/gerencias'
 import { crearServiciosMock } from '@/servicios/mock'
 import { OcrSimulado } from '@/servicios/ocr/ocr-simulado'
 import { cargarVistaDeLaGerencia } from '../inicio/gerenciaDelGestor'
-import { buscarEnRepositorio, ETAPA_DE_DOCUMENTO, FILTROS_REPOSITORIO_VACIOS } from './repositorio'
+import { grupoDe } from '@/lib/tiposDocumentales'
+import { buscarEnRepositorio, etapaDelDocumento, ETAPA_DE_DOCUMENTO, FILTROS_REPOSITORIO_VACIOS } from './repositorio'
 
 const catalogos = { gerencias: datos.gerencias, tiposDocumentales: datos.tiposDocumentales, proveedores: datos.proveedores }
 const buscar = (filtros = {}) => buscarEnRepositorio(datos.documentos, datos.solicitudes, { ...FILTROS_REPOSITORIO_VACIOS, ...filtros }, catalogos)
@@ -14,7 +15,7 @@ describe('búsqueda en repositorio', () => {
     const resultados = buscar()
     expect(resultados).toHaveLength(datos.documentos.filter((d) => d.estado !== 'anulado').length)
     for (const r of resultados) {
-      expect(r.etapa).toBe(ETAPA_DE_DOCUMENTO[r.documento.estado])
+      expect(r.etapa).toBe(etapaDelDocumento(r.documento, r.solicitud))
       expect(r.solicitud?.id).toBe(r.documento.solicitudId)
     }
   })
@@ -50,7 +51,7 @@ describe('búsqueda en repositorio', () => {
     expect(buscar({ gerenciaId: 'g-peb' }).every((r) => subarbol.has(r.documento.gerenciaId))).toBe(true)
     expect(buscar({ gerenciaId: 'g-peb' })).toHaveLength(buscar().length)
     expect(buscar({ gerenciaId: doc.gerenciaId }).every((r) => idsConSubareas(doc.gerenciaId, datos.gerencias).has(r.documento.gerenciaId))).toBe(true)
-    const porTipo = buscar({ tipoDocumentalId: doc.tipoDocumentalId })
+    const porTipo = buscar({ tipo: grupoDe(datos.tiposDocumentales.find((t) => t.id === doc.tipoDocumentalId)!) })
     expect(porTipo.length).toBeGreaterThan(0)
     expect(porTipo.every((r) => r.documento.tipoDocumentalId === doc.tipoDocumentalId)).toBe(true)
     expect(buscar({ gerenciaId: 'g-no-existe' })).toEqual([])

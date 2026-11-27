@@ -1,5 +1,5 @@
 import {
-  claveDeCocido,
+  claveDeCocido, contenedorEnCaja,
   estadoInicialDeContenedor,
   problemasDelNumero,
   siguienteCodigoContenedor,
@@ -94,7 +94,7 @@ export function crearRepositorioContenedores(almacen: Almacen, ahora: () => stri
     crear({ cajaId, texto }, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['contenedores', 'historial'], () => {
-          if (!puedeEnCajas('crear', actor.rol)) throw accionNoPermitida('Solo el Supervisor crea contenedores.')
+          if (!puedeEnCajas('crear', actor.rol)) throw accionNoPermitida('Solo el Supervisor o un Auxiliar crea contenedores.')
           const caja = almacen.datos.cajas.find((c) => c.id === cajaId)
           if (!caja) throw noEncontrado('La caja no existe.')
           if (caja.estado === 'cerrada') throw accionNoPermitida(`La caja ${caja.numero} está cerrada: ya no admite contenedores nuevos.`)
@@ -104,6 +104,26 @@ export function crearRepositorioContenedores(almacen: Almacen, ahora: () => stri
           const { contenedor } = asegurarContenedor(almacen, ahora, cajaId, texto)
           auditor('contenedor', contenedor.id, actor, { accion: 'Creó el contenedor', valorAnterior: null, valorNuevo: contenedor.texto, detalle: `En la caja ${caja.numero}.` })
           return structuredClone(contenedor)
+        }),
+      )
+    },
+
+    eliminar(cajaId: Id, texto: string, actor: Actor) {
+      return demora(() =>
+        almacen.transaccion(['contenedores', 'historial'], () => {
+          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite quitar cocidos.')
+          const caja = almacen.datos.cajas.find((c) => c.id === cajaId)
+          if (!caja) throw noEncontrado('La caja no existe.')
+          const clave = claveDeCocido(cajaId, texto)
+          const ocupado = almacen.datos.documentos.some((d) => {
+            if (d.estado === 'anulado') return false
+            const suyo = contenedorEnCaja(caja, d)
+            return suyo !== null && suyo !== '' && claveDeCocido(cajaId, suyo) === clave
+          })
+          if (ocupado) throw accionNoPermitida(`«${texto.trim()}» tiene documentos: pásalos a otro cocido antes de quitarlo.`)
+          almacen.datos.contenedores = almacen.datos.contenedores.filter((c) => c.cajaId !== cajaId || claveDeCocido(cajaId, c.texto) !== clave)
+          // En el historial de la caja, junto con el resto de sus movimientos.
+          auditor('caja', cajaId, actor, { accion: 'Quitó el cocido', valorAnterior: texto.trim(), valorNuevo: null })
         }),
       )
     },

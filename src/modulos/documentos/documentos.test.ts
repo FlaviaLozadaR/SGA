@@ -142,9 +142,16 @@ describe('permisos', () => {
       expect(motivoNoPermitidoDocumento({ ...borrador, estado }, s, actor), estado).toBeNull()
     }
     for (const estado of ESTADOS_DOCUMENTO) {
-      if (ESTADOS_EDITABLES.includes(estado)) continue
+      if (ESTADOS_EDITABLES.includes(estado) || estado === 'en_calidad') continue
       expect(motivoNoPermitidoDocumento({ ...borrador, estado }, s, actor), estado).toMatch(/ya no se puede editar/)
     }
+  })
+
+  it('en Control de Calidad corrige el Supervisor, aunque la solicitud figure en otra etapa; el Auxiliar no', () => {
+    const s = solicitud({ id: borrador.solicitudId, responsableId: borrador.gestorId, estado: 'en_proceso' })
+    const enCalidad = { ...borrador, estado: 'en_calidad' as const }
+    expect(motivoNoPermitidoDocumento(enCalidad, s, { usuarioId: borrador.gestorId, rol: 'colaborador' })).toBeNull()
+    expect(motivoNoPermitidoDocumento(enCalidad, s, { usuarioId: borrador.gestorId, rol: 'auxiliar' })).toMatch(/ya no se puede editar/)
   })
 })
 
@@ -191,8 +198,8 @@ describe('numeración de cajas', () => {
 
   it('valida lo que escribe la persona', () => {
     expect(problemasDeCaja(CAJA_MANT)).toEqual([])
-    expect(problemasDeCaja({ ...CAJA_MANT, ubicacion: ' ' })).toEqual(['Indica la ubicación de la caja.'])
-    expect(problemasDeCaja({ ...CAJA_MANT, codigoAnterior: '123' })).toEqual(['El código anterior debe tener 9 dígitos.'])
+    expect(problemasDeCaja({ ...CAJA_MANT, ubicacion: ' ' })).toEqual([])
+    expect(problemasDeCaja({ ...CAJA_MANT, codigoAnterior: 'P06109' })).toEqual([])
     expect(problemasDeCaja({ ...CAJA_MANT, precinto1: 'P-1', precinto2: 'P-1' })).toEqual(['Los dos precintos no pueden ser iguales.'])
   })
 })
@@ -486,7 +493,11 @@ describe('auditoría de documentos', () => {
     const solicitud = await listarTodo(servicios.historial, { filtros: { entidad: 'solicitud', entidadId: 's-409' } })
     expect(solicitud.at(-1)).toMatchObject({ accion: 'Comenzó el registro', valorAnterior: 'asignada', valorNuevo: 'en_proceso', usuarioId: 'u-daniela' })
     const deCaja = await listarTodo(servicios.historial, { filtros: { entidad: 'caja', entidadId: caja.id } })
-    expect(deCaja).toMatchObject([{ accion: 'Creó la caja', valorNuevo: caja.numero, usuarioId: 'u-lucia' }])
+    // La caja también anota que le entró el documento.
+    expect(deCaja).toMatchObject([
+      { accion: 'Creó la caja', valorNuevo: caja.numero, usuarioId: 'u-lucia' },
+      { accion: 'Entraron documentos', usuarioId: 'u-daniela' },
+    ])
     expect(registrado.estado).toBe('por_digitalizar')
   })
 
@@ -590,7 +601,6 @@ describe('cajas', () => {
 
   it('valida los datos y el rol', async () => {
     const servicios = serviciosDePrueba(datos)
-    expect((await rechazo(servicios.cajas.crear({ ...CAJA_MANT, ubicacion: '' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })))?.codigo).toBe('datos_invalidos')
     expect((await rechazo(servicios.cajas.crear({ ...CAJA_MANT, gerenciaId: 'g-no' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })))?.codigo).toBe('datos_invalidos')
     expect((await rechazo(servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-paola', rol: 'administrador' })))?.codigo).toBe('accion_no_permitida')
   })

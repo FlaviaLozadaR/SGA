@@ -27,10 +27,11 @@ describe('a dónde llevan los botones «Imprimir»', () => {
     expect(rutaDe(destinoEtiquetaDeCocido('013000642', 'Cocido 03'))).toBe('/etiquetas?enCaja=013000642&cocido=Cocido+03')
   })
 
-  it('solo Supervisor y Auxiliar pueden imprimir etiquetas', () => {
+  it('imprimen etiquetas el Supervisor, el Auxiliar y el administrador', () => {
     expect(puedeEnCajas('imprimir_etiqueta', 'colaborador')).toBe(true)
     expect(puedeEnCajas('imprimir_etiqueta', 'auxiliar')).toBe(true)
-    for (const rol of ['administrador', 'gestor', 'usuario'] as const) {
+    expect(puedeEnCajas('imprimir_etiqueta', 'administrador')).toBe(true)
+    for (const rol of ['gestor', 'usuario'] as const) {
       expect(puedeEnCajas('imprimir_etiqueta', rol)).toBe(false)
     }
   })

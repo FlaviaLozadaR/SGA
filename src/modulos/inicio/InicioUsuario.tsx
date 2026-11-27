@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { rutaGerencia } from '@/lib/gerencias'
-import { ETIQUETAS_ROL } from '@/modelo'
+import { textoSinResponsable, ETIQUETAS_ROL } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -149,7 +149,7 @@ export function InicioUsuario() {
                                 {etapa ? etapa.titulo.slice(4) : 'Cancelada'}
                               </span>
                             </td>
-                            <td className="px-5 py-3">{s.responsableId ? (usuarios.find((u) => u.id === s.responsableId)?.nombre ?? 'Usuario desconocido') : 'Pendiente de asignar'}</td>
+                            <td className="px-5 py-3">{s.responsableId ? (usuarios.find((u) => u.id === s.responsableId)?.nombre ?? 'Usuario desconocido') : textoSinResponsable(s)}</td>
                           </tr>
                         )
                       })}

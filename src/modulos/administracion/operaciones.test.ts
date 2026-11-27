@@ -126,32 +126,31 @@ describe('Producción → Control de Calidad', () => {
   }
   const samuel = { usuarioId: 'u-marco', rol: 'auxiliar' as const }
 
-  it('la pasa su responsable eligiendo un Supervisor, que queda a cargo; los documentos y el historial lo reflejan', async () => {
+  it('la pasa su responsable y en Calidad queda sin responsable; los documentos y el historial lo reflejan', async () => {
     const { copia, completo } = enProduccion()
     // Aquí no se pide caja real, contenedor ni páginas: eso llega más adelante (las páginas, al subir el PDF).
     Object.assign(copia.documentos.find((d) => d.id === completo.id)!, { cajasPorEtapa: { trabajo: '3' }, contenedoresPorEtapa: { trabajo: '12' }, cajaId: null, contenedor: null, cantidadPaginas: 0 })
     const sv = serviciosDePrueba(copia)
-    const enviada = await sv.solicitudes.enviarACalidad('s-405', 'u-lucia', samuel)
-    expect(enviada).toMatchObject({ estado: 'en_calidad', responsableId: 'u-lucia' })
+    const enviada = await sv.solicitudes.enviarACalidad('s-405', samuel)
+    expect(enviada).toMatchObject({ estado: 'en_calidad', responsableId: null, responsableDeProduccionId: 'u-marco', atendidaEnCalidadPorIds: [] })
     expect((await sv.documentos.obtener(completo.id)).estado).toBe('en_calidad')
     const eventos = (await listarTodo(sv.historial)).filter((e) => e.entidad === 'solicitud' && e.entidadId === 's-405')
     expect(eventos.at(-1)).toMatchObject({ accion: 'Envió la solicitud a Control de Calidad', usuarioId: 'u-marco' })
   })
 
-  it('pide la caja y el contenedor si es física, y que lo elegido sea un Supervisor', async () => {
+  it('pide la caja y el contenedor si es física', async () => {
     const { copia } = enProduccion()
     const sv = serviciosDePrueba(copia)
-    await expect(sv.solicitudes.enviarACalidad('s-405', 'u-lucia', samuel)).rejects.toThrow(/Indica la caja/)
-    await expect(sv.solicitudes.enviarACalidad('s-405', 'u-marco', samuel)).rejects.toThrow()
+    await expect(sv.solicitudes.enviarACalidad('s-405', samuel)).rejects.toThrow(/Indica la caja/)
   })
 
   it('pide el folio (hojas físicas) si es física: un número entero', async () => {
     const { copia, completo } = enProduccion()
     Object.assign(copia.documentos.find((d) => d.id === completo.id)!, { cajasPorEtapa: { trabajo: '3' }, contenedoresPorEtapa: { trabajo: '12' }, folio: null })
     const sv = serviciosDePrueba(copia)
-    await expect(sv.solicitudes.enviarACalidad('s-405', 'u-lucia', samuel)).rejects.toThrow(/folio/)
+    await expect(sv.solicitudes.enviarACalidad('s-405', samuel)).rejects.toThrow(/folio/)
     const mal = serviciosDePrueba(structuredClone({ ...copia, documentos: copia.documentos.map((d) => (d.id === completo.id ? { ...d, folio: '0' } : d)) }))
-    await expect(mal.solicitudes.enviarACalidad('s-405', 'u-lucia', samuel)).rejects.toThrow(/folio/)
+    await expect(mal.solicitudes.enviarACalidad('s-405', samuel)).rejects.toThrow(/folio/)
   })
 
   it('no la pasa otro Auxiliar, el administrador ni quien la pidió, ni desde otra etapa', async () => {
@@ -160,10 +159,10 @@ describe('Producción → Control de Calidad', () => {
     copia.documentos.find((d) => d.id === completo.id)!.contenedoresPorEtapa = { trabajo: '12' }
     const sv = serviciosDePrueba(copia)
     for (const actor of [{ usuarioId: 'u-hever', rol: 'auxiliar' }, { usuarioId: 'u-paola', rol: 'administrador' }, { usuarioId: 'u-oscar', rol: 'usuario' }] as const) {
-      await expect(sv.solicitudes.enviarACalidad('s-405', 'u-lucia', actor), actor.rol).rejects.toThrow()
+      await expect(sv.solicitudes.enviarACalidad('s-405', actor), actor.rol).rejects.toThrow()
     }
     const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
-    await expect(sv.solicitudes.enviarACalidad(recibida.id, 'u-lucia', { usuarioId: 'u-lucia', rol: 'colaborador' })).rejects.toThrow()
+    await expect(sv.solicitudes.enviarACalidad(recibida.id, { usuarioId: 'u-lucia', rol: 'colaborador' })).rejects.toThrow()
   })
 })
 
@@ -184,7 +183,10 @@ describe('Control de Calidad → Digitalización', () => {
     const { copia, completo } = enCalidad()
     copia.documentos.find((d) => d.id === completo.id)!.cajasPorEtapa = { trabajo: '5' }
     copia.documentos.find((d) => d.id === completo.id)!.contenedoresPorEtapa = { trabajo: '12' }
+    copia.documentos.find((d) => d.id === completo.id)!.folio = '8'
     const sv = serviciosDePrueba(copia)
+    await expect(sv.solicitudes.enviarADigitalizacion('s-405', 'u-marco', supervisor)).rejects.toThrow(/falta/)
+    await sv.solicitudes.verificarCalidad('s-405', true, supervisor)
     const enviada = await sv.solicitudes.enviarADigitalizacion('s-405', 'u-marco', supervisor)
     expect(enviada).toMatchObject({ estado: 'en_digitalizacion', responsableId: 'u-marco' })
     expect((await sv.documentos.obtener(completo.id)).estado).toBe('por_digitalizar')
@@ -222,7 +224,7 @@ describe('Control de Calidad → Digitalización', () => {
     copia.documentos.find((d) => d.id === completo.id)!.cajasPorEtapa = { trabajo: '3' }
     copia.documentos.find((d) => d.id === completo.id)!.contenedoresPorEtapa = { trabajo: '12' }
     const sv = serviciosDePrueba(copia)
-    const enviada = await sv.solicitudes.enviarACalidad('s-405', 'u-lucia', { usuarioId: 'u-marco', rol: 'auxiliar' })
+    const enviada = await sv.solicitudes.enviarACalidad('s-405', { usuarioId: 'u-marco', rol: 'auxiliar' })
     expect(enviada.responsableDeProduccionId).toBe('u-marco')
   })
 })
@@ -271,21 +273,45 @@ describe('Digitalización → Archivo', () => {
     await expect(sv.solicitudes.enviarAlArchivo('s-405', 'u-marco', 'AI', samuel)).rejects.toThrow(/Archivo Intermedio/)
   })
 
-  it('con todo completo, la solicitud queda en Archivo y el documento publicado con su destino', async () => {
+  it('con todo completo, la solicitud queda en Archivo y el documento en Archivo Intermedio', async () => {
     const { copia, completo } = enDigitalizacion()
     Object.assign(copia.documentos.find((d) => d.id === completo.id)!, {
-      cajasPorEtapa: { trabajo: '7', custodia_externa: '9' },
-      contenedoresPorEtapa: { trabajo: '2', custodia_externa: '4' },
+      cajasPorEtapa: { trabajo: '7', archivo_intermedio: '9' },
+      contenedoresPorEtapa: { trabajo: '2', archivo_intermedio: '4' },
     })
     const sv = serviciosDePrueba(copia)
     await sv.documentos.cargarPdf(completo.id, pdf, samuel)
-    const enviada = await sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'CE', samuel)
+    // Nunca directo a custodia externa.
+    await expect(sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'CE', samuel)).rejects.toThrow(/primero por Archivo Intermedio/)
+    const enviada = await sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'AI', samuel)
     expect(enviada).toMatchObject({ estado: 'completada', responsableId: 'u-lucia' })
-    // Con Custodia Externa sale despachado: ya es Archivo Final, con su caja, contenedor y remesa.
-    expect(await sv.documentos.obtener(completo.id)).toMatchObject({ estado: 'publicado', destinoDeArchivo: 'CE', despachoExterno: { cajaExterna: '9', contenedor: '4', remesa: 'REM-2026-0001' } })
+    expect(await sv.documentos.obtener(completo.id)).toMatchObject({ estado: 'publicado', destinoDeArchivo: 'AI', despachoExterno: null })
     const eventos = (await listarTodo(sv.historial)).filter((e) => e.entidad === 'solicitud' && e.entidadId === 's-405')
     expect(eventos.at(-1)).toMatchObject({ accion: 'Envió la solicitud al Archivo' })
-    expect(eventos.at(-1)!.detalle).toMatch(/Custodia Externa/)
+    expect(eventos.at(-1)!.detalle).toMatch(/Archivo Intermedio/)
+  })
+
+  it('puede pasar solo algunos documentos: la solicitud se cierra con el último', async () => {
+    const { copia, completo } = enDigitalizacion()
+    Object.assign(copia.documentos.find((d) => d.id === completo.id)!, { cajasPorEtapa: { trabajo: '7' }, contenedoresPorEtapa: { trabajo: '2' } })
+    const otro = { ...structuredClone(copia.documentos.find((d) => d.id === completo.id)!), id: 'd-otro', codigoBarras: '999999998' }
+    copia.documentos.push(otro)
+    const sv = serviciosDePrueba(copia)
+    await sv.documentos.cargarPdf(completo.id, pdf, samuel)
+    const caja = { caja: '9', contenedor: '4' }
+    await expect(sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'AI', samuel, caja, [])).rejects.toThrow(/Marca documentos/)
+
+    // El otro todavía no tiene PDF: no impide que pase el que está listo.
+    const parcial = await sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'AI', samuel, caja, [completo.id])
+    expect(parcial).toMatchObject({ estado: 'en_digitalizacion', responsableId: 'u-marco' })
+    expect(await sv.documentos.obtener(completo.id)).toMatchObject({ estado: 'publicado', cajasPorEtapa: { archivo_intermedio: '9' } })
+    const queda = await sv.documentos.obtener('d-otro')
+    expect(queda.estado).toBe('por_digitalizar')
+    expect(queda.cajasPorEtapa?.archivo_intermedio).toBeUndefined()
+
+    await sv.documentos.cargarPdf('d-otro', pdf, samuel)
+    const cerrada = await sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'AI', samuel, caja, ['d-otro'])
+    expect(cerrada.estado).toBe('completada')
   })
 
   it('en Digitalización se corrigen los datos sin pedir caja real, contenedor ni páginas, y el PDF se conserva', async () => {

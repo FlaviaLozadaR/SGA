@@ -1,8 +1,10 @@
-import { Archive, CalendarDays, Clock, FileText, Search, Truck, User } from 'lucide-react'
+import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
+import { Archive, CalendarDays, Clock, FileText, ScrollText, Search, Truck, User } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
@@ -11,6 +13,7 @@ import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { cajasDelDocumento } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { PanelDetalleArchivoFinal } from './PanelDetalleArchivoFinal'
 import { filasDeArchivoFinal, filtrarArchivoFinal, formatearDuracion, type FilaDeArchivoFinal } from './archivoFinal'
 
 const ORIGENES = [
@@ -33,6 +36,7 @@ export function PantallaArchivoFinal() {
   const [origen, setOrigen] = useState<(typeof ORIGENES)[number]['id']>('todos')
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
+  const [detalle, setDetalle] = useState<FilaDeArchivoFinal | null>(null)
 
   const consulta = useConsulta(async () => {
     const [documentos, solicitudes, historial] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.historial)])
@@ -51,6 +55,7 @@ export function PantallaArchivoFinal() {
       ),
     [todas, texto, gerenciaId, origen, desde, hasta, gerencias, usuarios],
   )
+  const paginas = usePaginas(visibles, `${texto}|${gerenciaId}|${origen}|${desde}|${hasta}`)
 
   return (
     <div className="space-y-5">
@@ -109,7 +114,7 @@ export function PantallaArchivoFinal() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
-                    {['Cód. ingreso', 'Caja / contenedor', 'Cód. documento', 'Documento / tipo', 'Origen', 'Gerencia', 'Cierre', 'Responsable cierre', 'Duración proceso'].map((t) => (
+                    {['Cód. ingreso', 'Caja / contenedor', 'Cód. documento', 'Documento / tipo', 'Origen', 'Gerencia', 'Cierre', 'Responsable cierre', 'Duración proceso', 'Detalle'].map((t) => (
                       <th key={t} scope="col" className={`px-4 py-2.5 ${t === 'Duración proceso' ? 'text-right' : ''}`}>
                         {t}
                       </th>
@@ -117,7 +122,7 @@ export function PantallaArchivoFinal() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibles.map((fila: FilaDeArchivoFinal) => {
+                  {paginas.filas.map((fila: FilaDeArchivoFinal) => {
                     const { documento, solicitud } = fila
                     const despacho = documento.despachoExterno!
                     const intermedio = cajasDelDocumento(documento).archivo_intermedio
@@ -128,7 +133,7 @@ export function PantallaArchivoFinal() {
                           <span className="font-mono text-xs text-muted-foreground">{formatearFecha(fila.ingreso)}</span>
                         </td>
                         <td className="px-4 py-3 font-mono text-xs">
-                          {solicitud.formato === 'fisico' ? (
+                          {despacho.cajaExterna || intermedio?.caja ? (
                             <>
                               <span className="block font-semibold">{despacho.cajaExterna || intermedio?.caja || '—'}</span>
                               <span className="block text-muted-foreground">{despacho.contenedor || intermedio?.contenedor || '—'}</span>
@@ -160,7 +165,7 @@ export function PantallaArchivoFinal() {
                         <td className="px-4 py-3">
                           <span className="inline-flex items-center gap-1.5">
                             <User className="size-4 text-primary" aria-hidden />
-                            {nombreDe(despacho.porId)}
+                            {nombreDe(despacho.responsableId ?? despacho.porId)}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap">
@@ -169,12 +174,17 @@ export function PantallaArchivoFinal() {
                             {formatearDuracion(fila.duracionMs) ?? '—'}
                           </span>
                         </td>
+                        <td className="px-4 py-3 text-center">
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Ver el detalle de ${documento.codigoDocumento ?? documento.codigoBarras}`} onClick={() => setDetalle(fila)}>
+                            <ScrollText className="size-4" aria-hidden />
+                          </Button>
+                        </td>
                       </tr>
                     )
                   })}
                   {visibles.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">
+                      <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
                         <Archive className="mx-auto mb-2 size-6" aria-hidden />
                         {todas.length === 0 ? 'Todavía no hay documentos despachados a Archivo Externo.' : 'Ningún documento coincide con los filtros.'}
                       </td>
@@ -183,9 +193,11 @@ export function PantallaArchivoFinal() {
                 </tbody>
               </table>
             </div>
+            <Paginacion {...paginas} />
           </section>
         )}
       </EstadoBloque>
+      <PanelDetalleArchivoFinal fila={detalle} alCerrar={() => setDetalle(null)} />
     </div>
   )
 }
