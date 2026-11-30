@@ -23,6 +23,28 @@ type NombreTabla = keyof DatosEjemplo
  * hechos a la vez en pestañas distintas se suman en lugar de pisarse, y los códigos únicos (como el
  * de barras) se calculan sobre los datos más recientes.
  */
+const PASOS_DE_ETAPA = ['Comenzó el registro', 'Envió la solicitud a Control de Calidad', 'Envió la solicitud a Digitalización', 'Envió la solicitud al Archivo']
+
+/** Agrega los cambios de etapa de ejemplo a las solicitudes que no tienen ninguno anotado; las trabajadas no se tocan. */
+function conPasosDeEjemplo(guardado: DatosEjemplo['historial'], deEjemplo: DatosEjemplo['historial']): DatosEjemplo['historial'] {
+  const esPaso = (e: DatosEjemplo['historial'][number]) => e.entidad === 'solicitud' && PASOS_DE_ETAPA.includes(e.accion)
+  const conPasos = new Set(guardado.filter(esPaso).map((e) => e.entidadId))
+  const faltan = deEjemplo.filter((e) => esPaso(e) && !conPasos.has(e.entidadId) && guardado.some((g) => g.entidad === 'solicitud' && g.entidadId === e.entidadId))
+  if (faltan.length === 0) return guardado
+  let numero = guardado.reduce((maximo, e) => Math.max(maximo, Number(e.id.slice(2)) || 0), 0)
+  return [...guardado, ...faltan.map((e) => ({ ...e, id: `h-${String(++numero).padStart(5, '0')}` }))]
+}
+
+const PDF_DE_PRUEBA = /^(014230106|014230107|014230108|014230139)\.pdf$/
+
+/** Quita lo que dejó la prueba de la carga masiva, que se retiró: sus PDF de menos de 2 KB y sus líneas del historial. */
+function sinPdfDePrueba(datos: DatosEjemplo) {
+  const deLaPrueba = new Set(datos.documentos.filter((d) => d.pdf && PDF_DE_PRUEBA.test(d.pdf.nombre) && d.pdf.tamano < 2000).map((d) => d.id))
+  if (deLaPrueba.size === 0) return
+  datos.documentos = datos.documentos.map((d) => (deLaPrueba.has(d.id) ? { ...d, pdf: null, estado: d.estado === 'en_digitalizacion' ? 'por_digitalizar' : d.estado } : d))
+  datos.historial = datos.historial.filter((e) => !(e.entidad === 'documento' && deLaPrueba.has(e.entidadId) && /^(Cargó|Reemplazó) el PDF/.test(e.accion)))
+}
+
 export class Almacen {
   private datosActuales: DatosEjemplo
   private readonly base: DatosEjemplo
@@ -78,6 +100,9 @@ export class Almacen {
       if (tablas.documentos) {
         this.datosActuales.documentos = conCodigosDeDocumento(tablas.documentos, this.datosActuales.tiposDocumentales)
       }
+      // Las solicitudes de ejemplo no tenían anotados sus cambios de etapa: se completan sin pedir restablecer.
+      if (tablas.historial) this.datosActuales.historial = conPasosDeEjemplo(tablas.historial, this.base.historial)
+      sinPdfDePrueba(this.datosActuales)
       // Lo guardado antes podía mezclar etapas dentro de una solicitud: se acomoda al cargar, sin pedir restablecer.
       if ((tablas.documentos || tablas.solicitudes) && sinMezclaDeEtapas(this.base)) Object.assign(this.datosActuales, conEtapasCoherentes(this.datosActuales.solicitudes, this.datosActuales.documentos))
     } catch {

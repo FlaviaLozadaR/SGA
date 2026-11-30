@@ -20,12 +20,14 @@ import {
   type Id,
   type RecoleccionFisica,
   type Solicitud,
+ exigePdf,
 } from '@/modelo'
 import type { NuevaSolicitud, RepositorioSolicitudes } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado, type EventoSinId } from './escritura'
 import { anotarMovimientosEnCajas } from './movimientosDeCajas'
-import { etapaDeLaSolicitud, TITULOS_DE_ETAPA } from '@/modulos/administracion/etapasDelFlujo'
+import { TIEMPOS_ESTANDAR_DE_EJEMPLO, TITULOS_DE_ACTIVIDAD } from '@/modelo/tiempos'
+import { etapaDeLaSolicitud, etapasRecorridas, TITULOS_DE_ETAPA } from '@/modulos/administracion/etapasDelFlujo'
 import { crearRepositorio, demora } from './repositorio'
 
 /**
@@ -191,14 +193,53 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
       })
     },
 
+    tiemposEstandar() {
+      return demora(() => structuredClone(almacen.datos.configuracion.tiemposEstandar ?? [...TIEMPOS_ESTANDAR_DE_EJEMPLO]))
+    },
+
+    guardarTiemposEstandar(tiempos, actor) {
+      return demora(() =>
+        almacen.transaccion(['configuracion', 'historial'], () => {
+          if (actor.rol !== 'administrador') throw accionNoPermitida('Solo el administrador cambia los tiempos estándar.')
+          if (tiempos.some((t) => !Number.isInteger(t.minutos) || t.minutos <= 0)) throw datosInvalidos('Los minutos son un número entero mayor que cero.')
+          const claves = tiempos.map((t) => `${t.actividad}|${t.tipoDocumentalId}`)
+          if (new Set(claves).size !== claves.length) throw datosInvalidos('Hay una actividad y un tipo repetidos: deja una sola fila.')
+          const nuevos = tiempos.map((t) => ({ ...t }))
+          almacen.datos.configuracion = { ...almacen.datos.configuracion, tiemposEstandar: nuevos }
+          return structuredClone(nuevos)
+        }),
+      )
+    },
+
+    fijarEstandar(id, actividad, minutos, actor) {
+      return demora(() =>
+        almacen.transaccion(['solicitudes', 'historial'], () => {
+          if (actor.rol !== 'administrador') throw accionNoPermitida('Solo el administrador cambia el tiempo estándar.')
+          const solicitud = buscar(id)
+          if (minutos !== null && (!Number.isInteger(minutos) || minutos <= 0)) throw datosInvalidos('Los minutos son un número entero mayor que cero.')
+          const anterior = solicitud.estandares?.[actividad] ?? null
+          if (anterior === minutos) return structuredClone(solicitud)
+          const estandares = { ...solicitud.estandares }
+          if (minutos === null) delete estandares[actividad]
+          else estandares[actividad] = minutos
+          reemplazar({ ...solicitud, estandares })
+          auditar(id, actor, { accion: 'Cambió el tiempo estándar', valorAnterior: anterior === null ? null : String(anterior), valorNuevo: minutos === null ? 'Calculado' : String(minutos), detalle: `${TITULOS_DE_ACTIVIDAD[actividad]}: ${minutos === null ? 'vuelve al calculado' : `${minutos} min`}.` })
+          return structuredClone(buscar(id))
+        }),
+      )
+    },
+
     anotarObservacion(id, observacion, actor) {
       return demora(() =>
         almacen.transaccion(['solicitudes', 'historial'], () => {
           const solicitud = buscar(id)
           if (!esOperativo(actor.rol)) throw accionNoPermitida('Solo quien procesa la solicitud anota observaciones.')
           const enCalidad = new Set(almacen.datos.documentos.some((d) => d.solicitudId === id && d.estado === 'en_calidad') ? [id] : [])
-          const etapa = etapaDeLaSolicitud(solicitud, enCalidad)
-          if (!etapa) throw accionNoPermitida(`${solicitud.codigoGenerico} no está en ninguna etapa.`)
+          const actual = etapaDeLaSolicitud(solicitud, enCalidad)
+          if (!actual) throw accionNoPermitida(`${solicitud.codigoGenerico} no está en ninguna etapa.`)
+          const recorridas = etapasRecorridas(solicitud.formato !== 'digital', actual)
+          const etapa = observacion.etapa ? recorridas.find((e) => e === observacion.etapa) : actual
+          if (!etapa) throw datosInvalidos('La solicitud todavía no pasó por esa etapa.')
           const motivo = observacion.motivo.trim()
           const texto = observacion.texto.trim()
           if (!(MOTIVOS_DE_DEMORA as readonly string[]).includes(motivo)) throw datosInvalidos('Elige el motivo de la observación.')
@@ -351,7 +392,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
 
     enviarACalidad(id, actor) {
       return demora(() =>
-        almacen.transaccion(['solicitudes', 'documentos', 'historial'], () => {
+        almacen.transaccion(['solicitudes', 'documentos', 'historial', 'cajas'], () => {
           const antesDeMover = almacen.datos.documentos
           const solicitud = almacen.datos.solicitudes.find((s) => s.id === id)
           if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
@@ -432,7 +473,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
 
     enviarADigitalizacion(id, responsableId, actor, atendieronIds) {
       return demora(() =>
-        almacen.transaccion(['solicitudes', 'documentos', 'historial'], () => {
+        almacen.transaccion(['solicitudes', 'documentos', 'historial', 'cajas'], () => {
           const antesDeMover = almacen.datos.documentos
           const solicitud = almacen.datos.solicitudes.find((s) => s.id === id)
           if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
@@ -471,7 +512,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
 
     enviarAlArchivo(id, responsableId, destino, actor, caja, documentoIds) {
       return demora(() =>
-        almacen.transaccion(['solicitudes', 'documentos', 'historial'], () => {
+        almacen.transaccion(['solicitudes', 'documentos', 'historial', 'cajas'], () => {
           const antesDeMover = almacen.datos.documentos
           const solicitud = almacen.datos.solicitudes.find((s) => s.id === id)
           if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
@@ -505,8 +546,9 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
           if (documentos.length === 0) throw datosInvalidos(`${solicitud.codigoGenerico}: no hay documentos en Digitalización para enviar.`)
           const nombreCampo = (campoId: Id) => almacen.datos.campos.find((c) => c.id === campoId)?.nombre ?? campoId
           for (const documento of documentos) {
-            const problemas = problemasDeLosDatos(documento, almacen.datos.tiposDocumentales.find((t) => t.id === documento.tipoDocumentalId), nombreCampo)
-            if (!documento.pdf) problemas.push('Carga el PDF del documento en la pestaña Imagen.')
+            const suTipo = almacen.datos.tiposDocumentales.find((t) => t.id === documento.tipoDocumentalId)
+            const problemas = problemasDeLosDatos(documento, suTipo, nombreCampo)
+            if (!documento.pdf && exigePdf(suTipo, solicitud.formato)) problemas.push('Carga el PDF del documento en la pestaña Imagen.')
             if (solicitud.formato === 'fisico') problemas.push(...problemasDeLaCaja(documento, 'trabajo'), ...problemasDeLaCaja(documento, 'archivo_intermedio'))
             if (problemas.length > 0) throw datosInvalidos(`${documento.codigoDocumento ?? documento.codigoBarras}: ${problemas.join(' ')}`)
           }

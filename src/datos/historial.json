@@ -5521,5 +5521,255 @@
     "valorAnterior": null,
     "valorNuevo": "DOC-PRC-0475",
     "detalle": "Catalogado como DOC-PRC-0475 en etapa Ingreso"
+  },
+  {
+    "id": "h-00560",
+    "entidad": "solicitud",
+    "entidadId": "s-405",
+    "usuarioId": "u-marco",
+    "accion": "Comenzó el registro",
+    "fecha": "2026-10-31T16:48:00",
+    "valorAnterior": "asignada",
+    "valorNuevo": "en_proceso"
+  },
+  {
+    "id": "h-00561",
+    "entidad": "solicitud",
+    "entidadId": "s-401",
+    "usuarioId": "u-daniela",
+    "accion": "Comenzó el registro",
+    "fecha": "2026-10-29T17:24:00",
+    "valorAnterior": "asignada",
+    "valorNuevo": "en_proceso"
+  },
+  {
+    "id": "h-00562",
+    "entidad": "solicitud",
+    "entidadId": "s-401",
+    "usuarioId": "u-daniela",
+    "accion": "Envió la solicitud a Control de Calidad",
+    "fecha": "2026-10-30T20:29:00",
+    "valorAnterior": "en_proceso",
+    "valorNuevo": "en_calidad"
+  },
+  {
+    "id": "h-00563",
+    "entidad": "solicitud",
+    "entidadId": "s-401",
+    "usuarioId": "u-lucia",
+    "accion": "Envió la solicitud a Digitalización",
+    "fecha": "2026-10-31T01:39:00",
+    "valorAnterior": "en_calidad",
+    "valorNuevo": "en_digitalizacion"
+  },
+  {
+    "id": "h-00564",
+    "entidad": "solicitud",
+    "entidadId": "s-396",
+    "usuarioId": "u-marco",
+    "accion": "Comenzó el registro",
+    "fecha": "2026-10-24T13:09:00",
+    "valorAnterior": "asignada",
+    "valorNuevo": "en_proceso"
+  },
+  {
+    "id": "h-00565",
+    "entidad": "solicitud",
+    "entidadId": "s-396",
+    "usuarioId": "u-marco",
+    "accion": "Envió la solicitud a Control de Calidad",
+    "fecha": "2026-10-25T11:29:00",
+    "valorAnterior": "en_proceso",
+    "valorNuevo": "en_calidad"
+  },
+  {
+    "id": "h-00566",
+    "entidad": "solicitud",
+    "entidadId": "s-396",
+    "usuarioId": "u-lucia",
+    "accion": "Envió la solicitud a Digitalización",
+    "fecha": "2026-10-25T14:54:00",
+    "valorAnterior": "en_calidad",
+    "valorNuevo": "en_digitalizacion"
+  },
+  {
+    "id": "h-00567",
+    "entidad": "solicitud",
+    "entidadId": "s-390",
+    "usuarioId": "u-daniela",
+    "accion": "Comenzó el registro",
+    "fecha": "2026-10-21T13:01:00",
+    "valorAnterior": "asignada",
+    "valorNuevo": "en_proceso"
+  },
+  {
+    "id": "h-00568",
+    "entidad": "solicitud",
+    "entidadId": "s-390",
+    "usuarioId": "u-daniela",
+    "accion": "Envió la solicitud a Control de Calidad",
+    "fecha": "2026-10-22T18:01:00",
+    "valorAnterior": "en_proceso",
+    "valorNuevo": "en_calidad"
+  },
+  {
+    "id": "h-00569",
+    "entidad": "solicitud",
+    "entidadId": "s-380",
+    "usuarioId": "u-marco",
+    "accion": "Comenzó el registro",
+    "fecha": "2026-10-06T18:07:00",
+    "valorAnterior": "asignada",
+    "valorNuevo": "en_proceso"
+  },
+  {
+    "id": "h-00570",
+    "entidad": "solicitud",
+    "entidadId": "s-380",
+    "usuarioId": "u-marco",
+    "accion": "Envió la solicitud a Control de Calidad",
+    "fecha": "2026-10-07T20:17:00",
+    "valorAnterior": "en_proceso",
+    "valorNuevo": "en_calidad"
+  },
+  {
+    "id": "h-00571",
+    "entidad": "solicitud",
+    "entidadId": "s-380",
+    "usuarioId": "u-lucia",
+    "accion": "Envió la solicitud a Digitalización",
+    "fecha": "2026-10-08T00:32:00",
+    "valorAnterior": "en_calidad",
+    "valorNuevo": "en_digitalizacion"
+  },
+  {
+    "id": "h-00572",
+    "entidad": "solicitud",
+    "entidadId": "s-380",
+    "usuarioId": "u-marco",
+    "accion": "Envió la solicitud al Archivo",
+    "fecha": "2026-10-10T00:52:00",
+    "valorAnterior": "en_digitalizacion",
+    "valorNuevo": "completada"
+  },
+  {
+    "id": "h-00573",
+    "entidad": "solicitud",
+    "entidadId": "s-368",
+    "usuarioId": "u-daniela",
+    "accion": "Comenzó el registro",
+    "fecha": "2026-09-09T15:42:00",
+    "valorAnterior": "asignada",
+    "valorNuevo": "en_proceso"
+  },
+  {
+    "id": "h-00574",
+    "entidad": "solicitud",
+    "entidadId": "s-368",
+    "usuarioId": "u-daniela",
+    "accion": "Envió la solicitud a Control de Calidad",
+    "fecha": "2026-09-10T22:12:00",
+    "valorAnterior": "en_proceso",
+    "valorNuevo": "en_calidad"
+  },
+  {
+    "id": "h-00575",
+    "entidad": "solicitud",
+    "entidadId": "s-368",
+    "usuarioId": "u-lucia",
+    "accion": "Envió la solicitud a Digitalización",
+    "fecha": "2026-09-11T04:12:00",
+    "valorAnterior": "en_calidad",
+    "valorNuevo": "en_digitalizacion"
+  },
+  {
+    "id": "h-00576",
+    "entidad": "solicitud",
+    "entidadId": "s-368",
+    "usuarioId": "u-daniela",
+    "accion": "Envió la solicitud al Archivo",
+    "fecha": "2026-09-13T08:17:00",
+    "valorAnterior": "en_digitalizacion",
+    "valorNuevo": "completada"
+  },
+  {
+    "id": "h-00577",
+    "entidad": "solicitud",
+    "entidadId": "s-355",
+    "usuarioId": "u-marco",
+    "accion": "Comenzó el registro",
+    "fecha": "2026-08-12T11:30:00",
+    "valorAnterior": "asignada",
+    "valorNuevo": "en_proceso"
+  },
+  {
+    "id": "h-00578",
+    "entidad": "solicitud",
+    "entidadId": "s-355",
+    "usuarioId": "u-marco",
+    "accion": "Envió la solicitud a Control de Calidad",
+    "fecha": "2026-08-14T12:45:00",
+    "valorAnterior": "en_proceso",
+    "valorNuevo": "en_calidad"
+  },
+  {
+    "id": "h-00579",
+    "entidad": "solicitud",
+    "entidadId": "s-355",
+    "usuarioId": "u-lucia",
+    "accion": "Envió la solicitud a Digitalización",
+    "fecha": "2026-08-14T16:05:00",
+    "valorAnterior": "en_calidad",
+    "valorNuevo": "en_digitalizacion"
+  },
+  {
+    "id": "h-00580",
+    "entidad": "solicitud",
+    "entidadId": "s-355",
+    "usuarioId": "u-marco",
+    "accion": "Envió la solicitud al Archivo",
+    "fecha": "2026-08-15T17:30:00",
+    "valorAnterior": "en_digitalizacion",
+    "valorNuevo": "completada"
+  },
+  {
+    "id": "h-00581",
+    "entidad": "solicitud",
+    "entidadId": "s-349",
+    "usuarioId": "u-daniela",
+    "accion": "Comenzó el registro",
+    "fecha": "2026-07-22T17:22:00",
+    "valorAnterior": "asignada",
+    "valorNuevo": "en_proceso"
+  },
+  {
+    "id": "h-00582",
+    "entidad": "solicitud",
+    "entidadId": "s-349",
+    "usuarioId": "u-daniela",
+    "accion": "Envió la solicitud a Control de Calidad",
+    "fecha": "2026-07-23T16:22:00",
+    "valorAnterior": "en_proceso",
+    "valorNuevo": "en_calidad"
+  },
+  {
+    "id": "h-00583",
+    "entidad": "solicitud",
+    "entidadId": "s-349",
+    "usuarioId": "u-lucia",
+    "accion": "Envió la solicitud a Digitalización",
+    "fecha": "2026-07-23T21:27:00",
+    "valorAnterior": "en_calidad",
+    "valorNuevo": "en_digitalizacion"
+  },
+  {
+    "id": "h-00584",
+    "entidad": "solicitud",
+    "entidadId": "s-349",
+    "usuarioId": "u-daniela",
+    "accion": "Envió la solicitud al Archivo",
+    "fecha": "2026-07-26T20:37:00",
+    "valorAnterior": "en_digitalizacion",
+    "valorNuevo": "completada"
   }
 ]

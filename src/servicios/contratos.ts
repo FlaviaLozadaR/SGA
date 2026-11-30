@@ -8,6 +8,8 @@ import type {
   ConfiguracionEjemplo,
   Contenedor,
   DatosCaja,
+  ActividadMedida,
+  TiempoEstandar,
   DatosDocumento,
   Documento,
   Escaneo,
@@ -83,6 +85,8 @@ export interface RepositorioCamposAdministrados extends Repositorio<CampoAdminis
 /** Lo que se escribe para agregar un tipo documental. Empieza sin campos propios. */
 export interface DatosDeTipoNuevo {
   nombre: string
+  descripcion?: string
+  requiereDigitalizacion?: boolean
   gerenciaIds: Id[]
   tiempoAI: number
   tiempoAC: number
@@ -98,7 +102,7 @@ export type FilaDeCamposDeTipo = { campo: CampoBase } | { campoId: Id; obligator
  */
 export interface RepositorioTiposAdministrados extends Repositorio<TipoAdministrado> {
   crear(datos: DatosDeTipoNuevo, actor: Actor): Promise<TipoAdministrado>
-  actualizarTipo(id: Id, cambios: { nombre: string; tiempoAI: number; tiempoAC: number; tiempoCE: number }, actor: Actor): Promise<TipoAdministrado>
+  actualizarTipo(id: Id, cambios: { nombre: string; tiempoAI: number; tiempoAC: number; tiempoCE: number; descripcion?: string; requiereDigitalizacion?: boolean }, actor: Actor): Promise<TipoAdministrado>
   actualizarGerencias(id: Id, gerenciaIds: readonly Id[], actor: Actor): Promise<TipoAdministrado>
   /** Reemplaza la lista de campos. Los datos fijos del documento deben seguir en ella, solo cambian de lugar. */
   actualizarCampos(id: Id, filas: readonly FilaDeCamposDeTipo[], actor: Actor): Promise<TipoAdministrado>
@@ -141,8 +145,13 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
   corregirRecoleccion(id: Id, fechaHora: string, actor: Actor): Promise<Solicitud>
   /** En una digital, reemplaza el folio automático por el escrito; con `null` vuelve a ser la cantidad de documentos. */
   corregirFolio(id: Id, folio: string | null, actor: Actor): Promise<Solicitud>
-  /** Anota una incidencia en la etapa en que está la solicitud; la etapa la determina el sistema. */
-  anotarObservacion(id: Id, observacion: { motivo: string; texto: string }, actor: Actor): Promise<Solicitud>
+  /** Los minutos por documento que se esperan de cada actividad. */
+  tiemposEstandar(): Promise<TiempoEstandar[]>
+  guardarTiemposEstandar(tiempos: readonly TiempoEstandar[], actor: Actor): Promise<TiempoEstandar[]>
+  /** Cambia el estándar de una etapa solo para esta solicitud; con `null` vuelve al calculado. */
+  fijarEstandar(id: Id, actividad: ActividadMedida, minutos: number | null, actor: Actor): Promise<Solicitud>
+  /** Anota una incidencia en la etapa actual o, si se indica, en una por la que ya pasó. */
+  anotarObservacion(id: Id, observacion: { motivo: string; texto: string; etapa?: string }, actor: Actor): Promise<Solicitud>
   /** Un Supervisor devuelve la solicitud completa de Control de Calidad a Producción, diciendo por qué. */
   devolverAProduccion(id: Id, motivo: string, actor: Actor, atendieronIds?: readonly Id[]): Promise<Solicitud>
   /** Un Supervisor marca (o desmarca) la solicitud completa como conforme en Control de Calidad. */
@@ -223,6 +232,9 @@ export interface RepositorioCajas extends Repositorio<Caja> {
   /** El número de 9 dígitos lo genera el sistema. */
   crear(datos: DatosCaja, actor: Actor): Promise<Caja>
   actualizar(id: Id, datos: CambiosDeCaja, actor: Actor): Promise<Caja>
+  /** Marca la caja como llena: no se le meten documentos hasta reabrirla. Solo con documentos de Archivo Intermedio. */
+  marcarCerrada(id: Id, actor: Actor): Promise<Caja>
+  reabrir(id: Id, actor: Actor): Promise<Caja>
   /** Solo una caja vacía: con documentos se perdería dónde están. */
   eliminar(id: Id, actor: Actor): Promise<void>
   cerrar(params: { cajaOrigenId: Id; cajaDestinoId: Id; movimientos: MovimientoDocumento[] }, actor: Actor): Promise<{ cajaOrigen: Caja; cajaDestino: Caja; documentos: Documento[] }>

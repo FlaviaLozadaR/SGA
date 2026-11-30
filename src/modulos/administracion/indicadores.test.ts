@@ -9,7 +9,6 @@ import {
   nombreDeArchivo,
   origenPorMes,
   resumenDeFiltros,
-  tiemposPorEtapa,
   volumenPorGerencia,
 } from './indicadores'
 
@@ -41,45 +40,6 @@ describe('volumen documental por gerencia', () => {
     expect(volumenPorGerencia(datos.documentos, datos.gerencias, con({ gerenciaId: doc.gerenciaId })).every((f) => subarbol.has(f.gerenciaId))).toBe(true)
     const porTipo = volumenPorGerencia(datos.documentos, datos.gerencias, con({ tipoDocumentalId: doc.tipoDocumentalId }))
     expect(porTipo.reduce((n, f) => n + f.ingresados, 0)).toBe(datos.documentos.filter((d) => d.estado !== 'anulado' && d.tipoDocumentalId === doc.tipoDocumentalId).length)
-  })
-})
-
-describe('tiempos de atención por etapa', () => {
-  it('devuelve las cuatro etapas medibles, con promedio entre el mínimo y el máximo, y solo con casos que tienen los dos hitos', () => {
-    const filas = tiemposPorEtapa(datos.solicitudes, datos.documentos, datos.historial, datos.gerencias, F)
-    expect(filas.map((f) => f.id)).toEqual(['ingreso', 'procesamiento', 'digitalizacion', 'calidad'])
-    for (const f of filas) {
-      if (f.muestras === 0) {
-        expect(f.promedio).toBeNull()
-        continue
-      }
-      expect(f.minimo!).toBeLessThanOrEqual(f.mediana!)
-      expect(f.mediana!).toBeLessThanOrEqual(f.maximo!)
-      expect(f.promedio!).toBeGreaterThanOrEqual(f.minimo!)
-      expect(f.promedio!).toBeLessThanOrEqual(f.maximo!)
-      expect(f.minimo!).toBeGreaterThanOrEqual(0)
-    }
-  })
-
-  it('calcula bien con un caso armado: días entre los hitos del historial', () => {
-    const solicitud = { ...datos.solicitudes[0]!, id: 's-t', estado: 'en_proceso' as const, fechaRecepcion: '2026-10-01' }
-    const doc = { ...datos.documentos[0]!, id: 'd-t', solicitudId: 's-t', estado: 'publicado' as const }
-    const ev = (entidad: 'solicitud' | 'documento', entidadId: string, accion: string, fecha: string) => ({ id: `${entidad}${accion}`, entidad, entidadId, usuarioId: 'u-paola', accion, fecha, valorAnterior: null, valorNuevo: null })
-    const historial = [
-      ev('solicitud', 's-t', 'Recibió la solicitud', '2026-10-01T09:00:00'),
-      ev('solicitud', 's-t', 'Asignó la solicitud', '2026-10-03T09:00:00'),
-      ev('documento', 'd-t', 'Registró el documento', '2026-10-04T09:00:00'),
-      ev('documento', 'd-t', 'Envió a calidad', '2026-10-07T09:00:00'),
-      ev('documento', 'd-t', 'Aprobó el lote: publicado', '2026-10-08T21:00:00'),
-    ]
-    const filas = tiemposPorEtapa([solicitud], [doc], historial, datos.gerencias, F)
-    expect(filas.map((f) => [f.id, f.muestras, f.promedio])).toEqual([
-      ['ingreso', 1, 2],
-      ['procesamiento', 1, 1],
-      ['digitalizacion', 1, 3],
-      ['calidad', 1, 1.5],
-    ])
-    expect(filas[0]).toMatchObject({ mediana: 2, minimo: 2, maximo: 2 })
   })
 })
 

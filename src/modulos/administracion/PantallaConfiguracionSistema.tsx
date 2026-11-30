@@ -1,19 +1,17 @@
-import { FileText, ListTree, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { FileText, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { SeccionCatalogosYCampos } from './SeccionCatalogosYCampos'
 import { SeccionSeguridad } from './SeccionSeguridad'
 import { SeccionTiposDocumentales } from './SeccionTiposDocumentales'
 
-export type PestanaDeConfiguracion = 'seguridad' | 'catalogo' | 'tipos'
+export type PestanaDeConfiguracion = 'seguridad' | 'tipos'
 
 const PESTANAS: { id: PestanaDeConfiguracion; etiqueta: string; descripcion: string; icono: LucideIcon }[] = [
   { id: 'seguridad', etiqueta: 'Roles y usuarios', descripcion: 'Usuarios del sistema: estado, rol y gerencias. Solo el administrador puede cambiarlos.', icono: ShieldCheck },
-  { id: 'catalogo', etiqueta: 'Catálogo de campos', descripcion: 'Catálogos y sus campos. Solo el administrador puede cambiarlos.', icono: ListTree },
-  { id: 'tipos', etiqueta: 'Tipos documentales', descripcion: 'Tiempos de retención, gerencias y campos de cada tipo. Solo el administrador puede cambiarlos.', icono: FileText },
+  { id: 'tipos', etiqueta: 'Tipos documentales', descripcion: 'Tipos documentales, sus campos, gerencias y si se digitalizan. Solo el administrador puede cambiarlos.', icono: FileText },
 ]
 
 /**
- * «Configuración del sistema»: Seguridad, Catálogo de campos y Tipos documentales, juntos en una sola pantalla con pestañas. La
+ * «Configuración del sistema»: Seguridad y Tipos documentales (el catálogo de campos se abre desde ahí), juntos en una sola pantalla con pestañas. La
  * pestaña se guarda en la dirección (`?pestana=`), para volver a ella o enviarla. Las pantallas de antes (`/configuracion/seguridad`,
  * etc.) abren esta misma pantalla en su pestaña.
  */
@@ -29,7 +27,7 @@ export function PantallaConfiguracionSistema({ pestanaInicial = 'seguridad' }: {
         <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
           Configuración del sistema
         </h1>
-        <p className="text-sm text-muted-foreground">Roles y usuarios, los campos que puede tener un documento y los tipos documentales, en un solo lugar.</p>
+        <p className="text-sm text-muted-foreground">Roles y usuarios y los tipos documentales con sus campos, en un solo lugar.</p>
       </div>
 
       <div role="tablist" aria-label="Secciones de configuración" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1">
@@ -53,7 +51,6 @@ export function PantallaConfiguracionSistema({ pestanaInicial = 'seguridad' }: {
       <div id="panel-configuracion" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-4">
         <p className="text-sm text-muted-foreground">{actual.descripcion}</p>
         {pestana === 'seguridad' && <SeccionSeguridad />}
-        {pestana === 'catalogo' && <SeccionCatalogosYCampos />}
         {pestana === 'tipos' && <SeccionTiposDocumentales />}
       </div>
     </div>

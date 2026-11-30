@@ -20,6 +20,7 @@ const PANTALLAS_ANCHAS: Record<string, string> = {
   'archivo-final': 'lg:py-8',
   etiqueta: 'lg:py-6',
   indicadores: 'lg:py-8',
+  cajas: 'lg:py-8',
 }
 
 export function AppShell() {

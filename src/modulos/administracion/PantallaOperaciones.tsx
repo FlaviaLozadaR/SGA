@@ -20,7 +20,6 @@ import { ETAPAS, dos } from '../inicio/etapas'
 import { agruparPorSolicitud, contarPorEtapa, ESTADOS_ASIGNABLES_DESDE_OPERACIONES, eventoDeRecoleccion, filasDeOperaciones, filtrarOperaciones, formatearTranscurrido, transicionesDeEtapa, type FilaDeOperaciones, type PestanaDeOperaciones } from './operaciones'
 import { Link, useSearchParams } from 'react-router-dom'
 import { paginarEntrega } from '../documentos/entrega'
-import { DialogoCorregirRecoleccion } from './DialogoCorregirRecoleccion'
 import { ObservacionesDeEtapa } from '../solicitudes/ObservacionesDeEtapa'
 import { resumirHistorial, type LineaDeHistorial } from './historialResumido'
 import { etapaDelDocumento } from './repositorio'
@@ -56,6 +55,8 @@ export function PantallaOperaciones() {
   const vista = parametros.get('vista') === 'caja' ? 'caja' : 'documento'
   // Lo marcado en Archivo Intermedio se conserva al pasar de Vista Documento a Vista Caja y al revés.
   const [marcadosAI, setMarcadosAI] = useState<ReadonlySet<string>>(new Set())
+  // Junto a «Organizar cajas»: ahí ponen las dos vistas el aviso y el botón de enviar a Archivo Externo.
+  const [lugarDeEnvio, setLugarDeEnvio] = useState<HTMLDivElement | null>(null)
   const pestanaPedida = parametros.get('etapa')
   const pestana: PestanaDeOperaciones = PESTANAS.some((p) => p.id === pestanaPedida) ? (pestanaPedida as PestanaDeOperaciones) : 'todas'
 
@@ -191,11 +192,13 @@ export function PantallaOperaciones() {
                     </button>
                   ))}
                 </div>
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                <div ref={setLugarDeEnvio} className="contents" />
                 {actor.rol !== 'usuario' && (
                   <Link
                     to="/cajas?pestana=organizar"
                     state={{ marcados: [...marcadosAI] }}
-                    className="inline-flex h-10 items-center gap-2 rounded-full bg-amarillo pr-3 pl-4 text-sm font-semibold whitespace-nowrap text-neutral-900 shadow-sm transition hover:shadow-md hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-amarillo bg-amarillo/30 pr-3 pl-4 text-sm font-semibold whitespace-nowrap text-neutral-900 shadow-sm transition hover:bg-amarillo/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                   >
                     <Package className="size-4" aria-hidden />
                     Organizar cajas
@@ -203,11 +206,13 @@ export function PantallaOperaciones() {
                     <ChevronRight className="size-4" aria-hidden />
                   </Link>
                 )}
+                </div>
               </div>
               {vista === 'caja' ? (
-                <ArchivoIntermedioPorCaja texto={texto} alCambiar={reintentar} soloEnvio seleccionCompartida={{ marcados: marcadosAI, alMarcar: setMarcadosAI }} />
+                <ArchivoIntermedioPorCaja texto={texto} alCambiar={reintentar} soloEnvio lugarDeEnvio={lugarDeEnvio} seleccionCompartida={{ marcados: marcadosAI, alMarcar: setMarcadosAI }} />
               ) : (
                 <ArchivoIntermedioPorDocumento
+                  lugarDeEnvio={lugarDeEnvio}
                   texto={texto}
                   alCambiar={reintentar}
                   seleccionCompartida={{ marcados: marcadosAI, alMarcar: setMarcadosAI }}
@@ -403,7 +408,7 @@ export function PantallaOperaciones() {
           </>
         )}
       </EstadoBloque>
-      <PanelLogOperaciones fila={logAbierto && { ...(filas.find((f) => f.id === logAbierto.id) ?? logAbierto), variosDocumentos: logAbierto.variosDocumentos }} alCerrar={() => setLogAbierto(null)} alCambiar={reintentar} />
+      <PanelLogOperaciones fila={logAbierto && { ...(filas.find((f) => f.id === logAbierto.id) ?? logAbierto), variosDocumentos: logAbierto.variosDocumentos }} alCerrar={() => setLogAbierto(null)} />
     </div>
   )
 }
@@ -424,10 +429,8 @@ function ayudaEtapaSinCambio(fila: FilaDeOperaciones): string {
   return 'La etapa no se cambia aquí: avanza sola con el trabajo del flujo.'
 }
 
-function PanelLogOperaciones({ fila, alCerrar, alCambiar }: { fila: (FilaDeOperaciones & { variosDocumentos?: boolean }) | null; alCerrar: () => void; alCambiar: () => void }) {
+function PanelLogOperaciones({ fila, alCerrar }: { fila: (FilaDeOperaciones & { variosDocumentos?: boolean }) | null; alCerrar: () => void }) {
   const { gerencias, tiposDocumentales, usuarios } = useDatosComunes()
-  const actor = useActor()
-  const [corrigiendo, setCorrigiendo] = useState(false)
   // Por defecto, el historial resumido; el completo, solo si se pide.
   const [completo, setCompleto] = useState(false)
   useEffect(() => setCompleto(false), [fila?.id])
@@ -564,21 +567,29 @@ function PanelLogOperaciones({ fila, alCerrar, alCambiar }: { fila: (FilaDeOpera
                               <CalendarDays className="size-4 text-emerald-700" aria-hidden />
                               {recoleccion ? formatearFechaHora(recoleccion.fecha) : 'Pendiente de registrar'}
                             </span>
-                            {recoleccion && actor.rol === 'colaborador' && (
-                              <button type="button" className="mt-1 block w-full text-right text-sm font-medium text-primary hover:underline" onClick={() => setCorrigiendo(true)}>
-                                Editar fecha y hora
-                              </button>
-                            )}
                           </DatoLog>
                           <DatoLog etiqueta="Recolectado por">{recoleccion ? nombreUsuario(recoleccion.usuarioId) : 'Pendiente de registrar'}</DatoLog>
                           {anotada?.observacion && <DatoLog etiqueta="Observación de la recolección">{anotada.observacion}</DatoLog>}
                         </>
+                      )}
+                      {fila.solicitud.formato === 'fisico' && fila.solicitud.estado === 'completada' && (
+                        <DatoLog etiqueta="Organización">
+                          {fila.solicitud.organizada ? (
+                            <span className="text-primary">
+                              Organizada el {formatearFechaHora(fila.solicitud.organizada.fecha)} por {nombreUsuario(fila.solicitud.organizada.porId)}
+                            </span>
+                          ) : (
+                            <span className="text-amber-800">Pendiente: faltan documentos en cajas cerradas</span>
+                          )}
+                        </DatoLog>
                       )}
                       {fila.solicitud.formato === 'digital' && (
                         <DatoLog etiqueta="Fecha de recepción">{formatearFecha(fila.solicitud.fechaRecepcion)}</DatoLog>
                       )}
                     </dl>
 
+                    <div className="mb-3 empty:hidden">
+                    </div>
                     <div className="mb-6 empty:hidden">
                       {/* Aquí solo se leen: se anotan en «Nuevo documento». */}
                       <ObservacionesDeEtapa solicitudId={fila.solicitud.id} soloLectura />
@@ -642,18 +653,6 @@ function PanelLogOperaciones({ fila, alCerrar, alCambiar }: { fila: (FilaDeOpera
                 )}
               </EstadoBloque>
             </section>
-            {corrigiendo && recoleccion && (
-              <DialogoCorregirRecoleccion
-                solicitud={fila.solicitud}
-                fechaActual={recoleccion.fecha}
-                actor={actor}
-                alCerrar={() => setCorrigiendo(false)}
-                alTerminar={() => {
-                  consulta.reintentar()
-                  alCambiar()
-                }}
-              />
-            )}
             <div className="border-t p-4">
               <Button className="w-full" onClick={alCerrar}>
                 Cerrar log

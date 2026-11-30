@@ -1,4 +1,5 @@
 import type { Documento, Solicitud, TablaRetencion, TipoAdministrado, TipoDocumental } from '@/modelo'
+import { filasDeOperaciones } from './operaciones'
 
 const SIN_TIEMPOS = { tiempoAI: 0, tiempoAC: 0, tiempoCE: 0, unidad: 'meses' }
 
@@ -9,15 +10,22 @@ const SIN_TIEMPOS = { tiempoAI: 0, tiempoAC: 0, tiempoCE: 0, unidad: 'meses' }
 export function vistaDeTipos(
   tipos: readonly TipoDocumental[],
   retencion: readonly TablaRetencion[],
-  documentos: readonly Pick<Documento, 'tipoDocumentalId'>[],
-  solicitudes: readonly Pick<Solicitud, 'tipoDocumentalIds'>[],
+  documentos: readonly Documento[],
+  solicitudes: readonly Solicitud[],
   unidadPorOmision = SIN_TIEMPOS.unidad,
 ): TipoAdministrado[] {
+  // La etapa de cada documento se decide igual que en Operaciones.
+  const filas = filasDeOperaciones(solicitudes, documentos, [])
   return tipos.map((tipo) => {
+    const suyas = filas.filter((f) => f.documento?.tipoDocumentalId === tipo.id)
+    const en = (etapa: string) => suyas.filter((f) => f.etapa === etapa).length
     const tiempos = retencion.find((r) => r.tipoDocumentalId === tipo.id)
     return {
       id: tipo.id,
       nombre: tipo.nombre,
+      descripcion: tipo.descripcion ?? '',
+      requiereDigitalizacion: tipo.requiereDigitalizacion !== false,
+      enEtapa: { ingreso: en('ingreso'), produccion: en('procesamiento'), calidad: en('calidad'), digitalizacion: en('digitalizacion') },
       gerenciaIds: [...tipo.gerenciaIds],
       campos: tipo.campos.map((c) => ({ ...c })),
       camposBase: tipo.camposBase.map((c) => ({ ...c })),

@@ -27,7 +27,7 @@ import { descriptoresDelTipo } from '../documentos/campos'
 import { sugerenciasDelOcr } from '../documentos/sugerencias'
 import { LectorOcrDelDocumento, type LecturaAplicada } from './LectorOcrDelDocumento'
 import type { ResultadoOcr } from '@/servicios'
-import { textoSinResponsable, ETIQUETAS_ROL, esOperativo, motivoNoPermitidoDocumento, motivoNoPuedeRegistrarEn, type CajaYContenedor, type ClaveDeAnotacion, ETAPAS_DE_TRABAJO, cajasDeCadaEtapa, type Documento, type Proveedor, cajasParaGuardar, siguienteCodigoBarras, compartidoDeLaSolicitud, esArchivoFinal, ETIQUETAS_PROCESO_DE_CAJA, motivoCajaDeOtraGerencia, puedeEnCajas } from '@/modelo'
+import { exigePdf, textoSinResponsable, ETIQUETAS_ROL, esOperativo, motivoNoPermitidoDocumento, motivoNoPuedeRegistrarEn, type CajaYContenedor, type ClaveDeAnotacion, ETAPAS_DE_TRABAJO, cajasDeCadaEtapa, type Documento, type Proveedor, cajasParaGuardar, siguienteCodigoBarras, compartidoDeLaSolicitud, esArchivoFinal, ETIQUETAS_PROCESO_DE_CAJA, motivoCajaDeOtraGerencia, puedeEnCajas } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
@@ -239,6 +239,8 @@ export function PantallaNuevoDocumento() {
   // Lo que la solicitud ya tiene anotado (caja, contenedor y folio) aparece al elegirla.
   // Si parte de la solicitud ya pasó al Archivo, cada lado muestra lo suyo: el que pasó, su caja; los pendientes, la de ellos.
   const pendientes = documentosDeLaSolicitud.filter((d) => d.estado !== 'publicado')
+  /** Su tipo y el formato dicen si el PDF es obligatorio. */
+  const faltaPdf = (d: { tipoDocumentalId: string } | undefined) => exigePdf(tiposDocumentales.find((t) => t.id === d?.tipoDocumentalId), solicitud?.formato ?? 'fisico')
   const yaPaso = documentoEditado?.estado === 'publicado' && solicitudBase?.estado !== 'completada'
   useEffect(() => {
     const suyo = documentoEditado?.estado === 'publicado' ? documentoEditado : undefined
@@ -308,7 +310,7 @@ export function PantallaNuevoDocumento() {
     if (!datos) return []
     const cocidos = listarCocidos(datos.cajasCreadas, datos.documentos, datos.contenedores)
     return datos.cajasCreadas
-      .filter((c) => c.estado !== 'cerrada' && c.gerenciaId === solicitudBase?.gerenciaId)
+      .filter((c) => c.estado !== 'cerrada' && !c.cierre && c.gerenciaId === solicitudBase?.gerenciaId)
       .map((c) => ({
         numero: c.numero,
         contenedores: cocidos.filter((k) => k.cajaId === c.id).map((k) => k.texto),
@@ -429,7 +431,7 @@ export function PantallaNuevoDocumento() {
       return
     }
     // Con varios documentos pendientes pueden pasar otros: la ventana dice a cuáles les falta el PDF.
-    if (pendientes.length <= 1 && !documentoEditado?.pdf) {
+    if (pendientes.length <= 1 && !documentoEditado?.pdf && faltaPdf(documentoEditado)) {
       toast.error('Carga el PDF del documento en la pestaña Imagen antes de enviarlo al Archivo.')
       setPestana('imagen')
       return
@@ -968,7 +970,7 @@ export function PantallaNuevoDocumento() {
           notaDeLaEleccion="Preseleccionado automáticamente por haber realizado la etapa de Digitalización."
           cajasDelDestino={fisico ? opcionesDeCaja : undefined}
           cajaInicial={[ultimaCajaAnotada(documentosDeLaSolicitud), cajasVisibles.trabajo].find((c) => c && opcionesDeCaja.some((o) => o.numero === c.caja))}
-          documentos={pendientes.map((d) => ({ id: d.id, codigo: d.codigoDocumento ?? d.codigoBarras, titulo: d.titulo, ...(d.pdf ? {} : { falta: 'Falta cargar el PDF' }) }))}
+          documentos={pendientes.map((d) => ({ id: d.id, codigo: d.codigoDocumento ?? d.codigoBarras, titulo: d.titulo, ...(!d.pdf && faltaPdf(d) ? { falta: 'Falta cargar el PDF' } : {}) }))}
           textoDelBoton="Enviar al Archivo"
           alCerrar={() => setEnviandoAlArchivo(false)}
           alConfirmar={async (responsableId, _destino, caja, _atendieron, documentoIds) => {

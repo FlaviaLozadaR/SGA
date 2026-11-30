@@ -1,3 +1,4 @@
+import type { TiempoEstandar } from './tiempos'
 import type { FechaHoraISO, FechaISO, Id, ProcesoArchivo, Rol } from './comunes'
 import type { CampoBase } from './documento'
 import type { ClaseDocumento } from './flujo'
@@ -150,6 +151,11 @@ export interface CampoAdministrado {
 export interface TipoAdministrado {
   id: Id
   nombre: string
+  descripcion: string
+  /** Si sus documentos físicos exigen PDF en Digitalización. */
+  requiereDigitalizacion: boolean
+  /** Cuántos de sus documentos están hoy en cada etapa. */
+  enEtapa: { ingreso: number; produccion: number; calidad: number; digitalizacion: number }
   gerenciaIds: Id[]
   /** Campos propios del tipo, con su orden, obligatoriedad y marca «G». */
   campos: CampoDeTipo[]
@@ -214,8 +220,15 @@ export interface CampoBaseDeTipo {
 }
 
 /** Define qué campos pide un documento: el formulario de registro es dinámico. */
+/** ¿Hay que cargarle el PDF? Lo digital siempre; lo físico, salvo que su tipo diga que no requiere digitalizarse. */
+export const exigePdf = (tipo: { requiereDigitalizacion?: boolean } | undefined, formato: 'fisico' | 'digital' | string): boolean =>
+  formato === 'digital' || tipo?.requiereDigitalizacion !== false
+
 export interface TipoDocumental {
   id: Id
+  descripcion?: string
+  /** Sin indicarlo, sí requiere. */
+  requiereDigitalizacion?: boolean
   /** Cómo se lee en las listas: «Tipo › Subtipo», o solo el nombre si el tipo no tiene subtipos aparte. */
   nombre: string
   /** El Tipo documental (primer desplegable). Si falta, el tipo es el propio nombre. */
@@ -295,6 +308,8 @@ export interface RegistroError {
 
 /** Valores que el contexto deja sin confirmar: se editan en `datos/configuracion.json`. */
 export interface ConfiguracionEjemplo {
+  /** Minutos por documento de cada actividad; sin definir, valen los de ejemplo. */
+  tiemposEstandar?: TiempoEstandar[]
   tiposContenedor: string[]
   ubicacionesTemporales: string[]
   unidadRetencionPorDefecto: string

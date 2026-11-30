@@ -40,7 +40,7 @@ const COLUMNAS: { id: ColumnaCampos; titulo: string; derecha?: boolean }[] = [
 
 const nombreDelTipo = (tipo: TipoDeDato) => `${tipo} · ${NOMBRES_TIPO_DE_DATO[tipo]}`
 
-export function SeccionCatalogosYCampos() {
+export function SeccionCatalogosYCampos({ sinAgregar = false }: { sinAgregar?: boolean }) {
   const consulta = useConsulta(() => listarTodo(servicios.camposAdministrados), 'admin:campos')
   const recargarComunes = useRecargarDatosComunes()
   // Cada cambio llega también a las demás pantallas (los formularios leen los campos de los catálogos comunes).
@@ -84,11 +84,6 @@ export function SeccionCatalogosYCampos() {
 
   return (
     <section className="space-y-4" aria-label="Catálogos y campos">
-      <div className="rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-        <strong className="font-medium text-foreground">Datos de ejemplo.</strong> Un catálogo es un grupo de campos; un campo puede usarse en varios tipos
-        documentales. Los campos propios ya se usan en Crear documento. Los datos fijos (pedido, proveedor, fechas…) todavía no se configuran aquí.
-      </div>
-
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-72 max-w-full">
           <Label htmlFor="filtro-catalogo" className="sr-only">
@@ -115,9 +110,11 @@ export function SeccionCatalogosYCampos() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setAgregando(true)}>
-          <Plus aria-hidden /> Agregar campo
-        </Button>
+        {!sinAgregar && (
+          <Button onClick={() => setAgregando(true)}>
+            <Plus aria-hidden /> Agregar campo
+          </Button>
+        )}
         <div className="ml-auto flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2 text-sm">
             <Label htmlFor="por-pagina" className="font-normal text-muted-foreground">
@@ -356,7 +353,7 @@ interface PropsDialogo {
   alTerminar: () => void
 }
 
-function DialogoAgregar({ campos, alCerrar, alTerminar }: Pick<PropsDialogo, 'alCerrar'> & { campos: readonly CampoAdministrado[]; alTerminar: (idNuevo: string) => void }) {
+export function FormularioDeCampo({ campos, alCerrar, alTerminar }: Pick<PropsDialogo, 'alCerrar'> & { campos: readonly CampoAdministrado[]; alTerminar: (idNuevo: string) => void }) {
   const actor = useActor()
   const [catalogo, setCatalogo] = useState('')
   const [nombre, setNombre] = useState('')
@@ -386,13 +383,8 @@ function DialogoAgregar({ campos, alCerrar, alTerminar }: Pick<PropsDialogo, 'al
   }
 
   return (
-    <Dialog open onOpenChange={(abierto) => !abierto && alCerrar()}>
-      <DialogContent>
         <form onSubmit={enviar} noValidate className="space-y-4">
-          <DialogHeader>
-            <DialogTitle>Agregar campo</DialogTitle>
-            <DialogDescription>El campo se crea sin uso: ningún tipo documental ni documento lo usa todavía.</DialogDescription>
-          </DialogHeader>
+          
           <div className="space-y-1.5">
             <Label htmlFor="nuevo-catalogo">Catálogo</Label>
             <Select value={catalogo} onValueChange={setCatalogo}>
@@ -455,6 +447,18 @@ function DialogoAgregar({ campos, alCerrar, alTerminar }: Pick<PropsDialogo, 'al
             </Button>
           </DialogFooter>
         </form>
+  )
+}
+
+function DialogoAgregar(props: Pick<PropsDialogo, 'alCerrar'> & { campos: readonly CampoAdministrado[]; alTerminar: (idNuevo: string) => void }) {
+  return (
+    <Dialog open onOpenChange={(abierto) => !abierto && props.alCerrar()}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Agregar campo</DialogTitle>
+          <DialogDescription>Queda disponible para los tipos documentales.</DialogDescription>
+        </DialogHeader>
+        <FormularioDeCampo {...props} />
       </DialogContent>
     </Dialog>
   )

@@ -1,10 +1,10 @@
 import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
-import type { Documento, EstadoDocumento, EventoHistorial, Gerencia, Id, Solicitud, Usuario } from '@/modelo'
+import type { Documento, EstadoDocumento, Gerencia, Id, Solicitud, Usuario } from '@/modelo'
 
 /**
  * Reportes e indicadores de gestión: todos los cálculos, como funciones puras sobre los datos del sistema. La pantalla solo los
- * muestra y los descarga. Los cuatro reportes comparten los mismos filtros.
+ * muestra y los descarga. Los tres reportes comparten los mismos filtros.
  */
 
 export interface FiltrosIndicadores {
@@ -58,93 +58,7 @@ export function volumenPorGerencia(documentos: readonly Documento[], gerencias: 
   return [...porGerencia.values()].sort((a, b) => b.ingresados - a.ingresados || a.gerencia.localeCompare(b.gerencia, 'es'))
 }
 
-// ---------- 2. Tiempos de atención por etapa ----------
-
-export type EtapaMedida = 'ingreso' | 'procesamiento' | 'digitalizacion' | 'calidad'
-
-/** Qué mide cada etapa, entre qué dos hitos del historial. */
-export const MEDIDAS_DE_ETAPA: { id: EtapaMedida; etapa: string; desde: string; hasta: string }[] = [
-  { id: 'ingreso', etapa: 'Ingreso', desde: 'la recepción de la solicitud', hasta: 'su asignación a un responsable' },
-  { id: 'procesamiento', etapa: 'Producción', desde: 'la asignación de la solicitud', hasta: 'el registro del documento' },
-  { id: 'digitalizacion', etapa: 'Digitalización', desde: 'el registro del documento', hasta: 'su envío a Calidad' },
-  { id: 'calidad', etapa: 'Control de Calidad', desde: 'el envío a Calidad', hasta: 'la aprobación (publicación)' },
-]
-
-export interface FilaDeTiempo {
-  id: EtapaMedida
-  etapa: string
-  /** Qué hitos delimitan la etapa. */
-  mide: string
-  /** Cuántos casos tenían los dos hitos registrados: sobre ellos se calcula. */
-  muestras: number
-  promedio: number | null
-  mediana: number | null
-  minimo: number | null
-  maximo: number | null
-}
-
-const DIA_MS = 86_400_000
-const aMs = (fecha: string) => Date.parse(fecha.length === 10 ? `${fecha}T00:00:00` : fecha)
-const dias = (desde: string | undefined, hasta: string | undefined): number | null => {
-  if (!desde || !hasta) return null
-  const diferencia = (aMs(hasta) - aMs(desde)) / DIA_MS
-  return Number.isNaN(diferencia) || diferencia < 0 ? null : diferencia
-}
-
-/** La fecha del primer evento de la entidad cuya acción empieza con el texto (sin tildes ni mayúsculas). */
-function primerEvento(eventos: readonly EventoHistorial[] | undefined, accion: string): string | undefined {
-  return (eventos ?? [])
-    .filter((e) => normalizarTexto(e.accion).startsWith(accion))
-    .map((e) => e.fecha)
-    .sort()[0]
-}
-
-const resumir = (valores: number[]) => {
-  if (valores.length === 0) return { promedio: null, mediana: null, minimo: null, maximo: null }
-  const ordenados = [...valores].sort((a, b) => a - b)
-  const medio = Math.floor(ordenados.length / 2)
-  const mediana = ordenados.length % 2 === 1 ? ordenados[medio]! : (ordenados[medio - 1]! + ordenados[medio]!) / 2
-  return { promedio: valores.reduce((a, b) => a + b, 0) / valores.length, mediana, minimo: ordenados[0]!, maximo: ordenados.at(-1)! }
-}
-
-/**
- * Cuántos días tarda cada etapa, a partir de lo que quedó en el Historial. Solo cuentan los casos que tienen los dos hitos; los
- * demás no entran. Es una aproximación: depende de cuántos eventos haya registrados.
- */
-export function tiemposPorEtapa(solicitudes: readonly Solicitud[], documentos: readonly Documento[], historial: readonly EventoHistorial[], gerencias: readonly Gerencia[], filtros: FiltrosIndicadores): FilaDeTiempo[] {
-  const subarbol = subarbolDe(filtros, gerencias)
-  const eventosDe = new Map<string, EventoHistorial[]>()
-  for (const e of historial) eventosDe.set(`${e.entidad}:${e.entidadId}`, [...(eventosDe.get(`${e.entidad}:${e.entidadId}`) ?? []), e])
-
-  const muestras: Record<EtapaMedida, number[]> = { ingreso: [], procesamiento: [], digitalizacion: [], calidad: [] }
-  const agregar = (etapa: EtapaMedida, valor: number | null) => {
-    if (valor !== null) muestras[etapa].push(valor)
-  }
-  const dePorSolicitud = new Map<Id, Solicitud>()
-  for (const s of solicitudes) {
-    if (s.estado === 'cancelada' || !enRango(s.fechaRecepcion, filtros.desde, filtros.hasta) || !enGerencia(s.gerenciaId, subarbol)) continue
-    dePorSolicitud.set(s.id, s)
-    const eventos = eventosDe.get(`solicitud:${s.id}`)
-    const recibida = primerEvento(eventos, 'recibio la solicitud') ?? s.fechaRecepcion
-    agregar('ingreso', dias(recibida, primerEvento(eventos, 'asigno la solicitud')))
-  }
-  for (const d of documentos) {
-    const solicitud = dePorSolicitud.get(d.solicitudId)
-    if (!solicitud || d.estado === 'anulado') continue
-    const deSolicitud = eventosDe.get(`solicitud:${solicitud.id}`)
-    const deDocumento = eventosDe.get(`documento:${d.id}`)
-    const asignada = primerEvento(deSolicitud, 'asigno la solicitud')
-    const registrado = primerEvento(deDocumento, 'registro el documento')
-    const aCalidad = primerEvento(deDocumento, 'envio a calidad')
-    const publicado = primerEvento(deDocumento, 'aprobo el lote')
-    agregar('procesamiento', dias(asignada, registrado))
-    agregar('digitalizacion', dias(registrado, aCalidad))
-    agregar('calidad', dias(aCalidad, publicado))
-  }
-  return MEDIDAS_DE_ETAPA.map((m) => ({ id: m.id, etapa: m.etapa, mide: `Desde ${m.desde} hasta ${m.hasta}`, muestras: muestras[m.id].length, ...resumir(muestras[m.id]) }))
-}
-
-// ---------- 3. Origen físico vs digital ----------
+// ---------- 2. Origen físico vs digital ----------
 
 export interface FilaDeOrigen {
   /** `AAAA-MM`. */
@@ -173,7 +87,7 @@ export function origenPorMes(solicitudes: readonly Solicitud[], gerencias: reado
     .map(([mes, c]) => ({ mes, ...c, total: c.fisico + c.digital, porcentajeDigital: Math.round((c.digital * 100) / (c.fisico + c.digital)) }))
 }
 
-// ---------- 4. Carga operativa por responsable ----------
+// ---------- 3. Carga operativa por responsable ----------
 
 export interface FilaDeCarga {
   usuarioId: Id

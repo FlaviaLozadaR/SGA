@@ -1,6 +1,7 @@
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
-import { Boxes, ChevronDown, ChevronRight, Eye, Loader2, Package, Pencil, Plus, ScrollText, Search, Trash2 } from 'lucide-react'
-import { Fragment, useMemo, useState, type FormEvent, useEffect } from 'react'
+import { paginarEntrega } from '@/modulos/documentos/entrega'
+import { Boxes, ChevronDown, ChevronRight, Loader2, Package, Pencil, Plus, ScrollText, Search, Trash2 } from 'lucide-react'
+import { Fragment, useMemo, useState, useEffect } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -12,10 +13,11 @@ import { useConsulta } from '@/hooks/useConsulta'
 import { ETIQUETAS_ESTADO_CAJA } from '@/lib/etiquetas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
-import { ETIQUETAS_PROCESO_DE_CAJA, problemasDelNumero, puedeEnCajas, type Actor, type Caja, type EventoHistorial } from '@/modelo'
+import { ETIQUETAS_PROCESO_DE_CAJA, puedeEnCajas, type Actor, type Caja } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
+import { BotonCierre, MarcaCerrada } from '../cajas/BotonCierre'
 import { DialogoCaja } from '../cajas/DialogoCaja'
 import { ArchivoIntermedioPorCaja } from '../cajas/ArchivoIntermedioPorCaja'
 import { CajasEnArchivoExterno } from '../cajas/CajasEnArchivoExterno'
@@ -85,9 +87,9 @@ function OrganizarCajas() {
   }
   return (
     <div className="space-y-3">
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
-        <Input type="search" aria-label="Buscar en Archivo Intermedio" placeholder="Buscar solicitud, documento o caja…" className="pl-8" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <div className="relative rounded-xl border bg-card p-3">
+        <Search className="pointer-events-none absolute top-1/2 left-6 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input type="search" aria-label="Buscar en Archivo Intermedio" placeholder="Buscar solicitud, documento o caja…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
       </div>
       <ArchivoIntermedioPorCaja texto={texto} alCambiar={() => {}} />
     </div>
@@ -111,11 +113,10 @@ function AdministrarCajas() {
   const [abierta, setAbierta] = useState<string | null>(null)
 
   const consulta = useConsulta(async () => {
-    const [cajas, documentos, contenedores, historial] = await Promise.all([listarTodo(servicios.cajas), listarTodo(servicios.documentos), listarTodo(servicios.contenedores), listarTodo(servicios.historial)])
+    const [cajas, documentos, contenedores] = await Promise.all([listarTodo(servicios.cajas), listarTodo(servicios.documentos), listarTodo(servicios.contenedores)])
     return {
       cajas,
       contenido: new Map(cajas.map((c) => [c.id, contenidoDeCaja(c, documentos, contenedores)])),
-      historial: historial.filter((e) => e.entidad === 'caja'),
     }
   }, 'cajas')
 
@@ -213,7 +214,7 @@ function AdministrarCajas() {
                     const editable = caja.estado !== 'cerrada'
                     return (
                       <Fragment key={caja.id}>
-                        <tr className={`border-b last:border-0 ${marcadas.has(caja.id) ? 'bg-primary/5' : ''}`}>
+                        <tr className={`${desplegada ? '' : 'border-b last:border-0'} ${marcadas.has(caja.id) ? 'bg-primary/5' : ''}`}>
                           {puedeModificar && (
                             <td className="px-3 py-3">
                               <input type="checkbox" aria-label={`Seleccionar la caja ${caja.numero}`} checked={marcadas.has(caja.id)} onChange={(e) => marcar([caja.id], e.target.checked)} />
@@ -240,16 +241,14 @@ function AdministrarCajas() {
                           <td className="px-3 py-3">{caja.ubicacion || '—'}</td>
                           <td className="min-w-40 px-3 py-3">{caja.descripcion || '—'}</td>
                           <td className="px-3 py-3 font-mono text-xs whitespace-nowrap">{precintos.length > 0 ? precintos.map((p) => <span key={p} className="block">{p}</span>) : '—'}</td>
-                          <td className="px-3 py-3 whitespace-nowrap">{ETIQUETAS_ESTADO_CAJA[caja.estado]}</td>
+                          <td className="px-3 py-3 whitespace-nowrap">{caja.cierre ? <MarcaCerrada caja={caja} /> : ETIQUETAS_ESTADO_CAJA[caja.estado]}</td>
                           <td className="px-3 py-3">{contenido.total}</td>
                           <td className="px-3 py-3">
                             <div className="flex gap-1">
-                              <Button type="button" variant="outline" size="icon-sm" title="Ver contenido" aria-label={`Ver contenido de la caja ${caja.numero}`} onClick={() => setAbierta(desplegada ? null : caja.id)}>
-                                <Eye aria-hidden />
-                              </Button>
                               <Button type="button" variant="outline" size="icon-sm" title="Ver log" aria-label={`Ver log de la caja ${caja.numero}`} onClick={() => setConLog(caja)}>
                                 <ScrollText aria-hidden />
                               </Button>
+                              <BotonCierre caja={caja} alCambiar={consulta.reintentar} tamano="icon-sm" />
                               {puedeModificar && (
                                 <>
                                   <Button type="button" variant="outline" size="icon-sm" title={editable ? 'Editar' : 'Una caja cerrada no se modifica'} aria-label={`Editar la caja ${caja.numero}`} disabled={!editable} onClick={() => setFormulario(caja)}>
@@ -264,17 +263,10 @@ function AdministrarCajas() {
                           </td>
                         </tr>
                         {desplegada && (
-                          <tr className="border-b bg-muted/20">
+                          <tr className="border-b">
                             <td colSpan={puedeModificar ? 2 : 1} />
-                            <td colSpan={COLUMNAS.length} className="px-3 py-4">
-                              <DetalleDeCaja
-                                caja={caja}
-                                contenido={contenido}
-                                eventos={consulta.datos!.historial.filter((e) => e.entidadId === caja.id)}
-                                puedeCrear={puedeCrear}
-                                actor={actor}
-                                alCambiar={consulta.reintentar}
-                              />
+                            <td colSpan={COLUMNAS.length} className="px-3 pt-0 pb-3">
+                              <DetalleDeCaja caja={caja} contenido={contenido} />
                             </td>
                           </tr>
                         )}
@@ -326,104 +318,74 @@ function AdministrarCajas() {
   )
 }
 
-/** Lo que tiene una caja (contenedores y documentos) y su historial. */
-function DetalleDeCaja({ caja, contenido, eventos, puedeCrear, actor, alCambiar }: { caja: Caja; contenido: ContenidoDeCaja; eventos: readonly EventoHistorial[]; puedeCrear: boolean; actor: Actor; alCambiar: () => void }) {
-  const { usuarios } = useDatosComunes()
-  const [vista, setVista] = useState<'contenido' | 'historial'>('contenido')
-  const [numero, setNumero] = useState('')
-  const [guardando, setGuardando] = useState(false)
-  const problema = numero !== '' ? problemasDelNumero(numero, 'el contenedor')[0] : undefined
-
-  async function agregar(evento: FormEvent) {
-    evento.preventDefault()
-    if (numero.trim() === '' || guardando) return
-    setGuardando(true)
-    try {
-      await servicios.contenedores.crear({ cajaId: caja.id, texto: numero }, actor)
-      toast.success(`Contenedor «${numero.trim()}» creado en la caja ${caja.numero}.`)
-      setNumero('')
-      alCambiar()
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo crear el contenedor.')
-    } finally {
-      setGuardando(false)
-    }
-  }
+/** Lo que tiene una caja: sus contenedores y documentos. */
+function DetalleDeCaja({ caja, contenido }: { caja: Caja; contenido: ContenidoDeCaja }) {
+  // Los cocidos van uno debajo del otro, cerrados: se abre el que se quiera ver.
+  const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(new Set())
+  const [paginaDeCocidos, setPaginaDeCocidos] = useState(1)
+  const [paginaEnCocido, setPaginaEnCocido] = useState<Record<string, number>>({})
+  const cocidos = paginarEntrega(contenido.contenedores, paginaDeCocidos)
+  const todosAbiertos = cocidos.filas.every((c) => abiertos.has(c.texto))
 
   return (
     <div className="space-y-3">
-      <div role="tablist" aria-label={`Detalle de la caja ${caja.numero}`} className="flex gap-1 text-sm">
-        {(['contenido', 'historial'] as const).map((v) => (
-          <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)} className={`rounded-md px-3 py-1 font-medium ${vista === v ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
-            {v === 'contenido' ? `Contenido (${contenido.total})` : 'Historial'}
-          </button>
-        ))}
-      </div>
-
-      {vista === 'historial' ? (
-        eventos.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin movimientos anotados.</p>
-        ) : (
-          <ul className="max-h-72 divide-y overflow-y-auto rounded-md border bg-background text-xs">
-            {[...eventos].reverse().map((e) => (
-              <li key={e.id} className="px-3 py-2">
-                <span className="font-medium">{e.accion}</span>
-                {(e.valorAnterior || e.valorNuevo) && <span> · {e.valorAnterior ?? '—'} → {e.valorNuevo ?? '—'}</span>}
-                {e.detalle && <span className="block text-muted-foreground">{e.detalle}</span>}
-                <span className="block text-muted-foreground">
-                  {usuarios.find((u) => u.id === e.usuarioId)?.nombre ?? e.usuarioId} · {new Date(e.fecha).toLocaleString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )
+      {contenido.contenedores.length === 0 ? (
+        <p className="py-1 text-xs text-muted-foreground">Esta caja todavía no tiene contenedores ni documentos.</p>
       ) : (
         <>
-          {contenido.contenedores.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Esta caja todavía no tiene contenedores ni documentos.</p>
-          ) : (
-            <ul className="grid max-h-80 gap-2 overflow-y-auto lg:grid-cols-2" aria-label={`Contenedores de la caja ${caja.numero}`}>
-              {contenido.contenedores.map((c) => (
-                <li key={c.texto} className="rounded-md border bg-background px-3 py-2 text-xs">
-                  <p className="flex items-center gap-1.5">
+          {/* Como un árbol que baja del código de la caja: una rama por cocido. */}
+          <ul className="ml-2" aria-label={`Contenedores de la caja ${caja.numero}`}>
+            {cocidos.filas.map((c, indice) => {
+              const desplegado = abiertos.has(c.texto)
+              const suPagina = paginarEntrega(c.documentos, paginaEnCocido[c.texto] ?? 1)
+              const ultimo = indice === cocidos.filas.length - 1
+              return (
+                <li key={c.texto} className="relative pl-5">
+                  <span className={`absolute top-0 left-0 border-l border-primary/30 ${ultimo ? 'h-3.5' : 'h-full'}`} aria-hidden />
+                  <span className="absolute top-3.5 left-0 w-4 border-t border-primary/30" aria-hidden />
+                  <button
+                    type="button"
+                    aria-expanded={desplegado}
+                    onClick={() => {
+                      const siguiente = new Set(abiertos)
+                      if (!siguiente.delete(c.texto)) siguiente.add(c.texto)
+                      setAbiertos(siguiente)
+                    }}
+                    className="flex h-7 items-center gap-1.5 rounded-md pr-2 pl-1 text-xs hover:bg-primary/5"
+                  >
+                    {desplegado ? <ChevronDown className="size-3.5 text-primary" aria-hidden /> : <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />}
                     <Package className="size-3.5 text-primary" aria-hidden />
-                    <span className="font-mono font-semibold">{c.texto || 'Sin contenedor'}</span>
-                    <span className="text-muted-foreground">
-                      {c.documentos.length} {c.documentos.length === 1 ? 'documento' : 'documentos'}
+                    <span className="font-medium">{c.texto ? <>Cocido <span className="font-mono">{c.texto}</span></> : 'Sin cocido'}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      · {c.documentos.length} {c.documentos.length === 1 ? 'documento' : 'documentos'}
                     </span>
-                  </p>
-                  {c.documentos.length > 0 && (
-                    <ul className="mt-1.5 space-y-1 border-t pt-1.5">
-                      {c.documentos.map((d) => (
-                        <li key={d.id}>
-                          <span className="font-mono font-medium text-primary">{d.codigoDocumento ?? d.codigoBarras}</span> {d.titulo}
-                        </li>
-                      ))}
-                    </ul>
+                  </button>
+                  {desplegado && (
+                    <div className="mb-1 pl-6">
+                      {c.documentos.length === 0 ? (
+                        <p className="py-1 text-xs text-muted-foreground">Este cocido está vacío.</p>
+                      ) : (
+                        <ul className="text-xs text-azul-oscuro">
+                          {suPagina.filas.map((d) => (
+                            <li key={d.id} className="flex items-baseline gap-3 py-1">
+                              <span className="w-28 shrink-0 font-mono font-semibold">{d.codigoDocumento ?? d.codigoBarras}</span>
+                              <span className="min-w-0">{d.titulo}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <Paginacion pagina={suPagina.pagina} totalPaginas={suPagina.totalPaginas} total={suPagina.total} irA={(n) => setPaginaEnCocido((actuales) => ({ ...actuales, [c.texto]: n }))} />
+                    </div>
                   )}
                 </li>
-              ))}
-            </ul>
-          )}
-          {puedeCrear && caja.estado !== 'cerrada' && (
-            <form onSubmit={agregar} className="flex flex-wrap items-start gap-2">
-              <div>
-                <Input
-                  aria-label={`Número del nuevo contenedor de la caja ${caja.numero}`}
-                  placeholder="Número de contenedor (cocido)"
-                  maxLength={20}
-                  value={numero}
-                  onChange={(e) => setNumero(e.target.value)}
-                  aria-invalid={problema ? true : undefined}
-                  className="h-9 w-64 font-mono text-xs"
-                />
-                {problema && <p className="mt-1 text-xs text-destructive">{problema}</p>}
-              </div>
-              <Button type="submit" size="sm" variant="outline" disabled={numero.trim() === '' || guardando}>
-                <Plus aria-hidden />
-                Agregar contenedor
-              </Button>
-            </form>
+              )
+            })}
+          </ul>
+          <Paginacion pagina={cocidos.pagina} totalPaginas={cocidos.totalPaginas} total={cocidos.total} irA={setPaginaDeCocidos} />
+          {cocidos.filas.length > 1 && (
+            <button type="button" className="ml-7 text-[11px] font-medium text-primary underline-offset-2 hover:underline" onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(cocidos.filas.map((c) => c.texto)))}>
+              {todosAbiertos ? 'Cerrar todos' : 'Abrir todos'}
+            </button>
           )}
         </>
       )}

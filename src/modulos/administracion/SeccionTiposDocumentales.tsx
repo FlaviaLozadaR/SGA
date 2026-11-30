@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Building2, ListChecks, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Building2, ChevronDown, ChevronRight, FilePlus2, Image, ImageOff, ListChecks, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { Fragment, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { MensajeError } from '@/components/comunes/MensajeError'
 import { Button } from '@/components/ui/button'
@@ -11,13 +11,16 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Textarea } from '@/components/ui/textarea'
 import { useConsulta } from '@/hooks/useConsulta'
 import { CATALOGOS_DE_CAMPOS, type CampoAdministrado, type Gerencia, type Id, type TipoAdministrado } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { OPCIONES_POR_PAGINA, textoDeRango } from './catalogosCampos'
+import { DialogoCatalogoDeCampos } from './DialogoCatalogoDeCampos'
 import {
+  agruparTipos,
   consultarTipos,
   filasDelTipo,
   moverFila,
@@ -33,9 +36,10 @@ import {
 const TODAS = '__todas'
 const COLUMNAS: { id: ColumnaTipos; titulo: string; derecha?: boolean }[] = [
   { id: 'nombre', titulo: 'Tipo documental' },
-  { id: 'tiempoAI', titulo: 'AI', derecha: true },
-  { id: 'tiempoAC', titulo: 'AC', derecha: true },
-  { id: 'tiempoCE', titulo: 'CE', derecha: true },
+  { id: 'ingreso', titulo: 'Ingreso', derecha: true },
+  { id: 'produccion', titulo: 'Producción', derecha: true },
+  { id: 'calidad', titulo: 'C. Calidad', derecha: true },
+  { id: 'digitalizacion', titulo: 'Digitalización', derecha: true },
   { id: 'cantidadCampos', titulo: 'Campos', derecha: true },
   { id: 'documentos', titulo: 'Docs', derecha: true },
 ]
@@ -77,7 +81,16 @@ export function SeccionTiposDocumentales() {
   const [editandoTipo, setEditandoTipo] = useState<TipoAdministrado | null>(null)
   const [eliminando, setEliminando] = useState<TipoAdministrado | null>(null)
 
-  const resultado = consultarTipos(tipos, { texto, gerenciaId: gerencia === TODAS ? '' : gerencia, orden, pagina, porPagina })
+  const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(new Set())
+  const [enCatalogo, setEnCatalogo] = useState(false)
+  // Se pagina por tipo, con sus subtipos adentro.
+  const filtrados = consultarTipos(tipos, { texto, gerenciaId: gerencia === TODAS ? '' : gerencia, orden, porPagina: Math.max(1, tipos.length) }).filas
+  const grupos = agruparTipos(filtrados)
+  const totalPaginas = Math.max(1, Math.ceil(grupos.length / porPagina))
+  const actual = Math.min(pagina, totalPaginas)
+  const inicio = (actual - 1) * porPagina
+  const deLaPagina = grupos.slice(inicio, inicio + porPagina)
+  const resultado = { total: grupos.length, pagina: actual, totalPaginas, desde: deLaPagina.length === 0 ? 0 : inicio + 1, hasta: inicio + deLaPagina.length }
   const hayFiltros = texto.trim() !== '' || gerencia !== TODAS
   const codigoDe = (id: Id) => gerencias.find((g) => g.id === id)?.codigo ?? id
 
@@ -104,11 +117,6 @@ export function SeccionTiposDocumentales() {
 
   return (
     <section className="space-y-4" aria-label="Tipos documentales">
-      <div className="rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-        <strong className="font-medium text-foreground">Datos de ejemplo.</strong> Los tiempos AI, AC y CE son de retención (en meses, sin confirmar). «Campos»
-        cuenta los campos del tipo y los datos fijos del documento. Los campos propios ya se usan en Crear documento. Los datos fijos (pedido, proveedor, fechas…) todavía no se configuran aquí.
-      </div>
-
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-72 max-w-full">
           <Label htmlFor="filtro-gerencia" className="sr-only">
@@ -134,6 +142,9 @@ export function SeccionTiposDocumentales() {
             </SelectContent>
           </Select>
         </div>
+        <Button variant="outline" onClick={() => setEnCatalogo(true)}>
+          <FilePlus2 aria-hidden /> Agregar campo
+        </Button>
         <Button onClick={() => setAgregando(true)}>
           <Plus aria-hidden /> Agregar tipo documental
         </Button>
@@ -204,13 +215,14 @@ export function SeccionTiposDocumentales() {
                     </TableHead>
                   )
                 })}
+                <TableHead className="text-center">Imagen</TableHead>
                 <TableHead className="text-right">Opciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {resultado.filas.length === 0 ? (
+              {deLaPagina.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={COLUMNAS.length + 1} className="py-10 text-center text-muted-foreground">
+                  <TableCell colSpan={COLUMNAS.length + 2} className="py-10 text-center text-muted-foreground">
                     {tipos.length === 0
                       ? 'Todavía no hay tipos documentales. Usa «Agregar tipo documental» para crear el primero.'
                       : hayFiltros
@@ -234,50 +246,87 @@ export function SeccionTiposDocumentales() {
                   </TableCell>
                 </TableRow>
               ) : (
-                resultado.filas.map((tipo) => {
-                  const motivoEliminar = motivoNoSePuedeEliminarElTipo(tipo)
+                deLaPagina.map((grupo) => {
+                  // Al buscar, los subtipos salen a la vista.
+                  const abierto = texto.trim() !== '' || abiertos.has(grupo.nombre)
+                  const miembros = [...(grupo.propio ? [grupo.propio] : []), ...grupo.subtipos]
+                  const suma = (de: (t: TipoAdministrado) => number) => miembros.reduce((n, t) => n + de(t), 0)
+                  const filaDe = (tipo: TipoAdministrado | null, nombre: string, esSubtipo: boolean) => {
+                    const motivoEliminar = tipo ? motivoNoSePuedeEliminarElTipo(tipo) : null
+                    const conSubtipos = !esSubtipo && grupo.subtipos.length > 0
+                    const valor = (de: (t: TipoAdministrado) => number) => (conSubtipos ? suma(de) : tipo ? de(tipo) : 0)
+                    const conImagen = conSubtipos ? miembros.some((t) => t.requiereDigitalizacion) : Boolean(tipo?.requiereDigitalizacion)
+                    return (
+                      <TableRow key={tipo?.id ?? grupo.nombre} className={esSubtipo ? 'bg-muted/30' : ''}>
+                        <TableCell className={`font-medium ${esSubtipo ? 'pl-9' : ''}`}>
+                          <span className="flex items-center gap-1.5">
+                            {conSubtipos && (
+                              <button
+                                type="button"
+                                aria-expanded={abierto}
+                                aria-label={`${abierto ? 'Ocultar' : 'Ver'} los subtipos de ${grupo.nombre}`}
+                                className="text-muted-foreground hover:text-foreground"
+                                onClick={() => {
+                                  const siguiente = new Set(abiertos)
+                                  if (!siguiente.delete(grupo.nombre)) siguiente.add(grupo.nombre)
+                                  setAbiertos(siguiente)
+                                }}
+                              >
+                                {abierto ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+                              </button>
+                            )}
+                            {nombre}
+                          </span>
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            {tipo ? tipo.gerenciaIds.map(codigoDe).join(', ') : ''}
+                            {conSubtipos ? `${tipo ? ' · ' : ''}${grupo.subtipos.length} ${grupo.subtipos.length === 1 ? 'subtipo' : 'subtipos'}` : ''}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{valor((t) => t.enEtapa.ingreso)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{valor((t) => t.enEtapa.produccion)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{valor((t) => t.enEtapa.calidad)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{conImagen ? valor((t) => t.enEtapa.digitalizacion) : '—'}</TableCell>
+                        <TableCell className="text-right tabular-nums">{tipo ? tipo.cantidadCampos : '—'}</TableCell>
+                        <TableCell className="text-right tabular-nums">{valor((t) => t.documentos)}</TableCell>
+                        <TableCell className="text-center">
+                          <span className="inline-flex" title={conImagen ? 'Requiere digitalización' : 'No requiere digitalización'}>
+                            {conImagen ? <Image className="size-4 text-primary" aria-label="Requiere digitalización" /> : <ImageOff className="size-4 text-muted-foreground" aria-label="No requiere digitalización" />}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {tipo && (
+                            <div className="flex items-center justify-end gap-1">
+                              <Button size="icon" variant="ghost" aria-label={`Editar campos de ${tipo.nombre}`} title="Editar campos" onClick={() => setEditandoCampos(tipo)}>
+                                <ListChecks aria-hidden />
+                              </Button>
+                              <Button size="icon" variant="ghost" aria-label={`Editar gerencias de ${tipo.nombre}`} title="Editar gerencias" onClick={() => setEditandoGerencias(tipo)}>
+                                <Building2 aria-hidden />
+                              </Button>
+                              <Button size="icon" variant="ghost" aria-label={`Editar tipo ${tipo.nombre}`} title="Editar tipo" onClick={() => setEditandoTipo(tipo)}>
+                                <Pencil aria-hidden />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label={motivoEliminar ?? `Eliminar ${tipo.nombre}`}
+                                title={motivoEliminar ?? 'Eliminar tipo documental'}
+                                disabled={!!motivoEliminar}
+                                onClick={() => setEliminando(tipo)}
+                              >
+                                <Trash2 aria-hidden />
+                              </Button>
+                            </div>
+                          )}
+                          {motivoEliminar && <span className="sr-only">{motivoEliminar}</span>}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  }
                   return (
-                    <TableRow key={tipo.id} className="even:bg-black/[0.025] dark:even:bg-white/[0.03]">
-                      <TableCell className="font-medium">
-                        {tipo.nombre}
-                        <span className="block text-xs font-normal text-muted-foreground">{tipo.gerenciaIds.map(codigoDe).join(', ')}</span>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{tipo.tiempoAI}</TableCell>
-                      <TableCell className="text-right tabular-nums">{tipo.tiempoAC}</TableCell>
-                      <TableCell className="text-right tabular-nums">{tipo.tiempoCE}</TableCell>
-                      <TableCell className="text-right tabular-nums">{tipo.cantidadCampos}</TableCell>
-                      <TableCell className="text-right tabular-nums">{tipo.documentos}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button size="icon" variant="ghost" aria-label={`Editar campos de ${tipo.nombre}`} title="Editar campos" onClick={() => setEditandoCampos(tipo)}>
-                            <ListChecks aria-hidden />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={`Editar gerencias de ${tipo.nombre}`}
-                            title="Editar gerencias"
-                            onClick={() => setEditandoGerencias(tipo)}
-                          >
-                            <Building2 aria-hidden />
-                          </Button>
-                          <Button size="icon" variant="ghost" aria-label={`Editar tipo ${tipo.nombre}`} title="Editar tipo" onClick={() => setEditandoTipo(tipo)}>
-                            <Pencil aria-hidden />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={motivoEliminar ?? `Eliminar ${tipo.nombre}`}
-                            title={motivoEliminar ?? 'Eliminar tipo documental'}
-                            disabled={!!motivoEliminar}
-                            onClick={() => setEliminando(tipo)}
-                          >
-                            <Trash2 aria-hidden />
-                          </Button>
-                        </div>
-                        {motivoEliminar && <span className="sr-only">{motivoEliminar}</span>}
-                      </TableCell>
-                    </TableRow>
+                    <Fragment key={grupo.nombre}>
+                      {filaDe(grupo.propio, grupo.nombre, false)}
+                      {abierto && grupo.subtipos.map((t) => filaDe(t, t.nombre.split(' › ').slice(1).join(' › '), true))}
+                    </Fragment>
                   )
                 })
               )}
@@ -321,6 +370,15 @@ export function SeccionTiposDocumentales() {
         </div>
       </div>
 
+      {enCatalogo && (
+        <DialogoCatalogoDeCampos
+          campos={campos}
+          alCerrar={() => {
+            setEnCatalogo(false)
+            refrescar()
+          }}
+        />
+      )}
       {agregando && <DialogoTipo tipos={tipos} gerencias={gerencias} alCerrar={() => setAgregando(false)} alTerminar={() => { setAgregando(false); refrescar() }} />}
       {editandoTipo && <DialogoTipo tipo={editandoTipo} tipos={tipos} gerencias={gerencias} alCerrar={cerrar(setEditandoTipo)} alTerminar={terminar(setEditandoTipo)} />}
       {editandoGerencias && <DialogoGerencias tipo={editandoGerencias} gerencias={gerencias} alCerrar={cerrar(setEditandoGerencias)} alTerminar={terminar(setEditandoGerencias)} />}
@@ -347,9 +405,12 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
   const [nombre, setNombre] = useState(tipo?.nombre ?? '')
   const [tiempos, setTiempos] = useState({ tiempoAI: String(tipo?.tiempoAI ?? 24), tiempoAC: String(tipo?.tiempoAC ?? 60), tiempoCE: String(tipo?.tiempoCE ?? 0) })
   const [gerenciaIds, setGerenciaIds] = useState<Id[]>(tipo?.gerenciaIds ?? [])
+  const [descripcion, setDescripcion] = useState(tipo?.descripcion ?? '')
+  const [digitaliza, setDigitaliza] = useState(tipo?.requiereDigitalizacion ?? true)
   const [intentado, setIntentado] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const problemaDescripcion = !tipo && descripcion.trim() === '' ? 'Escribe la descripción.' : null
 
   const problemas = problemasDelTipo({ nombre, ...tiempos }, tipos, tipo?.id)
   const problemaGerencias = tipo ? null : problemaDeLasGerencias(gerenciaIds)
@@ -359,16 +420,16 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setIntentado(true)
-    if (Object.keys(problemas).length > 0 || problemaGerencias) return
+    if (Object.keys(problemas).length > 0 || problemaGerencias || problemaDescripcion) return
     setEnviando(true)
     setError(null)
     const numeros = { tiempoAI: Number(tiempos.tiempoAI), tiempoAC: Number(tiempos.tiempoAC), tiempoCE: Number(tiempos.tiempoCE) }
     try {
       if (tipo) {
-        await servicios.tiposAdministrados.actualizarTipo(tipo.id, { nombre, ...numeros }, actor)
+        await servicios.tiposAdministrados.actualizarTipo(tipo.id, { nombre, ...numeros, descripcion, requiereDigitalizacion: digitaliza }, actor)
         toast.success(`Tipo «${nombre.trim()}» actualizado.`)
       } else {
-        await servicios.tiposAdministrados.crear({ nombre, gerenciaIds, ...numeros }, actor)
+        await servicios.tiposAdministrados.crear({ nombre, gerenciaIds, ...numeros, descripcion, requiereDigitalizacion: digitaliza }, actor)
         toast.success(`Tipo «${nombre.trim()}» agregado. Aún no tiene campos: usa «Editar campos».`)
       }
       alTerminar()
@@ -380,12 +441,12 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
 
   return (
     <Dialog open onOpenChange={(abierto) => !abierto && alCerrar()}>
-      <DialogContent>
+      <DialogContent className="max-h-[92vh] overflow-y-auto">
         <form onSubmit={enviar} noValidate className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{tipo ? 'Editar tipo documental' : 'Agregar tipo documental'}</DialogTitle>
+            <DialogTitle>{tipo ? 'Editar tipo documental' : 'Nuevo tipo documental'}</DialogTitle>
             <DialogDescription>
-              {tipo ? 'Cambia el nombre y los tiempos de retención.' : 'Se crea sin campos; después se agregan con «Editar campos».'}
+              {tipo ? 'Cambia sus datos y los tiempos de retención.' : 'Define el nombre, la descripción y la gerencia propietaria.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
@@ -393,6 +454,43 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
             <Input id="tipo-nombre" value={nombre} aria-invalid={!!ver('nombre')} onChange={(e) => setNombre(e.target.value)} />
             {ver('nombre') && <p className="text-sm text-destructive">{ver('nombre')}</p>}
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tipo-descripcion">Descripción</Label>
+            <Textarea id="tipo-descripcion" rows={3} maxLength={300} placeholder="Alcance y uso de este tipo documental…" value={descripcion} aria-invalid={intentado && !!problemaDescripcion} onChange={(e) => setDescripcion(e.target.value)} />
+            {intentado && problemaDescripcion && <p className="text-sm text-destructive">{problemaDescripcion}</p>}
+          </div>
+          {!tipo && (
+            <div className="space-y-1.5">
+              <Label htmlFor="tipo-gerencia">Gerencia propietaria</Label>
+              <select id="tipo-gerencia" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={gerenciaIds[0] ?? ''} onChange={(e) => setGerenciaIds(e.target.value ? [e.target.value] : [])}>
+                <option value="">Elige la gerencia…</option>
+                {gerencias.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.codigo} · {g.nombre}
+                  </option>
+                ))}
+              </select>
+              {intentado && problemaGerencias && <p className="text-sm text-destructive">{problemaGerencias}</p>}
+            </div>
+          )}
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-medium">¿Requiere digitalizarse / guardar imagen PDF?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {[true, false].map((si) => (
+                <button
+                  key={String(si)}
+                  type="button"
+                  aria-pressed={digitaliza === si}
+                  onClick={() => setDigitaliza(si)}
+                  className={`h-10 rounded-md border text-sm font-medium ${digitaliza === si ? 'border-primary bg-primary/10 text-primary' : 'bg-background text-muted-foreground'}`}
+                >
+                  {si ? 'Sí' : 'No'}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">{digitaliza ? 'Sus documentos físicos exigen cargar el PDF en Digitalización.' : 'Sus documentos físicos no exigen PDF.'}</p>
+          </fieldset>
+          {tipo && (
           <fieldset className="space-y-3 rounded-lg border bg-muted/30 p-4">
             <legend className="px-1 text-sm font-medium">¿Cuánto tiempo se guarda un documento de este tipo?</legend>
             <p className="text-sm text-muted-foreground">
@@ -427,12 +525,6 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
               </p>
             )}
           </fieldset>
-          {!tipo && (
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Gerencias a las que aplica</legend>
-              <ListaDeGerencias gerencias={gerencias} marcadas={gerenciaIds} alCambiar={setGerenciaIds} />
-              {intentado && problemaGerencias && <p className="text-sm text-destructive">{problemaGerencias}</p>}
-            </fieldset>
           )}
           {error != null && <MensajeError error={error} />}
           <DialogFooter>
@@ -440,7 +532,7 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
               Cancelar
             </Button>
             <Button type="submit" disabled={enviando}>
-              {tipo ? 'Guardar' : 'Agregar'}
+              Guardar
             </Button>
           </DialogFooter>
         </form>

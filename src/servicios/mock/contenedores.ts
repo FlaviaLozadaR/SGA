@@ -114,6 +114,7 @@ export function crearRepositorioContenedores(almacen: Almacen, ahora: () => stri
           if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite quitar cocidos.')
           const caja = almacen.datos.cajas.find((c) => c.id === cajaId)
           if (!caja) throw noEncontrado('La caja no existe.')
+          if (caja.cierre) throw accionNoPermitida(`La caja ${caja.numero} está cerrada: reábrela para quitar cocidos.`)
           const clave = claveDeCocido(cajaId, texto)
           const ocupado = almacen.datos.documentos.some((d) => {
             if (d.estado === 'anulado') return false

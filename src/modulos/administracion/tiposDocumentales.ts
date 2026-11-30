@@ -120,7 +120,7 @@ export function problemaDeLosCampos(filas: readonly FilaDeCampos[]): string | nu
 
 // ---------- La tabla: búsqueda, filtro, orden y páginas ----------
 
-export const COLUMNAS_ORDENABLES_TIPOS = ['nombre', 'tiempoAI', 'tiempoAC', 'tiempoCE', 'cantidadCampos', 'documentos'] as const
+export const COLUMNAS_ORDENABLES_TIPOS = ['nombre', 'tiempoAI', 'tiempoAC', 'tiempoCE', 'ingreso', 'produccion', 'calidad', 'digitalizacion', 'cantidadCampos', 'documentos'] as const
 export type ColumnaTipos = (typeof COLUMNAS_ORDENABLES_TIPOS)[number]
 
 export interface ConsultaDeTipos {
@@ -150,7 +150,11 @@ export function consultarTipos(tipos: readonly TipoAdministrado[], consulta: Con
   )
   const { columna, direccion } = consulta.orden ?? { columna: 'nombre' as const, direccion: 'asc' as const }
   const signo = direccion === 'asc' ? 1 : -1
-  const valor = (t: TipoAdministrado): string | number => (columna === 'nombre' ? normalizarTexto(t.nombre) : t[columna])
+  const valor = (t: TipoAdministrado): string | number => {
+    if (columna === 'nombre') return normalizarTexto(t.nombre)
+    if (columna === 'ingreso' || columna === 'produccion' || columna === 'calidad' || columna === 'digitalizacion') return t.enEtapa[columna]
+    return t[columna]
+  }
   const ordenados = [...filtrados].sort((a, b) => {
     const [x, y] = [valor(a), valor(b)]
     if (x !== y) return (x < y ? -1 : 1) * signo
@@ -164,6 +168,26 @@ export function consultarTipos(tipos: readonly TipoAdministrado[], consulta: Con
   const inicio = (pagina - 1) * porPagina
   const filas = ordenados.slice(inicio, inicio + porPagina)
   return { filas, total: ordenados.length, pagina, totalPaginas, desde: filas.length === 0 ? 0 : inicio + 1, hasta: inicio + filas.length }
+}
+
+/** Los subtipos se llaman «Tipo › Subtipo»: se juntan bajo su tipo, en el orden en que vienen. */
+export interface GrupoDeTipos {
+  nombre: string
+  /** El tipo que se llama como el grupo, si existe: sus opciones van en la fila del grupo. */
+  propio: TipoAdministrado | null
+  subtipos: TipoAdministrado[]
+}
+
+export function agruparTipos(tipos: readonly TipoAdministrado[]): GrupoDeTipos[] {
+  const grupos = new Map<string, GrupoDeTipos>()
+  for (const tipo of tipos) {
+    const [nombre, ...resto] = tipo.nombre.split(' › ')
+    const grupo = grupos.get(nombre!) ?? { nombre: nombre!, propio: null, subtipos: [] }
+    if (resto.length === 0) grupo.propio = tipo
+    else grupo.subtipos.push(tipo)
+    grupos.set(nombre!, grupo)
+  }
+  return [...grupos.values()]
 }
 
 /** «24 meses» o, si son años justos, «2 años». */

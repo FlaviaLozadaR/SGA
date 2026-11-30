@@ -173,7 +173,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
 
   function escribir(datosCrudos: DatosDocumento, actor: Actor, id: Id | undefined, registrar: boolean): Promise<Documento> {
     return demora(() =>
-      almacen.transaccion(['documentos', 'solicitudes', 'historial', 'observaciones', 'contenedores'], () => {
+      almacen.transaccion(['documentos', 'solicitudes', 'historial', 'observaciones', 'contenedores', 'cajas'], () => {
         const antesDeMover = almacen.datos.documentos
         const solicitud = almacen.datos.solicitudes.find((s) => s.id === datosCrudos.solicitudId)
         if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
@@ -364,7 +364,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
     guardar: (datos, actor, id) => escribir(datos, actor, id, false),
     moverEnArchivoIntermedio(ids, destino, actor) {
       return demora(() =>
-        almacen.transaccion(['documentos', 'contenedores', 'historial'], () => {
+        almacen.transaccion(['documentos', 'contenedores', 'historial', 'cajas', 'solicitudes'], () => {
           const antesDeMover = almacen.datos.documentos
           if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite organizar las cajas.')
           const pedidos = [...new Set(ids)]
@@ -418,7 +418,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
     },
     despacharAArchivoExterno(ids, datos, actor) {
       return demora(() =>
-        almacen.transaccion(['documentos', 'cajas', 'historial'], () => {
+        almacen.transaccion(['documentos', 'cajas', 'historial', 'solicitudes'], () => {
           const antesDeMover = almacen.datos.documentos
           if (actor.rol !== 'colaborador' && actor.rol !== 'auxiliar' && actor.rol !== 'administrador') {
             throw accionNoPermitida('Solo el Supervisor, un Auxiliar o el administrador envía a Archivo Externo.')

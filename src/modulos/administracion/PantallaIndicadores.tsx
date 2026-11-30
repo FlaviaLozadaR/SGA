@@ -1,4 +1,4 @@
-import { BarChart3, Building2, Clock, FileSpreadsheet, Printer, Users, type LucideIcon } from 'lucide-react'
+import { BarChart3, Building2, FileSpreadsheet, Printer, Users, type LucideIcon } from 'lucide-react'
 import { cloneElement, useEffect, useMemo, useState, type ReactElement } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { toast } from 'sonner'
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { ahoraLocalISO, formatearFechaHora } from '@/lib/fechas'
-import { formatearDecimal, formatearEntero } from '@/lib/numeros'
+import { formatearEntero } from '@/lib/numeros'
 import { ETIQUETAS_ROL, type Rol } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -22,15 +22,13 @@ import {
   nombreDeArchivo,
   origenPorMes,
   resumenDeFiltros,
-  tiemposPorEtapa,
   volumenPorGerencia,
 } from './indicadores'
 
-type Reporte = 'volumen' | 'tiempos' | 'origen' | 'carga'
+type Reporte = 'volumen' | 'origen' | 'carga'
 
 const REPORTES: { id: Reporte; titulo: string; descripcion: string; icono: LucideIcon }[] = [
   { id: 'volumen', titulo: 'Volumen documental por gerencia', descripcion: 'Documentos ingresados, digitalizados y archivados según gerencia propietaria y tipo documental.', icono: Building2 },
-  { id: 'tiempos', titulo: 'Tiempos de atención por etapa', descripcion: 'Cuántos días pasan entre Ingreso, Producción, Control de Calidad, Digitalización y Archivo.', icono: Clock },
   { id: 'origen', titulo: 'Distribución origen físico vs digital', descripcion: 'Comparativo mensual de entregas digitales directas frente a recolecciones físicas.', icono: BarChart3 },
   { id: 'carga', titulo: 'Carga operativa por responsable', descripcion: 'Seguimiento de solicitudes y documentos de cada supervisor y auxiliar de archivo.', icono: Users },
 ]
@@ -51,7 +49,7 @@ interface Tabla {
 }
 
 /**
- * «Reportes e indicadores de gestión»: cuatro reportes con los datos reales del flujo, con filtros de fechas, gerencia y tipo, un
+ * «Reportes e indicadores de gestión»: tres reportes con los datos reales del flujo, con filtros de fechas, gerencia y tipo, un
  * gráfico y una tabla. Cada uno se descarga en Excel, o se imprime (o guarda como PDF) con su gráfico.
  */
 export function PantallaIndicadores() {
@@ -68,8 +66,8 @@ export function PantallaIndicadores() {
   const cambiar = (cambio: Partial<typeof filtros>) => setFiltros((f) => ({ ...f, ...cambio }))
 
   const consulta = useConsulta(async () => {
-    const [solicitudes, documentos, historial] = await Promise.all([listarTodo(servicios.solicitudes), listarTodo(servicios.documentos), listarTodo(servicios.historial)])
-    return { solicitudes, documentos, historial }
+    const [solicitudes, documentos] = await Promise.all([listarTodo(servicios.solicitudes), listarTodo(servicios.documentos)])
+    return { solicitudes, documentos }
   }, 'indicadores')
 
   const tipoNombre = (id: string) => tiposDocumentales.find((t) => t.id === id)?.nombre ?? id
@@ -77,10 +75,9 @@ export function PantallaIndicadores() {
 
   const datos = useMemo(() => {
     if (!consulta.datos) return null
-    const { solicitudes, documentos, historial } = consulta.datos
+    const { solicitudes, documentos } = consulta.datos
     return {
       volumen: volumenPorGerencia(documentos, gerencias, filtros),
-      tiempos: tiemposPorEtapa(solicitudes, documentos, historial, gerencias, filtros),
       origen: origenPorMes(solicitudes, gerencias, filtros),
       carga: cargaPorResponsable(solicitudes, documentos, usuarios, (rol) => ETIQUETAS_ROL[rol as Rol] ?? rol, gerencias, filtros),
     }
@@ -94,12 +91,6 @@ export function PantallaIndicadores() {
           encabezados: ['Gerencia', 'Ingresados', 'Digitalizados', 'Archivados'],
           filas: datos.volumen.map((f) => [f.gerencia, formatearEntero(f.ingresados), formatearEntero(f.digitalizados), formatearEntero(f.archivados)]),
           filasDescarga: datos.volumen.map((f) => [f.gerencia, f.ingresados, f.digitalizados, f.archivados]),
-        }
-      case 'tiempos':
-        return {
-          encabezados: ['Etapa', 'Qué mide', 'Casos medidos', 'Promedio (días)', 'Mediana (días)', 'Mínimo (días)', 'Máximo (días)'],
-          filas: datos.tiempos.map((f) => [f.etapa, f.mide, f.muestras, ...[f.promedio, f.mediana, f.minimo, f.maximo].map((v) => (v === null ? '—' : formatearDecimal(v)))]),
-          filasDescarga: datos.tiempos.map((f) => [f.etapa, f.mide, f.muestras, ...[f.promedio, f.mediana, f.minimo, f.maximo].map((v) => (v === null ? '' : Math.round(v * 100) / 100))]),
         }
       case 'origen':
         return {
@@ -230,18 +221,12 @@ export function PantallaIndicadores() {
               ) : (
                 <>
                   <Grafico reporte={reporte} datos={datos} ancho={imprimiendo ? ANCHO_DE_LA_HOJA : undefined} />
-                  {reporte === 'tiempos' && (
-                    <p className="text-xs text-muted-foreground">
-                      Es una aproximación: se calcula con los hitos que quedaron registrados en el Historial, y solo cuentan los casos que tienen los dos extremos de cada etapa.
-                      Archivo es el final del recorrido, por eso no tiene duración.
-                    </p>
-                  )}
                   <div className="overflow-x-auto rounded-lg border print:overflow-visible print:break-inside-avoid">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
                           {tabla.encabezados.map((t, i) => (
-                            <th key={t} scope="col" className={`px-4 py-2.5 ${i > 0 && reporte !== 'tiempos' && reporte !== 'carga' ? 'text-right' : ''}`}>
+                            <th key={t} scope="col" className={`px-4 py-2.5 ${i > 0 && reporte !== 'carga' ? 'text-right' : ''}`}>
                               {t}
                             </th>
                           ))}
@@ -251,7 +236,7 @@ export function PantallaIndicadores() {
                         {tabla.filas.map((fila, i) => (
                           <tr key={i} className="border-t">
                             {fila.map((celda, j) => (
-                              <td key={j} className={`px-4 py-2.5 ${j > 0 && reporte !== 'tiempos' && reporte !== 'carga' ? 'text-right tabular-nums' : ''} ${j === 0 ? 'font-medium' : ''}`}>
+                              <td key={j} className={`px-4 py-2.5 ${j > 0 && reporte !== 'carga' ? 'text-right tabular-nums' : ''} ${j === 0 ? 'font-medium' : ''}`}>
                                 {celda}
                               </td>
                             ))}
@@ -285,7 +270,6 @@ function Marco({ ancho, alto, children }: { ancho: number | undefined; alto: num
 
 interface DatosDeIndicadores {
   volumen: ReturnType<typeof volumenPorGerencia>
-  tiempos: ReturnType<typeof tiemposPorEtapa>
   origen: ReturnType<typeof origenPorMes>
   carga: ReturnType<typeof cargaPorResponsable>
 }
@@ -310,22 +294,6 @@ function Grafico({ reporte, datos, ancho }: { reporte: Reporte; datos: DatosDeIn
             <Bar dataKey="ingresados" name="Ingresados" fill={AZUL} radius={[0, 4, 4, 0]} maxBarSize={14} isAnimationActive={false} />
             <Bar dataKey="digitalizados" name="Digitalizados" fill={AMBAR} radius={[0, 4, 4, 0]} maxBarSize={14} isAnimationActive={false} />
             <Bar dataKey="archivados" name="Archivados" fill={VERDE} radius={[0, 4, 4, 0]} maxBarSize={14} isAnimationActive={false} />
-          </BarChart>
-        </Marco>
-      </div>
-    )
-  }
-  if (reporte === 'tiempos') {
-    const filas = datos.tiempos.map((f) => ({ etapa: f.etapa, promedio: f.promedio === null ? 0 : Math.round(f.promedio * 100) / 100 }))
-    return (
-      <div style={{ height: 240 }} role="img" aria-label="Días promedio de cada etapa">
-        <Marco ancho={ancho} alto={240}>
-          <BarChart data={filas} {...comun}>
-            {rejilla}
-            <XAxis dataKey="etapa" tick={EJE} tickLine={false} axisLine={{ stroke: 'var(--border)' }} />
-            <YAxis tick={EJE} tickLine={false} axisLine={false} width={44} label={{ value: 'días', angle: -90, position: 'insideLeft', fill: 'var(--muted-foreground)', fontSize: 12 }} />
-            {tip}
-            <Bar dataKey="promedio" name="Promedio (días)" fill={VERDE} radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false} />
           </BarChart>
         </Marco>
       </div>

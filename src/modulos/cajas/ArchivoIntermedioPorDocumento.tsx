@@ -1,5 +1,6 @@
 import { ScrollText } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,7 @@ const POR_PAGINA = 15
 const COLUMNAS = ['Cód. documento', 'Título / tipo', 'Solicitud', 'Gerencia', 'Caja', 'Cocido', 'Log']
 
 /** Archivo Intermedio visto por documento: dónde quedó cada uno. Desde aquí se envía a Archivo Externo; `texto` filtra la lista. */
-export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCambiar, seleccionCompartida }: { texto: string; alVerLogDeSolicitud: (solicitudId: Id) => void; alCambiar: () => void; seleccionCompartida?: Seleccion }) {
+export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCambiar, seleccionCompartida, lugarDeEnvio }: { lugarDeEnvio: HTMLElement | null; texto: string; alVerLogDeSolicitud: (solicitudId: Id) => void; alCambiar: () => void; seleccionCompartida?: Seleccion }) {
   const actor = useActor()
   const puedeEnviar = actor.rol === 'colaborador' || actor.rol === 'auxiliar' || actor.rol === 'administrador'
   const [propios, setPropios] = useState<ReadonlySet<string>>(new Set())
@@ -76,26 +77,29 @@ export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCa
     <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-64 w-full rounded-xl" role="status" aria-label="Cargando" />}>
       {() => (
         <section className="rounded-xl border bg-card" aria-label="Archivo Intermedio por documento">
-          {puedeEnviar && (
-            <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">
-              <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-                {marcados.size > 0 ? (
-                  <>
-                    <strong className="text-foreground">
-                      {marcados.size} {marcados.size === 1 ? 'marcado' : 'marcados'}.
-                    </strong>{' '}
-                    {envio.motivo}{' '}
-                    <button type="button" className="font-medium text-primary underline" onClick={() => setMarcados(new Set())}>
-                      Quitar selección
-                    </button>
-                  </>
-                ) : (
-                  'Marca los documentos que quieras enviar a Archivo Externo.'
-                )}
-              </p>
-              <BotonEnviarAExterno deshabilitado={envio.motivo !== null} marcados={marcados.size} alPulsar={() => setEnviando(true)} />
-            </div>
-          )}
+          {puedeEnviar &&
+            lugarDeEnvio &&
+            createPortal(
+              <>
+                <p className="text-right text-xs font-medium text-azul-oscuro">
+                  {marcados.size > 0 ? (
+                    <>
+                      <strong>
+                        {marcados.size} {marcados.size === 1 ? 'marcado' : 'marcados'}.
+                      </strong>{' '}
+                      {envio.motivo}{' '}
+                      <button type="button" className="font-semibold underline" onClick={() => setMarcados(new Set())}>
+                        Quitar selección
+                      </button>
+                    </>
+                  ) : (
+                    ''
+                  )}
+                </p>
+                <BotonEnviarAExterno deshabilitado={envio.motivo !== null} marcados={marcados.size} alPulsar={() => setEnviando(true)} />
+              </>,
+              lugarDeEnvio,
+            )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

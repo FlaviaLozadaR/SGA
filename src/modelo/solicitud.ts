@@ -1,3 +1,4 @@
+import type { ActividadMedida } from './tiempos'
 import type { FechaHoraISO, FechaISO, Id, NivelSeguridad, Rol } from './comunes'
 import { esSolicitante, puede, puedeAsignarSolicitudes, puedeCrearSolicitud, puedeRecibirSolicitudes } from './permisos'
 
@@ -90,6 +91,10 @@ export interface Solicitud {
   folioCorregido?: string | null
   /** Observaciones del procesamiento: lo que demoró cada etapa. */
   incidencias?: ObservacionDeEtapa[]
+  /** Minutos estándar fijados para esta solicitud, por etapa; lo que no está se calcula por sus documentos. */
+  estandares?: Partial<Record<ActividadMedida, number>>
+  /** Cuándo quedaron todos sus documentos en cajas cerradas (o en Archivo Externo); `null` si dejó de estarlo. */
+  organizada?: { porId: Id; fecha: FechaHoraISO } | null
 }
 
 export const ACCIONES_SOLICITUD = [

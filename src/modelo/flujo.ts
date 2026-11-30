@@ -172,6 +172,11 @@ export interface Caja {
   precinto2: string | null
   descripcion: string
   fechaRecepcion: FechaISO
+  /**
+   * Marcada como cerrada (llena) por quien la armó. Es aparte del estado «cerrada» de las cajas históricas: conserva su
+   * contenido y se puede reabrir; también se reabre sola cuando le sacan documentos.
+   */
+  cierre?: { porId: Id; fecha: FechaHoraISO } | null
 }
 
 // ---------- Digitalización (paso 3) ----------

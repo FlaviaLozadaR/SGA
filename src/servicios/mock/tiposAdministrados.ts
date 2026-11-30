@@ -82,7 +82,7 @@ export function crearRepositorioTiposAdministrados(almacen: Almacen, ahora: () =
           const existentes = new Set(almacen.datos.tiposDocumentales.map((t) => t.id))
           let id = raiz
           for (let n = 2; existentes.has(id); n += 1) id = `${raiz}-${n}`
-          const tipo: TipoDocumental = { id, nombre: nombreLimpio, clase: null, gerenciaIds: [...datos.gerenciaIds], camposBase: [], campos: [] }
+          const tipo: TipoDocumental = { id, nombre: nombreLimpio, descripcion: datos.descripcion?.trim() ?? '', requiereDigitalizacion: datos.requiereDigitalizacion !== false, clase: null, gerenciaIds: [...datos.gerenciaIds], camposBase: [], campos: [] }
           almacen.datos.tiposDocumentales = [...almacen.datos.tiposDocumentales, tipo]
           guardarTiempos(id, datos)
           auditor('tipo_documental', id, actor, { accion: 'Creó el tipo documental', valorAnterior: null, valorNuevo: nombreLimpio })
@@ -100,11 +100,20 @@ export function crearRepositorioTiposAdministrados(almacen: Almacen, ahora: () =
           if (nombre) throw datosInvalidos(nombre)
           exigirTiempos(cambios)
           const nombreLimpio = cambios.nombre.trim()
-          guardarTipo({ ...crudoDe(id), nombre: nombreLimpio })
+          guardarTipo({
+            ...crudoDe(id),
+            nombre: nombreLimpio,
+            ...(cambios.descripcion === undefined ? {} : { descripcion: cambios.descripcion.trim() }),
+            ...(cambios.requiereDigitalizacion === undefined ? {} : { requiereDigitalizacion: cambios.requiereDigitalizacion }),
+          })
           guardarTiempos(id, cambios)
           const despues = tipoDe(id)
           if (antes.nombre !== despues.nombre) {
             auditor('tipo_documental', id, actor, { accion: 'Cambió el nombre del tipo documental', valorAnterior: antes.nombre, valorNuevo: despues.nombre })
+          }
+          if (antes.requiereDigitalizacion !== despues.requiereDigitalizacion) {
+            const texto = (si: boolean) => (si ? 'Requiere digitalización' : 'No requiere digitalización')
+            auditor('tipo_documental', id, actor, { accion: 'Cambió si requiere digitalización', valorAnterior: texto(antes.requiereDigitalizacion), valorNuevo: texto(despues.requiereDigitalizacion) })
           }
           if (resumenDeTiempos(antes) !== resumenDeTiempos(despues)) {
             auditor('tipo_documental', id, actor, {

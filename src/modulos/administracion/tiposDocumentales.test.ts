@@ -1,3 +1,4 @@
+import { exigePdf } from '@/modelo'
 import { describe, expect, it } from 'vitest'
 import { datos as originales, type DatosEjemplo } from '@/datos'
 import type { TipoAdministrado } from '@/modelo'
@@ -8,6 +9,7 @@ import { VERSION_DATOS } from '@/servicios/mock/almacen'
 import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { textoDeRango } from './catalogosCampos'
 import {
+  agruparTipos,
   consultarTipos,
   duracionEnPalabras,
   filasDelTipo,
@@ -30,6 +32,20 @@ const clonar = (): DatosEjemplo => JSON.parse(JSON.stringify(originales)) as Dat
 const tipos = vistaDeTipos(originales.tiposDocumentales, originales.retencion, originales.documentos, originales.solicitudes)
 const conDocumentos = tipos.find((t) => t.documentos > 0) as TipoAdministrado
 const sinDocumentos = tipos.find((t) => t.documentos === 0 && t.solicitudes === 0) as TipoAdministrado
+
+describe('requiere digitalización', () => {
+  it('lo físico no exige PDF solo si su tipo dice que no; lo digital siempre', () => {
+    expect([exigePdf({ requiereDigitalizacion: false }, 'fisico'), exigePdf({}, 'fisico'), exigePdf({ requiereDigitalizacion: false }, 'digital')]).toEqual([false, true, true])
+  })
+
+  it('los subtipos se juntan bajo su tipo', () => {
+    const tipo = (nombre: string) => ({ nombre }) as never
+    expect(agruparTipos([tipo('A'), tipo('A › x'), tipo('B › y'), tipo('A › z')]).map((g) => [g.nombre, Boolean(g.propio), g.subtipos.length])).toEqual([
+      ['A', true, 2],
+      ['B', false, 1],
+    ])
+  })
+})
 
 describe('la vista de tipos documentales', () => {
   it('hay un tipo por cada tipo del catálogo, con sus tiempos AI / AC / CE', () => {

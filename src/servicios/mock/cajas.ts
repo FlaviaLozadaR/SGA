@@ -1,6 +1,7 @@
 import { contenedorEnCaja, ETIQUETAS_PROCESO_DE_CAJA, normalizarContenedor, problemasDeCaja, puedeEnCajas, siguienteNumeroCaja, type Actor, type Caja, type DatosCaja, type Id } from '@/modelo'
 import type { CambiosDeCaja, RepositorioCajas } from '../contratos'
 import type { Almacen } from './almacen'
+import { actualizarOrganizadas } from './organizacion'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'
 import { crearRepositorio, demora } from './repositorio'
 
@@ -18,6 +19,7 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
     }
     return null
   }
+  const documentosDe = (caja: Caja) => almacen.datos.documentos.filter((d) => d.estado !== 'anulado' && contenedorEnCaja(caja, d) !== null)
   const tieneDocumentos = (caja: Caja) => almacen.datos.documentos.some((d) => d.estado !== 'anulado' && contenedorEnCaja(caja, d) !== null)
 
   return {
@@ -113,6 +115,44 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
             if (antes !== despues) auditor('caja', id, actor, { accion, valorAnterior: antes, valorNuevo: despues })
           }
           return structuredClone(actualizada)
+        }),
+      )
+    },
+
+    marcarCerrada(id: Id, actor: Actor) {
+      return demora(() =>
+        almacen.transaccion(['cajas', 'solicitudes', 'historial'], () => {
+          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite cerrar cajas.')
+          const caja = almacen.datos.cajas.find((c) => c.id === id)
+          if (!caja) throw noEncontrado('La caja indicada no existe.')
+          if (caja.estado === 'cerrada' || caja.proceso === 'CE') throw accionNoPermitida(`La caja ${caja.numero} ya no se puede cambiar.`)
+          if (caja.cierre) throw accionNoPermitida(`La caja ${caja.numero} ya está cerrada.`)
+          const suyos = documentosDe(caja).filter((d) => !d.despachoExterno)
+          if (suyos.length === 0) throw accionNoPermitida(`La caja ${caja.numero} está vacía: no hay nada que cerrar.`)
+          const enProceso = suyos.filter((d) => d.estado !== 'publicado').length
+          if (enProceso > 0) throw accionNoPermitida(`La caja ${caja.numero} tiene ${enProceso} ${enProceso === 1 ? 'documento que sigue' : 'documentos que siguen'} en proceso: todavía no se puede cerrar.`)
+          auditor('caja', id, actor, { accion: 'Cerró la caja', valorAnterior: 'Abierta', valorNuevo: 'Cerrada', detalle: `Con ${suyos.length} ${suyos.length === 1 ? 'documento' : 'documentos'}.` })
+          const cerrada: Caja = { ...caja, cierre: { porId: actor.usuarioId, fecha: almacen.datos.historial.at(-1)!.fecha } }
+          almacen.datos.cajas = almacen.datos.cajas.map((c) => (c.id === id ? cerrada : c))
+          actualizarOrganizadas(almacen, auditor, suyos.map((d) => d.solicitudId), actor)
+          return structuredClone(cerrada)
+        }),
+      )
+    },
+
+    reabrir(id: Id, actor: Actor) {
+      return demora(() =>
+        almacen.transaccion(['cajas', 'solicitudes', 'historial'], () => {
+          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite reabrir cajas.')
+          const caja = almacen.datos.cajas.find((c) => c.id === id)
+          if (!caja) throw noEncontrado('La caja indicada no existe.')
+          if (!caja.cierre) throw accionNoPermitida(`La caja ${caja.numero} no está cerrada.`)
+          const solicitudes = documentosDe(caja).map((d) => d.solicitudId)
+          const abierta: Caja = { ...caja, cierre: null }
+          almacen.datos.cajas = almacen.datos.cajas.map((c) => (c.id === id ? abierta : c))
+          auditor('caja', id, actor, { accion: 'Se reabrió la caja', valorAnterior: 'Cerrada', valorNuevo: 'Abierta' })
+          actualizarOrganizadas(almacen, auditor, solicitudes, actor)
+          return structuredClone(abierta)
         }),
       )
     },

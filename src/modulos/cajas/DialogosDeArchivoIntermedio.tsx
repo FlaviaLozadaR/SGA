@@ -107,7 +107,7 @@ export function DialogoEnviarAExterno({ envio, todos, cajas, actor, alCerrar, al
   const [enviando, setEnviando] = useState(false)
   // Para los cocidos sueltos: otra caja de su gerencia, que no sea una de donde salen.
   const origenes = new Set(envio.cocidos.map((c) => c.caja.id))
-  const destinos = envio.cocidos.length > 0 ? cajas.filter((c) => c.estado !== 'cerrada' && c.gerenciaId === envio.cocidos[0]!.caja.gerenciaId && !origenes.has(c.id)) : []
+  const destinos = envio.cocidos.length > 0 ? cajas.filter((c) => c.estado !== 'cerrada' && !c.cierre && c.gerenciaId === envio.cocidos[0]!.caja.gerenciaId && !origenes.has(c.id)) : []
   const destino = destinos.find((c) => c.id === cajaId)
 
   async function enviar(evento: FormEvent) {

@@ -16,6 +16,7 @@ import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { cajaActualDe, contenidoDeCaja } from './contenidoDeCaja'
+import { MarcaCerrada } from './BotonCierre'
 import { DialogoCaja } from './DialogoCaja'
 import { PanelLogCaja } from './PanelLogCaja'
 import { PanelLogDocumento } from './PanelLogDocumento'
@@ -245,7 +246,7 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
 
               {puedeMover && (
                 <div className="flex justify-center gap-2 self-center lg:flex-col">
-                  <Button type="button" size="icon" title="Meter en la caja" aria-label="Meter en la caja" onClick={() => void mover(marcadosIzquierda, { cajaId: caja!.id, contenedor: destino })} disabled={moviendo || !caja || marcadosIzquierda.length === 0 || destino === '' || Boolean(problema)}>
+                  <Button type="button" size="icon" title="Meter en la caja" aria-label="Meter en la caja" onClick={() => void mover(marcadosIzquierda, { cajaId: caja!.id, contenedor: destino })} disabled={moviendo || !caja || Boolean(caja.cierre) || marcadosIzquierda.length === 0 || destino === '' || Boolean(problema)}>
                     {moviendo ? <Loader2 className="animate-spin" aria-hidden /> : <ArrowRight aria-hidden />}
                   </Button>
                   <Button type="button" size="icon" variant="outline" title="Sacar de la caja" aria-label="Sacar de la caja" onClick={() => void mover(marcadosDerecha, null)} disabled={moviendo || marcadosDerecha.length === 0}>
@@ -290,6 +291,7 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                 <div className="space-y-2 border-b p-3">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold">{caja ? <>Caja <span className="font-mono text-primary">{caja.numero}</span></> : 'Sin caja'}</h2>
+                    {caja && <span className="ml-auto"><MarcaCerrada caja={caja} /></span>}
                     {caja && (
                       <Button type="button" variant="outline" size="icon-sm" title="Ver log" aria-label={`Ver log de la caja ${caja.numero}`} onClick={() => setVerLog(true)}>
                         <ScrollText aria-hidden />
@@ -307,7 +309,8 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                       <Input type="search" aria-label="Buscar en la caja" placeholder="Buscar en la caja: código, descripción, solicitud o cocido…" className="h-9 pl-8" value={buscadoEnCaja} onChange={(e) => setBuscadoEnCaja(e.target.value)} />
                     </div>
                   )}
-                  {puedeMover && caja && (
+                  {caja?.cierre && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">Está cerrada: no se le puede meter nada. Se reabre desde Cajas, o sola si sacas documentos.</p>}
+                  {puedeMover && caja && !caja.cierre && (
                     <div className="flex flex-wrap items-start gap-2">
                       <div>
                         <label className="flex items-center gap-2 text-xs font-medium">
@@ -374,7 +377,7 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                             {plegado && marcadosAqui > 0 ? ` · ${marcadosAqui} ${marcadosAqui === 1 ? 'marcado' : 'marcados'}` : ''}
                           </span>
                         </label>
-                          {puedeMover && g.texto && paraAqui.length > 0 && (
+                          {puedeMover && !caja!.cierre && g.texto && paraAqui.length > 0 && (
                             <button
                               type="button"
                               disabled={moviendo}
@@ -386,7 +389,7 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                               <span className="min-w-5 rounded-full bg-azul-oscuro/15 px-1.5 text-center text-[11px] tabular-nums">{paraAqui.length}</span>
                             </button>
                           )}
-                          {puedeMover && g.texto && (
+                          {puedeMover && !caja!.cierre && g.texto && (
                             <Button type="button" variant="ghost" size="icon-sm" className="text-destructive" title="Quitar el cocido" aria-label={`Quitar el cocido ${g.texto}`} onClick={() => setQuitando({ texto: g.texto, documentos: total })}>
                               <Trash2 aria-hidden />
                             </Button>

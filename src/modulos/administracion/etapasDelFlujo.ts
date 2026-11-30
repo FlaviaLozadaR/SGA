@@ -48,6 +48,12 @@ export function etapasDelPanel(fisico: boolean): EtapaDelPanel[] {
   return fisico ? ['recoleccion', ...comunes] : comunes
 }
 
+/** Las etapas por las que ya pasó la solicitud, hasta la actual: en cualquiera puede haber habido algo que la demorara. */
+export function etapasRecorridas(fisico: boolean, actual: EtapaDelPanel): EtapaDelPanel[] {
+  const todas = etapasDelPanel(fisico)
+  return todas.slice(0, todas.indexOf(actual) + 1)
+}
+
 /** Las etapas que comparten una misma caja y contenedor: Producción, Control de Calidad y Digitalización. */
 export const ETAPAS_CON_CAJA_DE_TRABAJO: readonly EtapaDelPanel[] = ['produccion', 'calidad', 'digitalizacion']
 

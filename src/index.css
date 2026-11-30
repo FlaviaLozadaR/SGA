@@ -114,3 +114,16 @@
   background-color: #fefce8;
   border-color: #dc2626;
 }
+
+/*
+ * Listas desplegables: la flecha del navegador es gruesa y oscura; esta es fina y gris. Va fuera de las capas de Tailwind
+ * para que el hueco de la flecha no lo pise el relleno de cada pantalla.
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238b929a' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.25 8 9.75l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 0.875rem;
+  padding-right: 1.75rem;
+}
