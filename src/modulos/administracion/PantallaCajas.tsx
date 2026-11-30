@@ -1,6 +1,5 @@
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
-import { paginarEntrega } from '@/modulos/documentos/entrega'
-import { Boxes, ChevronDown, ChevronRight, Loader2, Package, Pencil, Plus, ScrollText, Search, Trash2 } from 'lucide-react'
+import { Boxes, ChevronRight, Loader2, Pencil, Plus, ScrollText, Search, Trash2 } from 'lucide-react'
 import { Fragment, useMemo, useState, useEffect } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -10,26 +9,29 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
-import { ETIQUETAS_ESTADO_CAJA } from '@/lib/etiquetas'
-import { rutaGerencia } from '@/lib/gerencias'
+import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { ETIQUETAS_PROCESO_DE_CAJA, puedeEnCajas, type Actor, type Caja } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { BotonCierre, MarcaCerrada } from '../cajas/BotonCierre'
+import { BotonCierre } from '../cajas/BotonCierre'
+import { COLUMNAS_DE_CAJA, CodigoDeCaja, Cuenta, ENCABEZADO, PastillaDeArchivo, UbicacionDeCaja } from '../cajas/celdasDeCaja'
 import { DialogoCaja } from '../cajas/DialogoCaja'
+import { FiltroDeGerencia } from '../cajas/FiltroDeGerencia'
 import { ArchivoIntermedioPorCaja } from '../cajas/ArchivoIntermedioPorCaja'
-import { CajasEnArchivoExterno } from '../cajas/CajasEnArchivoExterno'
+import { CajasEnArchivoExterno, CajasEnArchivoIntermedio } from '../cajas/CajasEnArchivoExterno'
 import { OrganizarArchivoIntermedio } from '../cajas/OrganizarArchivoIntermedio'
-import { contenidoDeCaja, type ContenidoDeCaja } from '../cajas/contenidoDeCaja'
+import { contenidoDeCaja } from '../cajas/contenidoDeCaja'
+import { PanelDeCaja } from '../cajas/PanelDeCaja'
 import { PanelLogCaja } from '../cajas/PanelLogCaja'
 
-const COLUMNAS = ['Código', 'Cód. anterior', 'Gerencia', 'Proceso', 'Ubicación', 'Descripción', 'Precintos', 'Estado', 'Docs.', 'Opciones']
+const COLUMNAS = [...COLUMNAS_DE_CAJA, 'Opciones']
 
 const PESTANAS = [
   { id: 'cajas', titulo: 'Cajas' },
   { id: 'organizar', titulo: 'Organizar cajas' },
+  { id: 'intermedio', titulo: 'Archivo Intermedio' },
   { id: 'externo', titulo: 'Archivo Externo' },
 ] as const
 
@@ -57,14 +59,15 @@ export function PantallaCajas() {
           </button>
         ))}
       </div>
-      {pestana === 'organizar' ? <OrganizarCajas /> : pestana === 'externo' ? <CajasEnArchivoExterno /> : <AdministrarCajas />}
+      {pestana === 'organizar' ? <OrganizarCajas /> : pestana === 'intermedio' ? <CajasEnArchivoIntermedio /> : pestana === 'externo' ? <CajasEnArchivoExterno /> : <AdministrarCajas />}
     </div>
   )
 }
 
-/** Las cajas de Archivo Intermedio con lo que tienen: aquí se mueven documentos, se arman cocidos y se envía a Archivo Externo. */
+/** Las cajas de Archivo Intermedio con lo que tienen: aquí se mueven documentos, se arman cosidos y se envía a Archivo Externo. */
 function OrganizarCajas() {
   const [texto, setTexto] = useState('')
+  const [gerenciaId, setGerenciaId] = useState('')
   // Lo que se marcó en Operaciones llega para organizarlo directamente.
   const lugar = useLocation()
   const navegar = useNavigate()
@@ -87,11 +90,14 @@ function OrganizarCajas() {
   }
   return (
     <div className="space-y-3">
-      <div className="relative rounded-xl border bg-card p-3">
-        <Search className="pointer-events-none absolute top-1/2 left-6 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input type="search" aria-label="Buscar en Archivo Intermedio" placeholder="Buscar solicitud, documento o caja…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+        <div className="relative min-w-64 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="Buscar en Archivo Intermedio" placeholder="Buscar solicitud, documento o caja…" className="h-11 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        </div>
+        <FiltroDeGerencia valor={gerenciaId} alCambiar={setGerenciaId} />
       </div>
-      <ArchivoIntermedioPorCaja texto={texto} alCambiar={() => {}} />
+      <ArchivoIntermedioPorCaja texto={texto} gerenciaElegida={gerenciaId} alCambiar={() => {}} />
     </div>
   )
 }
@@ -106,6 +112,8 @@ function AdministrarCajas() {
   const puedeCrear = puedeEnCajas('crear', actor.rol)
   const puedeModificar = puedeEnCajas('modificar', actor.rol)
   const [texto, setTexto] = useState('')
+  // Vacío: todas. Incluye las cajas de sus subáreas.
+  const [gerenciaId, setGerenciaId] = useState('')
   const [formulario, setFormulario] = useState<'nueva' | Caja | null>(null)
   const [eliminando, setEliminando] = useState<Caja[] | null>(null)
   const [conLog, setConLog] = useState<Caja | null>(null)
@@ -122,20 +130,21 @@ function AdministrarCajas() {
 
   const cajas = useMemo(() => {
     const buscado = normalizarTexto(texto)
+    const subarbol = gerenciaId ? idsConSubareas(gerenciaId, gerencias) : null
     return (
       (consulta.datos?.cajas ?? [])
         .filter(
           (c) =>
-            buscado === '' ||
-            normalizarTexto(`${c.numero} ${c.codigoAnterior ?? ''} ${c.ubicacion} ${c.descripcion} ${c.precinto1 ?? ''} ${c.precinto2 ?? ''} ${ETIQUETAS_PROCESO_DE_CAJA[c.proceso]} ${rutaGerencia(c.gerenciaId, gerencias)}`).includes(buscado),
+            (!subarbol || subarbol.has(c.gerenciaId)) && (buscado === '' ||
+            normalizarTexto(`${c.numero} ${c.codigoAnterior ?? ''} ${c.ubicacion} ${c.descripcion} ${ETIQUETAS_PROCESO_DE_CAJA[c.proceso]} ${rutaGerencia(c.gerenciaId, gerencias)}`).includes(buscado)),
         )
         // Las más nuevas arriba (se agregan al final de los datos); las cerradas, al fondo.
         .reverse()
         .sort((a, b) => Number(a.estado === 'cerrada') - Number(b.estado === 'cerrada'))
     )
-  }, [consulta.datos, texto, gerencias])
+  }, [consulta.datos, texto, gerencias, gerenciaId])
 
-  const paginas = usePaginas(cajas, texto)
+  const paginas = usePaginas(cajas, `${texto}|${gerenciaId}`)
   const visibles = paginas.filas
   const seleccionadas = (consulta.datos?.cajas ?? []).filter((c) => marcadas.has(c.id))
   const todasLasVisibles = visibles.length > 0 && visibles.every((c) => marcadas.has(c.id))
@@ -155,7 +164,7 @@ function AdministrarCajas() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">
-            {puedeCrear ? 'El proceso y la ubicación se definen en la caja: sus documentos los muestran solos.' : 'Consulta de las cajas y su contenido. Las crean y modifican el Supervisor y el Auxiliar.'}
+            {puedeCrear ? 'El archivo y la ubicación se definen en la caja: sus documentos los muestran solos.' : 'Consulta de las cajas y su contenido. Las crean y modifican el Supervisor y el Auxiliar.'}
           </p>
         </div>
         {puedeCrear && (
@@ -166,9 +175,12 @@ function AdministrarCajas() {
         )}
       </div>
 
-      <div className="relative rounded-xl border bg-card p-3">
-        <Search className="pointer-events-none absolute top-1/2 left-6 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input type="search" aria-label="Buscar cajas" placeholder="Buscar por código, ubicación, proceso, precinto, descripción o gerencia…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+        <div className="relative min-w-64 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="Buscar cajas" placeholder="Buscar por código, ubicación, archivo o gerencia…" className="h-11 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        </div>
+        <FiltroDeGerencia valor={gerenciaId} alCambiar={setGerenciaId} />
       </div>
 
       {seleccionadas.length > 0 && (
@@ -192,15 +204,14 @@ function AdministrarCajas() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
+                  <tr className="border-b bg-muted/40 text-left">
                     {puedeModificar && (
-                      <th scope="col" className="w-8 px-3 py-2.5">
+                      <th scope="col" className="w-8 px-4 py-3.5">
                         <input type="checkbox" aria-label="Seleccionar todas las cajas de la lista" checked={todasLasVisibles} onChange={(e) => marcar(visibles.map((c) => c.id), e.target.checked)} />
                       </th>
                     )}
-                    <th scope="col" className="w-8 px-3 py-2.5" />
                     {COLUMNAS.map((t) => (
-                      <th key={t} scope="col" className="px-3 py-2.5 whitespace-nowrap">
+                      <th key={t} scope="col" className={`${ENCABEZADO} ${t === 'Contenedores (cosidos)' || t === 'Documentos' ? 'text-center' : ''}`}>
                         {t}
                       </th>
                     ))}
@@ -209,73 +220,57 @@ function AdministrarCajas() {
                 <tbody>
                   {visibles.map((caja) => {
                     const contenido = consulta.datos!.contenido.get(caja.id)!
-                    const desplegada = abierta === caja.id
-                    const precintos = [caja.precinto1, caja.precinto2].filter(Boolean)
-                    const editable = caja.estado !== 'cerrada'
                     return (
                       <Fragment key={caja.id}>
-                        <tr className={`${desplegada ? '' : 'border-b last:border-0'} ${marcadas.has(caja.id) ? 'bg-primary/5' : ''}`}>
+                        <tr
+                          className={`cursor-pointer border-b last:border-0 hover:bg-muted/40 ${abierta === caja.id || marcadas.has(caja.id) ? 'bg-primary/5' : ''}`}
+                          onClick={(e) => {
+                            if (!(e.target as HTMLElement).closest('button, input, a')) setAbierta(caja.id)
+                          }}
+                        >
                           {puedeModificar && (
-                            <td className="px-3 py-3">
+                            <td className="px-4 py-4">
                               <input type="checkbox" aria-label={`Seleccionar la caja ${caja.numero}`} checked={marcadas.has(caja.id)} onChange={(e) => marcar([caja.id], e.target.checked)} />
                             </td>
                           )}
-                          <td className="px-3 py-3">
-                            <button
-                              type="button"
-                              aria-expanded={desplegada}
-                              aria-label={`${desplegada ? 'Ocultar' : 'Ver'} el contenido de la caja ${caja.numero}`}
-                              onClick={() => setAbierta(desplegada ? null : caja.id)}
-                              className="text-muted-foreground hover:text-foreground"
-                            >
-                              {desplegada ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+                          <td className="px-4 py-4">
+                            <button type="button" className="underline-offset-2 hover:underline" aria-label={`Ver el detalle de la caja ${caja.numero}`} onClick={() => setAbierta(caja.id)}>
+                              <CodigoDeCaja numero={caja.numero} archivo={caja.proceso} />
                             </button>
                           </td>
-                          <td className="px-3 py-3 font-mono text-xs font-semibold text-primary">{caja.numero}</td>
-                          <td className="px-3 py-3 font-mono text-xs">{caja.codigoAnterior || '—'}</td>
-                          <td className="px-3 py-3 font-mono text-xs">{rutaGerencia(caja.gerenciaId, gerencias)}</td>
-                          <td className="px-3 py-3 whitespace-nowrap">
-                            {ETIQUETAS_PROCESO_DE_CAJA[caja.proceso]}
-                            {caja.procesoAnterior && <span className="block text-xs text-muted-foreground">antes: {ETIQUETAS_PROCESO_DE_CAJA[caja.procesoAnterior]}</span>}
+                          <td className="px-4 py-4">
+                            <PastillaDeArchivo archivo={caja.proceso} />
                           </td>
-                          <td className="px-3 py-3">{caja.ubicacion || '—'}</td>
-                          <td className="min-w-40 px-3 py-3">{caja.descripcion || '—'}</td>
-                          <td className="px-3 py-3 font-mono text-xs whitespace-nowrap">{precintos.length > 0 ? precintos.map((p) => <span key={p} className="block">{p}</span>) : '—'}</td>
-                          <td className="px-3 py-3 whitespace-nowrap">{caja.cierre ? <MarcaCerrada caja={caja} /> : ETIQUETAS_ESTADO_CAJA[caja.estado]}</td>
-                          <td className="px-3 py-3">{contenido.total}</td>
-                          <td className="px-3 py-3">
+                          <td className="px-4 py-4 text-sm font-semibold whitespace-nowrap">{rutaGerencia(caja.gerenciaId, gerencias)}</td>
+                          <td className="min-w-48 px-4 py-4">
+                            <UbicacionDeCaja ubicacion={caja.ubicacion} />
+                          </td>
+                          <td className="px-4 py-4 text-center">
+                            <Cuenta cuantos={contenido.contenedores.filter((c) => c.texto !== '').length} de="cosidos" />
+                          </td>
+                          <td className="px-4 py-4 text-center">
+                            <Cuenta cuantos={contenido.total} de="documentos" />
+                          </td>
+                          <td className="px-4 py-4">
                             <div className="flex gap-1">
                               <Button type="button" variant="outline" size="icon-sm" title="Ver log" aria-label={`Ver log de la caja ${caja.numero}`} onClick={() => setConLog(caja)}>
                                 <ScrollText aria-hidden />
                               </Button>
                               <BotonCierre caja={caja} alCambiar={consulta.reintentar} tamano="icon-sm" />
                               {puedeModificar && (
-                                <>
-                                  <Button type="button" variant="outline" size="icon-sm" title={editable ? 'Editar' : 'Una caja cerrada no se modifica'} aria-label={`Editar la caja ${caja.numero}`} disabled={!editable} onClick={() => setFormulario(caja)}>
+                                  <Button type="button" variant="outline" size="icon-sm" title="Editar gerencia y ubicación" aria-label={`Editar la caja ${caja.numero}`} onClick={() => setFormulario(caja)}>
                                     <Pencil aria-hidden />
                                   </Button>
-                                  <Button type="button" variant="outline" size="icon-sm" title="Eliminar" aria-label={`Eliminar la caja ${caja.numero}`} className="text-destructive" onClick={() => setEliminando([caja])}>
-                                    <Trash2 aria-hidden />
-                                  </Button>
-                                </>
                               )}
                             </div>
                           </td>
                         </tr>
-                        {desplegada && (
-                          <tr className="border-b">
-                            <td colSpan={puedeModificar ? 2 : 1} />
-                            <td colSpan={COLUMNAS.length} className="px-3 pt-0 pb-3">
-                              <DetalleDeCaja caja={caja} contenido={contenido} />
-                            </td>
-                          </tr>
-                        )}
                       </Fragment>
                     )
                   })}
                   {cajas.length === 0 && (
                     <tr>
-                      <td colSpan={COLUMNAS.length + 2} className="px-4 py-12 text-center text-muted-foreground">
+                      <td colSpan={COLUMNAS.length + 1} className="px-4 py-12 text-center text-muted-foreground">
                         <Boxes className="mx-auto mb-2 size-6" aria-hidden />
                         {(consulta.datos?.cajas.length ?? 0) === 0 ? 'Todavía no hay cajas.' : 'Ninguna caja coincide con lo que buscas.'}
                       </td>
@@ -289,6 +284,14 @@ function AdministrarCajas() {
         )}
       </EstadoBloque>
 
+      <PanelDeCaja
+        caja={consulta.datos?.cajas.find((c) => c.id === abierta) ?? null}
+        contenido={abierta ? consulta.datos?.contenido.get(abierta) : undefined}
+        alCerrar={() => setAbierta(null)}
+        {...(puedeModificar
+          ? { alEditar: (caja: Caja) => { setAbierta(null); setFormulario(caja) } }
+          : {})}
+      />
       <PanelLogCaja caja={conLog} alCerrar={() => setConLog(null)} />
       {formulario && (
         <DialogoCaja
@@ -313,81 +316,6 @@ function AdministrarCajas() {
             consulta.reintentar()
           }}
         />
-      )}
-    </div>
-  )
-}
-
-/** Lo que tiene una caja: sus contenedores y documentos. */
-function DetalleDeCaja({ caja, contenido }: { caja: Caja; contenido: ContenidoDeCaja }) {
-  // Los cocidos van uno debajo del otro, cerrados: se abre el que se quiera ver.
-  const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(new Set())
-  const [paginaDeCocidos, setPaginaDeCocidos] = useState(1)
-  const [paginaEnCocido, setPaginaEnCocido] = useState<Record<string, number>>({})
-  const cocidos = paginarEntrega(contenido.contenedores, paginaDeCocidos)
-  const todosAbiertos = cocidos.filas.every((c) => abiertos.has(c.texto))
-
-  return (
-    <div className="space-y-3">
-      {contenido.contenedores.length === 0 ? (
-        <p className="py-1 text-xs text-muted-foreground">Esta caja todavía no tiene contenedores ni documentos.</p>
-      ) : (
-        <>
-          {/* Como un árbol que baja del código de la caja: una rama por cocido. */}
-          <ul className="ml-2" aria-label={`Contenedores de la caja ${caja.numero}`}>
-            {cocidos.filas.map((c, indice) => {
-              const desplegado = abiertos.has(c.texto)
-              const suPagina = paginarEntrega(c.documentos, paginaEnCocido[c.texto] ?? 1)
-              const ultimo = indice === cocidos.filas.length - 1
-              return (
-                <li key={c.texto} className="relative pl-5">
-                  <span className={`absolute top-0 left-0 border-l border-primary/30 ${ultimo ? 'h-3.5' : 'h-full'}`} aria-hidden />
-                  <span className="absolute top-3.5 left-0 w-4 border-t border-primary/30" aria-hidden />
-                  <button
-                    type="button"
-                    aria-expanded={desplegado}
-                    onClick={() => {
-                      const siguiente = new Set(abiertos)
-                      if (!siguiente.delete(c.texto)) siguiente.add(c.texto)
-                      setAbiertos(siguiente)
-                    }}
-                    className="flex h-7 items-center gap-1.5 rounded-md pr-2 pl-1 text-xs hover:bg-primary/5"
-                  >
-                    {desplegado ? <ChevronDown className="size-3.5 text-primary" aria-hidden /> : <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />}
-                    <Package className="size-3.5 text-primary" aria-hidden />
-                    <span className="font-medium">{c.texto ? <>Cocido <span className="font-mono">{c.texto}</span></> : 'Sin cocido'}</span>
-                    <span className="text-muted-foreground tabular-nums">
-                      · {c.documentos.length} {c.documentos.length === 1 ? 'documento' : 'documentos'}
-                    </span>
-                  </button>
-                  {desplegado && (
-                    <div className="mb-1 pl-6">
-                      {c.documentos.length === 0 ? (
-                        <p className="py-1 text-xs text-muted-foreground">Este cocido está vacío.</p>
-                      ) : (
-                        <ul className="text-xs text-azul-oscuro">
-                          {suPagina.filas.map((d) => (
-                            <li key={d.id} className="flex items-baseline gap-3 py-1">
-                              <span className="w-28 shrink-0 font-mono font-semibold">{d.codigoDocumento ?? d.codigoBarras}</span>
-                              <span className="min-w-0">{d.titulo}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <Paginacion pagina={suPagina.pagina} totalPaginas={suPagina.totalPaginas} total={suPagina.total} irA={(n) => setPaginaEnCocido((actuales) => ({ ...actuales, [c.texto]: n }))} />
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-          <Paginacion pagina={cocidos.pagina} totalPaginas={cocidos.totalPaginas} total={cocidos.total} irA={setPaginaDeCocidos} />
-          {cocidos.filas.length > 1 && (
-            <button type="button" className="ml-7 text-[11px] font-medium text-primary underline-offset-2 hover:underline" onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(cocidos.filas.map((c) => c.texto)))}>
-              {todosAbiertos ? 'Cerrar todos' : 'Abrir todos'}
-            </button>
-          )}
-        </>
       )}
     </div>
   )

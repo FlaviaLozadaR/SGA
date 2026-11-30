@@ -1,7 +1,8 @@
-import { ChevronDown, MessageSquareWarning } from 'lucide-react'
+import { ChevronDown, Info, MessageSquareWarning } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useConsulta } from '@/hooks/useConsulta'
 import { formatearFechaHora } from '@/lib/fechas'
 import { esOperativo, MOTIVOS_DE_DEMORA, type Id } from '@/modelo'
@@ -28,6 +29,7 @@ export function ObservacionesDeEtapa({ solicitudId, soloLectura = false }: { sol
   const [texto, setTexto] = useState('')
   const [intentado, setIntentado] = useState(false)
   const [guardando, setGuardando] = useState(false)
+  const [abierta, setAbierta] = useState(false)
 
   const consulta = useConsulta(async () => {
     const [solicitud, documentos] = await Promise.all([servicios.solicitudes.obtener(solicitudId), listarTodo(servicios.documentos, { filtros: { solicitudId } })])
@@ -63,16 +65,8 @@ export function ObservacionesDeEtapa({ solicitudId, soloLectura = false }: { sol
     }
   }
 
-  return (
-    <details className="group rounded-xl border bg-card text-sm" aria-label="Observaciones del procesamiento">
-      <summary className="flex cursor-pointer list-none items-center gap-2 p-4 font-semibold [&::-webkit-details-marker]:hidden">
-        <MessageSquareWarning className="size-4 text-amber-600" aria-hidden />
-        <span className="flex-1">Observaciones del procesamiento</span>
-        {anotadas.length > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">{anotadas.length}</span>}
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
-      </summary>
-
-      <div className="space-y-3 border-t p-4">
+  const contenido = (
+    <>
       {anotadas.length === 0 ? (
         <p className="text-xs text-muted-foreground">Sin observaciones. Anota aquí lo que demore el trabajo.</p>
       ) : (
@@ -139,7 +133,46 @@ export function ObservacionesDeEtapa({ solicitudId, soloLectura = false }: { sol
           </Button>
         </form>
       )}
-      </div>
+    </>
+  )
+
+  // Donde se trabaja: un botón amarillo arriba, que abre la ventana.
+  if (!soloLectura) {
+    return (
+      <>
+        <button
+          type="button"
+          aria-label="Observaciones del procesamiento"
+          title="Anota lo que demore el trabajo"
+          onClick={() => setAbierta(true)}
+          className="inline-flex h-9 items-center gap-2 rounded-full border border-amarillo bg-amarillo/30 pr-4 pl-3 text-sm font-semibold whitespace-nowrap text-neutral-900 shadow-sm transition hover:bg-amarillo/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+        >
+          <Info className="size-4" aria-hidden />
+          Observaciones
+          {anotadas.length > 0 && <span className="min-w-5 rounded-full bg-white px-1.5 text-center text-xs tabular-nums">{anotadas.length}</span>}
+        </button>
+        <Dialog open={abierta} onOpenChange={setAbierta}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Observaciones del procesamiento</DialogTitle>
+              <DialogDescription>Lo que demoró la solicitud, en la etapa en que ocurrió.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3 text-sm">{contenido}</div>
+          </DialogContent>
+        </Dialog>
+      </>
+    )
+  }
+
+  return (
+    <details className="group rounded-xl border bg-card text-sm" aria-label="Observaciones del procesamiento">
+      <summary className="flex cursor-pointer list-none items-center gap-2 p-4 font-semibold [&::-webkit-details-marker]:hidden">
+        <MessageSquareWarning className="size-4 text-amber-600" aria-hidden />
+        <span className="flex-1">Observaciones del procesamiento</span>
+        {anotadas.length > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">{anotadas.length}</span>}
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="space-y-3 border-t p-4">{contenido}</div>
     </details>
   )
 }

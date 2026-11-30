@@ -70,11 +70,11 @@ export function SelectoresDeCaja({ idCaja, idContenedor, etiquetaCaja, opciones,
           disabled={caja === ''}
           maxLength={20}
           autoComplete="off"
-          placeholder={caja === '' ? 'Primero la caja' : 'Número de cocido'}
+          placeholder={caja === '' ? 'Primero la caja' : 'Número de cosido'}
           aria-invalid={faltaContenedor || undefined}
           className={`h-11 font-mono text-sm ${faltaContenedor ? 'border-destructive' : ''}`}
         />
-        {faltaContenedor && <p className="text-xs text-destructive">Escribe el contenedor (número de cocido).</p>}
+        {faltaContenedor && <p className="text-xs text-destructive">Escribe el contenedor (número de cosido).</p>}
       </div>
       {numeros.length === 0 && <p className="text-xs text-muted-foreground sm:col-span-2">No hay cajas de esta gerencia. El Supervisor las crea en el menú «Caja».</p>}
     </div>

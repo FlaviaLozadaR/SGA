@@ -582,7 +582,7 @@ describe('cajas', () => {
     expect(caja).toMatchObject({ estado: 'abierta', responsableId: 'u-lucia', proceso: 'AI', tipo: 'temporal', codigoAnterior: '013000111', precinto1: 'P-1' })
     const definitiva = await servicios.cajas.crear({ ...CAJA_MANT, tipo: 'definitiva', ubicacion: 'Archivo Central, pasillo 2' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     expect(definitiva.numero).toMatch(/^02\d{7}$/)
-    expect(definitiva.proceso).toBe('AC')
+    expect(definitiva.proceso).toBe('AI')
     expect(definitiva.id).not.toBe(caja.id)
   })
 

@@ -466,7 +466,7 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: (FilaDeOperaciones & { 
         return { id: e.id, fecha: e.fecha, titulo: d ? `${e.accion} (${d.codigoDocumento ?? d.codigoBarras})` : e.accion, usuarioId: e.usuarioId, ...(e.detalle ? { detalle: e.detalle } : {}), esModificacion: modificaciones.some((m) => m.id === e.id) }
       })
     : resumido
-  /** Dónde está hoy cada documento: su etapa y, si va en caja, cuál y en qué cocido. */
+  /** Dónde está hoy cada documento: su etapa y, si va en caja, cuál y en qué cosido. */
   const dondeQuedo = (d: Documento) => {
     if (d.despachoExterno) return `Archivo Externo · Caja ${d.despachoExterno.cajaExterna} · ${d.despachoExterno.contenedor}`
     const etapa = d.estado === 'publicado' ? 'Archivo Intermedio' : nombreDeEtapaDe(d)
@@ -478,7 +478,7 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: (FilaDeOperaciones & { 
     const etapa = ETAPAS.find((e) => e.id === suya)
     return etapa ? tituloDeEtapa(etapa) : ''
   }
-  // En Archivo Intermedio la solicitud puede estar repartida: arriba va la caja y el cocido de todos sus documentos, si son uno.
+  // En Archivo Intermedio la solicitud puede estar repartida: arriba va la caja y el cosido de todos sus documentos, si son uno.
   const resumenDeLugar = (que: (actual: NonNullable<ReturnType<typeof cajaActualDe>>) => string, plural: string) => {
     const valores = [...new Set(documentos.flatMap((d) => cajaActualDe(d, consulta.datos?.cajas ?? []) ?? []).map(que).filter(Boolean))]
     return valores.length === 0 ? 'Sin caja' : valores.length === 1 ? valores[0]! : `Repartida en ${valores.length} ${plural} (ver documentos)`
@@ -551,7 +551,7 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: (FilaDeOperaciones & { 
                       {documento && fila.solicitud.formato === 'fisico' && (
                         <>
                           <DatoLog etiqueta={`Caja (${nombreEtapa})`}>{fila.etapa === 'archivo' ? resumenDeLugar((a) => a.caja.numero, 'cajas') : lugar?.caja.trim() || 'Pendiente de registrar'}</DatoLog>
-                          <DatoLog etiqueta="Contenedor">{fila.etapa === 'archivo' ? resumenDeLugar((a) => a.contenedor, 'cocidos') : lugar?.contenedor.trim() || 'Pendiente de registrar'}</DatoLog>
+                          <DatoLog etiqueta="Contenedor">{fila.etapa === 'archivo' ? resumenDeLugar((a) => a.contenedor, 'cosidos') : lugar?.contenedor.trim() || 'Pendiente de registrar'}</DatoLog>
                         </>
                       )}
                       {fila.solicitud.formato === 'fisico' && (

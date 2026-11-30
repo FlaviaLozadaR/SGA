@@ -45,7 +45,7 @@ const principal = (cajaId: string): DatosDocumento => ({
   formato: 'fisico',
   nivelSeguridad: 'corporativa',
   cajaId,
-  contenedor: 'Cocido 01',
+  contenedor: 'Cosido 01',
   cantidadPaginas: 8,
   motivoDuplicado: null,
 })
@@ -65,7 +65,7 @@ describe('crear un adjunto desde un archivo', () => {
     expect(adjunto.documentoPadreId).toBe(padre.id)
     expect(adjunto.codigoBarras).toMatch(/^\d{9}$/)
     expect(adjunto.codigoBarras).not.toBe(padre.codigoBarras)
-    expect(adjunto).toMatchObject({ titulo: 'BM-19', cantidadPaginas: 2, cajaId: caja.id, contenedor: 'Cocido 01', gerenciaId: 'g-mant', solicitudId: 's-396' })
+    expect(adjunto).toMatchObject({ titulo: 'BM-19', cantidadPaginas: 2, cajaId: caja.id, contenedor: 'Cosido 01', gerenciaId: 'g-mant', solicitudId: 's-396' })
     expect(adjunto.codigoDocumento).toBeNull()
     // El folio es de la solicitud: el adjunto lleva el mismo.
     expect(adjunto.folio).toBe(padre.folio)
@@ -94,7 +94,7 @@ describe('crear un adjunto desde un archivo', () => {
     const tipo = (await sv.obtenerCatalogos()).tiposDocumentales.find((t) => t.id === padre.tipoDocumentalId)
     const pedido = { ...datosDelAdjunto(padre, tipo, { titulo: 'BM-19', cantidadPaginas: 1 }), cajaId: otraCaja.id, contenedor: 'Carpeta 99' }
     const hijo = await sv.documentos.guardar(pedido, MARCO)
-    expect([hijo.cajaId, hijo.contenedor]).toEqual([caja.id, 'Cocido 01'])
+    expect([hijo.cajaId, hijo.contenedor]).toEqual([caja.id, 'Cosido 01'])
   })
 
   it('si cambia la caja o el contenedor del principal, sus adjuntos lo siguen y queda en el historial', async () => {
@@ -105,14 +105,14 @@ describe('crear un adjunto desde un archivo', () => {
     const tipo = (await sv.obtenerCatalogos()).tiposDocumentales.find((t) => t.id === padre.tipoDocumentalId)
     const hijo = await sv.documentos.guardar(datosDelAdjunto(padre, tipo, { titulo: 'BM-19', cantidadPaginas: 1 }), MARCO)
 
-    await sv.documentos.guardar({ ...principal(otraCaja.id), contenedor: 'Cocido 07' }, MARCO, padre.id)
+    await sv.documentos.guardar({ ...principal(otraCaja.id), contenedor: 'Cosido 07' }, MARCO, padre.id)
     const despues = await sv.documentos.obtener(hijo.id)
-    expect([despues.cajaId, despues.contenedor]).toEqual([otraCaja.id, 'Cocido 07'])
+    expect([despues.cajaId, despues.contenedor]).toEqual([otraCaja.id, 'Cosido 07'])
     const eventos = (await listarTodo(sv.historial)).filter((e) => e.entidad === 'documento' && e.entidadId === hijo.id)
     expect(eventos.map((e) => e.accion)).toContain('Siguió a su documento principal')
 
     // Cambiar un adjunto no mueve al principal.
     const principalDespues = await sv.documentos.obtener(padre.id)
-    expect([principalDespues.cajaId, principalDespues.contenedor]).toEqual([otraCaja.id, 'Cocido 07'])
+    expect([principalDespues.cajaId, principalDespues.contenedor]).toEqual([otraCaja.id, 'Cosido 07'])
   })
 })

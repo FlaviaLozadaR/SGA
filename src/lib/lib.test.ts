@@ -151,7 +151,7 @@ describe('pasos de proceso', () => {
 
 describe('gerencias', () => {
   it('arma la ruta del árbol', () => {
-    expect(rutaGerencia('g-cas', datos.gerencias)).toBe('PEB / CORP / CAS')
+    expect(rutaGerencia('g-cas', datos.gerencias)).toBe('PEB/CORP/CAS')
     expect(rutaGerencia('g-peb', datos.gerencias)).toBe('PEB')
   })
 })

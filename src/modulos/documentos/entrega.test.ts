@@ -84,12 +84,12 @@ describe('la lista en pantalla', () => {
     expect(paginarEntrega([], 1)).toMatchObject({ total: 0, pagina: 1, totalPaginas: 1, filas: [] })
   })
 
-  it('la versión es O o C y la ubicación dice la caja y el cocido', () => {
+  it('la versión es O o C y la ubicación dice la caja y el cosido', () => {
     expect(letraDeVersion('original')).toBe('O')
     expect(letraDeVersion('copia')).toBe('C')
-    expect(ubicacionDelDocumento({ contenedor: 'Cocido 03' }, '013000642')).toBe('Caja 013000642 · Cocido 03')
+    expect(ubicacionDelDocumento({ contenedor: 'Cosido 03' }, '013000642')).toBe('Caja 013000642 · Cosido 03')
     expect(ubicacionDelDocumento({ contenedor: null }, '013000642')).toBe('Caja 013000642')
-    expect(ubicacionDelDocumento({ contenedor: 'Cocido 03' }, '')).toBe('')
+    expect(ubicacionDelDocumento({ contenedor: 'Cosido 03' }, '')).toBe('')
   })
 })
 

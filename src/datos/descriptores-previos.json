@@ -2323,7 +2323,7 @@
   },
   {
     "id": "td-informacion-confidencial",
-    "nombre": "INFORMACION CONFIDENCIAL",
+    "nombre": "Información Confidencial",
     "clase": null,
     "gerenciaIds": [
       "g-peb"

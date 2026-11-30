@@ -893,9 +893,9 @@
     },
     {
       "id": "td-informacion-confidencial",
-      "nombre": "INFORMACION CONFIDENCIAL",
-      "grupo": "INFORMACION CONFIDENCIAL",
-      "subtipo": "INFORMACION CONFIDENCIAL",
+      "nombre": "Información Confidencial",
+      "grupo": "Información Confidencial",
+      "subtipo": "Información Confidencial",
       "clase": null,
       "campos": [
         {
@@ -1021,9 +1021,9 @@
     },
     {
       "id": "td-publicidad-y-marca",
-      "nombre": "Información Administrativa › PUBLICIDAD Y MARCA",
+      "nombre": "Información Administrativa › Publicidad y Marca",
       "grupo": "Información Administrativa",
-      "subtipo": "PUBLICIDAD Y MARCA",
+      "subtipo": "Publicidad y Marca",
       "clase": null,
       "campos": [
         {
@@ -1158,9 +1158,9 @@
     },
     {
       "id": "td-asiento-contable",
-      "nombre": "ASIENTO CONTABLE",
-      "grupo": "ASIENTO CONTABLE",
-      "subtipo": "ASIENTO CONTABLE",
+      "nombre": "Asiento Contable",
+      "grupo": "Asiento Contable",
+      "subtipo": "Asiento Contable",
       "clase": null,
       "campos": [
         {

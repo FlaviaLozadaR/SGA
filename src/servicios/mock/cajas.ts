@@ -57,8 +57,8 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
             gerenciaId: datos.gerenciaId,
             estado: 'abierta',
             responsableId: actor.usuarioId,
-            // Una caja temporal está en el proceso de Archivo Intermedio; una definitiva, en Archivo Central.
-            proceso: datos.proceso ?? (datos.tipo === 'temporal' ? 'AI' : 'AC'),
+            // Sin decirlo, la caja se queda en Archivo Intermedio.
+            proceso: datos.proceso ?? 'AI',
             procesoAnterior: null,
             precinto1: datos.precinto1,
             precinto2: datos.precinto2,
@@ -83,7 +83,8 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
           if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite modificar cajas.')
           const actual = almacen.datos.cajas.find((c) => c.id === id)
           if (!actual) throw noEncontrado('La caja indicada no existe.')
-          if (actual.estado === 'cerrada') throw accionNoPermitida('No se puede modificar una caja cerrada.')
+          const otros = Object.keys(cambios).filter((k) => k !== 'gerenciaId' && k !== 'ubicacion' && (cambios[k as keyof CambiosDeCaja] ?? '') !== (actual[k as keyof CambiosDeCaja] ?? ''))
+          if (actual.estado === 'cerrada' && otros.length > 0) throw accionNoPermitida('De una caja cerrada solo se cambian la gerencia y la ubicación.')
           const actualizada: Caja = { ...actual, ...cambios }
           actualizada.ubicacion = actualizada.ubicacion.trim()
           actualizada.descripcion = actualizada.descripcion.trim()
@@ -104,7 +105,7 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
           const rutaDe = (gerenciaId: Id) => almacen.datos.gerencias.find((g) => g.id === gerenciaId)?.codigo ?? gerenciaId
           const comparados: [string, string | null, string | null][] = [
             ['Cambió la gerencia', rutaDe(actual.gerenciaId), rutaDe(actualizada.gerenciaId)],
-            ['Cambió el proceso', ETIQUETAS_PROCESO_DE_CAJA[actual.proceso], ETIQUETAS_PROCESO_DE_CAJA[actualizada.proceso]],
+            ['Cambió el archivo', ETIQUETAS_PROCESO_DE_CAJA[actual.proceso], ETIQUETAS_PROCESO_DE_CAJA[actualizada.proceso]],
             ['Cambió la ubicación', actual.ubicacion || null, actualizada.ubicacion || null],
             ['Cambió la descripción', actual.descripcion || null, actualizada.descripcion || null],
             ['Cambió el código anterior', actual.codigoAnterior, actualizada.codigoAnterior],
@@ -146,9 +147,14 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
           if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite reabrir cajas.')
           const caja = almacen.datos.cajas.find((c) => c.id === id)
           if (!caja) throw noEncontrado('La caja indicada no existe.')
-          if (!caja.cierre) throw accionNoPermitida(`La caja ${caja.numero} no está cerrada.`)
-          const solicitudes = documentosDe(caja).map((d) => d.solicitudId)
-          const abierta: Caja = { ...caja, cierre: null }
+          const antigua = caja.estado === 'cerrada'
+          if (!caja.cierre && !antigua) throw accionNoPermitida(`La caja ${caja.numero} no está cerrada.`)
+          // Los números se reciclan: no puede haber dos cajas abiertas con el mismo.
+          if (antigua && almacen.datos.cajas.some((c) => c.id !== id && c.estado !== 'cerrada' && c.numero.toLowerCase() === caja.numero.toLowerCase())) {
+            throw accionNoPermitida(`El número ${caja.numero} ya lo usa otra caja abierta: no se puede reabrir esta.`)
+          }
+          const abierta: Caja = { ...caja, cierre: null, estado: antigua ? 'abierta' : caja.estado }
+          const solicitudes = documentosDe(abierta).map((d) => d.solicitudId)
           almacen.datos.cajas = almacen.datos.cajas.map((c) => (c.id === id ? abierta : c))
           auditor('caja', id, actor, { accion: 'Se reabrió la caja', valorAnterior: 'Cerrada', valorNuevo: 'Abierta' })
           actualizarOrganizadas(almacen, auditor, solicitudes, actor)

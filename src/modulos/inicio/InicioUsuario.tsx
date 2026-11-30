@@ -47,11 +47,13 @@ export function InicioUsuario() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <BienvenidaDelInicio
         nombre={usuario.nombre}
         rol={ETIQUETAS_ROL[rol]}
         descripcion="Pide documentos al archivo y sigue el estado de tus solicitudes."
+        etiquetaSuperior={`Sistema de Gestión de Archivo · ${ETIQUETAS_ROL[rol]}`}
+        compacta
         conAccesosComunes={false}
         acciones={
           <>
@@ -71,19 +73,19 @@ export function InicioUsuario() {
         }
       />
 
-      <form role="search" onSubmit={buscar} className="flex gap-2 rounded-xl border bg-card p-4">
+      <form role="search" onSubmit={buscar} className="flex gap-2 rounded-xl border bg-card p-3">
         <div className="relative flex-1">
-          <Search className="absolute top-3 left-3 size-5 text-muted-foreground" aria-hidden />
+          <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
           <Input
             type="search"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             aria-label="Buscar documentos"
             placeholder="Escribe un nombre, un número de pedido o una descripción"
-            className="h-11 pl-10 text-base md:text-base"
+            className="h-9 pl-8 text-sm"
           />
         </div>
-        <Button type="submit" className="h-11 px-6">
+        <Button type="submit">
           Buscar
         </Button>
       </form>
@@ -94,7 +96,7 @@ export function InicioUsuario() {
             <section aria-label="Mis números">
               <TarjetasDelFlujo contadores={contadores} />
             </section>
-            <EtapasDelFlujo resumen={resumen} />
+            <EtapasDelFlujo resumen={resumen} compacta />
             <section aria-label="Mis solicitudes de entrega" className="rounded-xl border bg-card">
               <div className="flex flex-wrap items-start justify-between gap-2 p-5 pb-3">
                 <div>

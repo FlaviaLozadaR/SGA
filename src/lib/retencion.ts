@@ -20,7 +20,8 @@ function mesesPorUnidad(unidad: string): number | null {
 
 interface Entrada {
   documentos: readonly Documento[]
-  cajas: readonly Caja[]
+  /** `proceso` puede ser también Archivo Central, que aquí sí cuenta para los plazos. */
+  cajas: readonly (Omit<Caja, 'proceso'> & { proceso: ProcesoArchivo })[]
   retencion: readonly TablaRetencion[]
   hoy: string
   ventanaDias: number

@@ -127,7 +127,7 @@ function DialogoLista({ opciones, alCerrar }: { opciones: readonly string[]; alC
           <DialogHeader>
             <DialogTitle>Modifique los valores de la lista</DialogTitle>
             <DialogDescription>
-              Tipos de contenedor. Separa los valores con punto y coma. «Cocido» no se puede quitar. Los documentos ya guardados no cambian: si quitas o
+              Tipos de contenedor. Separa los valores con punto y coma. «Cosido» no se puede quitar. Los documentos ya guardados no cambian: si quitas o
               renombras un valor, los que lo usan lo siguen mostrando.
             </DialogDescription>
           </DialogHeader>

@@ -18,14 +18,14 @@ export const destinoEtiquetaDeDocumento = (codigoBarras: string, opciones: { con
 /** La etiqueta de una caja, ya elegida. Se identifica por su id interno, porque los números de caja se reciclan. */
 export const destinoEtiquetaDeCaja = (cajaId: string): Destino => ({ pantallaId: 'etiqueta', filtros: { caja: cajaId } })
 
-/** La etiqueta de un cocido, ya elegida: se identifica por el número de su caja y su texto («Cocido 03»). */
+/** La etiqueta de un cosido, ya elegida: se identifica por el número de su caja y su texto («Cosido 03»). */
 export const destinoEtiquetaDeCocido = (numeroCaja: string, texto: string): Destino => ({
   pantallaId: 'etiqueta',
-  filtros: { enCaja: numeroCaja, cocido: texto },
+  filtros: { enCaja: numeroCaja, cosido: texto },
 })
 
 /**
- * Las etiquetas de una solicitud: sus documentos (con sus adjuntos), el cocido y la caja. Sin `seleccion`, la pantalla marca solo lo
+ * Las etiquetas de una solicitud: sus documentos (con sus adjuntos), el cosido y la caja. Sin `seleccion`, la pantalla marca solo lo
  * que nunca se imprimió; con ella, abre ya marcado lo que se eligió.
  */
 export const destinoEtiquetasDeSolicitud = (codigoSolicitud: string, seleccion?: SeleccionDeEtiquetas): Destino => ({

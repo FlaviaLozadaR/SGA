@@ -188,7 +188,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
 
         const tipo = buscarTipo(datosCrudos.tipoDocumentalId)
         const datosLimpios = limpiar(datosCrudos, tipo)
-        // El documento principal y sus adjuntos van juntos, en el mismo cocido y la misma caja: el adjunto toma los del principal.
+        // El documento principal y sus adjuntos van juntos, en el mismo cosido y la misma caja: el adjunto toma los del principal.
         const principal = datosLimpios.documentoPadreId ? almacen.datos.documentos.find((d) => d.id === datosLimpios.documentoPadreId) : undefined
         const datos = principal ? { ...datosLimpios, cajaId: principal.cajaId, contenedor: principal.contenedor } : datosLimpios
         const nombreCampo = (campoId: Id) => almacen.datos.campos.find((c) => c.id === campoId)?.nombre ?? campoId
@@ -263,7 +263,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
           ? documentos.map((d) => (d.id === nuevo.id ? nuevo : idsHermanos.has(d.id) ? conLoComun(d) : d))
           : [...documentos.map((d) => (idsHermanos.has(d.id) ? conLoComun(d) : d)), nuevo]
 
-        // El cocido donde queda el documento recibe su registro y su código, si todavía no los tenía.
+        // El cosido donde queda el documento recibe su registro y su código, si todavía no los tenía.
         if (nuevo.cajaId && nuevo.contenedor) asegurarContenedor(almacen, ahora, nuevo.cajaId, nuevo.contenedor)
 
         // Si cambia la caja o el contenedor de un documento principal, sus adjuntos lo siguen: siguen juntos.
@@ -381,7 +381,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
           if (destino) {
             if (!caja) throw noEncontrado('La caja indicada no existe.')
             if (caja.estado === 'cerrada') throw accionNoPermitida(`La caja ${caja.numero} está cerrada.`)
-            const problema = problemasDelNumero(contenedor, 'el cocido')[0]
+            const problema = problemasDelNumero(contenedor, 'el cosido')[0]
             if (problema) throw datosInvalidos(problema)
             if (elegidos.some((d) => d.gerenciaId !== caja.gerenciaId)) throw datosInvalidos(`La caja ${caja.numero} es de otra gerencia: una caja no puede mezclar gerencias.`)
             asegurarContenedor(almacen, ahora, caja.id, contenedor)
@@ -426,7 +426,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
           const responsableId = datos.responsableId ?? actor.usuarioId
           const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
           if (datos.responsableId && (!responsable?.activo || !responsable.roles.some(esOperativo))) throw datosInvalidos('Elige quién hace el traslado, entre las personas activas del equipo.')
-          // Cada documento sale en la caja indicada o, si no se indica, en la suya; y conserva su cocido salvo que se indique otro.
+          // Cada documento sale en la caja indicada o, si no se indica, en la suya; y conserva su cosido salvo que se indique otro.
           const lugarDe = (d: Documento) => {
             for (const caja of almacen.datos.cajas) {
               const contenedor = contenedorEnCaja(caja, d)

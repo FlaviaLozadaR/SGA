@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { ETAPAS_DE_TRABAJO, TITULOS_DE_CAJA, type CajaYContenedor, type ClaveDeAnotacion, type DestinoDeArchivo } from '@/modelo'
 import { ETAPAS_CON_CAJA_DE_TRABAJO, TITULOS_DE_ETAPA, type EtapaDelPanel } from './etapasDelFlujo'
 
-/** Una caja creada por el Supervisor, con sus contenedores (cocidos). */
+/** Una caja creada por el Supervisor, con sus contenedores (cosidos). */
 export interface OpcionDeCaja {
   numero: string
   contenedores: readonly string[]
@@ -43,7 +43,7 @@ interface Props {
 
 const vacio = (valor: string | undefined) => (valor ?? '').trim() === ''
 
-/** La caja y el contenedor (número de cocido) de un lugar: se eligen de las cajas que el Supervisor ya creó. */
+/** La caja y el contenedor (número de cosido) de un lugar: se eligen de las cajas que el Supervisor ya creó. */
 function CajaYContenedorDe({
   clave,
   cajas,
@@ -105,12 +105,12 @@ function CajaYContenedorDe({
             disabled={caja === ''}
             maxLength={20}
             autoComplete="off"
-            placeholder={caja === '' ? 'Primero la caja' : 'Número de cocido'}
+            placeholder={caja === '' ? 'Primero la caja' : 'Número de cosido'}
             aria-invalid={faltaContenedor || undefined}
             className={cn('h-9 font-mono text-xs', faltaContenedor && 'border-destructive')}
           />
         </div>
-        {faltaContenedor && <p className="mt-1 pl-[7.5rem] text-xs text-destructive">Escribe el contenedor: el número de cocido.</p>}
+        {faltaContenedor && <p className="mt-1 pl-[7.5rem] text-xs text-destructive">Escribe el contenedor: el número de cosido.</p>}
       </div>
       {numeros.length === 0 && <p className="text-xs text-muted-foreground">{puedeCrearCajas ? 'Crea la caja en el menú «Caja».' : 'Pídele al Supervisor que cree la caja en el menú «Caja».'}</p>}
     </div>
@@ -119,7 +119,7 @@ function CajaYContenedorDe({
 
 /**
  * El panel «Estado en el flujo»: cada etapa por separado. En lo físico, desde Producción cada una anota su caja, su contenedor
- * (número de cocido) y el folio; se habilita la de la etapa en que está la solicitud, y las anteriores muestran lo anotado.
+ * (número de cosido) y el folio; se habilita la de la etapa en que está la solicitud, y las anteriores muestran lo anotado.
  */
 export function EstadoEnElFlujo({ codigoSolicitud, etapaActual, fisico, cajas, alCambiarCaja, exigidas, intentado, destinoDeArchivo, responsable, totalCampos, codigoDeBarras, folio, alCambiarFolio, opcionesDeCaja, puedeCrearCajas, totalDocumentos }: Props) {
   const conCajas = fisico && codigoSolicitud !== null
@@ -157,16 +157,7 @@ export function EstadoEnElFlujo({ codigoSolicitud, etapaActual, fisico, cajas, a
             <Lock className="size-3" aria-hidden /> Heredado
           </span>
         </div>
-        {codigoSolicitud && etapaActual ? (
-          <p className="text-xs text-muted-foreground">
-            Los documentos heredan la etapa de la solicitud <span className="font-mono font-semibold text-primary">{codigoSolicitud}</span> (
-            <strong className="text-foreground">{TITULOS_DE_ETAPA[etapaActual]}</strong>). Los cambios de etapa se realizan a nivel de Solicitud.
-          </p>
-        ) : (
-          <p className="text-xs text-muted-foreground">Elige una solicitud: el documento hereda su etapa. Los cambios de etapa se realizan a nivel de Solicitud.</p>
-        )}
-        {codigoSolicitud !== null && !fisico && <p className="text-xs">Documento digital: el folio es la cantidad de documentos; se puede corregir si hiciera falta.</p>}
-        {conCajas && <p className="text-xs">Documento físico: cada etapa anota su caja, contenedor y folio. Hereda lo de la anterior y se puede cambiar.</p>}
+        {!(codigoSolicitud && etapaActual) && <p className="text-xs text-muted-foreground">Elige una solicitud: el documento hereda su etapa.</p>}
       </div>
 
       <div className="space-y-2">

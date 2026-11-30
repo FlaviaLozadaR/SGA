@@ -1,6 +1,6 @@
 import type { Gerencia, Id } from '@/modelo'
 
-/** Ruta legible de una gerencia en el árbol, por ejemplo `PEB / CORP / CAS`. */
+/** Ruta legible de una gerencia en el árbol, por ejemplo `PEB/CORP/CAS`. Las siglas van siempre juntas, sin espacios. */
 export function rutaGerencia(id: Id, gerencias: readonly Gerencia[]): string {
   const partes: string[] = []
   let actual = gerencias.find((gerencia) => gerencia.id === id)
@@ -9,7 +9,7 @@ export function rutaGerencia(id: Id, gerencias: readonly Gerencia[]): string {
     const padreId = actual.padreId
     actual = padreId ? gerencias.find((gerencia) => gerencia.id === padreId) : undefined
   }
-  return partes.join(' / ')
+  return partes.join('/')
 }
 
 /** La gerencia más todas sus subáreas, en cualquier nivel. */

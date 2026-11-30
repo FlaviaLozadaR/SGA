@@ -13,7 +13,7 @@ export type AccionDeCajas = (typeof ACCIONES_DE_CAJAS)[number]
 export const PERMISOS_DE_CAJAS: Record<AccionDeCajas, readonly Rol[]> = {
   /** «Cajas y contenedores», el detalle de la caja y la pantalla Etiqueta. */
   ver: ROLES_COLABORADORES,
-  /** El Supervisor y el Auxiliar crean, organizan, editan y eliminan cajas y cocidos. */
+  /** El Supervisor y el Auxiliar crean, organizan, editan y eliminan cajas y cosidos. */
   crear: ROLES_COLABORADORES,
   modificar: ROLES_COLABORADORES,
   /** Pasar los documentos de una caja temporal a una definitiva. */

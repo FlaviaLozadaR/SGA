@@ -135,7 +135,7 @@ describe('adjunto nuevo desde un archivo', () => {
   })
 
   it('los datos del adjunto salen del principal, sin lo que identifica al documento', () => {
-    const padre = doc('d-0001', { cajaId: 'c-1', contenedor: 'Cocido 03', codigoDocumento: 'OF-77', folio: '12', observaciones: 'nota', titulo: 'Principal' })
+    const padre = doc('d-0001', { cajaId: 'c-1', contenedor: 'Cosido 03', codigoDocumento: 'OF-77', folio: '12', observaciones: 'nota', titulo: 'Principal' })
     const datos = datosDelAdjunto(padre, undefined, { titulo: '  BM-19 ', cantidadPaginas: 2 })
     expect(datos).toMatchObject({
       documentoPadreId: 'd-0001',
@@ -143,7 +143,7 @@ describe('adjunto nuevo desde un archivo', () => {
       tipoDocumentalId: padre.tipoDocumentalId,
       gerenciaId: padre.gerenciaId,
       cajaId: 'c-1',
-      contenedor: 'Cocido 03',
+      contenedor: 'Cosido 03',
       titulo: 'BM-19',
       cantidadPaginas: 2,
       codigoDocumento: null,

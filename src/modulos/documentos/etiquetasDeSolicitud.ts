@@ -4,17 +4,17 @@ import { cocidosDeLosDocumentos } from '../cajas/cocidos'
 import { ordenarPorFamilia } from '../solicitudes/familiaDeDocumentos'
 
 /**
- * Las etiquetas de una solicitud: sus documentos (uno por documento, cada adjunto con el suyo) y el cocido y la caja donde están,
+ * Las etiquetas de una solicitud: sus documentos (uno por documento, cada adjunto con el suyo) y el cosido y la caja donde están,
  * que normalmente son uno solo para todos. Cada etiqueta se sabe «impresa» si la bitácora tiene su evento «Imprimió etiqueta».
  * Por omisión solo se marca lo que nunca se imprimió.
  */
 
-export const GRUPOS_DE_ETIQUETAS = ['documentos', 'cocidos', 'cajas'] as const
+export const GRUPOS_DE_ETIQUETAS = ['documentos', 'cosidos', 'cajas'] as const
 export type GrupoDeEtiquetas = (typeof GRUPOS_DE_ETIQUETAS)[number]
 
 export const NOMBRES_DE_GRUPO: Record<GrupoDeEtiquetas, string> = {
   documentos: 'Documentos',
-  cocidos: 'Cocidos',
+  cosidos: 'Cosidos',
   cajas: 'Cajas',
 }
 
@@ -27,16 +27,16 @@ export interface SeleccionDeEtiquetas {
 export interface EtiquetasDeLaSolicitud {
   /** Con cada adjunto justo después de su principal. */
   documentos: Documento[]
-  cocidos: CocidoPedido[]
+  cosidos: CocidoPedido[]
   /** Ids internos de las cajas. */
   cajas: Id[]
 }
 
-/** Lo que hay que etiquetar: los documentos (menos los anulados), los cocidos que usan y las cajas donde están. */
+/** Lo que hay que etiquetar: los documentos (menos los anulados), los cosidos que usan y las cajas donde están. */
 export function etiquetasDeLosDocumentos(documentos: readonly Documento[]): EtiquetasDeLaSolicitud {
   const vigentes = documentos.filter((d) => d.estado !== 'anulado')
   const cajas = [...new Set(vigentes.map((d) => d.cajaId).filter((id): id is Id => id !== null))]
-  return { documentos: ordenarPorFamilia(vigentes), cocidos: cocidosDeLosDocumentos(vigentes), cajas }
+  return { documentos: ordenarPorFamilia(vigentes), cosidos: cocidosDeLosDocumentos(vigentes), cajas }
 }
 
 // ---------- Qué se imprimió ya ----------
@@ -82,7 +82,7 @@ export function resumirEtiquetas(
 ): Record<GrupoDeEtiquetas, EstadoDeGrupo> {
   return {
     documentos: resumirFechas(etiquetas.documentos.map((d) => fechaDelDocumento(d, impresiones))),
-    cocidos: resumirFechas(etiquetas.cocidos.map((c) => fechaDelCocido(c, registros, impresiones))),
+    cosidos: resumirFechas(etiquetas.cosidos.map((c) => fechaDelCocido(c, registros, impresiones))),
     cajas: resumirFechas(etiquetas.cajas.map((c) => fechaDeLaCaja(c, impresiones))),
   }
 }
@@ -108,16 +108,16 @@ export function etiquetasAImprimir(
   const faltaCaja = (id: Id) => !seleccion.soloFaltan || fechaDeLaCaja(id, impresiones) === null
   return {
     documentos: incluye('documentos') ? etiquetas.documentos.filter(faltaDocumento) : [],
-    cocidos: incluye('cocidos') ? etiquetas.cocidos.filter(faltaCocido) : [],
+    cosidos: incluye('cosidos') ? etiquetas.cosidos.filter(faltaCocido) : [],
     cajas: incluye('cajas') ? etiquetas.cajas.filter(faltaCaja) : [],
   }
 }
 
-export const totalDeEtiquetas = (e: EtiquetasDeLaSolicitud): number => e.documentos.length + e.cocidos.length + e.cajas.length
+export const totalDeEtiquetas = (e: EtiquetasDeLaSolicitud): number => e.documentos.length + e.cosidos.length + e.cajas.length
 
 // ---------- En la dirección de la pantalla Etiqueta ----------
 
-/** «incluir=documentos,cocidos» y «faltan=1». */
+/** «incluir=documentos,cosidos» y «faltan=1». */
 export function filtrosDeSeleccion(seleccion: SeleccionDeEtiquetas): Record<string, string> {
   return { incluir: seleccion.grupos.join(','), faltan: seleccion.soloFaltan ? '1' : '0' }
 }

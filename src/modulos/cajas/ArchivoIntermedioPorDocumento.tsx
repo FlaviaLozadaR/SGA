@@ -21,7 +21,7 @@ import { PanelLogDocumento } from './PanelLogDocumento'
 import { analizarEnvio, ubicarDocumentos, type Seleccion } from './seleccionDeCajas'
 
 const POR_PAGINA = 15
-const COLUMNAS = ['Cód. documento', 'Título / tipo', 'Solicitud', 'Gerencia', 'Caja', 'Cocido', 'Log']
+const COLUMNAS = ['Cód. documento', 'Título / tipo', 'Solicitud', 'Gerencia', 'Caja', 'Cosido', 'Log']
 
 /** Archivo Intermedio visto por documento: dónde quedó cada uno. Desde aquí se envía a Archivo Externo; `texto` filtra la lista. */
 export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCambiar, seleccionCompartida, lugarDeEnvio }: { lugarDeEnvio: HTMLElement | null; texto: string; alVerLogDeSolicitud: (solicitudId: Id) => void; alCambiar: () => void; seleccionCompartida?: Seleccion }) {

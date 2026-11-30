@@ -15,11 +15,11 @@ describe('la caja que sale de entrada al enviar a Archivo Externo', () => {
     const completo = copia.documentos.find((x) => x.solicitudId === 's-405' && x.estado === 'por_digitalizar')!
     for (const d of copia.documentos.filter((x) => x.solicitudId === 's-405')) {
       if (d.id !== completo.id) d.estado = 'anulado'
-      else Object.assign(d, { estado: 'por_digitalizar', pdf: { nombre: 'a.pdf', tamano: 1, paginas: 1 }, cajasPorEtapa: { trabajo: 'PROD-1' }, contenedoresPorEtapa: { trabajo: 'Cocido 01' } })
+      else Object.assign(d, { estado: 'por_digitalizar', pdf: { nombre: 'a.pdf', tamano: 1, paginas: 1 }, cajasPorEtapa: { trabajo: 'PROD-1' }, contenedoresPorEtapa: { trabajo: 'Cosido 01' } })
     }
     const servicios = serviciosDePrueba(copia, null)
-    await servicios.solicitudes.enviarAlArchivo('s-405', 'u-marco', 'AI', SUPERVISOR, { caja: 'DEF-9', contenedor: 'Cocido 07' })
+    await servicios.solicitudes.enviarAlArchivo('s-405', 'u-marco', 'AI', SUPERVISOR, { caja: 'DEF-9', contenedor: 'Cosido 07' })
     const documentos = await listarTodo(servicios.documentos, { filtros: { solicitudId: 's-405' } })
-    expect(ultimaCajaAnotada(documentos)).toEqual({ caja: 'DEF-9', contenedor: 'Cocido 07' })
+    expect(ultimaCajaAnotada(documentos)).toEqual({ caja: 'DEF-9', contenedor: 'Cosido 07' })
   })
 })

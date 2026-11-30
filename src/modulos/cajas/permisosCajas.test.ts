@@ -64,7 +64,7 @@ const documento = (cajaId: string, numero: string): DatosDocumento => ({
   formato: 'fisico',
   nivelSeguridad: 'corporativa',
   cajaId,
-  contenedor: 'Cocido 01',
+  contenedor: 'Cosido 01',
   cantidadPaginas: 2,
   motivoDuplicado: null,
 })
@@ -113,10 +113,10 @@ describe('la tabla de permisos de cajas', () => {
 describe('crear, modificar y cerrar cajas', () => {
   it('al editar se guarda el proceso anterior y un precinto no puede estar en dos cajas', async () => {
     const sv = nuevosServicios()
-    const una = await sv.cajas.crear({ ...CAJA, proceso: 'DIG' }, PRODUCCION)
+    const una = await sv.cajas.crear({ ...CAJA, proceso: 'AI' }, PRODUCCION)
     const otra = await sv.cajas.crear({ ...CAJA, numero: undefined }, PRODUCCION)
     const cambiada = await sv.cajas.actualizar(una.id, { proceso: 'CE', precinto1: 'BO1109178' }, PRODUCCION)
-    expect(cambiada).toMatchObject({ proceso: 'CE', procesoAnterior: 'DIG', precinto1: 'BO1109178' })
+    expect(cambiada).toMatchObject({ proceso: 'CE', procesoAnterior: 'AI', precinto1: 'BO1109178' })
     await rechaza(sv.cajas.actualizar(otra.id, { precinto2: 'bo1109178' }, PRODUCCION), 'datos_invalidos')
     // Tampoco al crear.
     await rechaza(sv.cajas.crear({ ...CAJA, numero: undefined, precinto1: 'BO1109178' }, PRODUCCION), 'datos_invalidos')
@@ -136,15 +136,15 @@ describe('crear, modificar y cerrar cajas', () => {
     const otra = await sv.cajas.crear({ ...CAJA, numero: undefined, gerenciaId: doc.gerenciaId }, PRODUCCION)
     const ajena = await sv.cajas.crear({ ...CAJA, numero: undefined, gerenciaId: 'g-sup' }, PRODUCCION)
 
-    await rechaza(sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: ajena.id, contenedor: 'Cocido 01' }, PRODUCCION), 'datos_invalidos')
-    await rechaza(sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: otra.id, contenedor: 'Cocido 01' }, ADMIN), 'accion_no_permitida')
+    await rechaza(sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: ajena.id, contenedor: 'Cosido 01' }, PRODUCCION), 'datos_invalidos')
+    await rechaza(sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: otra.id, contenedor: 'Cosido 01' }, ADMIN), 'accion_no_permitida')
 
-    const [movido] = await sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: otra.id, contenedor: 'Cocido 07' }, PRODUCCION)
-    expect(movido).toMatchObject({ cajaId: otra.id, contenedor: 'Cocido 07', cajasPorEtapa: { archivo_intermedio: otra.numero } })
+    const [movido] = await sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: otra.id, contenedor: 'Cosido 07' }, PRODUCCION)
+    expect(movido).toMatchObject({ cajaId: otra.id, contenedor: 'Cosido 07', cajasPorEtapa: { archivo_intermedio: otra.numero } })
     await rechaza(sv.cajas.eliminar(otra.id, PRODUCCION), 'accion_no_permitida')
     // Las dos cajas lo anotan: de dónde salió y a dónde entró.
     const eventos = (await listarTodo(sv.historial)).filter((e) => e.entidad === 'caja')
-    expect(eventos.find((e) => e.entidadId === origen.id && e.accion === 'Salieron documentos')?.detalle).toContain(`Caja ${otra.numero} · Cocido 07`)
+    expect(eventos.find((e) => e.entidadId === origen.id && e.accion === 'Salieron documentos')?.detalle).toContain(`Caja ${otra.numero} · Cosido 07`)
     expect(eventos.find((e) => e.entidadId === otra.id && e.accion === 'Entraron documentos')?.detalle).toContain(`Caja ${origen.numero}`)
 
     const [fuera] = await sv.documentos.moverEnArchivoIntermedio([doc.id], null, PRODUCCION)
@@ -152,7 +152,7 @@ describe('crear, modificar y cerrar cajas', () => {
     await sv.cajas.eliminar(otra.id, PRODUCCION)
   })
 
-  it('un cocido se quita solo si está vacío', async () => {
+  it('un cosido se quita solo si está vacío', async () => {
     const sv = nuevosServicios()
     const caja = await sv.cajas.crear({ ...CAJA, numero: undefined }, PRODUCCION)
     await sv.contenedores.crear({ cajaId: caja.id, texto: '03' }, PRODUCCION)
@@ -205,7 +205,7 @@ describe('crear, modificar y cerrar cajas', () => {
     const destino = await sv.cajas.crear({ ...CAJA, tipo: 'definitiva' }, PRODUCCION)
     const doc = await sv.documentos.guardar(documento(origen.id, '502'), PRODUCCION)
     const resultado = await sv.cajas.cerrar(
-      { cajaOrigenId: origen.id, cajaDestinoId: destino.id, movimientos: [{ documentoId: doc.id, contenedor: 'Cocido 01' }] },
+      { cajaOrigenId: origen.id, cajaDestinoId: destino.id, movimientos: [{ documentoId: doc.id, contenedor: 'Cosido 01' }] },
       DIGITALIZACION,
     )
     expect(resultado.cajaOrigen.estado).toBe('cerrada')

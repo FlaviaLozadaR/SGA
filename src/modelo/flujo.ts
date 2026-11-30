@@ -46,7 +46,7 @@ export const ETIQUETAS_DESTINO_DE_ARCHIVO: Record<DestinoDeArchivo, string> = { 
 export interface DespachoExterno {
   /** La caja del almacén de custodia donde se empacaron. */
   cajaExterna: string
-  /** El contenedor (número de cocido) dentro de esa caja. */
+  /** El contenedor (número de cosido) dentro de esa caja. */
   contenedor: string
   /** El número de remesa del despacho, igual para todos los documentos que salieron juntos: REM-2026-0038. */
   remesa: string
@@ -124,7 +124,7 @@ export interface Documento {
   despachoExterno?: DespachoExterno | null
   /** Documento físico: la caja donde está. `trabajo` sirve a Producción, Control de Calidad y Digitalización; después, `archivo_intermedio` o `custodia_externa`. Es una anotación. */
   cajasPorEtapa?: Partial<Record<string, string>>
-  /** El contenedor (número de cocido) dentro de cada una de esas cajas, con las mismas claves. */
+  /** El contenedor (número de cosido) dentro de cada una de esas cajas, con las mismas claves. */
   contenedoresPorEtapa?: Partial<Record<string, string>>
   /** Se sacó de su caja en Archivo Intermedio y todavía no se puso en otra. */
   sinCaja?: boolean
@@ -141,17 +141,12 @@ export interface Documento {
 export const ESTADOS_CAJA = ['abierta', 'en_digitalizacion', 'en_calidad', 'aprobada', 'cerrada'] as const
 export type EstadoCaja = (typeof ESTADOS_CAJA)[number]
 
-/** En qué proceso está una caja. Lista que dio el cliente; se puede ampliar. */
-export const PROCESOS_DE_CAJA = ['AI', 'DIG', 'AC', 'CE', 'virtual', 'descarte', 'asiento_contable'] as const
+/** A qué archivo pertenece una caja: se queda en oficinas o va a custodia externa. */
+export const PROCESOS_DE_CAJA = ['AI', 'CE'] as const
 export type ProcesoDeCaja = (typeof PROCESOS_DE_CAJA)[number]
 export const ETIQUETAS_PROCESO_DE_CAJA: Record<ProcesoDeCaja, string> = {
-  AI: 'AI-PRODUCCION',
-  DIG: 'DIG',
-  AC: 'AC',
-  CE: 'CE',
-  virtual: 'Caja virtual',
-  descarte: 'Descarte',
-  asiento_contable: 'Asiento contable',
+  AI: 'Archivo Intermedio',
+  CE: 'Archivo Final',
 }
 
 export interface Caja {

@@ -51,7 +51,7 @@ const TAMANO_POR_DEFECTO: Record<TipoEtiqueta, { ancho: number; alto: number }> 
 /** Medidas de papel de uso real; «Otro» deja escribirlas. */
 const TAMANOS = [
   { id: '70x35', etiqueta: 'Estándar · 70 × 35 mm', ancho: 70, alto: 35 },
-  { id: '60x34', etiqueta: 'Documento o cocido · 60 × 34 mm', ancho: 60, alto: 34 },
+  { id: '60x34', etiqueta: 'Documento o cosido · 60 × 34 mm', ancho: 60, alto: 34 },
   { id: '100x50', etiqueta: 'Caja · 100 × 50 mm', ancho: 100, alto: 50 },
 ] as const
 
@@ -64,12 +64,12 @@ const BUSCAR_POR: Record<TipoEtiqueta, string> = {
   caja: 'Buscar caja por número, gerencia o ubicación…',
   contenedor: 'Buscar contenedor o número de caja…',
 }
-const QUE_ELEGIR: Record<TipoEtiqueta, string> = { documento: 'un documento', solicitud: 'una solicitud', caja: 'una caja', contenedor: 'una caja y su cocido' }
+const QUE_ELEGIR: Record<TipoEtiqueta, string> = { documento: 'un documento', solicitud: 'una solicitud', caja: 'una caja', contenedor: 'una caja y su cosido' }
 const ETIQUETAS_TIPO: Record<TipoEtiqueta, string> = {
   documento: 'Documento',
   solicitud: 'Solicitud completa',
   caja: 'Caja',
-  contenedor: 'Contenedor (cocido)',
+  contenedor: 'Contenedor (cosido)',
 }
 export function PantallaEtiqueta() {
   const { gerencias } = useDatosComunes()
@@ -79,14 +79,14 @@ export function PantallaEtiqueta() {
   const paramDoc = params.get('documento')
   const paramSol = params.get('solicitud')
   const paramCaja = params.get('caja')
-  const paramCocido = params.get('cocido')
+  const paramCocido = params.get('cosido')
   const paramEnCaja = params.get('enCaja')
   const paramFamilia = params.get('familia') === '1'
 
   const [tipo, setTipo] = useState<TipoEtiqueta>(() =>
     paramSol ? 'solicitud' : paramCocido ? 'contenedor' : paramCaja ? 'caja' : 'documento',
   )
-  // El cocido que se imprime: la caja (id interno) y su texto, por ejemplo «Cocido 03».
+  // El cosido que se imprime: la caja (id interno) y su texto, por ejemplo «Cosido 03».
   const [cajaDelCocido, setCajaDelCocido] = useState('')
   const [textoCocido, setTextoCocido] = useState(() => paramCocido ?? '')
   const [version, setVersion] = useState(0)
@@ -105,7 +105,7 @@ export function PantallaEtiqueta() {
   // Después de abrir la impresión se pregunta si salió bien: solo entonces las etiquetas quedan como impresas.
   const [preguntando, setPreguntando] = useState(false)
   const [guardando, setGuardando] = useState(false)
-  // Las etiquetas que la persona quitó de la impresión (por su clave: «documento:id», «cocido:clave», «caja:id»).
+  // Las etiquetas que la persona quitó de la impresión (por su clave: «documento:id», «cosido:clave», «caja:id»).
   const [desmarcadas, setDesmarcadas] = useState<ReadonlySet<string>>(new Set())
   const anchoMm = medidas?.ancho ?? TAMANO_POR_DEFECTO[tipo].ancho
   const altoMm = medidas?.alto ?? TAMANO_POR_DEFECTO[tipo].alto
@@ -123,7 +123,7 @@ export function PantallaEtiqueta() {
   )
   const impresiones = useMemo(() => consultaImpresiones.datos ?? new Map<string, string>(), [consultaImpresiones.datos])
 
-  // Si se llegó con «cocido» y «enCaja» en la dirección (botón «Imprimir etiqueta del cocido»), se elige la caja por su número.
+  // Si se llegó con «cosido» y «enCaja» en la dirección (botón «Imprimir etiqueta del cosido»), se elige la caja por su número.
   useEffect(() => {
     if (paramEnCaja && !cajaDelCocido && consultaCajas.datos) {
       const caja = consultaCajas.datos.find((c) => c.numero === paramEnCaja)
@@ -180,7 +180,7 @@ export function PantallaEtiqueta() {
     [consultaSolicitudes.datos, codigoSolicitud, tipo],
   )
 
-  // Todo lo que tiene una solicitud para etiquetar: sus documentos (cada adjunto después de su principal), su cocido y su caja.
+  // Todo lo que tiene una solicitud para etiquetar: sus documentos (cada adjunto después de su principal), su cosido y su caja.
   const etiquetasDeLaSolicitud = useMemo(
     () => etiquetasDeLosDocumentos(solicitud ? (consultaDocs.datos ?? []).filter((d) => d.solicitudId === solicitud.id) : []),
     [consultaDocs.datos, solicitud],
@@ -201,11 +201,11 @@ export function PantallaEtiqueta() {
     [aImprimir.cajas, consultaCajas.datos],
   )
 
-  // Los cocidos que se imprimen: el elegido o, en una solicitud, los marcados.
+  // Los cosidos que se imprimen: el elegido o, en una solicitud, los marcados.
   const pedidosDeCocidos = useMemo<CocidoPedido[]>(() => {
     if (tipo === 'contenedor') return cajaDelCocido && textoCocido ? [{ cajaId: cajaDelCocido, texto: textoCocido }] : []
-    return tipo === 'solicitud' ? aImprimir.cocidos : []
-  }, [tipo, cajaDelCocido, textoCocido, aImprimir.cocidos])
+    return tipo === 'solicitud' ? aImprimir.cosidos : []
+  }, [tipo, cajaDelCocido, textoCocido, aImprimir.cosidos])
 
   // Un documento con adjuntos: ¿imprimir también a su familia (el principal y todos los adjuntos)?
   const familiaDelDoc = useMemo(
@@ -222,7 +222,7 @@ export function PantallaEtiqueta() {
   const clavePedidos = pedidosDeCocidos.map((p) => claveDeCocido(p.cajaId, p.texto)).join(';')
   const consultaPrevias = useConsulta(
     () => (pedidosDeCocidos.length > 0 ? servicios.contenedores.previsualizar(pedidosDeCocidos) : Promise.resolve([])),
-    `previas-cocidos:${clavePedidos}:${version}`,
+    `previas-cosidos:${clavePedidos}:${version}`,
   )
   const previas = consultaPrevias.datos ?? []
   const todosLosCocidos = useMemo(
@@ -247,7 +247,7 @@ export function PantallaEtiqueta() {
     setPreguntando(true)
   }
 
-  /** La persona confirmó que sí se imprimieron: se anotan en la bitácora y los cocidos reciben su código. */
+  /** La persona confirmó que sí se imprimieron: se anotan en la bitácora y los cosidos reciben su código. */
   async function registrarImpresion() {
     setGuardando(true)
     try {
@@ -266,8 +266,8 @@ export function PantallaEtiqueta() {
       await Promise.all(documentosAImprimir.filter((d) => marcada(`documento:${d.id}`)).map((d) => servicios.documentos.imprimirEtiqueta(d.id, actor)))
     } else if (tipo === 'solicitud' && totalDeEtiquetas(aImprimir) > 0) {
       await Promise.all(docsDeStolicitud.filter((d) => marcada(`documento:${d.id}`)).map((d) => servicios.documentos.imprimirEtiqueta(d.id, actor)))
-      // Los cocidos que todavía no tenían código lo reciben ahora, en el mismo orden en que se ve en la vista previa.
-      const cocidosMarcados = pedidosDeCocidos.filter((p) => marcada(`cocido:${claveDeCocido(p.cajaId, p.texto)}`))
+      // Los cosidos que todavía no tenían código lo reciben ahora, en el mismo orden en que se ve en la vista previa.
+      const cocidosMarcados = pedidosDeCocidos.filter((p) => marcada(`cosido:${claveDeCocido(p.cajaId, p.texto)}`))
       if (cocidosMarcados.length > 0) await servicios.contenedores.imprimirEtiquetas(cocidosMarcados, actor)
       await Promise.all(cajasDeLaSolicitud.filter((c) => marcada(`caja:${c.id}`)).map((c) => servicios.cajas.imprimirEtiqueta(c.id, actor)))
     } else if (tipo === 'contenedor' && pedidosDeCocidos.length > 0) {
@@ -296,10 +296,10 @@ export function PantallaEtiqueta() {
       ? previas.map((vista) => {
           const cajaDe = cajaPorId(vista.cajaId)
           return {
-            clave: `cocido:${claveDeCocido(vista.cajaId, vista.texto)}`,
+            clave: `cosido:${claveDeCocido(vista.cajaId, vista.texto)}`,
             nodo: <EtiquetaContenedor vista={vista} numeroCaja={cajaDe?.numero ?? ''} gerencia={cajaDe ? nombreGerencia(cajaDe.gerenciaId) : ''} anchoMm={anchoMm} altoMm={altoMm} />,
             pdf: {
-              cabecera: `Cocido${cajaDe ? ` · ${nombreGerencia(cajaDe.gerenciaId)}` : ''}`,
+              cabecera: `Cosido${cajaDe ? ` · ${nombreGerencia(cajaDe.gerenciaId)}` : ''}`,
               codigo: vista.codigo,
               lineas: [`Caja ${cajaDe?.numero ?? ''} · ${vista.texto}`, `${vista.documentos} ${vista.documentos === 1 ? 'documento' : 'documentos'} · ${ETIQUETAS_ESTADO_CONTENEDOR[vista.estado]}`],
             },
@@ -566,7 +566,7 @@ export function PantallaEtiqueta() {
                   .filter((c) => delOrigen(formatosDeCaja(c.cajaId)) && coincide(`${c.texto} ${c.numeroCaja} ${c.codigo ?? ''}`))
                   .map((c) => ({ id: c.clave, codigo: c.texto, titulo: `Caja ${c.numeroCaja}`, detalle: `${c.codigo ?? 'sin código todavía'} · ${c.documentos} ${c.documentos === 1 ? 'documento' : 'documentos'}` }))}
               />
-              <p className="border-t px-3 py-2 text-xs text-muted-foreground">El código del cocido lo asigna el sistema la primera vez que se imprime su etiqueta.</p>
+              <p className="border-t px-3 py-2 text-xs text-muted-foreground">El código del cosido lo asigna el sistema la primera vez que se imprime su etiqueta.</p>
             </CardContent>
           )}
           {tipo === 'documento' && (
@@ -894,7 +894,7 @@ interface PropsEtiquetaContenedor {
 }
 
 /**
- * Etiqueta de un cocido: la gerencia, el código de barras, el código, la caja con el cocido («Caja 013000642 · Cocido 03») y
+ * Etiqueta de un cosido: la gerencia, el código de barras, el código, la caja con el cosido («Caja 013000642 · Cosido 03») y
  * cuántos documentos tiene con su estado. Mismo tamaño y escala que la de documento.
  */
 function EtiquetaContenedor({ vista, numeroCaja, gerencia, anchoMm, altoMm }: PropsEtiquetaContenedor) {
@@ -924,10 +924,10 @@ function EtiquetaContenedor({ vista, numeroCaja, gerencia, anchoMm, altoMm }: Pr
       className="flex flex-col overflow-hidden border border-gray-800 bg-white font-mono text-black break-after-page last:break-after-auto"
       style={{ width: `${anchoMm}mm`, height: `${altoMm}mm`, padding: mm(1.5), gap: mm(0.5) }}
       role="img"
-      aria-label={`Etiqueta del cocido ${vista.texto} de la caja ${numeroCaja}`}
+      aria-label={`Etiqueta del cosido ${vista.texto} de la caja ${numeroCaja}`}
     >
       <p className="flex-none truncate text-center font-semibold uppercase leading-none tracking-wider" style={{ fontSize: pt(7) }}>
-        Cocido{gerencia ? ` · ${gerencia}` : ''}
+        Cosido{gerencia ? ` · ${gerencia}` : ''}
       </p>
       <svg ref={svgRef} className="block flex-none self-center" style={{ height: mm(13), width: `calc(100% - ${mm(6)})` }} aria-hidden />
       <p className="flex-none text-center font-bold leading-none tracking-wider" style={{ fontSize: pt(11) }}>
@@ -950,7 +950,7 @@ interface PropsEtiquetaCajaChica {
   altoMm: number
 }
 
-/** La etiqueta de caja en el mismo papel que las de documento y cocido, para imprimirlas todas de una vez desde una solicitud. */
+/** La etiqueta de caja en el mismo papel que las de documento y cosido, para imprimirlas todas de una vez desde una solicitud. */
 function EtiquetaCajaChica({ caja, gerencia, anchoMm, altoMm }: PropsEtiquetaCajaChica) {
   const svgRef = useRef<SVGSVGElement>(null)
   const escala = Math.min(anchoMm / BASE_ANCHO_MM, altoMm / BASE_ALTO_MM)

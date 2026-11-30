@@ -23,8 +23,8 @@ describe('a dónde llevan los botones «Imprimir»', () => {
     expect(rutaDe(destinoEtiquetasDeSolicitud('2026-0142'))).toBe('/etiquetas?solicitud=2026-0142')
   })
 
-  it('un cocido abre la pantalla Etiqueta con su caja y su cocido ya elegidos', () => {
-    expect(rutaDe(destinoEtiquetaDeCocido('013000642', 'Cocido 03'))).toBe('/etiquetas?enCaja=013000642&cocido=Cocido+03')
+  it('un cosido abre la pantalla Etiqueta con su caja y su cosido ya elegidos', () => {
+    expect(rutaDe(destinoEtiquetaDeCocido('013000642', 'Cosido 03'))).toBe('/etiquetas?enCaja=013000642&cosido=Cosido+03')
   })
 
   it('imprimen etiquetas el Supervisor, el Auxiliar y el administrador', () => {

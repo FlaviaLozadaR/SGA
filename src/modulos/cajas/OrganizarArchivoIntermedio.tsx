@@ -24,7 +24,7 @@ import { PanelLogDocumento } from './PanelLogDocumento'
 
 /**
  * Archivo Intermedio: aquí se arma cada caja. A la izquierda, los documentos de la gerencia; a la derecha, la caja elegida con sus
- * cocidos. La solicitud es solo una referencia: un cocido puede juntar documentos de varias, siempre de la misma gerencia.
+ * cosidos. La solicitud es solo una referencia: un cosido puede juntar documentos de varias, siempre de la misma gerencia.
  */
 export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial = '', traidos = [] }: { gerenciaInicial?: string; cajaInicial?: string; traidos?: readonly string[] } = {}) {
   const actor = useActor()
@@ -44,8 +44,10 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
   const [verLog, setVerLog] = useState(false)
   const [rastro, setRastro] = useState<Documento | null>(null)
   const [buscadoEnCaja, setBuscadoEnCaja] = useState('')
+  // Lo que se fue sacando de las cajas en esta visita, lo último primero: así queda arriba en la lista de la izquierda.
+  const [sacados, setSacados] = useState<readonly string[]>([])
   const yaMarcados = useRef(false)
-  // Los cocidos plegados: solo se ve su número y cuántos documentos tienen.
+  // Los cosidos plegados: solo se ve su número y cuántos documentos tienen.
   const [plegados, setPlegados] = useState<ReadonlySet<string>>(new Set())
   // Las cajas que se marcaron enteras antes de entrar. Se calcula al llegar y vale solo mientras se está aquí.
   const [cajasTraidas, setCajasTraidas] = useState<ReadonlySet<string>>(new Set())
@@ -102,12 +104,17 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
   const palabras = normalizarTexto(buscado).split(/\s+/).filter(Boolean)
   const coincide = (texto: string, buscadas: readonly string[]) => buscadas.every((p) => normalizarTexto(texto).includes(p))
   const textoDe = (d: Documento) => `${d.codigoDocumento ?? ''} ${d.codigoBarras} ${d.titulo} ${codigoDeSolicitud(d)} ${dondeEsta(d)}`
-  // A la izquierda: los de la gerencia elegida (o todos), con lo que se trajo marcado primero.
+  // A la izquierda: los de la gerencia elegida (o todos); primero lo recién sacado de una caja, después lo que se trajo marcado y lo que está fuera de caja.
+  const puestoDeSacado = (id: string) => {
+    const i = sacados.indexOf(id)
+    return i < 0 ? sacados.length : i
+  }
+  const estaSuelto = (d: Documento) => !cajaActualDe(d, datos?.cajas ?? [])
   const candidatos = enIntermedio
     .filter((d) => (gerenciaId === '' || d.gerenciaId === gerenciaId) && !idsEnLaCaja.has(d.id))
-    .sort((a, b) => Number(marcadosAntes.has(b.id)) - Number(marcadosAntes.has(a.id)))
+    .sort((a, b) => puestoDeSacado(a.id) - puestoDeSacado(b.id) || Number(marcadosAntes.has(b.id)) - Number(marcadosAntes.has(a.id)) || Number(estaSuelto(b)) - Number(estaSuelto(a)))
   const disponibles = candidatos.filter((d) => coincide(textoDe(d), palabras))
-  const paginas = usePaginas(disponibles, `${gerenciaId}|${buscado}`)
+  const paginas = usePaginas(disponibles, `${gerenciaId}|${buscado}|${sacados.join()}`)
   // Lo marcado cuenta aunque el buscador (o la página) lo deje fuera de la vista.
   const marcadosIzquierda = candidatos.filter((d) => izquierda.has(d.id)).map((d) => d.id)
   const enCajaBuscadas = normalizarTexto(buscadoEnCaja).split(/\s+/).filter(Boolean)
@@ -117,10 +124,10 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
       : grupos.map((g) => ({ ...g, documentos: g.documentos.filter((d) => coincide(`${textoDe(d)} ${g.texto}`, enCajaBuscadas)) })).filter((g) => g.documentos.length > 0)
   const marcadosDerecha = enLaCaja.filter((d) => derecha.has(d.id)).map((d) => d.id)
 
-  // El cocido de destino se escribe libre.
+  // El cosido de destino se escribe libre.
   const cocidos = grupos.map((g) => g.texto).filter(Boolean)
   const destino = cocido.trim()
-  const problema = cocido !== '' ? problemasDelNumero(cocido, 'el cocido')[0] : undefined
+  const problema = cocido !== '' ? problemasDelNumero(cocido, 'el cosido')[0] : undefined
 
   const alternar = (conjunto: ReadonlySet<string>, ids: readonly string[], marcar: boolean) => {
     const siguiente = new Set(conjunto)
@@ -135,11 +142,11 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
     setMoviendo(true)
     try {
       await servicios.contenedores.eliminar(caja.id, texto, actor)
-      toast.success(`Cocido «${texto}» quitado de la caja ${caja.numero}.`)
+      toast.success(`Cosido «${texto}» quitado de la caja ${caja.numero}.`)
       setQuitando(null)
       consulta.reintentar()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo quitar el cocido.')
+      toast.error(e instanceof Error ? e.message : 'No se pudo quitar el cosido.')
     } finally {
       setMoviendo(false)
     }
@@ -163,6 +170,10 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
     setMoviendo(true)
     try {
       await servicios.documentos.moverEnArchivoIntermedio(ids, aDonde, actor)
+      // Si ya quedó creado el que se había escrito, el campo se vacía.
+      if (aDonde && aDonde.contenedor === destino) setCocido('')
+      // Lo que sale pasa arriba; lo que vuelve a entrar en una caja deja de contar.
+      setSacados((antes) => [...(aDonde ? [] : ids), ...antes.filter((id) => !ids.includes(id))])
       const cuantos = `${ids.length} ${ids.length === 1 ? 'documento' : 'documentos'}`
       toast.success(aDonde && caja ? `${cuantos} en la caja ${caja.numero}, ${aDonde.contenedor}.` : `${cuantos} fuera de la caja.`)
       setIzquierda(new Set())
@@ -192,10 +203,10 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                   <SelectorFiltrable
                     aria-label="Gerencia"
                     className="h-10 bg-white"
-                    opciones={gerenciasConAlgo.map((g) => g.ruta)}
+                    opciones={[...gerenciasConAlgo.map((g) => g.ruta), ...gerencias.filter((g) => !gerenciasConAlgo.some((x) => x.id === g.id)).map((g) => rutaGerencia(g.id, gerencias)).sort((a, b) => a.localeCompare(b, 'es'))]}
                     valor={gerenciaId ? rutaGerencia(gerenciaId, gerencias) : ''}
                     alCambiar={(ruta) => {
-                      const id = gerenciasConAlgo.find((g) => g.ruta === ruta)?.id ?? ''
+                      const id = gerencias.find((g) => rutaGerencia(g.id, gerencias) === ruta)?.id ?? ''
                       setGerencia(id)
                       setCaja('')
                       cambiarDeCaja()
@@ -235,9 +246,9 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                     </div>
                   )}
                 </div>
-                <ul className="max-h-[28rem] space-y-2 overflow-y-auto bg-muted/30 p-2.5">
+                <ul key={sacados.join()} className="max-h-[28rem] space-y-2 overflow-y-auto bg-muted/30 p-2.5">
                   {paginas.filas.map((d) => (
-                    <TarjetaDeDocumento key={d.id} documento={d} solicitud={codigoDeSolicitud(d)} detalle={dondeEsta(d)} gerencia={gerenciaId !== '' && d.gerenciaId === gerenciaId ? undefined : rutaGerencia(d.gerenciaId, gerencias)} noEntra={Boolean(caja) && d.gerenciaId !== caja!.gerenciaId} traido={marcadosAntes.has(d.id)} puedeMarcar={puedeMover} marcado={izquierda.has(d.id)} alMarcar={(m) => setIzquierda(alternar(izquierda, [d.id], m))} alVerLog={() => setRastro(d)} />
+                    <TarjetaDeDocumento key={d.id} documento={d} solicitud={codigoDeSolicitud(d)} detalle={dondeEsta(d)} gerencia={gerenciaId !== '' && d.gerenciaId === gerenciaId ? undefined : rutaGerencia(d.gerenciaId, gerencias)} noEntra={Boolean(caja) && d.gerenciaId !== caja!.gerenciaId} traido={marcadosAntes.has(d.id)} recienSacado={sacados.includes(d.id)} puedeMarcar={puedeMover} marcado={izquierda.has(d.id)} alMarcar={(m) => setIzquierda(alternar(izquierda, [d.id], m))} alVerLog={() => setRastro(d)} />
                   ))}
                   {disponibles.length === 0 && <li className="p-4 text-xs text-muted-foreground">No hay otros documentos de esta gerencia en Archivo Intermedio.</li>}
                 </ul>
@@ -300,13 +311,13 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {caja
-                      ? `Cocidos: ${cocidos.length} · Documentos: ${enLaCaja.length}${deOtrasEtapas > 0 ? ` · Además tiene ${deOtrasEtapas} de otras etapas` : ''}`
+                      ? `Cosidos: ${cocidos.length} · Documentos: ${enLaCaja.length}${deOtrasEtapas > 0 ? ` · Además tiene ${deOtrasEtapas} de otras etapas` : ''}`
                       : puedeCrear ? 'Crea una caja de esta gerencia con «Nueva caja».' : 'Todavía no hay una caja de esta gerencia.'}
                   </p>
                   {caja && (
                     <div className="relative">
                       <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
-                      <Input type="search" aria-label="Buscar en la caja" placeholder="Buscar en la caja: código, descripción, solicitud o cocido…" className="h-9 pl-8" value={buscadoEnCaja} onChange={(e) => setBuscadoEnCaja(e.target.value)} />
+                      <Input type="search" aria-label="Buscar en la caja" placeholder="Buscar en la caja: código, descripción, solicitud o cosido…" className="h-9 pl-8" value={buscadoEnCaja} onChange={(e) => setBuscadoEnCaja(e.target.value)} />
                     </div>
                   )}
                   {caja?.cierre && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">Está cerrada: no se le puede meter nada. Se reabre desde Cajas, o sola si sacas documentos.</p>}
@@ -314,14 +325,14 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                     <div className="flex flex-wrap items-start gap-2">
                       <div>
                         <label className="flex items-center gap-2 text-xs font-medium">
-                          Cocido nuevo
-                          <Input placeholder="Número de cocido" maxLength={20} autoComplete="off" className="h-9 w-44 font-mono text-xs" value={cocido} onChange={(e) => setCocido(e.target.value)} />
+                          Cosido nuevo
+                          <Input placeholder="Número de cosido" maxLength={20} autoComplete="off" className="h-9 w-44 font-mono text-xs" value={cocido} onChange={(e) => setCocido(e.target.value)} />
                         </label>
                         {problema && <p className="mt-1 text-xs text-destructive">{problema}</p>}
                       </div>
                       {marcadosDerecha.length > 0 && (
                         <Button type="button" size="sm" variant="outline" disabled={moviendo || destino === '' || Boolean(problema)} onClick={() => void mover(marcadosDerecha, { cajaId: caja.id, contenedor: destino })}>
-                          Cambiar de cocido
+                          Cambiar de cosido
                         </Button>
                       )}
                     </div>
@@ -336,18 +347,18 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                         onClick={() => setPlegados(grupos.every((g) => plegados.has(`${caja!.id}:${g.texto}`)) ? new Set() : new Set(grupos.map((g) => `${caja!.id}:${g.texto}`)))}
                       >
                         <ChevronsUpDown className="size-3.5" aria-hidden />
-                        {grupos.every((g) => plegados.has(`${caja!.id}:${g.texto}`)) ? 'Ver todos los documentos' : 'Ver solo los cocidos'}
+                        {grupos.every((g) => plegados.has(`${caja!.id}:${g.texto}`)) ? 'Ver todos los documentos' : 'Ver solo los cosidos'}
                       </button>
                     </div>
                   )}
                   {enCajaBuscadas.length > 0 && gruposVisibles.length === 0 && <p className="text-xs text-muted-foreground">Nada en esta caja coincide.</p>}
                   {gruposVisibles.map((g) => {
                     const ids = g.documentos.map((d) => d.id)
-                    // Los de Archivo Intermedio del cocido, aunque el buscador muestre solo algunos.
+                    // Los de Archivo Intermedio del cosido, aunque el buscador muestre solo algunos.
                     const delCocido = grupos.find((x) => x.texto === g.texto)?.documentos ?? []
-                    // Con todas las etapas: un cocido con algo todavía en proceso no está vacío.
+                    // Con todas las etapas: un cosido con algo todavía en proceso no está vacío.
                     const total = contenido?.contenedores.find((c) => c.texto === g.texto)?.documentos.length ?? 0
-                    // Lo marcado a la izquierda y lo marcado de otros cocidos de esta caja.
+                    // Lo marcado a la izquierda y lo marcado de otros cosidos de esta caja.
                     const paraAqui = [...marcadosIzquierda, ...marcadosDerecha.filter((id) => !delCocido.some((d) => d.id === id))]
                     const clave = `${caja!.id}:${g.texto}`
                     // Al buscar se muestran abiertos, para ver lo encontrado.
@@ -359,7 +370,7 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                         <button
                           type="button"
                           aria-expanded={!plegado}
-                          aria-label={`${plegado ? 'Ver' : 'Ocultar'} los documentos del cocido ${g.texto || 'sin número'}`}
+                          aria-label={`${plegado ? 'Ver' : 'Ocultar'} los documentos del cosido ${g.texto || 'sin número'}`}
                           disabled={enCajaBuscadas.length > 0}
                           onClick={() => setPlegados(alternar(plegados, [clave], !plegado))}
                           className="ml-1.5 grid size-6 shrink-0 place-items-center rounded text-azul-oscuro hover:bg-azul-oscuro/15 disabled:opacity-40"
@@ -369,7 +380,7 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                         <label className="flex min-w-0 flex-1 items-center gap-2 py-2 pr-3 pl-1">
                           {puedeMover && <input type="checkbox" disabled={ids.length === 0} checked={ids.length > 0 && ids.every((id) => derecha.has(id))} onChange={(e) => setDerecha(alternar(derecha, ids, e.target.checked))} />}
                           <Package className="size-4 text-azul-oscuro" aria-hidden />
-                          <span className="font-mono text-[13px] font-semibold text-azul-oscuro">{g.texto || 'Sin cocido'}</span>
+                          <span className="font-mono text-[13px] font-semibold text-azul-oscuro">{g.texto || 'Sin cosido'}</span>
                           <span className="text-muted-foreground">
                             {ids.length < delCocido.length ? `${ids.length} de ` : ''}
                             {delCocido.length} {delCocido.length === 1 ? 'documento' : 'documentos'}
@@ -390,7 +401,7 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                             </button>
                           )}
                           {puedeMover && !caja!.cierre && g.texto && (
-                            <Button type="button" variant="ghost" size="icon-sm" className="text-destructive" title="Quitar el cocido" aria-label={`Quitar el cocido ${g.texto}`} onClick={() => setQuitando({ texto: g.texto, documentos: total })}>
+                            <Button type="button" variant="ghost" size="icon-sm" className="text-destructive" title="Quitar el cosido" aria-label={`Quitar el cosido ${g.texto}`} onClick={() => setQuitando({ texto: g.texto, documentos: total })}>
                               <Trash2 aria-hidden />
                             </Button>
                           )}
@@ -403,7 +414,7 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
                       </div>
                     )
                   })}
-                  {caja && grupos.length === 0 && <p className="p-4 text-xs text-muted-foreground">La caja está vacía. Marca documentos de la izquierda, escribe un cocido nuevo y pulsa la flecha →.</p>}
+                  {caja && grupos.length === 0 && <p className="p-4 text-xs text-muted-foreground">La caja está vacía. Marca documentos de la izquierda, escribe un cosido nuevo y pulsa la flecha →.</p>}
                 </div>
               </section>
             </div>
@@ -411,10 +422,10 @@ export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial =
               <Dialog open onOpenChange={(abierto) => !abierto && !moviendo && setQuitando(null)}>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
-                    <DialogTitle>{quitando.documentos > 0 ? `El cocido «${quitando.texto}» no se puede quitar` : `¿Seguro que quieres quitar el cocido «${quitando.texto}»?`}</DialogTitle>
+                    <DialogTitle>{quitando.documentos > 0 ? `El cosido «${quitando.texto}» no se puede quitar` : `¿Seguro que quieres quitar el cosido «${quitando.texto}»?`}</DialogTitle>
                     <DialogDescription>
                       {quitando.documentos > 0
-                        ? `Tiene ${quitando.documentos} ${quitando.documentos === 1 ? 'documento' : 'documentos'}. Primero hay que pasarlos a otro cocido o sacarlos de la caja.`
+                        ? `Tiene ${quitando.documentos} ${quitando.documentos === 1 ? 'documento' : 'documentos'}. Primero hay que pasarlos a otro cosido o sacarlos de la caja.`
                         : 'Está vacío. Se quita de la caja.'}
                     </DialogDescription>
                   </DialogHeader>
@@ -472,14 +483,17 @@ interface PropsDeDocumento {
 }
 
 /** Un documento que se puede meter en la caja: su tarjeta, con la solicitud y dónde está ahora. */
-function TarjetaDeDocumento({ documento, solicitud, detalle, gerencia, noEntra, traido, puedeMarcar, marcado, alMarcar, alVerLog }: PropsDeDocumento & { detalle: string; gerencia?: string | undefined; noEntra: boolean }) {
+function TarjetaDeDocumento({ documento, solicitud, detalle, gerencia, noEntra, traido, puedeMarcar, marcado, alMarcar, alVerLog, recienSacado }: PropsDeDocumento & { detalle: string; gerencia?: string | undefined; noEntra: boolean; recienSacado: boolean }) {
   const sinCaja = detalle === 'Sin caja'
   return (
     <li className={`flex items-start rounded-lg bg-card transition-colors ${traido ? 'border-2 border-amarillo' : marcado ? 'border border-primary ring-1 ring-primary/30' : 'border hover:border-primary/40'} ${marcado ? 'bg-primary/5' : ''}`}>
       <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 p-2.5 text-xs">
         {puedeMarcar && <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={marcado} onChange={(e) => alMarcar(e.target.checked)} />}
         <span className="min-w-0 space-y-1.5">
-          <span className="block font-mono font-semibold text-primary">{documento.codigoDocumento ?? documento.codigoBarras}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-mono font-semibold text-primary">{documento.codigoDocumento ?? documento.codigoBarras}</span>
+            {recienSacado && <span className="rounded-full bg-amarillo/40 px-2 py-0.5 text-[11px] font-semibold text-neutral-900">Recién sacado</span>}
+          </span>
           <span className="block text-[13px] leading-snug font-medium">{documento.titulo}</span>
           <span className="flex flex-wrap gap-1.5">
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">Solicitud {solicitud}</span>

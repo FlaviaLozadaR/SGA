@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { crearPdfDeEtiquetas } from './pdf-de-etiquetas'
 
 const leer = (bytes: Uint8Array) => new TextDecoder().decode(bytes)
-const ETIQUETA = { cabecera: 'Suministros (PEB)', codigo: '014230101', lineas: ['Caja 013000642 · Cocido 03', 'Boletín de Medición – pedido 4500'] }
+const ETIQUETA = { cabecera: 'Suministros (PEB)', codigo: '014230101', lineas: ['Caja 013000642 · Cosido 03', 'Boletín de Medición – pedido 4500'] }
 
 describe('PDF de etiquetas', () => {
   it('trae una página por etiqueta, del tamaño del papel', () => {

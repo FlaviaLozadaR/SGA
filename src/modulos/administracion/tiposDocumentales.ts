@@ -190,6 +190,15 @@ export function agruparTipos(tipos: readonly TipoAdministrado[]): GrupoDeTipos[]
   return [...grupos.values()]
 }
 
+/** Los plazos se guardan en la unidad del tipo (meses); la ventana los muestra en años. */
+export const aniosDeRetencion = (valor: number, unidad: string): number => (unidad === 'meses' ? Math.round((valor / 12) * 100) / 100 : valor)
+
+export function problemaDeLosAnios(texto: string): string | null {
+  const anios = Number(texto)
+  if (texto.trim() === '' || !Number.isFinite(anios) || anios < 0) return 'Escribe los años (0 si no aplica).'
+  return anios > 99 ? 'El máximo es 99 años.' : null
+}
+
 /** «24 meses» o, si son años justos, «2 años». */
 export function duracionEnPalabras(meses: number): string {
   if (meses > 0 && meses % 12 === 0) {

@@ -787,7 +787,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                             Igual que el documento principal: caja {cajas.find((c) => c.id === padreDelDocumento?.cajaId)?.numero ?? '—'} · {padreDelDocumento?.contenedor ?? '—'}.
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            El documento principal y sus adjuntos van juntos, en el mismo cocido y la misma caja. Se cambian desde el documento principal.
+                            El documento principal y sus adjuntos van juntos, en el mismo cosido y la misma caja. Se cambian desde el documento principal.
                           </p>
                         </section>
                       ) : (
@@ -879,7 +879,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                     Imprimir código de barras
                   </Button>
                 ) : !esAdjunto && adjuntos.length === 0 ? (
-                  // Sin adjuntos: imprime directo la etiqueta de este documento. La caja y el cocido se imprimen desde la solicitud.
+                  // Sin adjuntos: imprime directo la etiqueta de este documento. La caja y el cosido se imprimen desde la solicitud.
                   <Button asChild variant="outline">
                     <Link to={rutaDe(destinoEtiquetaDeDocumento(documento.codigoBarras))}>
                       <Printer aria-hidden />

@@ -5,7 +5,7 @@ import { actualizarOrganizadas } from './organizacion'
 
 interface Lugar {
   caja: Caja | null
-  /** «Caja 013000515 · Cocido 01», «Sin caja»… */
+  /** «Caja 013000515 · Cosido 01», «Sin caja»… */
   texto: string
   contenedor: string
 }
@@ -23,7 +23,7 @@ function lugarDe(documento: Documento | undefined, cajas: readonly Caja[]): Luga
 }
 
 /**
- * Anota en el historial de cada caja lo que entró, salió o cambió de cocido: compara los documentos de antes con los de ahora.
+ * Anota en el historial de cada caja lo que entró, salió o cambió de cosido: compara los documentos de antes con los de ahora.
  * Se llama al final de cualquier operación que mueva documentos, dentro de su transacción. Lo de cada documento lo anota quien lo mueve.
  */
 export function anotarMovimientosEnCajas(almacen: Almacen, auditor: Auditor, antes: readonly Documento[], actor: Actor): void {
@@ -49,20 +49,20 @@ export function anotarMovimientosEnCajas(almacen: Almacen, auditor: Auditor, ant
     solicitudes.add(documento.solicitudId)
     const codigo = documento.codigoDocumento ?? documento.codigoBarras
     if (de.caja && a.caja && de.caja.id === a.caja.id) {
-      // La caja entera que viaja a custodia conserva su número, sus cocidos y su cierre.
+      // La caja entera que viaja a custodia conserva su número, sus cosidos y su cierre.
       if (documento.despachoExterno && !previo?.despachoExterno && de.contenedor === a.contenedor) {
-        anotar(de.caja, 'Salió a Archivo Externo', `${codigo} (${de.contenedor || 'sin cocido'})`)
+        anotar(de.caja, 'Salió a Archivo Externo', `${codigo} (${de.contenedor || 'sin cosido'})`)
         continue
       }
       if (de.caja.cierre) throw cerradaError(de.caja)
-      anotar(de.caja, 'Cambiaron de cocido', `${codigo}: ${de.contenedor || 'sin cocido'} → ${a.contenedor || 'sin cocido'}`)
+      anotar(de.caja, 'Cambiaron de cosido', `${codigo}: ${de.contenedor || 'sin cosido'} → ${a.contenedor || 'sin cosido'}`)
       continue
     }
     // A una cerrada no se le mete nada; si le sacan, se reabre sola para volver a llenarla.
     if (a.caja?.cierre) throw cerradaError(a.caja)
     if (de.caja?.cierre) reabiertas.add(de.caja.id)
-    if (de.caja) anotar(de.caja, 'Salieron documentos', `${codigo} (${de.contenedor || 'sin cocido'}) → ${a.texto}`)
-    if (a.caja) anotar(a.caja, 'Entraron documentos', `${codigo} (${a.contenedor || 'sin cocido'}) ← ${de.texto}`)
+    if (de.caja) anotar(de.caja, 'Salieron documentos', `${codigo} (${de.contenedor || 'sin cosido'}) → ${a.texto}`)
+    if (a.caja) anotar(a.caja, 'Entraron documentos', `${codigo} (${a.contenedor || 'sin cosido'}) ← ${de.texto}`)
   }
 
   for (const { cajaId, accion, lineas } of porCaja.values()) {

@@ -1,3 +1,4 @@
+import { crearRepositorioGerencias } from './gerencias'
 import { datos as datosEjemplo, type DatosEjemplo } from '@/datos'
 import { ahoraLocalISO } from '@/lib/fechas'
 import { LimpiezaReal } from '../limpieza/limpieza-real'
@@ -41,7 +42,7 @@ export function crearServiciosMock(
   return {
     usuarios: crearRepositorio(de('usuarios'), 'el usuario'),
     usuariosAdministrados: crearRepositorioUsuariosAdministrados(almacen, ahora),
-    gerencias: crearRepositorio(de('gerencias'), 'la gerencia'),
+    gerencias: crearRepositorioGerencias(almacen, ahora),
     permisos: crearRepositorio(
       () => almacen.datos.permisos.map((permiso) => ({ ...permiso, id: `${permiso.usuarioId}:${permiso.gerenciaId}` })),
       'el permiso',

@@ -49,7 +49,7 @@ describe('de Archivo Intermedio a Archivo Externo (Archivo Final)', () => {
     await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: 'K' }, supervisor)).rejects.toThrow(/Archivo Intermedio/)
   })
 
-  it('sin indicar caja ni cocido, cada documento sale en su caja y su cocido, y la caja queda en custodia', async () => {
+  it('sin indicar caja ni cosido, cada documento sale en su caja y su cosido, y la caja queda en custodia', async () => {
     const copia = structuredClone(datos)
     const doc = copia.documentos.find((d) => esArchivoIntermedio(d) && d.cajaId === 'cx-380' && d.contenedor)!
     const sv = serviciosDePrueba(copia)

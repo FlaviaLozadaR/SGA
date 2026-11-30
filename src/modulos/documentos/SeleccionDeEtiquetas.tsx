@@ -21,7 +21,7 @@ interface Props {
 }
 
 /**
- * Qué imprimir de una solicitud: documentos, cocidos y cajas, cada grupo con cuántos hay y cuántos faltan por imprimir. Por omisión
+ * Qué imprimir de una solicitud: documentos, cosidos y cajas, cada grupo con cuántos hay y cuántos faltan por imprimir. Por omisión
  * se marca solo lo que falta. Lo usan el detalle de la solicitud y la pantalla Etiqueta.
  */
 export function PanelDeSeleccionDeEtiquetas({ resumen, seleccion, alCambiar, aImprimir }: Props) {
@@ -67,7 +67,7 @@ export function PanelDeSeleccionDeEtiquetas({ resumen, seleccion, alCambiar, aIm
         </Button>
       </div>
       <p className="text-xs text-muted-foreground" aria-live="polite">
-        Se imprimirán {aImprimir.documentos.length} documento(s), {aImprimir.cocidos.length} cocido(s) y {aImprimir.cajas.length} caja(s).
+        Se imprimirán {aImprimir.documentos.length} documento(s), {aImprimir.cosidos.length} cosido(s) y {aImprimir.cajas.length} caja(s).
       </p>
     </div>
   )

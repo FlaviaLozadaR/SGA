@@ -25,6 +25,7 @@ import type {
   Proveedor,
   RegistroError,
   DestinoDeArchivo,
+  DisposicionFinal,
   PdfDelDocumento,
   RecoleccionFisica,
   Solicitud,
@@ -82,6 +83,11 @@ export interface RepositorioCamposAdministrados extends Repositorio<CampoAdminis
   eliminar(id: Id, actor: Actor): Promise<void>
 }
 
+export interface RepositorioGerencias extends Repositorio<Gerencia> {
+  /** Solo el administrador. La sigla no se repite dentro de su dependencia superior. */
+  crear(datos: { padreId: Id; sigla: string; nombre: string }, actor: Actor): Promise<Gerencia>
+}
+
 /** Lo que se escribe para agregar un tipo documental. Empieza sin campos propios. */
 export interface DatosDeTipoNuevo {
   nombre: string
@@ -104,6 +110,8 @@ export interface RepositorioTiposAdministrados extends Repositorio<TipoAdministr
   crear(datos: DatosDeTipoNuevo, actor: Actor): Promise<TipoAdministrado>
   actualizarTipo(id: Id, cambios: { nombre: string; tiempoAI: number; tiempoAC: number; tiempoCE: number; descripcion?: string; requiereDigitalizacion?: boolean }, actor: Actor): Promise<TipoAdministrado>
   actualizarGerencias(id: Id, gerenciaIds: readonly Id[], actor: Actor): Promise<TipoAdministrado>
+  /** Deja una sola gerencia responsable y fija los años en Archivo Activo y Central y la disposición final. */
+  actualizarResponsableYTemporalidad(id: Id, datos: { gerenciaId: Id; aniosActivo: number; aniosCentral: number; disposicionFinal: DisposicionFinal }, actor: Actor): Promise<TipoAdministrado>
   /** Reemplaza la lista de campos. Los datos fijos del documento deben seguir en ella, solo cambian de lugar. */
   actualizarCampos(id: Id, filas: readonly FilaDeCamposDeTipo[], actor: Actor): Promise<TipoAdministrado>
   /** Solo si el tipo no tiene documentos ni solicitudes. */
@@ -211,11 +219,11 @@ export interface RepositorioDocumentos extends Repositorio<Documento> {
   cargarPdf(id: Id, pdf: Pick<PdfDelDocumento, 'nombre' | 'tamano' | 'paginas'>, actor: Actor): Promise<Documento>
   /**
    * Archivo Intermedio → Archivo Externo (Archivo Final): salen solo los documentos indicados, con la misma remesa. Sin `cajaExterna`
-   * viajan en su propia caja; sin `contenedor`, cada uno conserva su cocido. Lo hacen el Supervisor, los Auxiliares o el administrador.
+   * viajan en su propia caja; sin `contenedor`, cada uno conserva su cosido. Lo hacen el Supervisor, los Auxiliares o el administrador.
    */
   despacharAArchivoExterno(ids: readonly Id[], datos: { cajaExterna?: string; contenedor?: string; responsableId?: Id }, actor: Actor): Promise<Documento[]>
   /**
-   * Organizar las cajas en Archivo Intermedio: pone documentos en una caja y un cocido, o con `null` los saca de su caja.
+   * Organizar las cajas en Archivo Intermedio: pone documentos en una caja y un cosido, o con `null` los saca de su caja.
    * La caja tiene que ser de la gerencia de los documentos.
    */
   moverEnArchivoIntermedio(ids: readonly Id[], destino: { cajaId: Id; contenedor: string } | null, actor: Actor): Promise<Documento[]>
@@ -398,34 +406,34 @@ export interface RepositorioUsuariosAdministrados extends Repositorio<UsuarioAdm
 }
 
 /**
- * La lista de tipos de contenedor que se ofrece al registrar un documento («Cocido» siempre está). Solo es la lista de
+ * La lista de tipos de contenedor que se ofrece al registrar un documento («Cosido» siempre está). Solo es la lista de
  * opciones: cada documento guarda su contenedor como texto, así que cambiar la lista no cambia lo ya guardado.
  */
 export interface RepositorioTiposContenedor {
   listar(): Promise<string[]>
   /** Agrega el nombre si no está (sin distinguir mayúsculas ni tildes). Devuelve la lista y el nombre tal como quedó en ella. */
   agregar(nombre: string, actor: Actor): Promise<{ lista: string[]; nombre: string }>
-  /** Reemplaza la lista con los valores separados por «;». «Cocido» no se puede quitar. */
+  /** Reemplaza la lista con los valores separados por «;». «Cosido» no se puede quitar. */
   reemplazar(valores: string, actor: Actor): Promise<string[]>
 }
 
 /**
- * Los cocidos (contenedores) de las cajas, con su código de barras. El código lo asigna el sistema. Un cocido recibe su
- * registro al guardar un documento con caja y cocido, o la primera vez que se imprime su etiqueta.
+ * Los cosidos (contenedores) de las cajas, con su código de barras. El código lo asigna el sistema. Un cosido recibe su
+ * registro al guardar un documento con caja y cosido, o la primera vez que se imprime su etiqueta.
  */
-/** Un cocido que se pide por su caja y su texto («Cocido 03»). */
+/** Un cosido que se pide por su caja y su texto («Cosido 03»). */
 export interface CocidoPedido {
   cajaId: Id
   texto: string
 }
 
 export interface RepositorioContenedores extends Repositorio<Contenedor> {
-  /** El Supervisor crea un contenedor (cocido) dentro de una caja; el número lo escribe él. */
+  /** El Supervisor crea un contenedor (cosido) dentro de una caja; el número lo escribe él. */
   crear(datos: { cajaId: Id; texto: string }, actor: Actor): Promise<Contenedor>
-  /** Quita un cocido de una caja; solo si está vacío. */
+  /** Quita un cosido de una caja; solo si está vacío. */
   eliminar(cajaId: Id, texto: string, actor: Actor): Promise<void>
   /**
-   * Cada cocido tal como está o, si aún no tiene registro, con el código que recibiría al imprimirlo. Con varios cocidos
+   * Cada cosido tal como está o, si aún no tiene registro, con el código que recibiría al imprimirlo. Con varios cosidos
    * nuevos, los códigos son consecutivos y salen en el mismo orden en que se asignarán al imprimir.
    */
   previsualizar(cocidos: readonly CocidoPedido[]): Promise<VistaPreviaDeContenedor[]>
@@ -475,7 +483,7 @@ export async function listarTodo<T>(
 export interface Servicios {
   usuarios: Repositorio<Usuario>
   usuariosAdministrados: RepositorioUsuariosAdministrados
-  gerencias: Repositorio<Gerencia>
+  gerencias: RepositorioGerencias
   permisos: Repositorio<Permiso & { id: Id }>
   proveedores: Repositorio<Proveedor>
   campos: Repositorio<Campo>

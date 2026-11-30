@@ -11,7 +11,7 @@ describe('la caja, el contenedor y el folio son de la solicitud', () => {
     const servicios = serviciosDePrueba(structuredClone(originales), null)
     const documentos = await listarTodo(servicios.documentos)
     const borrador = documentos.find((d) => d.estado === 'borrador' && documentos.filter((x) => x.solicitudId === d.solicitudId && x.estado !== 'anulado').length > 1)!
-    const datos: DatosDocumento = { ...borrador, folio: '5', cajasPorEtapa: { trabajo: 'C-77' }, contenedoresPorEtapa: { trabajo: 'Cocido 09' } }
+    const datos: DatosDocumento = { ...borrador, folio: '5', cajasPorEtapa: { trabajo: 'C-77' }, contenedoresPorEtapa: { trabajo: 'Cosido 09' } }
     await servicios.documentos.guardar(datos, SUPERVISOR, borrador.id)
 
     const todos = (await listarTodo(servicios.documentos, { filtros: { solicitudId: borrador.solicitudId } })).filter((d) => d.estado !== 'anulado' && d.estado !== 'publicado')
@@ -19,9 +19,9 @@ describe('la caja, el contenedor y el folio son de la solicitud', () => {
     for (const d of todos) {
       expect(d.folio, d.id).toBe('5')
       expect(d.cajasPorEtapa?.trabajo, d.id).toBe('C-77')
-      expect(d.contenedoresPorEtapa?.trabajo, d.id).toBe('Cocido 09')
+      expect(d.contenedoresPorEtapa?.trabajo, d.id).toBe('Cosido 09')
     }
-    expect(compartidoDeLaSolicitud(todos)).toMatchObject({ folio: '5', cajas: { trabajo: { caja: 'C-77', contenedor: 'Cocido 09' } } })
+    expect(compartidoDeLaSolicitud(todos)).toMatchObject({ folio: '5', cajas: { trabajo: { caja: 'C-77', contenedor: 'Cosido 09' } } })
   })
 
   it('el folio es un número entero mayor que cero', () => {
@@ -36,12 +36,12 @@ describe('cada etapa anota su propia caja', () => {
     const documentos = await listarTodo(servicios.documentos)
     const borrador = documentos.find((d) => d.estado === 'borrador' && documentos.filter((x) => x.solicitudId === d.solicitudId && x.estado !== 'anulado').length > 1)!
     const guardar = (cambio: Partial<DatosDocumento>) => servicios.documentos.guardar({ ...borrador, ...cambio }, SUPERVISOR, borrador.id)
-    await guardar({ cajasPorEtapa: { produccion: 'C-1', trabajo: 'C-1' }, contenedoresPorEtapa: { produccion: 'Cocido 01', trabajo: 'Cocido 01' } })
-    await guardar({ cajasPorEtapa: { calidad: 'C-2', trabajo: 'C-2' }, contenedoresPorEtapa: { calidad: 'Cocido 05', trabajo: 'Cocido 05' } })
+    await guardar({ cajasPorEtapa: { produccion: 'C-1', trabajo: 'C-1' }, contenedoresPorEtapa: { produccion: 'Cosido 01', trabajo: 'Cosido 01' } })
+    await guardar({ cajasPorEtapa: { calidad: 'C-2', trabajo: 'C-2' }, contenedoresPorEtapa: { calidad: 'Cosido 05', trabajo: 'Cosido 05' } })
 
     const todos = (await listarTodo(servicios.documentos, { filtros: { solicitudId: borrador.solicitudId } })).filter((d) => d.estado !== 'anulado' && d.estado !== 'publicado')
     for (const d of todos) expect(d.cajasPorEtapa, d.id).toMatchObject({ produccion: 'C-1', calidad: 'C-2', trabajo: 'C-2' })
-    expect(cajasDeCadaEtapa(todos)).toEqual({ produccion: { caja: 'C-1', contenedor: 'Cocido 01' }, calidad: { caja: 'C-2', contenedor: 'Cocido 05' } })
+    expect(cajasDeCadaEtapa(todos)).toEqual({ produccion: { caja: 'C-1', contenedor: 'Cosido 01' }, calidad: { caja: 'C-2', contenedor: 'Cosido 05' } })
   })
 })
 

@@ -45,6 +45,48 @@ function sinPdfDePrueba(datos: DatosEjemplo) {
   datos.historial = datos.historial.filter((e) => !(e.entidad === 'documento' && deLaPrueba.has(e.entidadId) && /^(Cargó|Reemplazó) el PDF/.test(e.accion)))
 }
 
+/** Los tipos que venían escritos todo en mayúsculas, como se muestran ahora. */
+const NOMBRES_EN_NORMAL: [string, string][] = [
+  ['INFORMACION CONFIDENCIAL', 'Información Confidencial'],
+  ['ASIENTO CONTABLE', 'Asiento Contable'],
+  ['PUBLICIDAD Y MARCA', 'Publicidad y Marca'],
+]
+
+function conNombresSinMayusculas(tipos: DatosEjemplo['tiposDocumentales']): DatosEjemplo['tiposDocumentales'] {
+  const normal = (texto: string) => NOMBRES_EN_NORMAL.reduce((t, [antes, ahora]) => t.replace(antes, ahora), texto)
+  return tipos.map((t) => ({ ...t, nombre: normal(t.nombre), ...(t.grupo ? { grupo: normal(t.grupo) } : {}), ...(t.subtipo ? { subtipo: normal(t.subtipo) } : {}) }))
+}
+
+/** Las cajas guardadas con los procesos de antes (DIG, AC, descarte…) quedan en uno de los dos archivos. */
+function conSoloDosArchivos(cajas: DatosEjemplo['cajas']): DatosEjemplo['cajas'] {
+  const archivo = (valor: string) => (valor === 'CE' ? ('CE' as const) : ('AI' as const))
+  return cajas.map((c) => {
+    const proceso = archivo(c.proceso)
+    const anterior = c.procesoAnterior ? archivo(c.procesoAnterior) : null
+    return { ...c, proceso, procesoAnterior: anterior === proceso ? null : anterior }
+  })
+}
+
+/** «Cocido» estaba mal escrito: se corrige en los textos guardados, sin tocar los nombres de los campos. */
+function conCosidoConS<T>(valor: T): T {
+  if (typeof valor === 'string') return valor.replace(/\bCocid(o|os)\b/g, 'Cosid$1').replace(/\bcocid(o|os)\b/g, 'cosid$1') as T
+  if (Array.isArray(valor)) return valor.map(conCosidoConS) as T
+  if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, conCosidoConS(v)])) as T
+  return valor
+}
+
+/**
+ * Una caja no mezcla gerencias. Las que en los datos de ejemplo figuraban de una y guardaban documentos de otra (y ninguno de
+ * la suya) pasan a la de sus documentos.
+ */
+function conLaGerenciaDeSusDocumentos(cajas: DatosEjemplo['cajas'], documentos: DatosEjemplo['documentos']): DatosEjemplo['cajas'] {
+  return cajas.map((caja) => {
+    const suyas = new Set(documentos.filter((d) => d.cajaId === caja.id && d.estado !== 'anulado' && !d.despachoExterno && !d.sinCaja && !d.cajasPorEtapa).map((d) => d.gerenciaId))
+    const [unica] = suyas
+    return suyas.size === 1 && unica !== caja.gerenciaId ? { ...caja, gerenciaId: unica! } : caja
+  })
+}
+
 export class Almacen {
   private datosActuales: DatosEjemplo
   private readonly base: DatosEjemplo
@@ -103,6 +145,12 @@ export class Almacen {
       // Las solicitudes de ejemplo no tenían anotados sus cambios de etapa: se completan sin pedir restablecer.
       if (tablas.historial) this.datosActuales.historial = conPasosDeEjemplo(tablas.historial, this.base.historial)
       sinPdfDePrueba(this.datosActuales)
+      for (const nombre of ['historial', 'documentos', 'contenedores', 'tiposContenedor'] as const) {
+        if (tablas[nombre]) Object.assign(this.datosActuales, { [nombre]: conCosidoConS(this.datosActuales[nombre]) })
+      }
+      if (tablas.cajas) this.datosActuales.cajas = conSoloDosArchivos(this.datosActuales.cajas)
+      if (tablas.cajas || tablas.documentos) this.datosActuales.cajas = conLaGerenciaDeSusDocumentos(this.datosActuales.cajas, this.datosActuales.documentos)
+      if (tablas.tiposDocumentales) this.datosActuales.tiposDocumentales = conNombresSinMayusculas(this.datosActuales.tiposDocumentales)
       // Lo guardado antes podía mezclar etapas dentro de una solicitud: se acomoda al cargar, sin pedir restablecer.
       if ((tablas.documentos || tablas.solicitudes) && sinMezclaDeEtapas(this.base)) Object.assign(this.datosActuales, conEtapasCoherentes(this.datosActuales.solicitudes, this.datosActuales.documentos))
     } catch {

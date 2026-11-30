@@ -344,7 +344,7 @@ function datosDeUbicacion(documento: Documento, cajas: readonly Caja[]): [string
   return [
     ...(actual
       ? ([
-          ['Proceso', ETIQUETAS_PROCESO_DE_CAJA[actual.caja.proceso]],
+          ['Archivo', ETIQUETAS_PROCESO_DE_CAJA[actual.caja.proceso]],
           ['Ubicación', actual.caja.ubicacion || '—'],
           ['Caja', actual.caja.numero],
           ['Contenedor', actual.contenedor || '—'],

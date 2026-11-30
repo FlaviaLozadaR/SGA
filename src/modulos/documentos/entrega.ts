@@ -79,7 +79,7 @@ export function paginarEntrega<T>(items: readonly T[], pagina: number, tamano = 
 /** O de original, C de copia. */
 export const letraDeVersion = (version: Documento['version']): string => (version === 'original' ? 'O' : 'C')
 
-/** La ubicación del documento: su caja y su cocido. */
+/** La ubicación del documento: su caja y su cosido. */
 export function ubicacionDelDocumento(documento: Pick<Documento, 'contenedor'>, numeroDeCaja: string): string {
   if (!numeroDeCaja) return ''
   return `Caja ${numeroDeCaja}${documento.contenedor ? ` · ${documento.contenedor}` : ''}`

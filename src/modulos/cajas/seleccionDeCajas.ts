@@ -8,7 +8,7 @@ export interface Ubicado {
   cocido: string
 }
 
-/** Todos los documentos físicos que siguen aquí (de cualquier etapa) con su lugar: sirve para saber si una caja o un cocido está completo. */
+/** Todos los documentos físicos que siguen aquí (de cualquier etapa) con su lugar: sirve para saber si una caja o un cosido está completo. */
 export function ubicarDocumentos(documentos: readonly Documento[], cajas: readonly Caja[], solicitudes: readonly Solicitud[]): Ubicado[] {
   const digitales = new Set(solicitudes.filter((s) => s.formato === 'digital').map((s) => s.id))
   return documentos
@@ -29,8 +29,8 @@ export interface Envio {
   /** Cajas marcadas por completo: viajan ellas mismas. */
   cajas: { caja: Caja; documentos: number }[]
   /**
-   * Lo marcado de cajas que se quedan, junto por cocido (el cocido entero o solo algunos documentos): necesita una caja externa
-   * que lo reciba. `total` es cuántos tiene ese cocido.
+   * Lo marcado de cajas que se quedan, junto por cosido (el cosido entero o solo algunos documentos): necesita una caja externa
+   * que lo reciba. `total` es cuántos tiene ese cosido.
    */
   cocidos: { caja: Caja; cocido: string; ids: string[]; total: number }[]
   /** Por qué lo marcado no se puede enviar; `null` si se puede. */
@@ -38,7 +38,7 @@ export interface Envio {
 }
 
 /**
- * A Archivo Externo puede salir una caja, un cocido o documentos sueltos. `todos` son todos los documentos vivos con su lugar
+ * A Archivo Externo puede salir una caja, un cosido o documentos sueltos. `todos` son todos los documentos vivos con su lugar
  * (de cualquier etapa): una caja con algo que todavía está en proceso no sale entera.
  */
 export function analizarEnvio(marcados: ReadonlySet<string>, todos: readonly Ubicado[]): Envio {
@@ -55,7 +55,7 @@ export function analizarEnvio(marcados: ReadonlySet<string>, todos: readonly Ubi
       continue
     }
     for (const cocido of new Set(elegidos.filter((u) => u.caja!.id === caja.id).map((u) => u.cocido))) {
-      if (cocido === '') return { ...vacio, motivo: 'Lo que está «Sin cocido» primero se pone en un cocido.' }
+      if (cocido === '') return { ...vacio, motivo: 'Lo que está «Sin cosido» primero se pone en un cosido.' }
       const delCocido = suyos.filter((u) => u.cocido === cocido)
       envio.cocidos.push({ caja, cocido, ids: delCocido.filter((u) => marcados.has(u.documento.id)).map((u) => u.documento.id), total: delCocido.length })
     }

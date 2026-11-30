@@ -41,9 +41,9 @@ describe('el número de caja y de contenedor lo escribe el Supervisor', () => {
   it('el Supervisor y el Auxiliar crean cajas y contenedores', async () => {
     const s = nuevos()
     const caja = await s.cajas.crear(CAJA, AUXILIAR)
-    const contenedor = await s.contenedores.crear({ cajaId: caja.id, texto: 'Cocido 01' }, AUXILIAR)
-    await s.contenedores.crear({ cajaId: caja.id, texto: 'Cocido 02' }, SUPERVISOR)
-    expect(contenedor.texto).toBe('Cocido 01')
+    const contenedor = await s.contenedores.crear({ cajaId: caja.id, texto: 'Cosido 01' }, AUXILIAR)
+    await s.contenedores.crear({ cajaId: caja.id, texto: 'Cosido 02' }, SUPERVISOR)
+    expect(contenedor.texto).toBe('Cosido 01')
     expect((await listarTodo(s.contenedores)).some((c) => c.id === contenedor.id)).toBe(true)
   })
 })

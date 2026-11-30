@@ -93,7 +93,7 @@ export interface DatosDocumento {
   motivoDuplicado: string | null
   /** Documento físico: el número de caja donde estuvo o está en cada etapa. Es una anotación; la caja con la que se trabaja es `cajaId`. */
   cajasPorEtapa?: Partial<Record<string, string>>
-  /** El contenedor (número de cocido) dentro de cada caja, con las mismas claves. */
+  /** El contenedor (número de cosido) dentro de cada caja, con las mismas claves. */
   contenedoresPorEtapa?: Partial<Record<string, string>>
 }
 
@@ -256,7 +256,7 @@ export const TITULOS_DE_CAJA: Record<ClaveDeCaja, string> = {
 
 export interface CajaYContenedor {
   caja: string
-  /** El número de cocido dentro de la caja. */
+  /** El número de cosido dentro de la caja. */
   contenedor: string
 }
 
@@ -335,7 +335,7 @@ export function problemasDeLaCaja(documento: ConCajas, clave: ClaveDeCaja): stri
   const donde = TITULOS_DE_CAJA[clave]
   const problemas: string[] = []
   if (caja.trim() === '') problemas.push(`Indica la caja (${donde}).`)
-  if (contenedor.trim() === '') problemas.push(`Indica el contenedor, que es el número de cocido (${donde}).`)
+  if (contenedor.trim() === '') problemas.push(`Indica el contenedor, que es el número de cosido (${donde}).`)
   return problemas
 }
 

@@ -55,7 +55,7 @@ const documentoNuevo = (cajaId: string): DatosDocumento => ({
   formato: 'fisico',
   nivelSeguridad: 'corporativa',
   cajaId,
-  contenedor: 'Cocido 01',
+  contenedor: 'Cosido 01',
   cantidadPaginas: 8,
   motivoDuplicado: null,
 })

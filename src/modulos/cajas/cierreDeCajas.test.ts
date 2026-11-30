@@ -29,7 +29,7 @@ describe('cerrar cajas y solicitudes organizadas', () => {
     expect((await laSolicitud()).organizada).toBeNull()
   })
 
-  it('a una caja cerrada no se le meten documentos ni se le cambian de cocido', async () => {
+  it('a una caja cerrada no se le meten documentos ni se le cambian de cosido', async () => {
     const { sv, suyos } = await preparar()
     await sv.cajas.marcarCerrada('cx-380', supervisor)
     await expect(sv.documentos.moverEnArchivoIntermedio([suyos[0]!.id], { cajaId: 'cx-380', contenedor: 'Nuevo 9' }, supervisor)).rejects.toThrow(/está cerrada/)
@@ -43,6 +43,15 @@ describe('cerrar cajas y solicitudes organizadas', () => {
     expect((await laSolicitud()).organizada).toBeNull()
     const eventos = (await listarTodo(sv.historial)).filter((e) => e.entidad === 'caja' && e.entidadId === 'cx-380')
     expect(eventos.map((e) => e.accion)).toContain('Se reabrió la caja')
+  })
+
+  it('una caja cerrada antigua se puede reabrir, salvo que su número lo use otra abierta', async () => {
+    const { sv } = await preparar()
+    const cajas = await listarTodo(sv.cajas)
+    const libre = cajas.find((c) => c.estado === 'cerrada' && !cajas.some((o) => o.estado !== 'cerrada' && o.numero === c.numero))!
+    expect((await sv.cajas.reabrir(libre.id, supervisor)).estado).toBe('abierta')
+    const repetida = cajas.find((c) => c.estado === 'cerrada' && cajas.some((o) => o.estado !== 'cerrada' && o.numero === c.numero))!
+    await expect(sv.cajas.reabrir(repetida.id, supervisor)).rejects.toThrow(/ya lo usa otra caja/)
   })
 
   it('enviar la caja entera a Archivo Externo la deja cerrada', async () => {

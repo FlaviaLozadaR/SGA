@@ -162,7 +162,7 @@ export function PanelCaja({ gerenciaId, cajas, usuarios, conteoPorCaja, descripc
           />
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">
-          El contenedor es una referencia dentro de la caja (cocido, carpeta, anillado, sobre, CD…); no es un estante.
+          El contenedor es una referencia dentro de la caja (cosido, carpeta, anillado, sobre, CD…); no es un estante.
         </p>
       </CardContent>
 

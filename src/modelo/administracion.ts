@@ -54,7 +54,7 @@ export interface UsuarioAdministrado {
   reemplazaAhora: boolean
 }
 
-/** Árbol de hasta cuatro niveles, por ejemplo PEB / CORP / CAS. */
+/** Árbol de hasta cuatro niveles, por ejemplo PEB/CORP/CAS. */
 export interface Gerencia {
   id: Id
   codigo: string
@@ -148,7 +148,12 @@ export interface CampoAdministrado {
  * Un tipo documental como lo ve el administrador: sus campos, sus tiempos de retención (AI / AC / CE) y cuánto se usa.
  * Las cantidades no se guardan: se calculan a partir de los documentos y de las solicitudes.
  */
+/** Qué se hace con el documento cuando cumple sus plazos. */
+export const DISPOSICIONES_FINALES = ['Conservación Permanente', 'Eliminación Controlada', 'Transferencia Histórica'] as const
+export type DisposicionFinal = (typeof DISPOSICIONES_FINALES)[number]
+
 export interface TipoAdministrado {
+  disposicionFinal: DisposicionFinal
   id: Id
   nombre: string
   descripcion: string
@@ -225,6 +230,7 @@ export const exigePdf = (tipo: { requiereDigitalizacion?: boolean } | undefined,
   formato === 'digital' || tipo?.requiereDigitalizacion !== false
 
 export interface TipoDocumental {
+  disposicionFinal?: DisposicionFinal
   id: Id
   descripcion?: string
   /** Sin indicarlo, sí requiere. */
@@ -271,6 +277,7 @@ export const ENTIDADES_AUDITADAS = [
   'orden',
   'vinculo',
   'tipo_documental',
+  'gerencia',
   'usuario',
   'contenedor',
   'recuperacion',

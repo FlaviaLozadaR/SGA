@@ -1,12 +1,12 @@
 import { normalizarTexto } from '@/lib/texto'
 
 /**
- * La lista de tipos de contenedor (Cocido, Carpeta…). Es solo la lista que se ofrece al registrar: cada documento guarda su
+ * La lista de tipos de contenedor (Cosido, Carpeta…). Es solo la lista que se ofrece al registrar: cada documento guarda su
  * propio contenedor como texto («Carpeta 01»), así que cambiar la lista nunca cambia lo ya guardado.
  */
 
 /** El tipo que siempre está en la lista y no se puede quitar. */
-export const TIPO_CONTENEDOR_FIJO = 'Cocido'
+export const TIPO_CONTENEDOR_FIJO = 'Cosido'
 /** La opción del selector para escribir un tipo nuevo. No es un valor de la lista. */
 export const OPCION_OTRO = 'Otro…'
 export const MAXIMO_TIPO_CONTENEDOR = 30
@@ -45,7 +45,7 @@ export const nombreEnLaLista = (lista: readonly string[], nombre: string): strin
 
 export const textoDeLaLista = (lista: readonly string[]): string => lista.join('; ')
 
-/** Lee los valores separados por «;». Quita vacíos y repetidos (sin distinguir mayúsculas) y deja «Cocido» con su escritura. */
+/** Lee los valores separados por «;». Quita vacíos y repetidos (sin distinguir mayúsculas) y deja «Cosido» con su escritura. */
 export function leerLaLista(texto: string): string[] {
   const vistos = new Set<string>()
   const lista: string[] = []

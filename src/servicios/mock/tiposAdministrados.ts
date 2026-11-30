@@ -1,9 +1,10 @@
 import { slug } from '@/datos/catalogo'
-import type { Actor, Id, TablaRetencion, TipoAdministrado, TipoDocumental } from '@/modelo'
+import { DISPOSICIONES_FINALES, type Actor, type Id, type TablaRetencion, type TipoAdministrado, type TipoDocumental } from '@/modelo'
 import {
   motivoNoSePuedeEliminarElTipo,
   problemaDeLasGerencias,
   problemaDelNombreDelTipo,
+  problemaDeLosAnios,
   problemaDelTiempo,
 } from '@/modulos/administracion/tiposDocumentales'
 import { vistaDeTipos } from '@/modulos/administracion/usoDeTipos'
@@ -142,6 +143,28 @@ export function crearRepositorioTiposAdministrados(almacen: Almacen, ahora: () =
             valorNuevo: codigos(nuevas),
           })
           return tipoDe(id)
+        }),
+      )
+    },
+
+    actualizarResponsableYTemporalidad(id, datos, actor) {
+      return demora(() =>
+        almacen.transaccion([...TABLAS], () => {
+          exigirAdministrador(actor)
+          const antes = tipoDe(id)
+          exigirGerencias([datos.gerenciaId])
+          const problema = problemaDeLosAnios(String(datos.aniosActivo)) ?? problemaDeLosAnios(String(datos.aniosCentral))
+          if (problema) throw datosInvalidos(problema)
+          if (!DISPOSICIONES_FINALES.includes(datos.disposicionFinal)) throw datosInvalidos('Elige la disposición final.')
+          const enSuUnidad = (anios: number) => (antes.unidad === 'meses' ? Math.round(anios * 12) : anios)
+          guardarTipo({ ...crudoDe(id), gerenciaIds: [datos.gerenciaId], disposicionFinal: datos.disposicionFinal })
+          // El plazo de Custodia Externa no se pide en esa ventana: se conserva.
+          guardarTiempos(id, { tiempoAI: enSuUnidad(datos.aniosActivo), tiempoAC: enSuUnidad(datos.aniosCentral), tiempoCE: antes.tiempoCE })
+          const despues = tipoDe(id)
+          const resumen = (t: TipoAdministrado) =>
+            `${t.gerenciaIds.map((g) => almacen.datos.gerencias.find((x) => x.id === g)?.codigo ?? g).join(', ')} · ${resumenDeTiempos(t)} · ${t.disposicionFinal}`
+          auditor('tipo_documental', id, actor, { accion: 'Cambió la gerencia responsable y la temporalidad', valorAnterior: resumen(antes), valorNuevo: resumen(despues) })
+          return despues
         }),
       )
     },

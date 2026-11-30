@@ -23,15 +23,16 @@ export function MarcaCerrada({ caja }: { caja: Caja }) {
   )
 }
 
-/** Cerrar una caja que ya está llena, o reabrirla para seguir llenándola. */
+/** El candado de la caja: abierto o cerrado según esté. Se cierra la que ya está llena y se puede reabrir. */
 export function BotonCierre({ caja, alCambiar, tamano = 'sm' }: { caja: Caja; alCambiar: () => void; tamano?: 'sm' | 'icon-sm' }) {
   const actor = useActor()
   const [guardando, setGuardando] = useState(false)
-  // Las históricas y las que ya están en custodia externa no se tocan.
-  if (!puedeEnCajas('modificar', actor.rol) || caja.estado === 'cerrada' || caja.proceso === 'CE') return null
-  const cerrada = Boolean(caja.cierre)
+  if (!puedeEnCajas('modificar', actor.rol)) return null
+  const cerrada = Boolean(caja.cierre) || caja.estado === 'cerrada'
+  // Una abierta en custodia externa no se cierra desde aquí.
+  const fija = !cerrada && caja.proceso === 'CE'
   const texto = cerrada ? 'Reabrir caja' : 'Cerrar caja'
-  const Icono = cerrada ? LockOpen : Lock
+  const Icono = cerrada ? Lock : LockOpen
 
   async function cambiar() {
     setGuardando(true)
@@ -48,7 +49,7 @@ export function BotonCierre({ caja, alCambiar, tamano = 'sm' }: { caja: Caja; al
   }
 
   return (
-    <Button type="button" variant="outline" size={tamano} className="bg-white" disabled={guardando} title={texto} aria-label={`${texto} ${caja.numero}`} onClick={() => void cambiar()}>
+    <Button type="button" variant="outline" size={tamano} disabled={guardando || fija} title={fija ? 'Está en custodia externa: no se cierra.' : cerrada ? 'Cerrada · pulsa para reabrirla' : 'Abierta · pulsa para cerrarla'} aria-label={`${texto} ${caja.numero}`} onClick={() => void cambiar()}>
       <Icono aria-hidden />
       {tamano === 'sm' && texto}
     </Button>

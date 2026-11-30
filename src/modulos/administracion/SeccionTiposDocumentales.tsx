@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Building2, ChevronDown, ChevronRight, FilePlus2, Image, ImageOff, ListChecks, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, FilePlus2, Image, ImageOff, ListChecks, Network, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { Fragment, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -19,6 +19,7 @@ import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { OPCIONES_POR_PAGINA, textoDeRango } from './catalogosCampos'
 import { DialogoCatalogoDeCampos } from './DialogoCatalogoDeCampos'
+import { DialogoGerenciaYTemporalidad } from './DialogoGerenciaYTemporalidad'
 import {
   agruparTipos,
   consultarTipos,
@@ -299,8 +300,8 @@ export function SeccionTiposDocumentales() {
                               <Button size="icon" variant="ghost" aria-label={`Editar campos de ${tipo.nombre}`} title="Editar campos" onClick={() => setEditandoCampos(tipo)}>
                                 <ListChecks aria-hidden />
                               </Button>
-                              <Button size="icon" variant="ghost" aria-label={`Editar gerencias de ${tipo.nombre}`} title="Editar gerencias" onClick={() => setEditandoGerencias(tipo)}>
-                                <Building2 aria-hidden />
+                              <Button size="icon" variant="ghost" className="text-azul-oscuro" aria-label={`Gerencia y temporalidad de ${tipo.nombre}`} title="Gerencia responsable y temporalidad" onClick={() => setEditandoGerencias(tipo)}>
+                                <Network aria-hidden />
                               </Button>
                               <Button size="icon" variant="ghost" aria-label={`Editar tipo ${tipo.nombre}`} title="Editar tipo" onClick={() => setEditandoTipo(tipo)}>
                                 <Pencil aria-hidden />
@@ -339,7 +340,7 @@ export function SeccionTiposDocumentales() {
             </span>
             <span aria-hidden>|</span>
             <span className="inline-flex items-center gap-1">
-              <Building2 className="size-3.5" aria-hidden /> Editar gerencias
+              <Network className="size-3.5" aria-hidden /> Gerencia y temporalidad
             </span>
             <span aria-hidden>|</span>
             <span className="inline-flex items-center gap-1">
@@ -381,7 +382,7 @@ export function SeccionTiposDocumentales() {
       )}
       {agregando && <DialogoTipo tipos={tipos} gerencias={gerencias} alCerrar={() => setAgregando(false)} alTerminar={() => { setAgregando(false); refrescar() }} />}
       {editandoTipo && <DialogoTipo tipo={editandoTipo} tipos={tipos} gerencias={gerencias} alCerrar={cerrar(setEditandoTipo)} alTerminar={terminar(setEditandoTipo)} />}
-      {editandoGerencias && <DialogoGerencias tipo={editandoGerencias} gerencias={gerencias} alCerrar={cerrar(setEditandoGerencias)} alTerminar={terminar(setEditandoGerencias)} />}
+      {editandoGerencias && <DialogoGerenciaYTemporalidad tipo={editandoGerencias} gerencias={gerencias} alCerrar={cerrar(setEditandoGerencias)} alTerminar={terminar(setEditandoGerencias)} />}
       {editandoCampos && <DialogoCampos tipo={editandoCampos} campos={campos} alCerrar={cerrar(setEditandoCampos)} alTerminar={terminar(setEditandoCampos)} alGuardar={refrescar} />}
       {eliminando && <DialogoEliminar tipo={eliminando} alCerrar={cerrar(setEliminando)} alTerminar={terminar(setEliminando)} />}
     </section>
@@ -536,69 +537,6 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function ListaDeGerencias({ gerencias, marcadas, alCambiar }: { gerencias: readonly Gerencia[]; marcadas: readonly Id[]; alCambiar: (ids: Id[]) => void }) {
-  return (
-    <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2">
-      {gerencias.map((g) => (
-        <div key={g.id} className="flex items-center gap-2 text-sm" style={{ paddingLeft: `${(g.nivel - 1) * 16}px` }}>
-          <Checkbox
-            id={`gerencia-${g.id}`}
-            checked={marcadas.includes(g.id)}
-            onCheckedChange={(valor) => alCambiar(valor === true ? [...marcadas, g.id] : marcadas.filter((x) => x !== g.id))}
-          />
-          <Label htmlFor={`gerencia-${g.id}`} className="font-normal">
-            {g.codigo} · {g.nombre}
-          </Label>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function DialogoGerencias({ tipo, gerencias, alCerrar, alTerminar }: PropsDialogo & { tipo: TipoAdministrado; gerencias: readonly Gerencia[] }) {
-  const actor = useActor()
-  const [marcadas, setMarcadas] = useState<Id[]>(tipo.gerenciaIds)
-  const [enviando, setEnviando] = useState(false)
-  const [error, setError] = useState<unknown>(null)
-  const problema = problemaDeLasGerencias(marcadas)
-
-  async function guardar() {
-    if (problema) return
-    setEnviando(true)
-    setError(null)
-    try {
-      await servicios.tiposAdministrados.actualizarGerencias(tipo.id, marcadas, actor)
-      toast.success(`Gerencias de «${tipo.nombre}» actualizadas.`)
-      alTerminar()
-    } catch (e) {
-      setError(e)
-      setEnviando(false)
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(abierto) => !abierto && alCerrar()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Gerencias de «{tipo.nombre}»</DialogTitle>
-          <DialogDescription>Marca las gerencias que pueden usar este tipo documental.</DialogDescription>
-        </DialogHeader>
-        <ListaDeGerencias gerencias={gerencias} marcadas={marcadas} alCambiar={setMarcadas} />
-        {problema && <p className="text-sm text-destructive">{problema}</p>}
-        {error != null && <MensajeError error={error} />}
-        <DialogFooter>
-          <Button variant="outline" onClick={alCerrar}>
-            Cancelar
-          </Button>
-          <Button disabled={enviando || !!problema} onClick={() => void guardar()}>
-            Guardar
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

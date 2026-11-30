@@ -29,8 +29,23 @@ export function PanelLogCaja({ caja, alCerrar }: { caja: Caja | null; alCerrar: 
               <SheetDescription className="mt-1 text-sm">
                 {rutaGerencia(caja.gerenciaId, gerencias)} · {ETIQUETAS_PROCESO_DE_CAJA[caja.proceso]}
                 {caja.ubicacion ? ` · ${caja.ubicacion}` : ''}
-                {caja.precinto1 || caja.precinto2 ? ` · Precintos ${[caja.precinto1, caja.precinto2].filter(Boolean).join(' y ')}` : ''}
               </SheetDescription>
+              {(caja.descripcion || caja.codigoAnterior) && (
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+                  {caja.descripcion && (
+                    <>
+                      <dt className="text-muted-foreground">Descripción</dt>
+                      <dd>{caja.descripcion}</dd>
+                    </>
+                  )}
+                  {caja.codigoAnterior && (
+                    <>
+                      <dt className="text-muted-foreground">Código anterior</dt>
+                      <dd className="font-mono">{caja.codigoAnterior}</dd>
+                    </>
+                  )}
+                </dl>
+              )}
             </div>
             <section className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
               <h3 className="mb-3 text-sm font-semibold">Movimientos ({eventos.length})</h3>

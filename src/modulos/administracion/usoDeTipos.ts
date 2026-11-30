@@ -23,6 +23,7 @@ export function vistaDeTipos(
     return {
       id: tipo.id,
       nombre: tipo.nombre,
+      disposicionFinal: tipo.disposicionFinal ?? 'Conservación Permanente',
       descripcion: tipo.descripcion ?? '',
       requiereDigitalizacion: tipo.requiereDigitalizacion !== false,
       enEtapa: { ingreso: en('ingreso'), produccion: en('procesamiento'), calidad: en('calidad'), digitalizacion: en('digitalizacion') },

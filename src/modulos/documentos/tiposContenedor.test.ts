@@ -32,9 +32,9 @@ const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
 }
 
 describe('la lista por defecto', () => {
-  it('trae solo «Cocido»; «Otro…» es la opción del selector, no un valor', () => {
-    expect(originales.tiposContenedor).toEqual(['Cocido'])
-    expect(originales.configuracion.tiposContenedor).toEqual(['Cocido'])
+  it('trae solo «Cosido»; «Otro…» es la opción del selector, no un valor', () => {
+    expect(originales.tiposContenedor).toEqual(['Cosido'])
+    expect(originales.configuracion.tiposContenedor).toEqual(['Cosido'])
     expect(OPCION_OTRO).toBe('Otro…')
   })
 
@@ -47,17 +47,17 @@ describe('la lista por defecto', () => {
 
 describe('agregar un tipo nuevo', () => {
   it('se agrega al final, sin duplicados y sin distinguir mayúsculas, tildes ni espacios', () => {
-    expect(conTipoContenedor(['Cocido'], '  Archivador  ')).toEqual(['Cocido', 'Archivador'])
-    expect(conTipoContenedor(['Cocido', 'Archivador'], 'archivador')).toEqual(['Cocido', 'Archivador'])
-    expect(conTipoContenedor(['Cocido', 'Sobre ancho'], 'SOBRE   ancho')).toEqual(['Cocido', 'Sobre ancho'])
-    expect(conTipoContenedor(['Cocido', 'Cañería'], 'canería')).toEqual(['Cocido', 'Cañería'])
-    expect(conTipoContenedor(['Cocido'], '   ')).toEqual(['Cocido'])
+    expect(conTipoContenedor(['Cosido'], '  Archivador  ')).toEqual(['Cosido', 'Archivador'])
+    expect(conTipoContenedor(['Cosido', 'Archivador'], 'archivador')).toEqual(['Cosido', 'Archivador'])
+    expect(conTipoContenedor(['Cosido', 'Sobre ancho'], 'SOBRE   ancho')).toEqual(['Cosido', 'Sobre ancho'])
+    expect(conTipoContenedor(['Cosido', 'Cañería'], 'canería')).toEqual(['Cosido', 'Cañería'])
+    expect(conTipoContenedor(['Cosido'], '   ')).toEqual(['Cosido'])
   })
 
   it('si ya existe, el documento usa el nombre de la lista', () => {
-    expect(nombreEnLaLista(['Cocido', 'Carpeta'], 'carpeta')).toBe('Carpeta')
-    expect(nombreEnLaLista(['Cocido'], '  Nuevo  tipo ')).toBe('Nuevo tipo')
-    expect(estaEnLaLista(['Cocido'], 'COCIDO')).toBe(true)
+    expect(nombreEnLaLista(['Cosido', 'Carpeta'], 'carpeta')).toBe('Carpeta')
+    expect(nombreEnLaLista(['Cosido'], '  Nuevo  tipo ')).toBe('Nuevo tipo')
+    expect(estaEnLaLista(['Cosido'], 'COSIDO')).toBe(true)
   })
 
   it('el nombre no puede estar vacío, ser largo, llevar «;» ni ser «Otro…»', () => {
@@ -71,7 +71,7 @@ describe('agregar un tipo nuevo', () => {
 
   it('el formulario rechaza un tipo de contenedor que no sirve y acepta los viejos (Carpeta)', () => {
     const esquema = crearEsquema({ modo: 'borrador', descriptores: [], exigeMotivoDuplicado: false })
-    const base = datosAValores({ datos: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-contrato-sap' } as never, caja: null, tipoContenedorPorDefecto: 'Cocido', descriptores: [] })
+    const base = datosAValores({ datos: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-contrato-sap' } as never, caja: null, tipoContenedorPorDefecto: 'Cosido', descriptores: [] })
     const errores = (tipoContenedor: string) => {
       const r = esquema.safeParse({ ...base, tipoContenedor })
       return r.success ? [] : r.error.issues.filter((i) => i.path[0] === 'tipoContenedor').map((i) => i.message)
@@ -83,47 +83,47 @@ describe('agregar un tipo nuevo', () => {
   it('el servicio lo agrega una sola vez y devuelve el nombre tal como quedó', async () => {
     const sv = nuevosServicios()
     const a = await sv.tiposContenedor.agregar('  Archivador ', MARCO)
-    expect(a).toEqual({ lista: ['Cocido', 'Archivador'], nombre: 'Archivador' })
+    expect(a).toEqual({ lista: ['Cosido', 'Archivador'], nombre: 'Archivador' })
     const b = await sv.tiposContenedor.agregar('ARCHIVADOR', MARCO)
-    expect(b).toEqual({ lista: ['Cocido', 'Archivador'], nombre: 'Archivador' })
-    expect(await sv.tiposContenedor.listar()).toEqual(['Cocido', 'Archivador'])
+    expect(b).toEqual({ lista: ['Cosido', 'Archivador'], nombre: 'Archivador' })
+    expect(await sv.tiposContenedor.listar()).toEqual(['Cosido', 'Archivador'])
     // Lo ve el resto del sistema: el formulario lee la lista de los catálogos comunes.
-    expect((await sv.obtenerCatalogos()).configuracion.tiposContenedor).toEqual(['Cocido', 'Archivador'])
+    expect((await sv.obtenerCatalogos()).configuracion.tiposContenedor).toEqual(['Cosido', 'Archivador'])
     await rechaza(sv.tiposContenedor.agregar('a;b', MARCO), 'datos_invalidos')
   })
 
   it('la cambian el Supervisor y el administrador', async () => {
     const sv = nuevosServicios()
     await sv.tiposContenedor.agregar('Archivador', FINAL)
-    await sv.tiposContenedor.reemplazar('Cocido; Archivador; Otro', ADMIN)
-    expect(await sv.tiposContenedor.listar()).toEqual(['Cocido', 'Archivador', 'Otro'])
+    await sv.tiposContenedor.reemplazar('Cosido; Archivador; Otro', ADMIN)
+    expect(await sv.tiposContenedor.listar()).toEqual(['Cosido', 'Archivador', 'Otro'])
   })
 })
 
 describe('editar la lista', () => {
   it('lee los valores separados por «;», sin vacíos ni repetidos', () => {
-    expect(leerLaLista(' Cocido ; Carpeta;; carpeta ; Sobre ')).toEqual(['Cocido', 'Carpeta', 'Sobre'])
-    expect(textoDeLaLista(['Cocido', 'Carpeta'])).toBe('Cocido; Carpeta')
-    expect(leerLaLista('cocido; Carpeta')).toEqual(['Cocido', 'Carpeta'])
+    expect(leerLaLista(' Cosido ; Carpeta;; carpeta ; Sobre ')).toEqual(['Cosido', 'Carpeta', 'Sobre'])
+    expect(textoDeLaLista(['Cosido', 'Carpeta'])).toBe('Cosido; Carpeta')
+    expect(leerLaLista('cosido; Carpeta')).toEqual(['Cosido', 'Carpeta'])
   })
 
-  it('«Cocido» no se puede quitar', () => {
-    expect(problemaDeLaListaDeContenedores(leerLaLista('Carpeta; Sobre'))).toMatch(/«Cocido» no se puede quitar/)
-    expect(problemaDeLaListaDeContenedores(leerLaLista('Cocido; Carpeta'))).toBeNull()
-    expect(problemaDeLaListaDeContenedores(leerLaLista('Cocido; Otro…'))).toMatch(/Otro…/)
+  it('«Cosido» no se puede quitar', () => {
+    expect(problemaDeLaListaDeContenedores(leerLaLista('Carpeta; Sobre'))).toMatch(/«Cosido» no se puede quitar/)
+    expect(problemaDeLaListaDeContenedores(leerLaLista('Cosido; Carpeta'))).toBeNull()
+    expect(problemaDeLaListaDeContenedores(leerLaLista('Cosido; Otro…'))).toMatch(/Otro…/)
   })
 
-  it('el servicio guarda la lista editada y rechaza la que quita «Cocido»', async () => {
+  it('el servicio guarda la lista editada y rechaza la que quita «Cosido»', async () => {
     const sv = nuevosServicios()
-    expect(await sv.tiposContenedor.reemplazar('Cocido; Carpeta; Archivador', MARCO)).toEqual(['Cocido', 'Carpeta', 'Archivador'])
+    expect(await sv.tiposContenedor.reemplazar('Cosido; Carpeta; Archivador', MARCO)).toEqual(['Cosido', 'Carpeta', 'Archivador'])
     await rechaza(sv.tiposContenedor.reemplazar('Carpeta', MARCO), 'datos_invalidos')
-    expect(await sv.tiposContenedor.listar()).toEqual(['Cocido', 'Carpeta', 'Archivador'])
+    expect(await sv.tiposContenedor.listar()).toEqual(['Cosido', 'Carpeta', 'Archivador'])
   })
 
   it('renombrar o quitar un valor no cambia ningún documento ya guardado', async () => {
     const sv = nuevosServicios()
     const antes = (await listarTodo(sv.documentos)).map((d) => [d.id, d.contenedor])
-    await sv.tiposContenedor.reemplazar('Cocido; Carpetas', MARCO) // «Carpeta» y «Anillado» ya no están en la lista
+    await sv.tiposContenedor.reemplazar('Cosido; Carpetas', MARCO) // «Carpeta» y «Anillado» ya no están en la lista
     const despues = (await listarTodo(sv.documentos)).map((d) => [d.id, d.contenedor])
     expect(despues).toEqual(antes)
     expect(despues.some(([, c]) => String(c).startsWith('Carpeta '))).toBe(true)
@@ -136,7 +136,7 @@ describe('editar la lista', () => {
     const sv = nuevosServicios(almacenamiento)
     await sv.tiposContenedor.agregar('Archivador', MARCO)
     const otra = nuevosServicios(almacenamiento)
-    expect(await otra.tiposContenedor.listar()).toEqual(['Cocido', 'Archivador'])
+    expect(await otra.tiposContenedor.listar()).toEqual(['Cosido', 'Archivador'])
     expect(Object.keys(JSON.parse(almacenamiento.contenido['archivo-digital.datos']!).tablas)).toEqual(['tiposContenedor'])
   })
 })

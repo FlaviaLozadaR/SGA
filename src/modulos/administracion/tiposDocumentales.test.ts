@@ -33,6 +33,19 @@ const tipos = vistaDeTipos(originales.tiposDocumentales, originales.retencion, o
 const conDocumentos = tipos.find((t) => t.documentos > 0) as TipoAdministrado
 const sinDocumentos = tipos.find((t) => t.documentos === 0 && t.solicitudes === 0) as TipoAdministrado
 
+describe('gerencia responsable y temporalidad', () => {
+  it('guarda una sola gerencia, los años en meses y la disposición, sin tocar Custodia Externa', async () => {
+    const sv = serviciosDePrueba(structuredClone(originales))
+    const antes = (await listarTodo(sv.tiposAdministrados))[0]!
+    const cambio = { gerenciaId: 'g-corp', aniosActivo: 5, aniosCentral: 10, disposicionFinal: 'Eliminación Controlada' as const }
+    const admin = { usuarioId: 'u-mariela', rol: 'administrador' as const }
+    const despues = await sv.tiposAdministrados.actualizarResponsableYTemporalidad(antes.id, cambio, admin)
+    expect(despues).toMatchObject({ gerenciaIds: ['g-corp'], tiempoAI: 60, tiempoAC: 120, tiempoCE: antes.tiempoCE, disposicionFinal: 'Eliminación Controlada' })
+    await expect(sv.tiposAdministrados.actualizarResponsableYTemporalidad(antes.id, { ...cambio, aniosActivo: -1 }, admin)).rejects.toThrow()
+    await expect(sv.tiposAdministrados.actualizarResponsableYTemporalidad(antes.id, cambio, { usuarioId: 'u-marco', rol: 'auxiliar' })).rejects.toThrow()
+  })
+})
+
 describe('requiere digitalización', () => {
   it('lo físico no exige PDF solo si su tipo dice que no; lo digital siempre', () => {
     expect([exigePdf({ requiereDigitalizacion: false }, 'fisico'), exigePdf({}, 'fisico'), exigePdf({ requiereDigitalizacion: false }, 'digital')]).toEqual([false, true, true])

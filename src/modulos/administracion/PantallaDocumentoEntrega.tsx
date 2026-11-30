@@ -225,11 +225,6 @@ export function PantallaDocumentoEntrega() {
                     Heredado
                   </span>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  Los documentos heredan la etapa de la solicitud <strong className="font-mono text-emerald-700">{codigoSolicitud}</strong>
-                  {etapa ? ` (${TITULOS_DE_ETAPA[etapa]}).` : ' (cancelada).'} Los cambios de etapa se realizan a nivel de Solicitud.
-                </p>
-
                 <ol className="mt-3 space-y-1.5" aria-label="Etapas del flujo">
                   {etapas.map((id: EtapaDelPanel) => {
                     const actual = id === etapa

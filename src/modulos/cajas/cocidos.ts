@@ -10,16 +10,16 @@ import {
 } from '@/modelo'
 
 /**
- * Los cocidos tal como se ven en «Cajas y contenedores»: los que ya tienen registro y código, y los que existen en los datos
+ * Los cosidos tal como se ven en «Cajas y contenedores»: los que ya tienen registro y código, y los que existen en los datos
  * (porque algún documento está guardado en ellos) pero todavía no tienen código. Estos últimos reciben el suyo la primera vez
  * que se imprime su etiqueta.
  */
 export interface CocidoVista {
-  /** Identifica el cocido en la lista: la caja y el texto, sin distinguir mayúsculas ni ceros de relleno. */
+  /** Identifica el cosido en la lista: la caja y el texto, sin distinguir mayúsculas ni ceros de relleno. */
   clave: string
   cajaId: Id
   numeroCaja: string
-  /** «Cocido 03». */
+  /** «Cosido 03». */
   texto: string
   /** El código de barras, o `null` si todavía no se asignó. */
   codigo: string | null
@@ -30,7 +30,7 @@ export interface CocidoVista {
 }
 
 /**
- * Los cocidos que usan unos documentos, sin repetir y en el orden en que aparecen. Es lo que se imprime junto a los documentos
+ * Los cosidos que usan unos documentos, sin repetir y en el orden en que aparecen. Es lo que se imprime junto a los documentos
  * en «Imprimir etiquetas de la solicitud». Los anulados no cuentan.
  */
 export function cocidosDeLosDocumentos(documentos: readonly Pick<Documento, 'cajaId' | 'contenedor' | 'estado'>[]): { cajaId: Id; texto: string }[] {
@@ -90,10 +90,10 @@ export function listarCocidos(cajas: readonly Caja[], documentos: readonly Docum
 /** Lo que se muestra donde va el código: el código mismo o, si todavía no tiene, cuándo lo recibe. */
 export const textoDelCodigo = (cocido: Pick<CocidoVista, 'codigo'>): string => cocido.codigo ?? 'Se asigna al imprimir su etiqueta'
 
-/** Cuántos de los cocidos ya tienen código. */
+/** Cuántos de los cosidos ya tienen código. */
 export const conCodigo = (cocidos: readonly Pick<CocidoVista, 'codigo'>[]): number => cocidos.filter((c) => c.codigo !== null).length
 
-/** Se busca en el código, el cocido y el número de caja, sin tildes ni mayúsculas. */
+/** Se busca en el código, el cosido y el número de caja, sin tildes ni mayúsculas. */
 export function textoDeBusquedaDelCocido(cocido: CocidoVista): string {
   const { tipo } = leerContenedor(cocido.texto)
   return [cocido.codigo ?? '', cocido.texto, tipo, cocido.numeroCaja].join(' ')

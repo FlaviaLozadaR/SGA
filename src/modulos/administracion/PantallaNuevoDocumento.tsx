@@ -31,6 +31,7 @@ import { exigePdf, textoSinResponsable, ETIQUETAS_ROL, esOperativo, motivoNoPerm
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
+import { descartarBorrador, guardarBorrador, leerBorrador } from './borradorDeDocumento'
 import { columnasDelTipo, validarFilas, type ColumnaMasiva, type ContextoMasivo } from '../documentos/registroMasivo'
 import { rutaDe } from '@/navegacion/destinos'
 import { DialogoDevolverSolicitud } from './DialogoDevolverSolicitud'
@@ -143,11 +144,37 @@ export function PantallaNuevoDocumento() {
   const solicitudBase = solicitudes.find((s) => s.id === solicitudId)
   // Todos los documentos de una solicitud son de su gerencia: una caja no puede mezclar gerencias.
   const solicitud = solicitudBase
+  // Lo escrito sin guardar se conserva aunque se actualice la página. Solo cuenta lo que la persona tocó.
+  const tocado = useRef(false)
+  const descartar = () => {
+    tocado.current = false
+    descartarBorrador(actor.usuarioId)
+  }
   // Al entrar, ya viene elegida la última solicitud recibida; después se puede cambiar.
   const eligioPorDefecto = useRef(false)
   useEffect(() => {
     if (eligioPorDefecto.current || solicitudes.length === 0) return
     eligioPorDefecto.current = true
+    // Si quedó algo escrito sin guardar en esta misma dirección, se vuelve a donde estaba.
+    const borrador = leerBorrador(actor.usuarioId, window.location.search)
+    const documentos = consulta.datos?.documentos ?? []
+    if (borrador && solicitudes.some((s) => s.id === borrador.solicitudId) && (borrador.documentoId === '' || documentos.some((d) => d.id === borrador.documentoId))) {
+      tocado.current = true
+      // Se marcan como ya cargados, para que lo guardado antes no pise lo escrito.
+      autoElegida.current = borrador.solicitudId
+      cargadoDe.current = borrador.documentoId
+      compartidoDe.current = `${borrador.solicitudId}:${documentos.find((d) => d.id === borrador.documentoId)?.estado === 'publicado' ? borrador.documentoId : ''}`
+      setSolicitudId(borrador.solicitudId)
+      setDocumentoId(borrador.documentoId)
+      setTipoId(borrador.tipoId)
+      setTipoDeLaPersona(borrador.tipoDeLaPersona)
+      setValores(borrador.valores)
+      setCajas(borrador.cajas)
+      setFolio(borrador.folio)
+      setFolioDigital(borrador.folioDigital)
+      toast.info('Se recuperó lo que no habías guardado.')
+      return
+    }
     const ultima = [...solicitudes].sort((a, b) => b.fechaRecepcion.localeCompare(a.fechaRecepcion) || b.codigoGenerico.localeCompare(a.codigoGenerico))[0]
     const pedida = solicitudes.find((s) => s.id === solicitudPedida)
     if (pedida ?? ultima) setSolicitudId((pedida ?? ultima)!.id)
@@ -163,7 +190,12 @@ export function PantallaNuevoDocumento() {
     if (tipoId === '' && tiposDisponibles[0]) setTipoId(tiposDisponibles[0].id)
   }, [tipoId, tiposDisponibles])
   const tipo = tiposDisponibles.find((t) => t.id === tipoId)
+  useEffect(() => {
+    if (!tocado.current || !solicitudId) return
+    guardarBorrador(actor.usuarioId, { direccion: window.location.search, solicitudId, documentoId, tipoId, tipoDeLaPersona, valores, cajas, folio, folioDigital })
+  }, [actor.usuarioId, solicitudId, documentoId, tipoId, tipoDeLaPersona, valores, cajas, folio, folioDigital])
   const selectoresDeTipo = useSelectoresDeTipo(tiposDisponibles, tipoId, (id) => {
+    tocado.current = true
     setTipoDeLaPersona(true)
     setTipoId(id)
     const descripcion = valores.titulo
@@ -198,6 +230,7 @@ export function PantallaNuevoDocumento() {
 
   /** Elegir uno de los documentos que ya tiene la solicitud (o «nuevo»): sus datos vuelven a las casillas. */
   function elegirDocumento(id: string) {
+    descartar()
     setPestana('datos')
     setIntentado(false)
     setError(null)
@@ -256,6 +289,7 @@ export function PantallaNuevoDocumento() {
   }, [solicitudId, consulta.datos, documentoId])
 
   function elegirSolicitud(id: string) {
+    descartar()
     setSolicitudId(id)
     setDocumentoId('')
     cargadoDe.current = ''
@@ -276,6 +310,7 @@ export function PantallaNuevoDocumento() {
     setError(null)
   }
   function poner(id: string, valor: string) {
+    tocado.current = true
     setValores((actuales) => ({ ...actuales, [id]: valor }))
   }
 
@@ -314,7 +349,7 @@ export function PantallaNuevoDocumento() {
       .map((c) => ({
         numero: c.numero,
         contenedores: cocidos.filter((k) => k.cajaId === c.id).map((k) => k.texto),
-        detalle: `Proceso ${ETIQUETAS_PROCESO_DE_CAJA[c.proceso]}${c.ubicacion ? ` · Ubicación ${c.ubicacion}` : ''}`,
+        detalle: `${ETIQUETAS_PROCESO_DE_CAJA[c.proceso]}${c.ubicacion ? ` · Ubicación ${c.ubicacion}` : ''}`,
       }))
       .sort((a, b) => a.numero.localeCompare(b.numero, undefined, { numeric: true }))
   }, [consulta.datos, solicitudBase?.gerenciaId])
@@ -376,6 +411,8 @@ export function PantallaNuevoDocumento() {
         await servicios.solicitudes.corregirFolio(solicitud.id, escrito === '' || escrito === cantidad ? null : escrito, actor)
         setFolioDigital(null)
       }
+      // Ya está guardado: no queda nada que recuperar.
+      descartar()
       toast.success(documentoEditado ? `Documento ${guardado.codigoBarras}: cambios guardados.` : `Documento ${guardado.codigoBarras} guardado como borrador.`)
       if (agregarOtro) {
         limpiar()
@@ -462,6 +499,7 @@ export function PantallaNuevoDocumento() {
 
   /** Pone en las casillas lo que se leyó. Lo que la persona ya escribió no se pisa. */
   function aplicarLectura(resultado: ResultadoOcr): LecturaAplicada {
+    tocado.current = true
     const reconocido = tiposDisponibles.find((t) => t.id === resultado.tipoDocumentalId)
     const usado = tipoDeLaPersona ? tipo : (reconocido ?? tipo)
     const descriptores = descriptoresDelTipo(usado, campos)
@@ -584,7 +622,8 @@ export function PantallaNuevoDocumento() {
       </div>
 
       {(
-        <div role="tablist" aria-label="Documento" className="flex gap-1 border-b">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b">
+        <div role="tablist" aria-label="Documento" className="flex gap-1">
           {(['datos', 'imagen'] as const).map((id) => {
             return (
               <button
@@ -599,6 +638,12 @@ export function PantallaNuevoDocumento() {
               </button>
             )
           })}
+        </div>
+        {solicitud && (
+          <div className="pb-2">
+            <ObservacionesDeEtapa key={solicitud.id} solicitudId={solicitud.id} />
+          </div>
+        )}
         </div>
       )}
 
@@ -763,7 +808,7 @@ export function PantallaNuevoDocumento() {
                 <div className="space-y-1.5">
                   <Label>Gerencia propietaria</Label>
                   <div className="flex h-11 items-center rounded-md border bg-muted/40 px-3 text-sm" title="Es la gerencia de la solicitud: todos sus documentos y su caja son de la misma">
-                    {solicitud ? rutaGerencia(solicitud.gerenciaId, gerencias).replaceAll(' / ', '/') : '—'}
+                    {solicitud ? rutaGerencia(solicitud.gerenciaId, gerencias) : '—'}
                   </div>
                 </div>
               </div>
@@ -862,7 +907,7 @@ export function PantallaNuevoDocumento() {
                   <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
                     {!enControlDeCalidad && (
                       <>
-                        <Button type="button" variant="outline" onClick={limpiar} disabled={guardando}>
+                        <Button type="button" variant="outline" onClick={() => { limpiar(); descartar() }} disabled={guardando}>
                           Limpiar
                         </Button>
                         <Button type="button" variant="outline" className="border-primary text-primary" onClick={() => void guardar(true)} disabled={guardando}>
@@ -913,25 +958,27 @@ export function PantallaNuevoDocumento() {
               fisico={fisico}
               cajas={cajasVisibles}
               alCambiarCaja={(clave, campo, valor) =>
+                {
+                tocado.current = true
                 setCajas((actuales) => ({ ...actuales, [clave]: { caja: '', contenedor: '', ...(actuales[clave] ?? (clave === etapaDeTrabajo ? actuales.trabajo : undefined)), [campo]: valor } }))
+                }
               }
               exigidas={exigidas}
               opcionesDeCaja={opcionesDeCaja}
               puedeCrearCajas={puedeEnCajas('crear', actor.rol)}
               codigoDeBarras={codigoDeBarras}
               folio={solicitud && !fisico ? folioDeLoDigital : folio}
-              alCambiarFolio={solicitud && !fisico ? setFolioDigital : setFolio}
+              alCambiarFolio={(valor: string) => {
+                tocado.current = true
+                if (solicitud && !fisico) setFolioDigital(valor)
+                else setFolio(valor)
+              }}
               destinoDeArchivo={documentoEditado?.estado === 'publicado' ? (esArchivoFinal(documentoEditado) ? 'CE' : 'AI') : null}
               intentado={intentado && avanzando}
               totalDocumentos={documentosDeLaSolicitud.length}
               responsable={responsable}
               totalCampos={tipo ? delTipo.length : null}
             />
-            {solicitud && (
-              <div className="mt-4">
-                <ObservacionesDeEtapa solicitudId={solicitud.id} />
-              </div>
-            )}
             </div>
           </div>
         )}

@@ -42,7 +42,7 @@ function Ruta({ ruta }: { ruta: string }) {
  */
 export function SelectorGerencia({ gerencias, valor, alCambiar, textoVacio, permiteVaciar = false, deshabilitado, noElegible, className, ...control }: Props) {
   const [abierto, setAbierto] = useState(false)
-  const opciones = useMemo(() => gerencias.map((g) => ({ id: g.id, ruta: rutaGerencia(g.id, gerencias).replaceAll(' / ', '/'), nombre: g.nombre })).sort((a, b) => a.ruta.localeCompare(b.ruta)), [gerencias])
+  const opciones = useMemo(() => gerencias.map((g) => ({ id: g.id, ruta: rutaGerencia(g.id, gerencias), nombre: g.nombre })).sort((a, b) => a.ruta.localeCompare(b.ruta)), [gerencias])
   const raiz = gerencias.find((g) => !g.padreId)?.codigo
   const textoTodas = textoVacio && textoVacio !== 'Elige una gerencia' && !/^todas/i.test(textoVacio) ? textoVacio : `Todas las Gerencias${raiz ? ` (${raiz})` : ''}`
   const vacio = permiteVaciar ? textoTodas : (textoVacio ?? 'Elige una gerencia')
