@@ -33,15 +33,15 @@ interface CajaEnCustodia {
 const TEXTOS = {
   AI: {
     nombre: 'Archivo Intermedio',
-    ayuda: 'Cajas que se quedan en oficinas, con lo que guarda cada una. Se ordenan desde «Organizar cajas».',
+    ayuda: 'Cajas que se quedan en oficinas, con lo que guarda cada una. Se ordenan desde «Cajas».',
     nueva: 'Nueva caja',
     vacio: 'Todavía no hay cajas en Archivo Intermedio. Crea una con «Nueva caja».',
   },
   CE: {
-    nombre: 'Archivo Externo',
-    ayuda: 'Cajas en custodia externa. Se llenan desde «Organizar cajas», con «Enviar a Archivo Externo».',
-    nueva: 'Nueva caja externa',
-    vacio: 'Todavía no hay cajas en Archivo Externo. Crea una con «Nueva caja externa».',
+    nombre: 'Archivo Final',
+    ayuda: 'Cajas en custodia externa. Se llenan desde «Cajas», con «Enviar a Archivo Final».',
+    nueva: 'Nueva caja',
+    vacio: 'Todavía no hay cajas en Archivo Final. Crea una con «Nueva caja de Archivo Final».',
   },
 } as const
 const CENTRADAS = ['Contenedores (cosidos)', 'Documentos']

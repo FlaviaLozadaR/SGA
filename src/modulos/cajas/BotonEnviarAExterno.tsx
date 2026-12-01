@@ -1,6 +1,6 @@
 import { Truck } from 'lucide-react'
 
-/** El botón de enviar a Archivo Externo, igual en todas las vistas. `marcados` se muestra cuando ya se puede enviar. */
+/** El botón de enviar a Archivo Final, igual en todas las vistas. `marcados` se muestra cuando ya se puede enviar. */
 export function BotonEnviarAExterno({ deshabilitado, marcados, alPulsar }: { deshabilitado: boolean; marcados: number; alPulsar: () => void }) {
   return (
     <button
@@ -12,7 +12,7 @@ export function BotonEnviarAExterno({ deshabilitado, marcados, alPulsar }: { des
       <span className="grid size-7 place-items-center rounded-full bg-white/70">
         <Truck className="size-4" aria-hidden />
       </span>
-      Enviar a Archivo Externo
+      Enviar a Archivo Final
       {!deshabilitado && <span className="min-w-5 rounded-full bg-azul-oscuro px-1.5 text-center text-xs text-white tabular-nums">{marcados}</span>}
     </button>
   )

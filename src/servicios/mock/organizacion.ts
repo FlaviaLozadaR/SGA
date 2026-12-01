@@ -2,7 +2,7 @@ import { contenedorEnCaja, type Actor, type Id, type Solicitud } from '@/modelo'
 import type { Almacen } from './almacen'
 import type { Auditor } from './escritura'
 
-/** Los documentos físicos de una solicitud ya cerrada que todavía no están en una caja cerrada ni en Archivo Externo. */
+/** Los documentos físicos de una solicitud ya cerrada que todavía no están en una caja cerrada ni en Archivo Final. */
 export function faltanPorOrganizar(almacen: Almacen, solicitud: Solicitud): number {
   return almacen.datos.documentos.filter(
     (d) => d.solicitudId === solicitud.id && d.estado !== 'anulado' && !d.despachoExterno && !almacen.datos.cajas.some((c) => c.cierre && contenedorEnCaja(c, d) !== null),
@@ -11,7 +11,7 @@ export function faltanPorOrganizar(almacen: Almacen, solicitud: Solicitud): numb
 
 /**
  * Una solicitud queda organizada cuando, ya cerrada en Digitalización, todos sus documentos están en cajas cerradas (o en
- * Archivo Externo). Si una caja se reabre, deja de estarlo. Se llama dentro de la transacción que cambió algo.
+ * Archivo Final). Si una caja se reabre, deja de estarlo. Se llama dentro de la transacción que cambió algo.
  */
 export function actualizarOrganizadas(almacen: Almacen, auditor: Auditor, solicitudIds: Iterable<Id>, actor: Actor): void {
   for (const id of new Set(solicitudIds)) {

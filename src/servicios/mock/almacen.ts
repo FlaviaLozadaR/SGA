@@ -67,9 +67,9 @@ function conSoloDosArchivos(cajas: DatosEjemplo['cajas']): DatosEjemplo['cajas']
   })
 }
 
-/** «Cocido» estaba mal escrito: se corrige en los textos guardados, sin tocar los nombres de los campos. */
+/** «Archivo Externo» pasó a llamarse «Archivo Final» y «Cocido» estaba mal escrito: se corrige en los textos guardados, sin tocar los nombres de los campos. */
 function conCosidoConS<T>(valor: T): T {
-  if (typeof valor === 'string') return valor.replace(/\bCocid(o|os)\b/g, 'Cosid$1').replace(/\bcocid(o|os)\b/g, 'cosid$1') as T
+  if (typeof valor === 'string') return valor.replace(/Archivo Externo/g, 'Archivo Final').replace(/Caja Externa/g, 'Caja de Archivo Final').replace(/\bCocid(o|os)\b/g, 'Cosid$1').replace(/\bcocid(o|os)\b/g, 'cosid$1') as T
   if (Array.isArray(valor)) return valor.map(conCosidoConS) as T
   if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, conCosidoConS(v)])) as T
   return valor

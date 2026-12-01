@@ -421,7 +421,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
         almacen.transaccion(['documentos', 'cajas', 'historial', 'solicitudes'], () => {
           const antesDeMover = almacen.datos.documentos
           if (actor.rol !== 'colaborador' && actor.rol !== 'auxiliar' && actor.rol !== 'administrador') {
-            throw accionNoPermitida('Solo el Supervisor, un Auxiliar o el administrador envía a Archivo Externo.')
+            throw accionNoPermitida('Solo el Supervisor, un Auxiliar o el administrador envía a Archivo Final.')
           }
           const responsableId = datos.responsableId ?? actor.usuarioId
           const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
@@ -448,7 +448,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
               const lugar = lugarDe(d)
               const cajaExterna = datos.cajaExterna !== undefined ? datos.cajaExterna.trim() : lugar.caja.trim()
               const contenedor = datos.contenedor !== undefined ? datos.contenedor.trim() : lugar.contenedor.trim()
-              if (cajaExterna === '' || contenedor === '') throw datosInvalidos(`${d.codigoDocumento ?? d.codigoBarras}: indica la Caja Externa y su contenedor para despachar.`)
+              if (cajaExterna === '' || contenedor === '') throw datosInvalidos(`${d.codigoDocumento ?? d.codigoBarras}: indica la Caja de Archivo Final y su contenedor para despachar.`)
               return [d.id, { cajaExterna, contenedor }]
             }),
           )
@@ -476,10 +476,10 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
           for (const documento of documentos) {
             const destino = destinos.get(documento.id)!
             auditor('documento', documento.id, actor, {
-              accion: 'Despachó a Archivo Externo',
+              accion: 'Despachó a Archivo Final',
               valorAnterior: 'Archivo Intermedio',
-              valorNuevo: 'Archivo Externo',
-              detalle: `Traslado: ${responsable?.nombre ?? responsableId}. Caja Externa ${destino.cajaExterna}, contenedor ${destino.contenedor}, remesa ${remesa}.`,
+              valorNuevo: 'Archivo Final',
+              detalle: `Traslado: ${responsable?.nombre ?? responsableId}. Caja de Archivo Final ${destino.cajaExterna}, contenedor ${destino.contenedor}, remesa ${remesa}.`,
             })
           }
           return structuredClone(almacen.datos.documentos.filter((d) => porId.has(d.id)))

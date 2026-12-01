@@ -20,7 +20,9 @@ import { normalizarTexto } from '@/lib/texto'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { crearPdfDeEtiquetas, type EtiquetaParaPdf } from '@/lib/pdf-de-etiquetas'
-import { claveDeCocido, ETIQUETAS_ESTADO_CONTENEDOR, type VistaPreviaDeContenedor } from '@/modelo'
+import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
+import { formatearFecha } from '@/lib/fechas'
+import { claveDeCocido, ETIQUETAS_ESTADO_CONTENEDOR, ETIQUETAS_PROCESO_DE_CAJA, type VistaPreviaDeContenedor } from '@/modelo'
 import type { CocidoPedido } from '@/servicios'
 import { useActor } from '@/sesion/sesion'
 import {
@@ -31,11 +33,12 @@ import {
   leerSeleccion,
   resumirEtiquetas,
   seleccionPorOmision,
-  totalDeEtiquetas,
   type SeleccionDeEtiquetas,
 } from '../documentos/etiquetasDeSolicitud'
 import { PanelDeSeleccionDeEtiquetas } from '../documentos/SeleccionDeEtiquetas'
 import { listarCocidos } from './cocidos'
+import { FiltroDeGerencia } from './FiltroDeGerencia'
+import { EstadoDeImpresion, TablaDeEtiquetas } from './TablaDeEtiquetas'
 import { etapaVisibleDeEtiqueta, filtrarDocumentosParaEtiquetas, type OrigenEtiqueta } from './filtrarEtiquetas'
 
 type TipoEtiqueta = 'documento' | 'solicitud' | 'caja' | 'contenedor'
@@ -64,10 +67,17 @@ const BUSCAR_POR: Record<TipoEtiqueta, string> = {
   caja: 'Buscar caja por número, gerencia o ubicación…',
   contenedor: 'Buscar contenedor o número de caja…',
 }
-const QUE_ELEGIR: Record<TipoEtiqueta, string> = { documento: 'un documento', solicitud: 'una solicitud', caja: 'una caja', contenedor: 'una caja y su cosido' }
+const QUE_ELEGIR: Record<TipoEtiqueta, string> = { documento: 'un documento', solicitud: 'una solicitud', caja: 'una caja', contenedor: 'un cosido' }
+const DESCRIPCIONES: Record<TipoEtiqueta, string> = {
+  documento: 'Selecciona documentos para generar e imprimir sus etiquetas con código de barras.',
+  solicitud: 'Selecciona solicitudes para imprimir las etiquetas de sus documentos, cosidos y cajas.',
+  caja: 'Selecciona cajas para generar e imprimir sus etiquetas con código de barras.',
+  contenedor: 'Selecciona cosidos para generar e imprimir sus etiquetas con código de barras.',
+}
+type FiltroDeImpresion = 'todas' | 'pendientes' | 'impresas'
 const ETIQUETAS_TIPO: Record<TipoEtiqueta, string> = {
   documento: 'Documento',
-  solicitud: 'Solicitud completa',
+  solicitud: 'Solicitud',
   caja: 'Caja',
   contenedor: 'Contenedor (cosido)',
 }
@@ -86,16 +96,19 @@ export function PantallaEtiqueta() {
   const [tipo, setTipo] = useState<TipoEtiqueta>(() =>
     paramSol ? 'solicitud' : paramCocido ? 'contenedor' : paramCaja ? 'caja' : 'documento',
   )
-  // El cosido que se imprime: la caja (id interno) y su texto, por ejemplo «Cosido 03».
-  const [cajaDelCocido, setCajaDelCocido] = useState('')
-  const [textoCocido, setTextoCocido] = useState(() => paramCocido ?? '')
+  // Lo marcado en cada pestaña (ids; en los cosidos, su clave).
+  const [solicitudesMarcadas, setSolicitudesMarcadas] = useState<ReadonlySet<string>>(() => new Set())
+  const [cajasMarcadas, setCajasMarcadas] = useState<ReadonlySet<string>>(() => new Set())
+  const [cosidosMarcados, setCosidosMarcados] = useState<ReadonlySet<string>>(() => new Set())
+  const [solicitudesAbiertas, setSolicitudesAbiertas] = useState<ReadonlySet<string>>(() => new Set())
+  const [filtroImpresion, setFiltroImpresion] = useState<FiltroDeImpresion>('todas')
+  const [gerenciaFiltrada, setGerenciaFiltrada] = useState('')
   const [version, setVersion] = useState(0)
-  // Qué se imprime de una solicitud: lo que la persona marque o, si no ha marcado nada, lo que trae la dirección o lo que falta.
-  const [seleccionElegida, setSeleccionElegida] = useState<SeleccionDeEtiquetas | null>(null)
+  // Qué se imprime de cada solicitud: lo que la persona marque o, si no ha marcado nada, lo que trae la dirección o lo que falta.
+  const [selecciones, setSelecciones] = useState<Readonly<Record<string, SeleccionDeEtiquetas>>>({})
   // Un documento con adjuntos: imprimir también las etiquetas de su familia.
   const [conFamilia, setConFamilia] = useState(paramFamilia)
-  const [codigo, setCodigo] = useState(() => paramDoc ?? paramCaja ?? '')
-  const [codigoSolicitud, setCodigoSolicitud] = useState(() => paramSol ?? '')
+  const [codigo, setCodigo] = useState(() => paramDoc ?? '')
   const [documentosMarcados, setDocumentosMarcados] = useState<ReadonlySet<string>>(() => new Set(paramDoc ? [paramDoc] : []))
   const [busquedaDocumentos, setBusquedaDocumentos] = useState('')
   const [origenDocumentos, setOrigenDocumentos] = useState<OrigenEtiqueta>('todos')
@@ -123,13 +136,21 @@ export function PantallaEtiqueta() {
   )
   const impresiones = useMemo(() => consultaImpresiones.datos ?? new Map<string, string>(), [consultaImpresiones.datos])
 
-  // Si se llegó con «cosido» y «enCaja» en la dirección (botón «Imprimir etiqueta del cosido»), se elige la caja por su número.
+  // Lo que llega en la dirección (por ejemplo, «Imprimir etiqueta del cosido») entra ya marcado.
   useEffect(() => {
-    if (paramEnCaja && !cajaDelCocido && consultaCajas.datos) {
-      const caja = consultaCajas.datos.find((c) => c.numero === paramEnCaja)
-      if (caja) setCajaDelCocido(caja.id)
-    }
-  }, [paramEnCaja, cajaDelCocido, consultaCajas.datos])
+    const caja = consultaCajas.datos?.find((c) => c.numero === paramEnCaja)
+    if (paramCocido && caja) setCosidosMarcados(new Set([claveDeCocido(caja.id, paramCocido)]))
+  }, [paramCocido, paramEnCaja, consultaCajas.datos])
+  useEffect(() => {
+    const caja = paramCocido ? undefined : consultaCajas.datos?.find((c) => c.numero === paramCaja || c.id === paramCaja)
+    if (caja) setCajasMarcadas(new Set([caja.id]))
+  }, [paramCaja, paramCocido, consultaCajas.datos])
+  const solicitudDeLaDireccion = (consultaSolicitudes.datos ?? []).find((s) => s.codigoGenerico === paramSol || s.id === paramSol)?.id
+  useEffect(() => {
+    if (!solicitudDeLaDireccion) return
+    setSolicitudesMarcadas(new Set([solicitudDeLaDireccion]))
+    setSolicitudesAbiertas(new Set([solicitudDeLaDireccion]))
+  }, [solicitudDeLaDireccion])
 
   const nombreGerencia = useMemo(() => {
     const m = new Map(gerencias.map((g) => [g.id, g.nombre]))
@@ -143,16 +164,17 @@ export function PantallaEtiqueta() {
         : undefined,
     [consultaDocs.datos, codigo, tipo],
   )
-  const documentosParaTabla = useMemo(
-    () => filtrarDocumentosParaEtiquetas(consultaDocs.datos ?? [], consultaSolicitudes.datos ?? [], busquedaDocumentos, origenDocumentos),
-    [consultaDocs.datos, consultaSolicitudes.datos, busquedaDocumentos, origenDocumentos],
+  const impresionDe = (clave: string) => impresiones.get(clave) ?? null
+  const subarbol = gerenciaFiltrada ? idsConSubareas(gerenciaFiltrada, gerencias) : null
+  const deLaGerencia = (gerenciaId: string) => !subarbol || subarbol.has(gerenciaId)
+  const pasaImpresion = (pendientes: boolean) => filtroImpresion === 'todas' || (filtroImpresion === 'pendientes') === pendientes
+  const claveDeFiltro = `${busquedaDocumentos}|${origenDocumentos}|${filtroImpresion}|${gerenciaFiltrada}`
+  const documentosParaTabla = filtrarDocumentosParaEtiquetas(consultaDocs.datos ?? [], consultaSolicitudes.datos ?? [], busquedaDocumentos, origenDocumentos).filter(
+    (d) => deLaGerencia(d.gerenciaId) && pasaImpresion(impresionDe(`documento:${d.id}`) === null),
   )
-  const paginasDeDocumentos = usePaginas(documentosParaTabla, `${busquedaDocumentos}|${origenDocumentos}`)
+  const paginasDeDocumentos = usePaginas(documentosParaTabla, claveDeFiltro)
   /** ¿Coincide con lo escrito arriba? Todas las palabras, sin mirar tildes ni mayúsculas. */
   const coincide = (texto: string) => normalizarTexto(busquedaDocumentos).split(/\s+/).filter(Boolean).every((p) => normalizarTexto(texto).includes(p))
-  const delOrigen = (formatos: readonly string[]) => origenDocumentos === 'todos' || formatos.includes(origenDocumentos)
-  // Una caja es de lo físico; cuenta también como digital si guarda algún documento digital.
-  const formatosDeCaja = (cajaId: string) => ['fisico', ...(consultaDocs.datos ?? []).filter((d) => d.cajaId === cajaId).map((d) => d.formato)]
   const documentosSeleccionados = useMemo(
     () => (consultaDocs.datos ?? []).filter((item) => documentosMarcados.has(item.id) || documentosMarcados.has(item.codigoBarras)),
     [consultaDocs.datos, documentosMarcados],
@@ -164,48 +186,37 @@ export function PantallaEtiqueta() {
     if (elegido) setDocumentosMarcados(new Set([elegido.id]))
   }, [paramDoc, consultaDocs.datos])
 
-  const caja = useMemo(
-    () =>
-      tipo === 'caja'
-        ? (consultaCajas.datos ?? []).find((c) => c.numero === codigo || c.id === codigo)
-        : undefined,
-    [consultaCajas.datos, codigo, tipo],
-  )
-
-  const solicitud = useMemo(
-    () =>
-      tipo === 'solicitud'
-        ? (consultaSolicitudes.datos ?? []).find((s) => s.codigoGenerico === codigoSolicitud || s.id === codigoSolicitud)
-        : undefined,
-    [consultaSolicitudes.datos, codigoSolicitud, tipo],
-  )
-
-  // Todo lo que tiene una solicitud para etiquetar: sus documentos (cada adjunto después de su principal), su cosido y su caja.
-  const etiquetasDeLaSolicitud = useMemo(
-    () => etiquetasDeLosDocumentos(solicitud ? (consultaDocs.datos ?? []).filter((d) => d.solicitudId === solicitud.id) : []),
-    [consultaDocs.datos, solicitud],
-  )
   const registrosDeCocidos = useMemo(() => consultaCocidos.datos ?? [], [consultaCocidos.datos])
-  const resumenDeLaSolicitud = useMemo(
-    () => resumirEtiquetas(etiquetasDeLaSolicitud, registrosDeCocidos, impresiones),
-    [etiquetasDeLaSolicitud, registrosDeCocidos, impresiones],
+  const todosLosCocidos = useMemo(
+    () => listarCocidos(consultaCajas.datos ?? [], consultaDocs.datos ?? [], consultaCocidos.datos ?? []),
+    [consultaCajas.datos, consultaDocs.datos, consultaCocidos.datos],
   )
-  const seleccion = seleccionElegida ?? leerSeleccion(params) ?? seleccionPorOmision(resumenDeLaSolicitud)
-  const aImprimir = useMemo(
-    () => etiquetasAImprimir(etiquetasDeLaSolicitud, seleccion, registrosDeCocidos, impresiones),
-    [etiquetasDeLaSolicitud, seleccion, registrosDeCocidos, impresiones],
-  )
-  const docsDeStolicitud = aImprimir.documentos
-  const cajasDeLaSolicitud = useMemo(
-    () => aImprimir.cajas.map((id) => (consultaCajas.datos ?? []).find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => c !== undefined),
-    [aImprimir.cajas, consultaCajas.datos],
-  )
+  const cajasElegidas = (consultaCajas.datos ?? []).filter((c) => cajasMarcadas.has(c.id))
 
-  // Los cosidos que se imprimen: el elegido o, en una solicitud, los marcados.
-  const pedidosDeCocidos = useMemo<CocidoPedido[]>(() => {
-    if (tipo === 'contenedor') return cajaDelCocido && textoCocido ? [{ cajaId: cajaDelCocido, texto: textoCocido }] : []
-    return tipo === 'solicitud' ? aImprimir.cosidos : []
-  }, [tipo, cajaDelCocido, textoCocido, aImprimir.cosidos])
+  // Todo lo que tiene cada solicitud para etiquetar: sus documentos (cada adjunto después de su principal), sus cosidos y sus cajas.
+  const deCadaSolicitud = (consultaSolicitudes.datos ?? [])
+    .filter((x) => x.estado !== 'cancelada')
+    .map((solicitud) => {
+      const etiquetas = etiquetasDeLosDocumentos((consultaDocs.datos ?? []).filter((d) => d.solicitudId === solicitud.id))
+      const resumen = resumirEtiquetas(etiquetas, registrosDeCocidos, impresiones)
+      const seleccion = selecciones[solicitud.id] ?? (solicitud.id === solicitudDeLaDireccion ? leerSeleccion(params) : null) ?? seleccionPorOmision(resumen)
+      return { solicitud, etiquetas, resumen, seleccion, aImprimir: etiquetasAImprimir(etiquetas, seleccion, registrosDeCocidos, impresiones) }
+    })
+  // De todas las solicitudes marcadas, sin repetir: dos pueden compartir un cosido o una caja.
+  const elegidas = deCadaSolicitud.filter((x) => solicitudesMarcadas.has(x.solicitud.id))
+  const docsDeStolicitud = elegidas.flatMap((x) => x.aImprimir.documentos)
+  const cocidosDeSolicitudes = [...new Map(elegidas.flatMap((x) => x.aImprimir.cosidos).map((c) => [claveDeCocido(c.cajaId, c.texto), c])).values()]
+  const cajasDeLaSolicitud = [...new Set(elegidas.flatMap((x) => x.aImprimir.cajas))]
+    .map((id) => (consultaCajas.datos ?? []).find((c) => c.id === id))
+    .filter((c): c is NonNullable<typeof c> => c !== undefined)
+
+  // Los cosidos que se imprimen: los marcados o, en las solicitudes, los de cada una.
+  const pedidosDeCocidos: CocidoPedido[] =
+    tipo === 'contenedor'
+      ? todosLosCocidos.filter((c) => cosidosMarcados.has(c.clave)).map((c) => ({ cajaId: c.cajaId, texto: c.texto }))
+      : tipo === 'solicitud'
+        ? cocidosDeSolicitudes
+        : []
 
   // Un documento con adjuntos: ¿imprimir también a su familia (el principal y todos los adjuntos)?
   const familiaDelDoc = useMemo(
@@ -225,19 +236,6 @@ export function PantallaEtiqueta() {
     `previas-cosidos:${clavePedidos}:${version}`,
   )
   const previas = consultaPrevias.datos ?? []
-  const todosLosCocidos = useMemo(
-    () => listarCocidos(consultaCajas.datos ?? [], consultaDocs.datos ?? [], consultaCocidos.datos ?? []),
-    [consultaCajas.datos, consultaDocs.datos, consultaCocidos.datos],
-  )
-
-  const haySeleccion =
-    tipo === 'documento'
-      ? documentosDeSeleccion.length > 0
-      : tipo === 'solicitud'
-        ? !!solicitud && totalDeEtiquetas(aImprimir) > 0
-        : tipo === 'contenedor'
-          ? previas.length > 0
-          : !!caja
 
   const marcada = (clave: string) => !desmarcadas.has(clave)
 
@@ -264,16 +262,17 @@ export function PantallaEtiqueta() {
   async function anotarImpresion() {
     if (tipo === 'documento' && documentosAImprimir.length > 0) {
       await Promise.all(documentosAImprimir.filter((d) => marcada(`documento:${d.id}`)).map((d) => servicios.documentos.imprimirEtiqueta(d.id, actor)))
-    } else if (tipo === 'solicitud' && totalDeEtiquetas(aImprimir) > 0) {
+    } else if (tipo === 'solicitud') {
       await Promise.all(docsDeStolicitud.filter((d) => marcada(`documento:${d.id}`)).map((d) => servicios.documentos.imprimirEtiqueta(d.id, actor)))
       // Los cosidos que todavía no tenían código lo reciben ahora, en el mismo orden en que se ve en la vista previa.
-      const cocidosMarcados = pedidosDeCocidos.filter((p) => marcada(`cosido:${claveDeCocido(p.cajaId, p.texto)}`))
-      if (cocidosMarcados.length > 0) await servicios.contenedores.imprimirEtiquetas(cocidosMarcados, actor)
+      const cocidosPorAnotar = pedidosDeCocidos.filter((p) => marcada(`cosido:${claveDeCocido(p.cajaId, p.texto)}`))
+      if (cocidosPorAnotar.length > 0) await servicios.contenedores.imprimirEtiquetas(cocidosPorAnotar, actor)
       await Promise.all(cajasDeLaSolicitud.filter((c) => marcada(`caja:${c.id}`)).map((c) => servicios.cajas.imprimirEtiqueta(c.id, actor)))
-    } else if (tipo === 'contenedor' && pedidosDeCocidos.length > 0) {
-      await servicios.contenedores.imprimirEtiquetas(pedidosDeCocidos, actor)
-    } else if (tipo === 'caja' && caja) {
-      await servicios.cajas.imprimirEtiqueta(caja.id, actor)
+    } else if (tipo === 'contenedor') {
+      const cocidosPorAnotar = pedidosDeCocidos.filter((p) => marcada(`cosido:${claveDeCocido(p.cajaId, p.texto)}`))
+      if (cocidosPorAnotar.length > 0) await servicios.contenedores.imprimirEtiquetas(cocidosPorAnotar, actor)
+    } else if (tipo === 'caja') {
+      await Promise.all(cajasElegidas.filter((c) => marcada(`caja:${c.id}`)).map((c) => servicios.cajas.imprimirEtiqueta(c.id, actor)))
     }
     setVersion((v) => v + 1)
   }
@@ -284,8 +283,8 @@ export function PantallaEtiqueta() {
   const cajaPorId = (cajaId: string) => (consultaCajas.datos ?? []).find((c) => c.id === cajaId)
   // Cada etiqueta con su clave: en la vista previa se puede marcar cuáles se imprimen y cuáles no.
   const items: { clave: string; nodo: ReactNode; pdf: EtiquetaParaPdf }[] = [
-    ...(tipo === 'caja' && caja
-      ? [{ clave: `caja:${caja.id}`, nodo: <EtiquetaCajaChica caja={caja} gerencia={nombreGerencia(caja.gerenciaId)} anchoMm={anchoMm} altoMm={altoMm} />, pdf: pdfDeCaja(caja, nombreGerencia(caja.gerenciaId)) }]
+    ...(tipo === 'caja'
+      ? cajasElegidas.map((c) => ({ clave: `caja:${c.id}`, nodo: <EtiquetaCajaChica caja={c} gerencia={nombreGerencia(c.gerenciaId)} anchoMm={anchoMm} altoMm={altoMm} />, pdf: pdfDeCaja(c, nombreGerencia(c.gerenciaId)) }))
       : []),
     ...documentosAImprimir.map((d) => ({
       clave: `documento:${d.id}`,
@@ -311,6 +310,7 @@ export function PantallaEtiqueta() {
       : []),
   ]
   const marcadas = items.filter((i) => marcada(i.clave))
+  const haySeleccion = items.length > 0
   const puedeImprimir = haySeleccion && medidasValidas && marcadas.length > 0
   const totalEtiquetas = marcadas.length
   const motivoSinImprimir = !haySeleccion
@@ -323,7 +323,7 @@ export function PantallaEtiqueta() {
   // Si cambia lo elegido, vuelven a marcarse todas.
   useEffect(() => {
     setDesmarcadas(new Set())
-  }, [tipo, codigo, codigoSolicitud, cajaDelCocido, textoCocido, seleccionElegida, conFamilia])
+  }, [tipo, codigo, documentosMarcados, solicitudesMarcadas, cajasMarcadas, cosidosMarcados, selecciones, conFamilia])
 
   function alternar(clave: string, marcar: boolean) {
     setDesmarcadas((actual) => {
@@ -354,10 +354,34 @@ export function PantallaEtiqueta() {
     setConFamilia(false)
   }
 
+  const conCambio = (actual: ReadonlySet<string>, ids: readonly string[], marcar: boolean) => {
+    const siguiente = new Set(actual)
+    for (const id of ids) {
+      if (marcar) siguiente.add(id)
+      else siguiente.delete(id)
+    }
+    return siguiente
+  }
+
+  /** Marcar una solicitud la despliega para ver lo que tiene; con «Seleccionar visibles» no se despliegan todas. */
+  function marcarSolicitudes(ids: string[], marcar: boolean) {
+    setSolicitudesMarcadas((actual) => conCambio(actual, ids, marcar))
+    if (ids.length === 1 || !marcar) setSolicitudesAbiertas((actual) => conCambio(actual, ids, marcar))
+  }
+
+  const marcadosEnLaPestana = { documento: documentosMarcados, solicitud: solicitudesMarcadas, caja: cajasMarcadas, contenedor: cosidosMarcados }[tipo]
+
   function limpiarSeleccion() {
-    setDocumentosMarcados(new Set())
-    setCodigo('')
-    setConFamilia(false)
+    if (tipo === 'documento') {
+      setDocumentosMarcados(new Set())
+      setCodigo('')
+      setConFamilia(false)
+    } else if (tipo === 'solicitud') {
+      setSolicitudesMarcadas(new Set())
+      setSolicitudesAbiertas(new Set())
+      setSelecciones({})
+    } else if (tipo === 'caja') setCajasMarcadas(new Set())
+    else setCosidosMarcados(new Set())
   }
 
   /** Descarga las etiquetas marcadas en un PDF: una por página, del tamaño del papel elegido. */
@@ -382,21 +406,127 @@ export function PantallaEtiqueta() {
     setTipo(nuevoTipo)
     setMedidas(null)
     setOtroTamano(false)
-    // Es como un filtro: al volver a «Documento», lo marcado sigue marcado.
+    // Cada pestaña recuerda lo que se marcó en ella.
     setCodigo(nuevoTipo === 'documento' && documentosMarcados.size === 1 ? ([...documentosMarcados][0] ?? '') : '')
-    setCodigoSolicitud('')
-    setCajaDelCocido('')
-    setTextoCocido('')
-    setSeleccionElegida(null)
     setConFamilia(false)
   }
+
+  const gerenciaCorta = (id: string) => rutaGerencia(id, gerencias)
+  const filasDeSolicitudes = deCadaSolicitud
+    .filter(({ solicitud, resumen }) => {
+      const faltan = Object.values(resumen).reduce((n, g) => n + g.sinImprimir, 0)
+      return (
+        (origenDocumentos === 'todos' || solicitud.formato === origenDocumentos) &&
+        deLaGerencia(solicitud.gerenciaId) &&
+        pasaImpresion(faltan > 0) &&
+        coincide(`${solicitud.codigoGenerico} ${solicitud.solicitante} ${nombreGerencia(solicitud.gerenciaId)} ${gerenciaCorta(solicitud.gerenciaId)} ${solicitud.observaciones ?? ''}`)
+      )
+    })
+    .map(({ solicitud, etiquetas, resumen, seleccion, aImprimir }) => {
+      const grupos = Object.values(resumen)
+      const total = grupos.reduce((n, g) => n + g.total, 0)
+      const faltan = grupos.reduce((n, g) => n + g.sinImprimir, 0)
+      const ultima = grupos.map((g) => g.ultima).filter((f): f is string => f !== null).sort().at(-1)
+      return {
+        id: solicitud.id,
+        nombre: `la solicitud ${solicitud.codigoGenerico}`,
+        celdas: [
+          <span className="font-mono font-semibold text-primary">{solicitud.codigoGenerico}</span>,
+          <>
+            <span className="block text-[13px] font-medium">{gerenciaCorta(solicitud.gerenciaId)}</span>
+            <span className="block text-muted-foreground">{solicitud.solicitante}</span>
+          </>,
+          <span className="tabular-nums">{etiquetas.documentos.length}</span>,
+          <span className="text-muted-foreground">{ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}</span>,
+          total === 0 ? (
+            <span className="text-muted-foreground">Sin etiquetas</span>
+          ) : faltan === 0 && ultima ? (
+            <span className="font-medium text-primary">Impresas {formatearFecha(ultima.slice(0, 10))}</span>
+          ) : faltan === total ? (
+            <EstadoDeImpresion fecha={null} />
+          ) : (
+            <span className="font-medium text-amber-700">
+              {total - faltan} de {total} impresas
+            </span>
+          ),
+        ],
+        detalle: (
+          <PanelDeSeleccionDeEtiquetas
+            resumen={resumen}
+            seleccion={seleccion}
+            aImprimir={aImprimir}
+            alCambiar={(nueva) => {
+              setSelecciones((actual) => ({ ...actual, [solicitud.id]: nueva }))
+              // Elegir qué imprimir de una solicitud ya es querer imprimirla.
+              setSolicitudesMarcadas((actual) => conCambio(actual, [solicitud.id], true))
+            }}
+            renglones={{
+              documentos: etiquetas.documentos.map((d) => ({ id: d.id, codigo: d.codigoBarras, titulo: d.titulo, impresa: impresionDe(`documento:${d.id}`) })),
+              cosidos: etiquetas.cosidos.map((p) => {
+                const clave = claveDeCocido(p.cajaId, p.texto)
+                const cocido = todosLosCocidos.find((c) => c.clave === clave)
+                return { id: clave, codigo: cocido?.codigo ?? 'Sin código', titulo: `${p.texto} · caja ${numeroDeCaja(p.cajaId)}`, impresa: cocido?.registroId ? impresionDe(`contenedor:${cocido.registroId}`) : null }
+              }),
+              cajas: etiquetas.cajas.map((id) => ({ id, codigo: numeroDeCaja(id), titulo: cajaPorId(id)?.ubicacion || 'Sin ubicación', impresa: impresionDe(`caja:${id}`) })),
+            }}
+          />
+        ),
+      }
+    })
+
+  const filasDeCajas = (consultaCajas.datos ?? [])
+    .filter(
+      (c) =>
+        deLaGerencia(c.gerenciaId) &&
+        pasaImpresion(impresionDe(`caja:${c.id}`) === null) &&
+        coincide(`${c.numero} ${nombreGerencia(c.gerenciaId)} ${gerenciaCorta(c.gerenciaId)} ${c.ubicacion} ${c.descripcion}`),
+    )
+    .map((c) => {
+      const cosidos = todosLosCocidos.filter((x) => x.cajaId === c.id && x.documentos > 0).length
+      const documentos = (consultaDocs.datos ?? []).filter((d) => d.cajaId === c.id && d.estado !== 'anulado').length
+      return {
+        id: c.id,
+        nombre: `la caja ${c.numero}`,
+        celdas: [
+          <span className="font-mono font-semibold text-primary">{c.numero}</span>,
+          <>
+            <span className="block text-[13px] font-medium">{gerenciaCorta(c.gerenciaId)}</span>
+            <span className="block text-muted-foreground">{c.ubicacion || 'Sin ubicación'}</span>
+          </>,
+          <span className="text-muted-foreground">{ETIQUETAS_PROCESO_DE_CAJA[c.proceso]}</span>,
+          <>
+            <span className="block">{cosidos} {cosidos === 1 ? 'cosido' : 'cosidos'}</span>
+            <span className="block text-muted-foreground">{documentos} {documentos === 1 ? 'doc.' : 'docs.'}</span>
+          </>,
+          <EstadoDeImpresion fecha={impresionDe(`caja:${c.id}`)} />,
+        ],
+      }
+    })
+
+  const filasDeCosidos = todosLosCocidos
+    .map((c) => ({ ...c, gerenciaId: cajaPorId(c.cajaId)?.gerenciaId ?? '', impresa: c.registroId ? impresionDe(`contenedor:${c.registroId}`) : null }))
+    .filter((c) => deLaGerencia(c.gerenciaId) && pasaImpresion(c.impresa === null) && coincide(`${c.texto} ${c.numeroCaja} ${c.codigo ?? ''} ${gerenciaCorta(c.gerenciaId)}`))
+    .map((c) => ({
+      id: c.clave,
+      nombre: `${c.texto} de la caja ${c.numeroCaja}`,
+      celdas: [
+        c.codigo ? <span className="font-mono font-semibold text-primary">{c.codigo}</span> : <span className="text-muted-foreground">Se asigna al imprimir</span>,
+        <>
+          <span className="block text-[13px] font-medium">{c.texto}</span>
+          <span className="block text-muted-foreground">Caja {c.numeroCaja}</span>
+        </>,
+        <span>{gerenciaCorta(c.gerenciaId)}</span>,
+        <span className="tabular-nums">{c.documentos}</span>,
+        <EstadoDeImpresion fecha={c.impresa} />,
+      ],
+    }))
 
   return (
     <div className="space-y-5">
       <div className="print:hidden">
         <EncabezadoPagina
           titulo="Impresión de etiquetas"
-          descripcion="Selecciona documentos para generar e imprimir sus etiquetas con código de barras."
+          descripcion={DESCRIPCIONES[tipo]}
           acciones={
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={descargarPdf} disabled={!puedeImprimir} title={motivoSinImprimir ?? undefined}>
@@ -425,13 +555,24 @@ export function PantallaEtiqueta() {
                     onChange={(evento) => setBusquedaDocumentos(evento.target.value)}
                   />
                 </div>
-                <Tabs value={origenDocumentos} onValueChange={(valor) => setOrigenDocumentos(valor as OrigenEtiqueta)}>
-                  <TabsList className="grid w-48 grid-cols-3">
-                    <TabsTrigger value="todos" className="data-[state=active]:text-primary">Todos</TabsTrigger>
-                    <TabsTrigger value="fisico" className="data-[state=active]:text-primary">Físico</TabsTrigger>
-                    <TabsTrigger value="digital" className="data-[state=active]:text-primary">Digital</TabsTrigger>
-                  </TabsList>
-                </Tabs>
+            <FiltroDeGerencia valor={gerenciaFiltrada} alCambiar={setGerenciaFiltrada} />
+            <Tabs value={filtroImpresion} onValueChange={(valor) => setFiltroImpresion(valor as FiltroDeImpresion)}>
+              <TabsList aria-label="Estado de impresión">
+                <TabsTrigger value="todas" className="data-[state=active]:text-primary">Todas</TabsTrigger>
+                <TabsTrigger value="pendientes" className="data-[state=active]:text-primary">Sin imprimir</TabsTrigger>
+                <TabsTrigger value="impresas" className="data-[state=active]:text-primary">Impresas</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {/* Cajas y cosidos son siempre físicos. */}
+            {(tipo === 'documento' || tipo === 'solicitud') && (
+              <Tabs value={origenDocumentos} onValueChange={(valor) => setOrigenDocumentos(valor as OrigenEtiqueta)}>
+                <TabsList className="grid w-48 grid-cols-3" aria-label="Origen">
+                  <TabsTrigger value="todos" className="data-[state=active]:text-primary">Todos</TabsTrigger>
+                  <TabsTrigger value="fisico" className="data-[state=active]:text-primary">Físico</TabsTrigger>
+                  <TabsTrigger value="digital" className="data-[state=active]:text-primary">Digital</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            )}
 
             <div className="flex items-center gap-2">
               <Label htmlFor="tamano-etiqueta" className="text-xs text-muted-foreground">Tamaño:</Label>
@@ -515,59 +656,63 @@ export function PantallaEtiqueta() {
             </div>
           </div>
           {tipo === 'solicitud' && (
-            <CardContent className="space-y-3 p-0 pb-3">
-              <ListaElegible
-                etiqueta="Solicitudes"
-                vacio="No hay solicitudes que coincidan."
-                elegida={solicitud?.id}
-                alElegir={(id) => setCodigoSolicitud((consultaSolicitudes.datos ?? []).find((x) => x.id === id)?.codigoGenerico ?? '')}
-                filas={(consultaSolicitudes.datos ?? [])
-                  .filter((x) => x.estado !== 'cancelada' && delOrigen([x.formato]) && coincide(`${x.codigoGenerico} ${x.solicitante} ${nombreGerencia(x.gerenciaId)} ${x.observaciones ?? ''}`))
-                  .map((x) => ({ id: x.id, codigo: x.codigoGenerico, titulo: x.observaciones?.trim() || nombreGerencia(x.gerenciaId), detalle: `${ETIQUETAS_FORMATO_SOLICITUD[x.formato]} · ${x.solicitante}` }))}
-              />
-              <div className="px-3">
-                  {solicitud && (
-                    <PanelDeSeleccionDeEtiquetas
-                      resumen={resumenDeLaSolicitud}
-                      seleccion={seleccion}
-                      alCambiar={setSeleccionElegida}
-                      aImprimir={aImprimir}
-                    />
-                  )}
-              </div>
-            </CardContent>
+            <TablaDeEtiquetas
+              key="solicitud"
+              etiqueta="Solicitudes"
+              vacio="No hay solicitudes que coincidan."
+              columnas={[
+                { titulo: 'Solicitud', ancho: 'w-[18%]' },
+                { titulo: 'Gerencia / Solicitante', ancho: 'w-[34%]' },
+                { titulo: 'Documentos', ancho: 'w-[14%]' },
+                { titulo: 'Origen', ancho: 'w-[12%]' },
+                { titulo: 'Etiquetas', ancho: 'w-[22%]' },
+              ]}
+              filas={filasDeSolicitudes}
+              filtro={claveDeFiltro}
+              marcadas={solicitudesMarcadas}
+              alMarcar={marcarSolicitudes}
+              abiertas={solicitudesAbiertas}
+              alDesplegar={(id, abrir) => setSolicitudesAbiertas((actual) => conCambio(actual, [id], abrir))}
+            />
           )}
           {tipo === 'caja' && (
-            <CardContent className="p-0">
-              <ListaElegible
-                etiqueta="Cajas"
-                vacio="No hay cajas que coincidan."
-                elegida={caja?.id}
-                alElegir={setCodigo}
-                filas={(consultaCajas.datos ?? [])
-                  .filter((c) => delOrigen(formatosDeCaja(c.id)) && coincide(`${c.numero} ${nombreGerencia(c.gerenciaId)} ${c.ubicacion} ${c.descripcion}`))
-                  .map((c) => ({ id: c.id, codigo: c.numero, titulo: nombreGerencia(c.gerenciaId), detalle: c.ubicacion || c.descripcion || 'Sin ubicación' }))}
-              />
-            </CardContent>
+            <TablaDeEtiquetas
+              key="caja"
+              etiqueta="Cajas"
+              vacio="No hay cajas que coincidan."
+              columnas={[
+                { titulo: 'Código de caja', ancho: 'w-[18%]' },
+                { titulo: 'Gerencia / Ubicación', ancho: 'w-[29%]' },
+                { titulo: 'Archivo', ancho: 'w-[17%]' },
+                { titulo: 'Contenido', ancho: 'w-[16%]' },
+                { titulo: 'Etiqueta', ancho: 'w-[20%]' },
+              ]}
+              filas={filasDeCajas}
+              filtro={claveDeFiltro}
+              marcadas={cajasMarcadas}
+              alMarcar={(ids, marcar) => setCajasMarcadas((actual) => conCambio(actual, ids, marcar))}
+            />
           )}
           {tipo === 'contenedor' && (
-            <CardContent className="p-0">
-              <ListaElegible
-                etiqueta="Contenedores"
-                vacio="No hay contenedores que coincidan."
-                elegida={cajaDelCocido && textoCocido ? claveDeCocido(cajaDelCocido, textoCocido) : undefined}
-                alElegir={(clave) => {
-                  const cocido = todosLosCocidos.find((c) => c.clave === clave)
-                  if (!cocido) return
-                  setCajaDelCocido(cocido.cajaId)
-                  setTextoCocido(cocido.texto)
-                }}
-                filas={todosLosCocidos
-                  .filter((c) => delOrigen(formatosDeCaja(c.cajaId)) && coincide(`${c.texto} ${c.numeroCaja} ${c.codigo ?? ''}`))
-                  .map((c) => ({ id: c.clave, codigo: c.texto, titulo: `Caja ${c.numeroCaja}`, detalle: `${c.codigo ?? 'sin código todavía'} · ${c.documentos} ${c.documentos === 1 ? 'documento' : 'documentos'}` }))}
+            <>
+              <TablaDeEtiquetas
+                key="contenedor"
+                etiqueta="Cosidos"
+                vacio="No hay cosidos que coincidan."
+                columnas={[
+                  { titulo: 'Código de cosido', ancho: 'w-[20%]' },
+                  { titulo: 'Cosido / Caja', ancho: 'w-[24%]' },
+                  { titulo: 'Gerencia', ancho: 'w-[24%]' },
+                  { titulo: 'Documentos', ancho: 'w-[13%]' },
+                  { titulo: 'Etiqueta', ancho: 'w-[19%]' },
+                ]}
+                filas={filasDeCosidos}
+                filtro={claveDeFiltro}
+                marcadas={cosidosMarcados}
+                alMarcar={(ids, marcar) => setCosidosMarcados((actual) => conCambio(actual, ids, marcar))}
               />
               <p className="border-t px-3 py-2 text-xs text-muted-foreground">El código del cosido lo asigna el sistema la primera vez que se imprime su etiqueta.</p>
-            </CardContent>
+            </>
           )}
           {tipo === 'documento' && (
             <>
@@ -597,7 +742,7 @@ export function PantallaEtiqueta() {
               {!consultaDocs.datos ? (
                 <div className="p-4"><EsqueletoFilas filas={5} /></div>
               ) : documentosParaTabla.length === 0 ? (
-                <p className="px-4 py-6 text-center text-sm text-muted-foreground">No hay documentos que coincidan con la búsqueda y el origen seleccionados.</p>
+                <p className="px-4 py-6 text-center text-sm text-muted-foreground">No hay documentos que coincidan con la búsqueda y los filtros.</p>
               ) : (
                 <>
                 <div className="max-h-[calc(100vh-22rem)] min-h-72 overflow-auto">
@@ -702,7 +847,7 @@ export function PantallaEtiqueta() {
                 </p>
               )}
             </div>
-            {tipo === 'documento' && documentosMarcados.size > 0 && (
+            {marcadosEnLaPestana.size > 0 && (
               <Button type="button" variant="ghost" size="xs" onClick={limpiarSeleccion}>
                 Limpiar selección
               </Button>
@@ -721,7 +866,9 @@ export function PantallaEtiqueta() {
                   <div className="h-2 w-1/2 rounded-sm bg-muted-foreground/25" />
                 </div>
                 <p className="text-center text-sm text-muted-foreground">
-                  Elige {QUE_ELEGIR[tipo]} para ver aquí su etiqueta. Papel de {anchoMm} × {altoMm} mm.
+                  {tipo === 'solicitud' && elegidas.length > 0
+                    ? 'Lo marcado ya está impreso. Despliega la solicitud y pulsa «Todo» para imprimirlo otra vez.'
+                    : `Elige ${QUE_ELEGIR[tipo]} para ver aquí su etiqueta. Papel de ${anchoMm} × ${altoMm} mm.`}
                 </p>
               </div>
             ) : (
@@ -778,30 +925,6 @@ export function PantallaEtiqueta() {
         </div>
       )}
     </div>
-  )
-}
-
-/** Una lista para elegir una solicitud, una caja o un contenedor, con el mismo aspecto que la de documentos. */
-function ListaElegible({ etiqueta, filas, elegida, alElegir, vacio }: { etiqueta: string; filas: { id: string; codigo: string; titulo: string; detalle: string }[]; elegida: string | undefined; alElegir: (id: string) => void; vacio: string }) {
-  const paginas = usePaginas(filas, `${etiqueta}|${filas.length}`)
-  if (filas.length === 0) return <p className="px-4 py-6 text-center text-sm text-muted-foreground">{vacio}</p>
-  return (
-    <>
-    <ul className="max-h-[22rem] divide-y overflow-y-auto border-b" aria-label={etiqueta}>
-      {paginas.filas.map((f) => (
-        <li key={f.id}>
-          <button type="button" aria-pressed={elegida === f.id} onClick={() => alElegir(f.id)} className={`flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/40 ${elegida === f.id ? 'bg-primary/10' : ''}`}>
-            <span className="w-28 shrink-0 font-mono text-xs font-semibold text-primary">{f.codigo}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium">{f.titulo}</span>
-              <span className="block truncate text-xs text-muted-foreground">{f.detalle}</span>
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-    <Paginacion {...paginas} className="px-3 py-2" />
-    </>
   )
 }
 

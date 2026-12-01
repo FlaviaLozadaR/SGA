@@ -1,7 +1,7 @@
 import { normalizarTexto } from '@/lib/texto'
 import { cajasDelDocumento, esArchivoFinal, type Documento, type EventoHistorial, type Id, type Solicitud } from '@/modelo'
 
-/** Una fila de «Archivo Final»: un documento ya despachado a Archivo Externo, con su solicitud y cuánto tardó todo el proceso. */
+/** Una fila de «Archivo Final»: un documento ya despachado a Archivo Final, con su solicitud y cuánto tardó todo el proceso. */
 export interface FilaDeArchivoFinal {
   documento: Documento
   solicitud: Solicitud

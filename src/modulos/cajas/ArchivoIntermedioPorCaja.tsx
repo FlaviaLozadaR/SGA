@@ -1,7 +1,7 @@
 import { paginarEntrega } from '@/modulos/documentos/entrega'
 import { Paginacion } from '@/components/comunes/Paginacion'
-import { ArrowLeft, ArrowRightLeft, ChevronDown, ChevronRight, Columns2, Package, Pencil, ScrollText, Search, TriangleAlert } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { ArrowLeft, ArrowRightLeft, ChevronDown, ChevronRight, Columns2, Package, Pencil, Plus, ScrollText, Search, Trash2, TriangleAlert } from 'lucide-react'
+import { Fragment, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -12,12 +12,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
-import { esArchivoIntermedio, puedeEnCajas, type Caja, type Documento, type Id } from '@/modelo'
+import { esArchivoIntermedio, ETIQUETAS_PROCESO_DE_CAJA, puedeEnCajas, type Caja, type Documento, type Id } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { MarcaCerrada } from './BotonCierre'
+import { BotonCierre, MarcaCerrada } from './BotonCierre'
+import { contenidoDeCaja } from './contenidoDeCaja'
+import { DialogoEliminarCajas } from './DialogoEliminarCajas'
+import { PanelDeCaja } from './PanelDeCaja'
 import { BotonEnviarAExterno } from './BotonEnviarAExterno'
 import { COLUMNAS_DE_CAJA, CodigoDeCaja, Cuenta, ENCABEZADO, PastillaDeArchivo, UbicacionDeCaja } from './celdasDeCaja'
 import { DialogoCaja } from './DialogoCaja'
@@ -33,12 +36,12 @@ const COLUMNAS = [...COLUMNAS_DE_CAJA, 'Opciones']
 
 /**
  * Archivo Intermedio visto por caja: cada una con sus cosidos y sus documentos. Aquí se marca para moverlos a otra caja o para
- * enviar cajas y cosidos a Archivo Externo. La solicitud es solo una referencia de cada documento. `texto` filtra la lista.
+ * enviar cajas y cosidos a Archivo Final. La solicitud es solo una referencia de cada documento. `texto` filtra la lista.
  */
 export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, seleccionCompartida, lugarDeEnvio, gerenciaElegida }: { lugarDeEnvio?: HTMLElement | null; gerenciaElegida?: Id | ''; texto: string; alCambiar: () => void; soloEnvio?: boolean; seleccionCompartida?: Seleccion }) {
   const actor = useActor()
   const { gerencias, configuracion } = useDatosComunes()
-  // Con `soloEnvio` (en Operaciones) no se mueve ni se organiza: solo se envía a Archivo Externo.
+  // Con `soloEnvio` (en Operaciones) no se mueve ni se organiza: solo se envía a Archivo Final.
   const puedeMover = !soloEnvio && puedeEnCajas('modificar', actor.rol)
   const puedeEnviar = actor.rol === 'colaborador' || actor.rol === 'auxiliar' || actor.rol === 'administrador'
   const [gerenciaPropia, setGerencia] = useState('')
@@ -55,6 +58,13 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
   const [editando, setEditando] = useState<Caja | null>(null)
   const [rastro, setRastro] = useState<{ documento: Documento; solicitud: string } | null>(null)
   const [organizando, setOrganizando] = useState<Caja | 'marcados' | null>(null)
+  // Fuera de Operaciones es la pantalla «Cajas»: salen todas, también las vacías, y se pueden crear y eliminar.
+  const completa = !soloEnvio
+  const puedeCrear = completa && puedeEnCajas('crear', actor.rol)
+  const [creando, setCreando] = useState(false)
+  const [detalle, setDetalle] = useState('')
+  const [vaciasMarcadas, setVaciasMarcadas] = useState<ReadonlySet<string>>(new Set())
+  const [eliminando, setEliminando] = useState<Caja[] | null>(null)
   // El buscador propio de cada caja abierta.
   const [enCada, setEnCada] = useState<Record<string, string>>({})
   // La página de la lista de cajas y la de los documentos de cada caja abierta.
@@ -65,12 +75,16 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
   const [cocidosCerrados, setCocidosCerrados] = useState<ReadonlySet<string>>(new Set())
   const [paginaEnCocido, setPaginaEnCocido] = useState<Record<string, number>>({})
 
+  useEffect(() => setPaginaDeCajas(1), [texto, gerenciaElegida])
+
   const consulta = useConsulta(async () => {
-    const [cajas, documentos, solicitudes] = await Promise.all([listarTodo(servicios.cajas), listarTodo(servicios.documentos), listarTodo(servicios.solicitudes)])
+    const [cajas, documentos, solicitudes, contenedores] = await Promise.all([listarTodo(servicios.cajas), listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.contenedores)])
     const solicitudDe = new Map(solicitudes.map((s) => [s.id, s]))
     const todos = ubicarDocumentos(documentos, cajas, solicitudes)
     const digitales = documentos.filter((d) => esArchivoIntermedio(d) && solicitudDe.get(d.solicitudId)?.formato === 'digital')
-    return { cajas, todos, digitales, solicitudDe }
+    // Todo lo que tiene cada caja, en la etapa que esté.
+    const contenido = new Map(cajas.map((c) => [c.id, contenidoDeCaja(c, documentos, contenedores)]))
+    return { cajas, todos, digitales, solicitudDe, contenido }
   }, 'archivo-intermedio-por-caja')
 
   const terminar = () => {
@@ -108,9 +122,28 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
       (gerenciaId === '' || idsConSubareas(gerenciaId, gerencias).has(u.documento.gerenciaId)) &&
       palabras.every((p) => normalizarTexto(`${u.documento.codigoDocumento ?? ''} ${u.documento.codigoBarras} ${u.documento.titulo} ${codigoDeSolicitud(u)} ${u.caja?.numero ?? ''} ${u.cocido}`).includes(p)),
   )
-  const grupos = [...new Set(visibles.map((u) => u.caja?.id ?? SIN_CAJA))]
+  const porDocumentos = [...new Set(visibles.map((u) => u.caja?.id ?? SIN_CAJA))]
     .map((clave) => ({ clave, caja: visibles.find((u) => (u.caja?.id ?? SIN_CAJA) === clave)!.caja, documentos: visibles.filter((u) => (u.caja?.id ?? SIN_CAJA) === clave) }))
     .sort((a, b) => Number(Boolean(a.caja)) - Number(Boolean(b.caja)) || (a.caja?.numero ?? '').localeCompare(b.caja?.numero ?? '', undefined, { numeric: true }))
+  const subarbol = gerenciaId ? idsConSubareas(gerenciaId, gerencias) : null
+  // Una caja sale si ella misma coincide con lo buscado o si coincide algo de lo que tiene.
+  const deTodasLasCajas = () => {
+    const filas = [...(datos?.cajas ?? [])]
+      // Las más nuevas arriba (se agregan al final de los datos); las cerradas antiguas, al fondo.
+      .reverse()
+      .sort((a, b) => Number(a.estado === 'cerrada') - Number(b.estado === 'cerrada'))
+      .flatMap((caja) => {
+        if (subarbol && !subarbol.has(caja.gerenciaId)) return []
+        const suyos = enIntermedio.filter((u) => u.caja?.id === caja.id)
+        const texto = normalizarTexto(`${caja.numero} ${caja.codigoAnterior ?? ''} ${caja.ubicacion} ${caja.descripcion} ${ETIQUETAS_PROCESO_DE_CAJA[caja.proceso]} ${rutaGerencia(caja.gerenciaId, gerencias)}`)
+        const coincideLaCaja = palabras.every((p) => texto.includes(p))
+        const coinciden = porDocumentos.find((g) => g.clave === caja.id)?.documentos ?? []
+        if (!coincideLaCaja && coinciden.length === 0) return []
+        return [{ clave: caja.id, caja: caja as Caja | null, documentos: coincideLaCaja ? suyos : coinciden }]
+      })
+    return [...porDocumentos.filter((g) => !g.caja), ...filas]
+  }
+  const grupos = completa ? deTodasLasCajas() : porDocumentos
   const deCajas = paginarEntrega(grupos, paginaDeCajas)
   const todasLasGerencias = [...gerencias].sort((a, b) => rutaGerencia(a.id, gerencias).localeCompare(rutaGerencia(b.id, gerencias), 'es')).map((g) => g.id)
 
@@ -135,6 +168,18 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
       <input type="checkbox" aria-label={etiqueta} checked={ids.length > 0 && ids.every((id) => marcados.has(id))} onChange={(e) => setMarcados(alternar(marcados, ids, e.target.checked))} />
     )
 
+  const vaciasElegidas = (datos?.cajas ?? []).filter((c) => vaciasMarcadas.has(c.id) && (datos?.contenido.get(c.id)?.total ?? 0) === 0)
+  const quitarSeleccion = () => {
+    setMarcados(new Set())
+    setVaciasMarcadas(new Set())
+  }
+  const estaMarcada = (clave: string, ids: Id[]) => (ids.length > 0 ? ids.every((id) => marcados.has(id)) : vaciasMarcadas.has(clave))
+  // Una casilla por caja: marca lo que tiene o, si está vacía, la caja misma (para eliminarla).
+  const marcarCaja = (grupo: { clave: string; documentos: readonly Ubicado[] }, marcar: boolean) => {
+    if (grupo.documentos.length > 0) setMarcados(alternar(marcados, grupo.documentos.map((u) => u.documento.id), marcar))
+    else setVaciasMarcadas(alternar(vaciasMarcadas, [grupo.clave], marcar))
+  }
+
   const queHayMarcado =
     seleccion.length > 0 ? (
       <>
@@ -147,9 +192,18 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
         </button>
       </>
     ) : soloEnvio ? (
-      'Marca cajas, cosidos o documentos para enviarlos a Archivo Externo.'
+      'Marca cajas, cosidos o documentos para enviarlos a Archivo Final.'
+    ) : vaciasElegidas.length > 0 ? (
+      <>
+        <strong className="text-foreground">
+          {vaciasElegidas.length} {vaciasElegidas.length === 1 ? 'caja vacía marcada' : 'cajas vacías marcadas'}.
+        </strong>{' '}
+        <button type="button" className="font-semibold text-primary underline" onClick={quitarSeleccion}>
+          Quitar selección
+        </button>
+      </>
     ) : (
-      ''
+      puedeMover ? 'Marca cajas, cosidos o documentos para moverlos o enviarlos a Archivo Final.' : 'Marca cajas, cosidos o documentos para enviarlos a Archivo Final.'
     )
   const botonDeEnviar = puedeEnviar && <BotonEnviarAExterno deshabilitado={envio.motivo !== null} marcados={seleccion.length} alPulsar={() => setEnviando(true)} />
 
@@ -194,7 +248,19 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
                 Organizar lo marcado
               </Button>
             )}
+            {completa && vaciasElegidas.length > 0 && (
+              <Button type="button" variant="destructive" onClick={() => setEliminando(vaciasElegidas)}>
+                <Trash2 aria-hidden />
+                Eliminar vacías ({vaciasElegidas.length})
+              </Button>
+            )}
             {!soloEnvio && botonDeEnviar}
+            {puedeCrear && (
+              <Button type="button" onClick={() => setCreando(true)}>
+                <Plus aria-hidden />
+                Nueva caja
+              </Button>
+            )}
           </div>
 
           <div className="overflow-hidden rounded-xl border bg-card">
@@ -202,7 +268,19 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-left">
-                    <th scope="col" className="w-8 px-3 py-2.5" />
+                    <th scope="col" className="w-8 px-3 py-2.5">
+                      {completa && (puedeMover || puedeEnviar) && (
+                        <input
+                          type="checkbox"
+                          aria-label="Seleccionar todas las cajas de la lista"
+                          checked={deCajas.filas.length > 0 && deCajas.filas.every((g) => estaMarcada(g.clave, g.documentos.map((u) => u.documento.id)))}
+                          onChange={(e) => {
+                            setMarcados(alternar(marcados, deCajas.filas.flatMap((g) => g.documentos.map((u) => u.documento.id)), e.target.checked))
+                            setVaciasMarcadas(alternar(vaciasMarcadas, deCajas.filas.filter((g) => g.documentos.length === 0).map((g) => g.clave), e.target.checked))
+                          }}
+                        />
+                      )}
+                    </th>
                     <th scope="col" className="w-8 px-3 py-2.5" />
                     {COLUMNAS.map((t) => (
                       <th key={t} scope="col" className={`${ENCABEZADO} ${t === 'Contenedores (cosidos)' || t === 'Documentos' ? 'text-center' : ''}`}>
@@ -214,9 +292,9 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
                 <tbody>
                   {deCajas.filas.map(({ clave, caja, documentos }) => {
               // Al buscar, todo se muestra abierto.
-              const abierta = palabras.length > 0 ? !cerradas.has(clave) : abiertas.has(clave)
+              const abierta = palabras.length > 0 && documentos.length > 0 ? !cerradas.has(clave) : abiertas.has(clave)
               const alternarCaja = () => {
-                if (palabras.length > 0) setCerradas(alternar(cerradas, [clave], abierta))
+                if (palabras.length > 0 && documentos.length > 0) setCerradas(alternar(cerradas, [clave], abierta))
                 else setAbiertas(alternar(abiertas, [clave], !abierta))
               }
               const ids = documentos.map((u) => u.documento.id)
@@ -241,8 +319,20 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
               const marcadosDeLaCaja = ids.filter((id) => marcados.has(id)).length
               return (
                 <Fragment key={clave}>
-                  <tr className={`${abierta ? '' : 'border-b last:border-0'} ${!caja ? 'bg-amber-50' : marcadosDeLaCaja > 0 ? 'bg-primary/5' : ''}`}>
-                    <td className="px-3 py-3">{casilla(ids, `Marcar ${nombre}`)}</td>
+                  <tr
+                    className={`${abierta ? '' : 'border-b last:border-0'} ${!caja ? 'bg-amber-50' : marcadosDeLaCaja > 0 || vaciasMarcadas.has(clave) ? 'bg-primary/5' : ''} ${completa && caja ? 'cursor-pointer hover:bg-muted/40' : ''}`}
+                    onClick={(e) => {
+                      // Toda la fila abre el detalle, salvo la casilla y los botones.
+                      if (completa && caja && !(e.target as HTMLElement).closest('button, input, a')) setDetalle(caja.id)
+                    }}
+                  >
+                    <td className="px-3 py-3">
+                      {completa ? (
+                        (puedeMover || puedeEnviar) && <input type="checkbox" aria-label={`Marcar ${nombre}`} disabled={ids.length === 0 && (datos?.contenido.get(clave)?.total ?? 0) > 0} title={ids.length === 0 && (datos?.contenido.get(clave)?.total ?? 0) > 0 ? 'Sus documentos no están en Archivo Intermedio: no hay nada que mover ni enviar.' : undefined} checked={estaMarcada(clave, ids)} onChange={(e) => marcarCaja({ clave, documentos }, e.target.checked)} />
+                      ) : (
+                        casilla(ids, `Marcar ${nombre}`)
+                      )}
+                    </td>
                     <td className="px-3 py-3">
                       <button type="button" aria-expanded={abierta} aria-label={`${abierta ? 'Ocultar' : 'Ver'} el contenido de ${nombre}`} onClick={alternarCaja} className="text-muted-foreground hover:text-foreground">
                         {abierta ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
@@ -274,12 +364,12 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
                       <UbicacionDeCaja ubicacion={caja.ubicacion} />
                     </td>
                     <td className="px-4 py-4 text-center">
-                      <Cuenta cuantos={new Set(documentos.map((u) => u.cocido).filter(Boolean)).size} de="cosidos" />
+                      <Cuenta cuantos={completa ? (datos?.contenido.get(caja.id)?.contenedores.filter((c) => c.texto !== '').length ?? 0) : new Set(documentos.map((u) => u.cocido).filter(Boolean)).size} de="cosidos" />
                     </td>
                       </>
                     )}
                     <td className="px-4 py-4 text-center" title={deOtrasEtapas > 0 ? `Además tiene ${deOtrasEtapas} de otras etapas` : undefined}>
-                      <Cuenta cuantos={documentos.length} de="documentos" />
+                      <Cuenta cuantos={completa && caja ? (datos?.contenido.get(caja.id)?.total ?? 0) : documentos.length} de="documentos" />
                     </td>
                     <td className="px-3 py-3">
                       {!caja && puedeMover && (
@@ -300,11 +390,12 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
                       )}
                       {caja && (
                         <div className="flex gap-1">
-                          {puedeMover && caja.estado !== 'cerrada' && (
+                          {puedeMover && caja.estado !== 'cerrada' && !caja.cierre && caja.proceso !== 'CE' && (
                             <Button type="button" variant="outline" size="icon-sm" title="Organizar" aria-label={`Organizar la caja ${caja.numero}`} onClick={() => setOrganizando(caja)}>
                               <Columns2 aria-hidden />
                             </Button>
                           )}
+                          {completa && <BotonCierre caja={caja} alCambiar={consulta.reintentar} tamano="icon-sm" />}
                           {puedeMover && (
                             <Button type="button" variant="outline" size="icon-sm" title="Editar gerencia y ubicación" aria-label={`Editar la caja ${caja.numero}`} onClick={() => setEditando(caja)}>
                               <Pencil aria-hidden />
@@ -317,7 +408,15 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
                       )}
                     </td>
                   </tr>
-                  {abierta && (
+                  {abierta && caja && documentos.length === 0 && (
+                    <tr className="border-b">
+                      <td colSpan={2} />
+                      <td colSpan={COLUMNAS.length} className="px-3 pt-0 pb-3 text-xs text-muted-foreground">
+                        {(datos?.contenido.get(caja.id)?.total ?? 0) === 0 ? 'Esta caja está vacía.' : 'Lo que tiene todavía está en otras etapas o ya salió a Archivo Final: haz clic en la caja para verlo.'}
+                      </td>
+                    </tr>
+                  )}
+                  {abierta && !(caja && documentos.length === 0) && (
                     <tr className="border-b">
                       <td colSpan={2} />
                       <td colSpan={COLUMNAS.length} className="px-3 pt-0 pb-3">
@@ -429,9 +528,9 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
                 </tbody>
               </table>
             </div>
-            <Paginacion pagina={deCajas.pagina} totalPaginas={deCajas.totalPaginas} total={deCajas.total} irA={setPaginaDeCajas} />
+            <Paginacion pagina={deCajas.pagina} totalPaginas={deCajas.totalPaginas} total={deCajas.total} irA={setPaginaDeCajas} siempre={completa} />
           </div>
-          {grupos.length === 0 && <p className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">No hay documentos en Archivo Intermedio con ese filtro.</p>}
+          {grupos.length === 0 && <p className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">{completa ? 'Ninguna caja coincide con lo que buscas.' : 'No hay documentos en Archivo Intermedio con ese filtro.'}</p>}
           {(datos?.digitales.length ?? 0) > 0 && <p className="text-xs text-muted-foreground">Además hay {datos!.digitales.length} documentos digitales en Archivo Intermedio: no van en cajas.</p>}
 
           {moviendo && (
@@ -458,6 +557,32 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
               }}
             />
           )}
+          {creando && <DialogoCaja caja={null} conDocumentos={false} actor={actor} hoy={configuracion.fechaReferencia} alCerrar={() => setCreando(false)} alTerminar={() => consulta.reintentar()} />}
+          {eliminando && (
+            <DialogoEliminarCajas
+              cajas={eliminando}
+              documentosDe={(id) => datos?.contenido.get(id)?.total ?? 0}
+              actor={actor}
+              alCerrar={() => setEliminando(null)}
+              alTerminar={() => {
+                setVaciasMarcadas(new Set())
+                consulta.reintentar()
+              }}
+            />
+          )}
+          <PanelDeCaja
+            caja={datos?.cajas.find((c) => c.id === detalle) ?? null}
+            contenido={datos?.contenido.get(detalle)}
+            alCerrar={() => setDetalle('')}
+            {...(puedeCrear
+              ? {
+                  alEditar: (caja: Caja) => {
+                    setDetalle('')
+                    setEditando(caja)
+                  },
+                }
+              : {})}
+          />
           <PanelLogCaja caja={conLog} alCerrar={() => setConLog(null)} />
           <PanelLogDocumento documento={rastro?.documento ?? null} solicitud={rastro?.solicitud ?? ''} alCerrar={() => setRastro(null)} />
         </section>

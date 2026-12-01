@@ -95,7 +95,7 @@ export function DialogoMoverACaja({ ids, cajas, actualId, actor, alCerrar, alTer
 }
 
 /**
- * Enviar a Archivo Externo cajas, cosidos o documentos sueltos, de una vez. El destino es una caja de Archivo Final de la misma
+ * Enviar a Archivo Final cajas, cosidos o documentos sueltos, de una vez. El destino es una caja de Archivo Final de la misma
  * gerencia (se puede crear aquí mismo). Una caja completa también puede viajar con su propio número; en la caja de donde sale
  * algo queda el espacio libre.
  */
@@ -134,11 +134,11 @@ export function DialogoEnviarAExterno({ envio, todos, cajas, actor, alCerrar, al
       // Solo lo marcado, aunque en su cosido queden otros documentos.
       const deCocidos = envio.cocidos.flatMap((c) => c.ids)
       if (deCocidos.length > 0) enviados += (await servicios.documentos.despacharAArchivoExterno(deCocidos, { cajaExterna: destino!.numero, responsableId }, actor)).length
-      toast.success(`${enviados} ${enviados === 1 ? 'documento enviado' : 'documentos enviados'} a Archivo Externo.`)
+      toast.success(`${enviados} ${enviados === 1 ? 'documento enviado' : 'documentos enviados'} a Archivo Final.`)
       alTerminar()
       alCerrar()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo enviar a Archivo Externo.')
+      toast.error(e instanceof Error ? e.message : 'No se pudo enviar a Archivo Final.')
       setEnviando(false)
     }
   }
@@ -147,7 +147,7 @@ export function DialogoEnviarAExterno({ envio, todos, cajas, actor, alCerrar, al
     puedeEnCajas('crear', actor.rol) && (
       <Button type="button" variant="outline" className="h-9 shrink-0" onClick={() => setCreando({ gerenciaId, para })}>
         <Plus aria-hidden />
-        Nueva caja externa
+        Nueva caja de Archivo Final
       </Button>
     )
   const etiquetaDe = (c: Caja) => `${c.numero}${c.ubicacion ? ` · ${c.ubicacion}` : ''}`
@@ -158,7 +158,7 @@ export function DialogoEnviarAExterno({ envio, todos, cajas, actor, alCerrar, al
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <form onSubmit={enviar} noValidate className="space-y-4">
             <DialogHeader>
-              <DialogTitle>Enviar a Archivo Externo</DialogTitle>
+              <DialogTitle>Enviar a Archivo Final</DialogTitle>
               <DialogDescription>
                 {total} {total === 1 ? 'documento sale' : 'documentos salen'} de Archivo Intermedio y pasan a custodia externa.
               </DialogDescription>
@@ -196,11 +196,11 @@ export function DialogoEnviarAExterno({ envio, todos, cajas, actor, alCerrar, al
                 </ul>
                 <div className="space-y-1.5">
                   <Label htmlFor="externo-caja">
-                    Van en la caja externa de {rutaGerencia(gerenciaSuelta, gerencias)} <span className="text-destructive">*</span>
+                    Van en la caja de Archivo Final de {rutaGerencia(gerenciaSuelta, gerencias)} <span className="text-destructive">*</span>
                   </Label>
                   <div className="flex flex-wrap items-center gap-2">
                     <select id="externo-caja" className={`${LISTA} min-w-0 flex-1 bg-background font-mono ${intentado && !destino ? 'border-destructive' : ''}`} value={cajaId} onChange={(e) => setCajaId(e.target.value)}>
-                      <option value="">{destinos.length === 0 ? 'Todavía no hay: crea una' : 'Elige la caja externa…'}</option>
+                      <option value="">{destinos.length === 0 ? 'Todavía no hay: crea una' : 'Elige la caja de Archivo Final…'}</option>
                       {destinos.map((c) => (
                         <option key={c.id} value={c.id}>
                           {etiquetaDe(c)}

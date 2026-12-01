@@ -218,7 +218,7 @@ export interface RepositorioDocumentos extends Repositorio<Documento> {
   /** Digitalización: anota el PDF cargado (solo PDF). Con el primero, el documento pasa a «en digitalización». */
   cargarPdf(id: Id, pdf: Pick<PdfDelDocumento, 'nombre' | 'tamano' | 'paginas'>, actor: Actor): Promise<Documento>
   /**
-   * Archivo Intermedio → Archivo Externo (Archivo Final): salen solo los documentos indicados, con la misma remesa. Sin `cajaExterna`
+   * Archivo Intermedio → Archivo Final (Archivo Final): salen solo los documentos indicados, con la misma remesa. Sin `cajaExterna`
    * viajan en su propia caja; sin `contenedor`, cada uno conserva su cosido. Lo hacen el Supervisor, los Auxiliares o el administrador.
    */
   despacharAArchivoExterno(ids: readonly Id[], datos: { cajaExterna?: string; contenedor?: string; responsableId?: Id }, actor: Actor): Promise<Documento[]>

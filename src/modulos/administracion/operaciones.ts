@@ -57,7 +57,7 @@ export function filasDeOperaciones(solicitudes: readonly Solicitud[], documentos
     const solicitud = solicitudDe.get(documento.solicitudId)
     const etapa = etapaDelDocumento(documento, solicitud)
     if (!solicitud || !etapa || solicitud.estado === 'cancelada') return []
-    // Despachado a Archivo Externo: ya es Archivo Final y sale de Operaciones.
+    // Despachado a Archivo Final: ya es Archivo Final y sale de Operaciones.
     if (esArchivoFinal(documento)) return []
     return [{ id: `d:${documento.id}`, solicitud, documento, etapa, desde: desde('documento', documento.id, documento.fechaRegistro) }]
   })

@@ -19,7 +19,7 @@ export interface LineaDeHistorial {
 
 const EDICIONES = ['Actualizó el borrador', 'Corrigió el documento']
 /** Los movimientos entre cajas se ven todos, sin juntar. */
-const MOVIMIENTOS = ['Movido de caja', 'Sacado de su caja', 'Despachó a Archivo Externo']
+const MOVIMIENTOS = ['Movido de caja', 'Sacado de su caja', 'Despachó a Archivo Final']
 /** Lo que ya cuenta el cambio de etapa de la solicitud, y lo que no hace falta ver aquí. */
 const SE_OMITEN = ['Imprimió etiqueta', 'Siguió a su documento principal', 'Pasó a Control de Calidad', 'Pasó a Digitalización', 'Pasó al Archivo', 'Volvió a Producción desde Control de Calidad']
 
@@ -32,7 +32,7 @@ const VARIOS: Record<string, (n: number) => string> = {
   'Subió el archivo a su caja': (n) => `Subió el archivo de ${n} documentos`,
   'Envió a calidad': (n) => `Envió ${n} documentos a Calidad`,
   'Aprobó el lote: publicado': (n) => `Aprobó y publicó ${n} documentos`,
-  'Despachó a Archivo Externo': (n) => `Envió ${n} documentos a Archivo Externo`,
+  'Despachó a Archivo Final': (n) => `Envió ${n} documentos a Archivo Final`,
   'Cargó el PDF': (n) => `Cargó el PDF de ${n} documentos`,
 }
 

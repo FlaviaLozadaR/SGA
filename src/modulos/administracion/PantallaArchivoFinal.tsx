@@ -26,7 +26,7 @@ const ORIGENES = [
 const aIso = (texto: string): string => interpretarFecha(texto) ?? ''
 
 /**
- * «Archivo Final y Documentos Concluidos»: los documentos que ya salieron de las oficinas hacia Archivo Externo, con su caja, su
+ * «Archivo Final y Documentos Concluidos»: los documentos que ya salieron de las oficinas hacia Archivo Final, con su caja, su
  * contenedor, su remesa, quién cerró y cuánto tardó todo el proceso. No se borra nada: aquí queda el historial.
  */
 export function PantallaArchivoFinal() {
@@ -63,7 +63,7 @@ export function PantallaArchivoFinal() {
         <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
           Archivo Final y Documentos Concluidos
         </h1>
-        <p className="text-sm text-muted-foreground">Historial de documentos despachados a Archivo Externo, con sus tiempos de proceso y trazabilidad completa.</p>
+        <p className="text-sm text-muted-foreground">Historial de documentos despachados a Archivo Final, con sus tiempos de proceso y trazabilidad completa.</p>
       </div>
 
       <section className="space-y-4 rounded-xl border bg-card p-4" aria-label="Filtros">
@@ -158,7 +158,7 @@ export function PantallaArchivoFinal() {
                         <td className="px-4 py-3">
                           <span className="inline-flex items-center gap-1.5 font-medium text-primary">
                             <Truck className="size-4" aria-hidden />
-                            Archivo Externo
+                            Archivo Final
                           </span>
                           <span className="block font-mono text-xs text-muted-foreground">{formatearFechaHora(fila.cierre)}</span>
                         </td>
@@ -186,7 +186,7 @@ export function PantallaArchivoFinal() {
                     <tr>
                       <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
                         <Archive className="mx-auto mb-2 size-6" aria-hidden />
-                        {todas.length === 0 ? 'Todavía no hay documentos despachados a Archivo Externo.' : 'Ningún documento coincide con los filtros.'}
+                        {todas.length === 0 ? 'Todavía no hay documentos despachados a Archivo Final.' : 'Ningún documento coincide con los filtros.'}
                       </td>
                     </tr>
                   )}

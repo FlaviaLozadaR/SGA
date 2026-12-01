@@ -8,7 +8,7 @@ import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 
 /** Lo que cambia de sitio se lee como «de dónde → a dónde». */
-const CON_RECORRIDO = ['Movido de caja', 'Sacado de su caja', 'Despachó a Archivo Externo']
+const CON_RECORRIDO = ['Movido de caja', 'Sacado de su caja', 'Despachó a Archivo Final']
 
 /**
  * La trazabilidad completa de un documento, sin cortes: lo que pasó con su solicitud desde que se registró y todo lo que se hizo

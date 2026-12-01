@@ -23,7 +23,7 @@ import { analizarEnvio, ubicarDocumentos, type Seleccion } from './seleccionDeCa
 const POR_PAGINA = 15
 const COLUMNAS = ['Cód. documento', 'Título / tipo', 'Solicitud', 'Gerencia', 'Caja', 'Cosido', 'Log']
 
-/** Archivo Intermedio visto por documento: dónde quedó cada uno. Desde aquí se envía a Archivo Externo; `texto` filtra la lista. */
+/** Archivo Intermedio visto por documento: dónde quedó cada uno. Desde aquí se envía a Archivo Final; `texto` filtra la lista. */
 export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCambiar, seleccionCompartida, lugarDeEnvio }: { lugarDeEnvio: HTMLElement | null; texto: string; alVerLogDeSolicitud: (solicitudId: Id) => void; alCambiar: () => void; seleccionCompartida?: Seleccion }) {
   const actor = useActor()
   const puedeEnviar = actor.rol === 'colaborador' || actor.rol === 'auxiliar' || actor.rol === 'administrador'

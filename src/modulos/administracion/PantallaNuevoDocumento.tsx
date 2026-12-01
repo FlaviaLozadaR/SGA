@@ -710,7 +710,7 @@ export function PantallaNuevoDocumento() {
                         >
                           <span className="block font-mono text-xs font-semibold text-primary">{d.codigoDocumento ?? d.codigoBarras}</span>
                           {d.estado === 'publicado' && solicitud?.estado !== 'completada' && (
-                            <span className="inline-block rounded bg-emerald-100 px-1.5 text-[11px] font-medium text-emerald-900">{esArchivoFinal(d) ? 'Archivo Externo' : 'Archivo Intermedio'}</span>
+                            <span className="inline-block rounded bg-emerald-100 px-1.5 text-[11px] font-medium text-emerald-900">{esArchivoFinal(d) ? 'Archivo Final' : 'Archivo Intermedio'}</span>
                           )}
                           <span className="line-clamp-2 text-[13px] leading-snug">{d.titulo}</span>
                         </button>

@@ -42,7 +42,7 @@ export const DESTINOS_DE_ARCHIVO = ['AI', 'CE'] as const
 export type DestinoDeArchivo = (typeof DESTINOS_DE_ARCHIVO)[number]
 export const ETIQUETAS_DESTINO_DE_ARCHIVO: Record<DestinoDeArchivo, string> = { AI: 'Archivo Intermedio (AI)', CE: 'Custodia Externa (CE)' }
 
-/** Cuando documentos de Archivo Intermedio se empacan en una Caja Externa y se despachan al almacén de custodia: ya son Archivo Final. */
+/** Cuando documentos de Archivo Intermedio se empacan en una Caja de Archivo Final y se despachan al almacén de custodia: ya son Archivo Final. */
 export interface DespachoExterno {
   /** La caja del almacén de custodia donde se empacaron. */
   cajaExterna: string
@@ -120,7 +120,7 @@ export interface Documento {
   pdf?: PdfDelDocumento | null
   /** Dónde queda al llegar a Archivo. */
   destinoDeArchivo?: DestinoDeArchivo | null
-  /** Su despacho a Archivo Externo; con él, el documento ya es Archivo Final. */
+  /** Su despacho a Archivo Final; con él, el documento ya es Archivo Final. */
   despachoExterno?: DespachoExterno | null
   /** Documento físico: la caja donde está. `trabajo` sirve a Producción, Control de Calidad y Digitalización; después, `archivo_intermedio` o `custodia_externa`. Es una anotación. */
   cajasPorEtapa?: Partial<Record<string, string>>

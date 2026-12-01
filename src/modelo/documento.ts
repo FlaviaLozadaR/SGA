@@ -293,7 +293,7 @@ export function contenedorEnCaja(
   documento: ConCajas & Pick<Documento, 'cajaId' | 'contenedor' | 'gerenciaId' | 'sinCaja' | 'despachoExterno'>,
 ): string | null {
   const porNumero = (numero: string) => caja.estado !== 'cerrada' && caja.gerenciaId === documento.gerenciaId && numero.trim().toLowerCase() === caja.numero.toLowerCase()
-  // Despachado a Archivo Externo: ya no está en la caja donde estaba, sino en la externa.
+  // Despachado a Archivo Final: ya no está en la caja donde estaba, sino en la externa.
   if (documento.despachoExterno) return porNumero(documento.despachoExterno.cajaExterna) ? documento.despachoExterno.contenedor.trim() : null
   if (documento.sinCaja) return null
   const anotadas = cajasDelDocumento(documento)
@@ -373,7 +373,7 @@ export function motivoCajaDeOtraGerencia(cajas: readonly { numero: string; geren
 
 // ---------- Archivo Intermedio y Archivo Final ----------
 
-/** Publicado y ya despachado a Archivo Externo: es Archivo Final. */
+/** Publicado y ya despachado a Archivo Final: es Archivo Final. */
 export const esArchivoFinal = (documento: Pick<Documento, 'estado' | 'despachoExterno'>): boolean => documento.estado === 'publicado' && Boolean(documento.despachoExterno)
 
 /** Publicado y todavía en las oficinas: Archivo Intermedio. */

@@ -7,7 +7,7 @@ import { ultimaCajaAnotada } from './SelectoresDeCaja'
 
 const SUPERVISOR: Actor = { usuarioId: 'u-lucia', rol: 'colaborador' }
 
-describe('la caja que sale de entrada al enviar a Archivo Externo', () => {
+describe('la caja que sale de entrada al enviar a Archivo Final', () => {
   it('es la última que se eligió en el proceso: la del envío a Archivo Intermedio, y no la de Producción', async () => {
     const copia = structuredClone(originales)
     const solicitud = copia.solicitudes.find((s) => s.id === 's-405')!

@@ -54,7 +54,7 @@ describe('cerrar cajas y solicitudes organizadas', () => {
     await expect(sv.cajas.reabrir(repetida.id, supervisor)).rejects.toThrow(/ya lo usa otra caja/)
   })
 
-  it('enviar la caja entera a Archivo Externo la deja cerrada', async () => {
+  it('enviar la caja entera a Archivo Final la deja cerrada', async () => {
     const { sv, suyos, laCaja } = await preparar()
     await sv.cajas.marcarCerrada('cx-380', supervisor)
     await sv.documentos.despacharAArchivoExterno(suyos.map((d) => d.id), {}, supervisor)

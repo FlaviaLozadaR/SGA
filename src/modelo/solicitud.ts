@@ -93,7 +93,7 @@ export interface Solicitud {
   incidencias?: ObservacionDeEtapa[]
   /** Minutos estándar fijados para esta solicitud, por etapa; lo que no está se calcula por sus documentos. */
   estandares?: Partial<Record<ActividadMedida, number>>
-  /** Cuándo quedaron todos sus documentos en cajas cerradas (o en Archivo Externo); `null` si dejó de estarlo. */
+  /** Cuándo quedaron todos sus documentos en cajas cerradas (o en Archivo Final); `null` si dejó de estarlo. */
   organizada?: { porId: Id; fecha: FechaHoraISO } | null
 }
 

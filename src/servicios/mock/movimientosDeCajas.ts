@@ -14,10 +14,10 @@ function lugarDe(documento: Documento | undefined, cajas: readonly Caja[]): Luga
   if (documento) {
     for (const caja of cajas) {
       const contenedor = contenedorEnCaja(caja, documento)
-      if (contenedor !== null) return { caja, contenedor, texto: `${documento.despachoExterno ? 'Archivo Externo · ' : ''}Caja ${caja.numero}${contenedor ? ` · ${contenedor}` : ''}` }
+      if (contenedor !== null) return { caja, contenedor, texto: `${documento.despachoExterno ? 'Archivo Final · ' : ''}Caja ${caja.numero}${contenedor ? ` · ${contenedor}` : ''}` }
     }
     const externo = documento.despachoExterno
-    if (externo) return { caja: null, contenedor: externo.contenedor, texto: `Archivo Externo · Caja ${externo.cajaExterna} · ${externo.contenedor}` }
+    if (externo) return { caja: null, contenedor: externo.contenedor, texto: `Archivo Final · Caja ${externo.cajaExterna} · ${externo.contenedor}` }
   }
   return { caja: null, contenedor: '', texto: 'Sin caja' }
 }
@@ -51,7 +51,7 @@ export function anotarMovimientosEnCajas(almacen: Almacen, auditor: Auditor, ant
     if (de.caja && a.caja && de.caja.id === a.caja.id) {
       // La caja entera que viaja a custodia conserva su número, sus cosidos y su cierre.
       if (documento.despachoExterno && !previo?.despachoExterno && de.contenedor === a.contenedor) {
-        anotar(de.caja, 'Salió a Archivo Externo', `${codigo} (${de.contenedor || 'sin cosido'})`)
+        anotar(de.caja, 'Salió a Archivo Final', `${codigo} (${de.contenedor || 'sin cosido'})`)
         continue
       }
       if (de.caja.cierre) throw cerradaError(de.caja)

@@ -17,7 +17,7 @@ function enIntermedio() {
   return { copia, ids: [primero.id, segundo.id] }
 }
 
-describe('de Archivo Intermedio a Archivo Externo (Archivo Final)', () => {
+describe('de Archivo Intermedio a Archivo Final (Archivo Final)', () => {
   it('los documentos elegidos salen juntos, con la misma remesa, y pasan a Archivo Final', async () => {
     const { copia, ids } = enIntermedio()
     expect(ids).toHaveLength(2)
@@ -39,8 +39,8 @@ describe('de Archivo Intermedio a Archivo Externo (Archivo Final)', () => {
   it('pide la caja y el contenedor, solo lo despacha el Supervisor o un Auxiliar, y no repite un documento ya despachado', async () => {
     const { copia, ids } = enIntermedio()
     const sv = serviciosDePrueba(copia)
-    await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: '', contenedor: 'K' }, supervisor)).rejects.toThrow(/Caja Externa/)
-    await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: ' ' }, supervisor)).rejects.toThrow(/Caja Externa/)
+    await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: '', contenedor: 'K' }, supervisor)).rejects.toThrow(/Caja de Archivo Final/)
+    await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: ' ' }, supervisor)).rejects.toThrow(/Caja de Archivo Final/)
     await expect(sv.documentos.despacharAArchivoExterno([], { cajaExterna: 'C', contenedor: 'K' }, supervisor)).rejects.toThrow()
     for (const actor of [{ usuarioId: 'u-oscar', rol: 'usuario' }] as const) {
       await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: 'K' }, actor), actor.rol).rejects.toThrow()
@@ -71,7 +71,7 @@ describe('de Archivo Intermedio a Archivo Externo (Archivo Final)', () => {
     const finales = filasDeArchivoFinal(documentos, solicitudes, historial)
     expect(finales.map((f) => f.documento.id)).toContain(ids[0])
     expect(new Set(finales.map((f) => f.solicitud.id)).size).toBe(1)
-    expect(historial.at(-1)).toMatchObject({ entidad: 'documento', accion: 'Despachó a Archivo Externo' })
+    expect(historial.at(-1)).toMatchObject({ entidad: 'documento', accion: 'Despachó a Archivo Final' })
   })
 })
 

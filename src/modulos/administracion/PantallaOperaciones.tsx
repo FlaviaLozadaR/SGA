@@ -28,7 +28,7 @@ import { ArchivoIntermedioPorDocumento } from '../cajas/ArchivoIntermedioPorDocu
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { DialogoRecoleccion } from './DialogoRecoleccion'
 
-/** En Operaciones la última etapa se llama «Archivo Intermedio»: de ahí salen a Archivo Externo. */
+/** En Operaciones la última etapa se llama «Archivo Intermedio»: de ahí salen a Archivo Final. */
 const tituloDeEtapa = (e: { id: string; titulo: string }) => (e.id === 'archivo' ? 'Archivo Intermedio' : e.titulo.slice(4))
 
 const PESTANAS: { id: PestanaDeOperaciones; etiqueta: string }[] = [
@@ -55,7 +55,7 @@ export function PantallaOperaciones() {
   const vista = parametros.get('vista') === 'caja' ? 'caja' : 'documento'
   // Lo marcado en Archivo Intermedio se conserva al pasar de Vista Documento a Vista Caja y al revés.
   const [marcadosAI, setMarcadosAI] = useState<ReadonlySet<string>>(new Set())
-  // Junto a «Organizar cajas»: ahí ponen las dos vistas el aviso y el botón de enviar a Archivo Externo.
+  // Junto a «Organizar cajas»: ahí ponen las dos vistas el aviso y el botón de enviar a Archivo Final.
   const [lugarDeEnvio, setLugarDeEnvio] = useState<HTMLDivElement | null>(null)
   const pestanaPedida = parametros.get('etapa')
   const pestana: PestanaDeOperaciones = PESTANAS.some((p) => p.id === pestanaPedida) ? (pestanaPedida as PestanaDeOperaciones) : 'todas'
@@ -196,7 +196,7 @@ export function PantallaOperaciones() {
                 <div ref={setLugarDeEnvio} className="contents" />
                 {actor.rol !== 'usuario' && (
                   <Link
-                    to="/cajas?pestana=organizar"
+                    to="/cajas"
                     state={{ marcados: [...marcadosAI] }}
                     className="inline-flex h-10 items-center gap-2 rounded-full border border-amarillo bg-amarillo/30 pr-3 pl-4 text-sm font-semibold whitespace-nowrap text-neutral-900 shadow-sm transition hover:bg-amarillo/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                   >
@@ -468,7 +468,7 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: (FilaDeOperaciones & { 
     : resumido
   /** Dónde está hoy cada documento: su etapa y, si va en caja, cuál y en qué cosido. */
   const dondeQuedo = (d: Documento) => {
-    if (d.despachoExterno) return `Archivo Externo · Caja ${d.despachoExterno.cajaExterna} · ${d.despachoExterno.contenedor}`
+    if (d.despachoExterno) return `Archivo Final · Caja ${d.despachoExterno.cajaExterna} · ${d.despachoExterno.contenedor}`
     const etapa = d.estado === 'publicado' ? 'Archivo Intermedio' : nombreDeEtapaDe(d)
     const actual = cajaActualDe(d, consulta.datos?.cajas ?? [])
     return [etapa, actual && `Caja ${actual.caja.numero}`, actual?.contenedor].filter(Boolean).join(' · ')

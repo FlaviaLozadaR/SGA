@@ -29,7 +29,7 @@ export interface Envio {
   /** Cajas marcadas por completo: viajan ellas mismas. */
   cajas: { caja: Caja; documentos: number }[]
   /**
-   * Lo marcado de cajas que se quedan, junto por cosido (el cosido entero o solo algunos documentos): necesita una caja externa
+   * Lo marcado de cajas que se quedan, junto por cosido (el cosido entero o solo algunos documentos): necesita una caja de Archivo Final
    * que lo reciba. `total` es cuántos tiene ese cosido.
    */
   cocidos: { caja: Caja; cocido: string; ids: string[]; total: number }[]
@@ -38,7 +38,7 @@ export interface Envio {
 }
 
 /**
- * A Archivo Externo puede salir una caja, un cosido o documentos sueltos. `todos` son todos los documentos vivos con su lugar
+ * A Archivo Final puede salir una caja, un cosido o documentos sueltos. `todos` son todos los documentos vivos con su lugar
  * (de cualquier etapa): una caja con algo que todavía está en proceso no sale entera.
  */
 export function analizarEnvio(marcados: ReadonlySet<string>, todos: readonly Ubicado[]): Envio {

@@ -20,11 +20,13 @@ interface Props {
   total: number
   irA: (pagina: number) => void
   className?: string
+  /** Se muestra aunque todo entre en una página. */
+  siempre?: boolean
 }
 
 /** «16–30 de 54» con anterior y siguiente. Si todo entra en una página no se muestra. */
-export function Paginacion({ pagina, totalPaginas, total, irA, className = 'border-t px-4 py-2.5' }: Props) {
-  if (totalPaginas <= 1) return null
+export function Paginacion({ pagina, totalPaginas, total, irA, className = 'border-t px-4 py-2.5', siempre = false }: Props) {
+  if (total === 0 || (totalPaginas <= 1 && !siempre)) return null
   return (
     <nav className={`flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground ${className}`} aria-label="Páginas">
       <span className="tabular-nums">

@@ -517,7 +517,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
           const solicitud = almacen.datos.solicitudes.find((s) => s.id === id)
           if (!solicitud) throw noEncontrado('No se encontró la solicitud.')
           exigirPermiso('enviar_a_archivo', solicitud, actor)
-          // Siempre pasa primero por Archivo Intermedio; a Archivo Externo sale después, desde allí.
+          // Siempre pasa primero por Archivo Intermedio; a Archivo Final sale después, desde allí.
           if (destino !== 'AI') throw datosInvalidos('Desde Digitalización todo pasa primero por Archivo Intermedio.')
           const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
           if (!responsable?.activo || !responsable.roles.some(esOperativo)) {

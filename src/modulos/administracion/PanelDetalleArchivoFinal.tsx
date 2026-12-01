@@ -48,7 +48,7 @@ export function PanelDetalleArchivoFinal({ fila, alCerrar }: { fila: FilaDeArchi
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   <span className="inline-flex items-center gap-1.5 text-primary">
                     <CheckCircle2 className="size-4" aria-hidden />
-                    Archivo Externo
+                    Archivo Final
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                     {fisico ? <FileText className="size-4" aria-hidden /> : <HardDrive className="size-4" aria-hidden />}
@@ -78,7 +78,7 @@ export function PanelDetalleArchivoFinal({ fila, alCerrar }: { fila: FilaDeArchi
                 {fisico && (
                   <dl className="space-y-2.5 py-3 font-mono">
                     <Dato etiqueta="Caja Archivo Intermedio">{intermedio?.caja.trim() || '—'}</Dato>
-                    <Dato etiqueta="Caja Archivo Externo">
+                    <Dato etiqueta="Caja Archivo Final">
                       <span className="text-primary">{despacho.cajaExterna || '—'}</span>
                     </Dato>
                     <Dato etiqueta="Contenedor">
