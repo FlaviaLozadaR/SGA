@@ -63,8 +63,8 @@ function CajasDeArchivo({ archivo }: { archivo: ProcesoDeCaja }) {
   const columnas = [...COLUMNAS_DE_CAJA, ...(externo ? ['Último envío'] : []), 'Opciones']
   const { gerencias, configuracion } = useDatosComunes()
   const actor = useActor()
-  const puedeCrear = puedeEnCajas('crear', actor.rol)
-  const puedeModificar = puedeEnCajas('modificar', actor.rol)
+  const puedeCrear = puedeEnCajas('crear', actor.rol, actor.esReemplazo)
+  const puedeModificar = puedeEnCajas('modificar', actor.rol, actor.esReemplazo)
   const [texto, setTexto] = useState('')
   const [gerenciaId, setGerenciaId] = useState('')
   const [abierta, setAbierta] = useState('')

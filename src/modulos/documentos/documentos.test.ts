@@ -602,7 +602,7 @@ describe('cajas', () => {
   it('valida los datos y el rol', async () => {
     const servicios = serviciosDePrueba(datos)
     expect((await rechazo(servicios.cajas.crear({ ...CAJA_MANT, gerenciaId: 'g-no' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })))?.codigo).toBe('datos_invalidos')
-    expect((await rechazo(servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-paola', rol: 'administrador' })))?.codigo).toBe('accion_no_permitida')
+    expect((await rechazo(servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-marco', rol: 'auxiliar' })))?.codigo).toBe('accion_no_permitida')
   })
 
   it('crear una caja deja su evento', async () => {

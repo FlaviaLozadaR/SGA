@@ -21,6 +21,8 @@ import {
   type RecoleccionFisica,
   type Solicitud,
  exigePdf,
+  esSupervisor,
+  auxiliaresDe,
 } from '@/modelo'
 import type { NuevaSolicitud, RepositorioSolicitudes } from '../contratos'
 import type { Almacen } from './almacen'
@@ -85,7 +87,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
     if (pedidos.length === 0) throw datosInvalidos('Marca quién atendió la solicitud en Control de Calidad.')
     const nombres = pedidos.map((id) => {
       const u = almacen.datos.usuarios.find((x) => x.id === id)
-      if (!u?.activo || !u.roles.includes('colaborador')) throw datosInvalidos('Quienes atienden Control de Calidad son Supervisores activos.')
+      if (!u?.activo || !u.roles.some(esSupervisor)) throw datosInvalidos('Quienes atienden Control de Calidad son Supervisores activos.')
       return u.nombre
     })
     return { ids: pedidos, nombres: nombres.join(', ') }
@@ -277,7 +279,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
       return demora(() =>
         almacen.transaccion(['solicitudes', 'historial'], () => {
           const solicitud = buscar(id)
-          if (actor.rol !== 'colaborador') throw accionNoPermitida('Solo el Supervisor corrige la fecha de recolección.')
+          if (!esSupervisor(actor.rol)) throw accionNoPermitida('Solo el Supervisor corrige la fecha de recolección.')
           if (!requiereUbicacion(solicitud.formato) || solicitud.estado === 'enviada' || solicitud.estado === 'cancelada') {
             throw accionNoPermitida(`${solicitud.codigoGenerico}: no tiene una recolección que corregir.`)
           }
@@ -321,9 +323,9 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
     designarReemplazos(ids, actor) {
       return demora(() =>
         almacen.transaccion(['usuarios', 'historial'], () => {
-          if (actor.rol !== 'colaborador') throw accionNoPermitida('Solo el Supervisor elige a quienes lo reemplazan para asignar solicitudes.')
+          if (!esSupervisor(actor.rol)) throw accionNoPermitida('Solo el Supervisor elige a quienes lo reemplazan.')
           const pedidos = [...new Set(ids)]
-          const suyos = almacen.datos.usuarios.find((x) => x.id === actor.usuarioId)?.auxiliaresIds ?? []
+          const suyos = auxiliaresDe(actor, almacen.datos.usuarios)
           for (const id of pedidos) {
             const u = almacen.datos.usuarios.find((x) => x.id === id)
             if (!u?.activo || !u.roles.includes('auxiliar') || !suyos.includes(id)) {
@@ -457,7 +459,7 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
       return demora(() =>
         almacen.transaccion(['solicitudes', 'historial'], () => {
           const solicitud = buscar(id)
-          if (actor.rol !== 'colaborador') throw accionNoPermitida('Solo los Supervisores verifican en Control de Calidad.')
+          if (!esSupervisor(actor.rol)) throw accionNoPermitida('Solo los Supervisores verifican en Control de Calidad.')
           if (solicitud.estado !== 'en_calidad') throw accionNoPermitida(`${solicitud.codigoGenerico}: no está en Control de Calidad.`)
           if (Boolean(solicitud.verificacionDeCalidad) === conforme) return structuredClone(solicitud)
           reemplazar({ ...solicitud, verificacionDeCalidad: conforme ? { porId: actor.usuarioId, fecha: ahora().slice(0, 19) } : null })

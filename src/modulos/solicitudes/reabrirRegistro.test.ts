@@ -79,13 +79,12 @@ describe('las reglas de «Reabrir registro»', () => {
     }
   })
 
-  it('lo hace cualquier Supervisor (el mismo que puede finalizar el registro), no el administrador', () => {
+  it('lo hace cualquier Supervisor (el mismo que puede finalizar el registro), y el administrador', () => {
     const s = solicitud('en_digitalizacion')
     expect(puedeEjecutar('reabrir', s, MARCO)).toBe(true)
     expect(puedeEjecutar('completar', solicitud('en_proceso'), MARCO)).toBe(true)
     for (const actor of [DANIELA, ARCHIVO, CALIDAD, FINAL]) expect(puedeEjecutar('reabrir', s, actor), actor.usuarioId).toBe(true)
-    expect(puedeEjecutar('reabrir', s, ADMIN)).toBe(false)
-    expect(motivoNoPermitido('reabrir', s, ADMIN)).toMatch(/Tu rol no permite/)
+    expect(puedeEjecutar('reabrir', s, ADMIN)).toBe(true)
     expect(motivoNoPermitido('reabrir', solicitud('completada'), MARCO)).toMatch(/ya está completada/)
   })
 })
@@ -105,10 +104,10 @@ describe('reabrir el registro de una solicitud', () => {
     expect((await sv.solicitudes.obtener('s-380')).estado).toBe('completada')
   })
 
-  it('la reabre cualquier Supervisor, no el administrador', async () => {
+  it('la reabre cualquier Supervisor; un Usuario no', async () => {
     const sv = nuevosServicios()
     await finalizada(sv)
-    await rechaza(sv.solicitudes.reabrirRegistro(SOLICITUD, ADMIN))
+    await rechaza(sv.solicitudes.reabrirRegistro(SOLICITUD, { usuarioId: 'u-oscar', rol: 'usuario' }))
     expect((await sv.solicitudes.obtener(SOLICITUD)).estado).toBe('en_digitalizacion')
     const reabierta = await sv.solicitudes.reabrirRegistro(SOLICITUD, DANIELA)
     expect(reabierta.estado).toBe('en_proceso')

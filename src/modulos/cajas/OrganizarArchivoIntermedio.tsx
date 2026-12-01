@@ -29,8 +29,8 @@ import { PanelLogDocumento } from './PanelLogDocumento'
 export function OrganizarArchivoIntermedio({ gerenciaInicial = '', cajaInicial = '', traidos = [] }: { gerenciaInicial?: string; cajaInicial?: string; traidos?: readonly string[] } = {}) {
   const actor = useActor()
   const { gerencias, configuracion } = useDatosComunes()
-  const puedeMover = puedeEnCajas('modificar', actor.rol)
-  const puedeCrear = puedeEnCajas('crear', actor.rol)
+  const puedeMover = puedeEnCajas('modificar', actor.rol, actor.esReemplazo)
+  const puedeCrear = puedeEnCajas('crear', actor.rol, actor.esReemplazo)
   // `null`: todavía no se eligió; vacío: todas las gerencias.
   const [gerenciaElegida, setGerencia] = useState<string | null>(gerenciaInicial || null)
   const [creando, setCreando] = useState(false)

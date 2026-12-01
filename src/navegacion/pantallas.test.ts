@@ -96,10 +96,11 @@ describe('catálogo de pantallas', () => {
       'nuevo-documento',
       'operaciones',
       'etiqueta',
-      'cajas',
       'archivo-final',
       'indicadores',
     ])
+    // Cajas le aparece solo mientras el Supervisor lo tenga de reemplazante.
+    expect(menuParaRol('auxiliar', true).map((p) => p.id)).toContain('cajas')
   })
 
   it('«Configuración» usa el icono de engranaje y no lleva una separación en el menú', () => {

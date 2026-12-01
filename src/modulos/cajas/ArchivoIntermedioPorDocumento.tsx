@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
-import { esArchivoIntermedio, type Documento, type Id } from '@/modelo'
+import { esArchivoIntermedio, type Documento, type Id, puedeEnCajas } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -26,7 +26,7 @@ const COLUMNAS = ['Cód. documento', 'Título / tipo', 'Solicitud', 'Gerencia', 
 /** Archivo Intermedio visto por documento: dónde quedó cada uno. Desde aquí se envía a Archivo Final; `texto` filtra la lista. */
 export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCambiar, seleccionCompartida, lugarDeEnvio }: { lugarDeEnvio: HTMLElement | null; texto: string; alVerLogDeSolicitud: (solicitudId: Id) => void; alCambiar: () => void; seleccionCompartida?: Seleccion }) {
   const actor = useActor()
-  const puedeEnviar = actor.rol === 'colaborador' || actor.rol === 'auxiliar' || actor.rol === 'administrador'
+  const puedeEnviar = puedeEnCajas('modificar', actor.rol, actor.esReemplazo)
   const [propios, setPropios] = useState<ReadonlySet<string>>(new Set())
   const marcados = seleccionCompartida?.marcados ?? propios
   const setMarcados = seleccionCompartida?.alMarcar ?? setPropios

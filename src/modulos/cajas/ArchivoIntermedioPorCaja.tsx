@@ -42,8 +42,8 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
   const actor = useActor()
   const { gerencias, configuracion } = useDatosComunes()
   // Con `soloEnvio` (en Operaciones) no se mueve ni se organiza: solo se envía a Archivo Final.
-  const puedeMover = !soloEnvio && puedeEnCajas('modificar', actor.rol)
-  const puedeEnviar = actor.rol === 'colaborador' || actor.rol === 'auxiliar' || actor.rol === 'administrador'
+  const puedeMover = !soloEnvio && puedeEnCajas('modificar', actor.rol, actor.esReemplazo)
+  const puedeEnviar = puedeEnCajas('modificar', actor.rol, actor.esReemplazo)
   const [gerenciaPropia, setGerencia] = useState('')
   // Si la pantalla trae el filtro junto a su buscador, manda ese.
   const gerenciaId = gerenciaElegida ?? gerenciaPropia
@@ -60,7 +60,7 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
   const [organizando, setOrganizando] = useState<Caja | 'marcados' | null>(null)
   // Fuera de Operaciones es la pantalla «Cajas»: salen todas, también las vacías, y se pueden crear y eliminar.
   const completa = !soloEnvio
-  const puedeCrear = completa && puedeEnCajas('crear', actor.rol)
+  const puedeCrear = completa && puedeEnCajas('crear', actor.rol, actor.esReemplazo)
   const [creando, setCreando] = useState(false)
   const [detalle, setDetalle] = useState('')
   const [vaciasMarcadas, setVaciasMarcadas] = useState<ReadonlySet<string>>(new Set())
@@ -212,6 +212,7 @@ export function ArchivoIntermedioPorCaja({ texto, alCambiar, soloEnvio = false, 
       {() => (
         <section className="space-y-3" aria-label="Archivo Intermedio">
           {soloEnvio &&
+            puedeEnviar &&
             lugarDeEnvio &&
             createPortal(
               <>

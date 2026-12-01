@@ -27,7 +27,7 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
     crear(datosCrudos: DatosCaja, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['cajas', 'historial'], () => {
-          if (!puedeEnCajas('crear', actor.rol)) throw accionNoPermitida('Tu rol no permite crear cajas.')
+          if (!puedeEnCajas('crear', actor.rol, actor.esReemplazo)) throw accionNoPermitida('Tu rol no permite crear cajas.')
           const datos: DatosCaja = {
             ...datosCrudos,
             ubicacion: datosCrudos.ubicacion.trim(),
@@ -80,7 +80,7 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
     actualizar(id: Id, cambios: CambiosDeCaja, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['cajas', 'historial'], () => {
-          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite modificar cajas.')
+          if (!puedeEnCajas('modificar', actor.rol, actor.esReemplazo)) throw accionNoPermitida('Tu rol no permite modificar cajas.')
           const actual = almacen.datos.cajas.find((c) => c.id === id)
           if (!actual) throw noEncontrado('La caja indicada no existe.')
           const otros = Object.keys(cambios).filter((k) => k !== 'gerenciaId' && k !== 'ubicacion' && (cambios[k as keyof CambiosDeCaja] ?? '') !== (actual[k as keyof CambiosDeCaja] ?? ''))
@@ -123,7 +123,7 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
     marcarCerrada(id: Id, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['cajas', 'solicitudes', 'historial'], () => {
-          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite cerrar cajas.')
+          if (!puedeEnCajas('modificar', actor.rol, actor.esReemplazo)) throw accionNoPermitida('Tu rol no permite cerrar cajas.')
           const caja = almacen.datos.cajas.find((c) => c.id === id)
           if (!caja) throw noEncontrado('La caja indicada no existe.')
           if (caja.estado === 'cerrada' || caja.proceso === 'CE') throw accionNoPermitida(`La caja ${caja.numero} ya no se puede cambiar.`)
@@ -144,7 +144,7 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
     reabrir(id: Id, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['cajas', 'solicitudes', 'historial'], () => {
-          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite reabrir cajas.')
+          if (!puedeEnCajas('modificar', actor.rol, actor.esReemplazo)) throw accionNoPermitida('Tu rol no permite reabrir cajas.')
           const caja = almacen.datos.cajas.find((c) => c.id === id)
           if (!caja) throw noEncontrado('La caja indicada no existe.')
           const antigua = caja.estado === 'cerrada'
@@ -166,7 +166,7 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
     eliminar(id: Id, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['cajas', 'contenedores', 'documentos', 'historial'], () => {
-          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite eliminar cajas.')
+          if (!puedeEnCajas('modificar', actor.rol, actor.esReemplazo)) throw accionNoPermitida('Tu rol no permite eliminar cajas.')
           const caja = almacen.datos.cajas.find((c) => c.id === id)
           if (!caja) throw noEncontrado('La caja indicada no existe.')
           // Solo importan los documentos: los lotes que apunten a una caja vacía no impiden eliminarla.
@@ -183,7 +183,7 @@ export function crearRepositorioCajas(almacen: Almacen, ahora: () => string): Re
     cerrar(params: { cajaOrigenId: Id; cajaDestinoId: Id; movimientos: { documentoId: Id; contenedor: string }[] }, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['cajas', 'documentos', 'historial'], () => {
-          if (!puedeEnCajas('cerrar', actor.rol)) throw accionNoPermitida('Tu rol no permite cerrar cajas.')
+          if (!puedeEnCajas('cerrar', actor.rol, actor.esReemplazo)) throw accionNoPermitida('Tu rol no permite cerrar cajas.')
 
           const origen = almacen.datos.cajas.find((c) => c.id === params.cajaOrigenId)
           if (!origen) throw noEncontrado('La caja de origen no existe.')

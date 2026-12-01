@@ -15,7 +15,7 @@ describe('verificación en Control de Calidad', () => {
     const servicios = serviciosDePrueba(copia, null)
     expect((await servicios.solicitudes.verificarCalidad(solicitud.id, true, SUPERVISOR)).verificacionDeCalidad?.porId).toBe('u-lucia')
     expect((await servicios.solicitudes.verificarCalidad(solicitud.id, false, SUPERVISOR)).verificacionDeCalidad).toBeNull()
-    for (const rol of ['auxiliar', 'administrador'] as const) {
+    for (const rol of ['auxiliar', 'usuario'] as const) {
       await expect(servicios.solicitudes.verificarCalidad(solicitud.id, true, { usuarioId: 'u-marco', rol })).rejects.toThrow(/Supervisores/)
     }
     const eventos = await listarTodo(servicios.historial, { filtros: { entidad: 'solicitud', entidadId: solicitud.id } })

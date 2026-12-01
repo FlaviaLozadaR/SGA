@@ -27,7 +27,7 @@ export function MarcaCerrada({ caja }: { caja: Caja }) {
 export function BotonCierre({ caja, alCambiar, tamano = 'sm' }: { caja: Caja; alCambiar: () => void; tamano?: 'sm' | 'icon-sm' }) {
   const actor = useActor()
   const [guardando, setGuardando] = useState(false)
-  if (!puedeEnCajas('modificar', actor.rol)) return null
+  if (!puedeEnCajas('modificar', actor.rol, actor.esReemplazo)) return null
   const cerrada = Boolean(caja.cierre) || caja.estado === 'cerrada'
   // Una abierta en custodia externa no se cierra desde aquí.
   const fija = !cerrada && caja.proceso === 'CE'

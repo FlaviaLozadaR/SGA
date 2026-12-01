@@ -19,6 +19,7 @@ import {
 const digitalizacion: Actor = { usuarioId: 'u-ruben', rol: 'auxiliar' }
 const produccion: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' }
 const admin: Actor = { usuarioId: 'u-paola', rol: 'administrador' }
+const solicitante: Actor = { usuarioId: 'u-oscar', rol: 'usuario' }
 
 const doc = (estado: Documento['estado'], limpieza: Documento['limpieza'] = null) => ({ estado, limpieza })
 const pagina = (numero: number, estadoLimpieza: Pagina['estadoLimpieza'] = 'limpia', extra: Partial<Pagina> = {}): Pagina => ({
@@ -59,10 +60,11 @@ describe('estadoDeCola', () => {
 })
 
 describe('permisos', () => {
-  it('cualquier Supervisor sube escaneos; el administrador solo ve el estado', () => {
+  it('suben escaneos el Supervisor, el Auxiliar y el administrador; un Usuario no', () => {
     expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), digitalizacion)).toBeNull()
     expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), produccion)).toBeNull()
-    for (const actor of [admin]) {
+    expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), admin)).toBeNull()
+    for (const actor of [solicitante]) {
       expect(motivoNoPuedeSubirEscaneo(doc('por_digitalizar'), actor)).toMatch(/Solo un Supervisor/)
       expect(motivoNoPuedeCorregir(doc('en_calidad', 'limpio'), actor)).toMatch(/Solo un Supervisor/)
       expect(motivoNoPuedeCancelarLimpieza(doc('en_digitalizacion', 'limpiando'), actor)).toMatch(/Solo un Supervisor/)

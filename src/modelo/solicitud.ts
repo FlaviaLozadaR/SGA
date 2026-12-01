@@ -1,6 +1,6 @@
 import type { ActividadMedida } from './tiempos'
 import type { FechaHoraISO, FechaISO, Id, NivelSeguridad, Rol } from './comunes'
-import { esSolicitante, puede, puedeAsignarSolicitudes, puedeCrearSolicitud, puedeRecibirSolicitudes } from './permisos'
+import { esSolicitante, puede, esSupervisor, puedeAsignarSolicitudes, puedeCrearSolicitud, puedeRecibirSolicitudes } from './permisos'
 
 /**
  * Único lugar que define los estados de la solicitud, qué transiciones se
@@ -176,12 +176,12 @@ function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): 
       return puede('registrar_documentos', actor.rol)
     case 'enviar_a_digitalizacion':
     case 'devolver_a_produccion':
-      return actor.rol === 'colaborador'
+      return esSupervisor(actor.rol)
     case 'enviar_a_archivo':
-      return actor.rol === 'colaborador' || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)
+      return esSupervisor(actor.rol) || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)
     case 'enviar_a_calidad':
       // La pasa a Calidad quien la trabajó (el responsable) o el Supervisor.
-      return actor.rol === 'colaborador' || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)
+      return esSupervisor(actor.rol) || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)
   }
 }
 

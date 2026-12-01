@@ -6,7 +6,7 @@ import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 
 const SILVIA: Actor = { usuarioId: 'u-silvia', rol: 'auxiliar' }
 /** Quien no puede decidir: el administrador solo administra. */
-const OTROS: Actor[] = [{ usuarioId: 'u-paola', rol: 'administrador' }]
+const OTROS: Actor[] = [{ usuarioId: 'u-oscar', rol: 'usuario' }]
 const HORA = '2026-11-05T10:30:00'
 const LOTE = 'l-2026-0162'
 

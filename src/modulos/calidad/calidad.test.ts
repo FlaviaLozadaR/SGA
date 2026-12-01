@@ -7,7 +7,7 @@ import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 
 const SILVIA: Actor = { usuarioId: 'u-silvia', rol: 'auxiliar' }
 /** Quien no puede decidir: el administrador solo administra. */
-const OTROS: Actor[] = [{ usuarioId: 'u-paola', rol: 'administrador' }]
+const OTROS: Actor[] = [{ usuarioId: 'u-oscar', rol: 'usuario' }]
 
 function clonar(): DatosEjemplo {
   return JSON.parse(JSON.stringify(originales)) as DatosEjemplo
@@ -100,7 +100,7 @@ describe('aprobar', () => {
 })
 
 describe('permisos', () => {
-  it('solo un Supervisor aprueba; el administrador solo ve el estado y nada cambia', async () => {
+  it('solo quien trabaja el flujo aprueba; un Usuario no, y nada cambia', async () => {
     for (const actor of OTROS) {
       await expect(servicios.calidad.aprobar(a.id, actor)).rejects.toThrow(/Solo un Supervisor/)
     }

@@ -25,6 +25,8 @@ const DIGITALIZACION = actorDe('colaborador', 'u-ruben')
 const CALIDAD = actorDe('colaborador', 'u-silvia')
 const ARCHIVO = actorDe('colaborador', 'u-lucia')
 const ADMIN = actorDe('administrador', 'u-paola')
+/** Un Auxiliar que no es reemplazante: no maneja cajas. */
+const SIN_PERMISO = actorDe('auxiliar', 'u-marco')
 const COLABORADORES = [PRODUCCION, DIGITALIZACION, CALIDAD, ARCHIVO]
 
 const CAJA: DatosCaja = {
@@ -82,19 +84,20 @@ const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
 }
 
 describe('la tabla de permisos de cajas', () => {
-  it('tiene una fila por acción; las cajas son de los Supervisores y las etiquetas también del administrador', () => {
+  it('tiene una fila por acción; las cajas son del Supervisor y el administrador, y las etiquetas de todo el equipo', () => {
     expect(Object.keys(PERMISOS_DE_CAJAS).sort()).toEqual([...ACCIONES_DE_CAJAS].sort())
-    // Todo lo de cajas lo hacen el Supervisor y el Auxiliar; el administrador además imprime etiquetas.
     for (const accion of ACCIONES_DE_CAJAS) {
-      const esperado = [...ROLES_COLABORADORES, ...(accion === 'imprimir_etiqueta' ? ['administrador'] : [])].sort()
+      const esperado = (accion === 'imprimir_etiqueta' ? [...ROLES_COLABORADORES, 'administrador'] : ['colaborador', 'administrador']).sort()
       expect([...PERMISOS_DE_CAJAS[accion]].sort(), accion).toEqual(esperado)
     }
   })
 
-  it('el administrador no cambia: no gestiona cajas', () => {
+  it('un Auxiliar solo maneja cajas mientras es reemplazante', () => {
     for (const accion of ACCIONES_DE_CAJAS) {
-      expect(puedeEnCajas(accion, 'colaborador'), accion).toBe(true)
-      expect(puedeEnCajas(accion, 'administrador'), accion).toBe(accion === 'imprimir_etiqueta')
+      expect(puedeEnCajas(accion, 'administrador'), accion).toBe(true)
+      expect(puedeEnCajas(accion, 'auxiliar'), accion).toBe(accion === 'imprimir_etiqueta')
+      expect(puedeEnCajas(accion, 'auxiliar', true), accion).toBe(true)
+      expect(puedeEnCajas(accion, 'usuario', true), accion).toBe(false)
     }
   })
 
@@ -137,7 +140,7 @@ describe('crear, modificar y cerrar cajas', () => {
     const ajena = await sv.cajas.crear({ ...CAJA, numero: undefined, gerenciaId: 'g-sup' }, PRODUCCION)
 
     await rechaza(sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: ajena.id, contenedor: 'Cosido 01' }, PRODUCCION), 'datos_invalidos')
-    await rechaza(sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: otra.id, contenedor: 'Cosido 01' }, ADMIN), 'accion_no_permitida')
+    await rechaza(sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: otra.id, contenedor: 'Cosido 01' }, SIN_PERMISO), 'accion_no_permitida')
 
     const [movido] = await sv.documentos.moverEnArchivoIntermedio([doc.id], { cajaId: otra.id, contenedor: 'Cosido 07' }, PRODUCCION)
     expect(movido).toMatchObject({ cajaId: otra.id, contenedor: 'Cosido 07', cajasPorEtapa: { archivo_intermedio: otra.numero } })
@@ -156,7 +159,7 @@ describe('crear, modificar y cerrar cajas', () => {
     const sv = nuevosServicios()
     const caja = await sv.cajas.crear({ ...CAJA, numero: undefined }, PRODUCCION)
     await sv.contenedores.crear({ cajaId: caja.id, texto: '03' }, PRODUCCION)
-    await rechaza(sv.contenedores.eliminar(caja.id, '03', ADMIN), 'accion_no_permitida')
+    await rechaza(sv.contenedores.eliminar(caja.id, '03', SIN_PERMISO), 'accion_no_permitida')
     await sv.contenedores.eliminar(caja.id, '3', PRODUCCION)
     expect((await listarTodo(sv.contenedores)).filter((c) => c.cajaId === caja.id)).toEqual([])
     const ocupada = (await listarTodo(sv.documentos)).find((d) => d.cajaId === 'cx-380' && d.contenedor && d.estado === 'publicado')!
@@ -167,20 +170,20 @@ describe('crear, modificar y cerrar cajas', () => {
     const sv = nuevosServicios()
     await rechaza(sv.cajas.eliminar('cx-401', PRODUCCION), 'accion_no_permitida')
     const nueva = await sv.cajas.crear({ ...CAJA, numero: undefined }, PRODUCCION)
-    await rechaza(sv.cajas.eliminar(nueva.id, ADMIN), 'accion_no_permitida')
+    await rechaza(sv.cajas.eliminar(nueva.id, SIN_PERMISO), 'accion_no_permitida')
     await sv.cajas.eliminar(nueva.id, PRODUCCION)
     expect((await listarTodo(sv.cajas)).some((c) => c.id === nueva.id)).toBe(false)
     expect((await sv.cajas.crear({ ...CAJA, numero: undefined }, PRODUCCION)).id).not.toBe(nueva.id)
   })
 
-  it('lo puede hacer cualquier Supervisor, no el administrador', async () => {
+  it('lo puede hacer cualquier Supervisor y el administrador, no un Auxiliar', async () => {
     const sv = nuevosServicios()
-    for (const actor of COLABORADORES) {
+    for (const actor of [...COLABORADORES, ADMIN]) {
       const caja = await sv.cajas.crear(CAJA, actor)
       const cambiada = await sv.cajas.actualizar(caja.id, { ubicacion: `Vagón de ${actor.rol}` }, actor)
       expect(cambiada.ubicacion).toBe(`Vagón de ${actor.rol}`)
     }
-    for (const actor of [ADMIN]) {
+    for (const actor of [SIN_PERMISO]) {
       await rechaza(sv.cajas.crear(CAJA, actor), 'accion_no_permitida')
     }
   })

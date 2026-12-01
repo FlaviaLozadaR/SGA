@@ -5,7 +5,7 @@ import { listarTodo } from '@/servicios'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 
 const supervisor = { usuarioId: 'u-lucia', rol: 'colaborador' as const }
-const auxiliar = { usuarioId: 'u-marco', rol: 'auxiliar' as const }
+const auxiliar = { usuarioId: 'u-marco', rol: 'auxiliar' as const, esReemplazo: true }
 
 /** La caja de ejemplo en Archivo Intermedio, con sus documentos publicados de una misma solicitud. */
 async function preparar() {

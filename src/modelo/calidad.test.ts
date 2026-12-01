@@ -13,7 +13,7 @@ import {
 } from './calidad'
 
 const calidad: Actor = { usuarioId: 'u-silvia', rol: 'auxiliar' }
-const otros: Actor[] = [{ usuarioId: 'u-paola', rol: 'administrador' }]
+const otros: Actor[] = [{ usuarioId: 'u-oscar', rol: 'usuario' }]
 
 const pagina = (numero: number, estadoLimpieza: Pagina['estadoLimpieza'] = 'limpia', extra: Partial<Pagina> = {}): Pagina => ({
   id: `p${numero}`,

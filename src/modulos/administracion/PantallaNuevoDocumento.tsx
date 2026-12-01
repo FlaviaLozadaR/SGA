@@ -27,7 +27,7 @@ import { descriptoresDelTipo } from '../documentos/campos'
 import { sugerenciasDelOcr } from '../documentos/sugerencias'
 import { LectorOcrDelDocumento, type LecturaAplicada } from './LectorOcrDelDocumento'
 import type { ResultadoOcr } from '@/servicios'
-import { exigePdf, textoSinResponsable, ETIQUETAS_ROL, esOperativo, motivoNoPermitidoDocumento, motivoNoPuedeRegistrarEn, type CajaYContenedor, type ClaveDeAnotacion, ETAPAS_DE_TRABAJO, cajasDeCadaEtapa, type Documento, type Proveedor, cajasParaGuardar, siguienteCodigoBarras, compartidoDeLaSolicitud, esArchivoFinal, ETIQUETAS_PROCESO_DE_CAJA, motivoCajaDeOtraGerencia, puedeEnCajas } from '@/modelo'
+import { exigePdf, textoSinResponsable, ETIQUETAS_ROL, esOperativo, motivoNoPermitidoDocumento, motivoNoPuedeRegistrarEn, type CajaYContenedor, type ClaveDeAnotacion, ETAPAS_DE_TRABAJO, cajasDeCadaEtapa, type Documento, type Proveedor, cajasParaGuardar, siguienteCodigoBarras, compartidoDeLaSolicitud, esArchivoFinal, ETIQUETAS_PROCESO_DE_CAJA, motivoCajaDeOtraGerencia, puedeEnCajas, esSupervisor, puede } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
@@ -366,7 +366,7 @@ export function PantallaNuevoDocumento() {
   const faltaDescripcion = (valores.titulo ?? '').trim() === ''
   const enControlDeCalidad = solicitud?.estado === 'en_calidad'
   /** El Supervisor verifica la solicitud completa, una sola vez. */
-  const verificando = enControlDeCalidad && actor.rol === 'colaborador'
+  const verificando = enControlDeCalidad && esSupervisor(actor.rol)
   const verificacion = solicitud?.verificacionDeCalidad ?? null
   useEffect(() => setConforme(Boolean(verificacion)), [solicitudId, verificacion?.fecha]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -436,18 +436,18 @@ export function PantallaNuevoDocumento() {
   }
 
   /** Producción → Control de Calidad: la pasa quien la trabajó (el responsable) o el Supervisor. */
-  const puedeEnviarACalidad = Boolean(solicitud && documentoEditado && solicitud.estado === 'en_proceso' && (actor.rol === 'colaborador' || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)))
+  const puedeEnviarACalidad = Boolean(solicitud && documentoEditado && solicitud.estado === 'en_proceso' && (esSupervisor(actor.rol) || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)))
   const supervisores = usuarios.filter((u) => u.activo && u.roles.includes('colaborador'))
 
   /** Control de Calidad → Digitalización: la pasa el Supervisor que revisó. */
-  const puedeEnviarADigitalizacion = Boolean(solicitud && documentoEditado && solicitud.estado === 'en_calidad' && actor.rol === 'colaborador')
+  const puedeEnviarADigitalizacion = Boolean(solicitud && documentoEditado && solicitud.estado === 'en_calidad' && esSupervisor(actor.rol))
   const responsablesPosibles = usuarios.filter((u) => u.activo && u.roles.some(esOperativo))
   // Quien trabajó la solicitud en Producción: lo que quedó anotado al enviarla a Calidad o, si no, quien registró el documento.
   const candidatoDeProduccion = solicitud?.responsableDeProduccionId ?? documentoEditado?.gestorId ?? ''
   const quienHizoProduccion = responsablesPosibles.some((u) => u.id === candidatoDeProduccion) ? candidatoDeProduccion : ''
 
   /** Digitalización → Archivo: la pasa quien digitalizó (el responsable) o el Supervisor. */
-  const puedeEnviarAlArchivo = Boolean(solicitud && documentoEditado && !yaPaso && solicitud.estado === 'en_digitalizacion' && (actor.rol === 'colaborador' || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)))
+  const puedeEnviarAlArchivo = Boolean(solicitud && documentoEditado && !yaPaso && solicitud.estado === 'en_digitalizacion' && (esSupervisor(actor.rol) || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)))
   const quienDigitaliza = responsablesPosibles.some((u) => u.id === solicitud?.responsableId) ? (solicitud?.responsableId ?? '') : ''
 
   async function cargarPdf(archivo: File, paginas: number | null) {
@@ -530,9 +530,9 @@ export function PantallaNuevoDocumento() {
 
   /** Ingreso dura hasta que se decide terminarlo, con los documentos que se hayan registrado. */
   const enIngreso = Boolean(solicitud && (solicitud.estado === 'recibida' || solicitud.estado === 'asignada'))
-  const puedeTerminarIngreso = enIngreso && documentosDeLaSolicitud.length > 0 && (actor.rol === 'colaborador' || actor.rol === 'auxiliar')
+  const puedeTerminarIngreso = enIngreso && documentosDeLaSolicitud.length > 0 && puede('registrar_documentos', actor.rol)
   /** En Control de Calidad, con demasiados errores el Supervisor devuelve la solicitud completa. */
-  const puedeDevolver = solicitud?.estado === 'en_calidad' && actor.rol === 'colaborador'
+  const puedeDevolver = solicitud?.estado === 'en_calidad' && esSupervisor(actor.rol)
 
   async function pedirTerminarIngreso() {
     // Lo que se esté editando se guarda primero; algo escrito y sin guardar no se deja atrás.
@@ -965,7 +965,7 @@ export function PantallaNuevoDocumento() {
               }
               exigidas={exigidas}
               opcionesDeCaja={opcionesDeCaja}
-              puedeCrearCajas={puedeEnCajas('crear', actor.rol)}
+              puedeCrearCajas={puedeEnCajas('crear', actor.rol, actor.esReemplazo)}
               codigoDeBarras={codigoDeBarras}
               folio={solicitud && !fisico ? folioDeLoDigital : folio}
               alCambiarFolio={(valor: string) => {

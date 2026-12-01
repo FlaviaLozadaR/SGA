@@ -36,16 +36,16 @@ describe('de Archivo Intermedio a Archivo Final (Archivo Final)', () => {
     expect(segundo[0]!.despachoExterno?.remesa).toBe('REM-2026-0002')
   })
 
-  it('pide la caja y el contenedor, solo lo despacha el Supervisor o un Auxiliar, y no repite un documento ya despachado', async () => {
+  it('pide la caja y el contenedor, solo lo despacha el Supervisor o un Auxiliar reemplazante, y no repite un documento ya despachado', async () => {
     const { copia, ids } = enIntermedio()
     const sv = serviciosDePrueba(copia)
     await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: '', contenedor: 'K' }, supervisor)).rejects.toThrow(/Caja de Archivo Final/)
     await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: ' ' }, supervisor)).rejects.toThrow(/Caja de Archivo Final/)
     await expect(sv.documentos.despacharAArchivoExterno([], { cajaExterna: 'C', contenedor: 'K' }, supervisor)).rejects.toThrow()
-    for (const actor of [{ usuarioId: 'u-oscar', rol: 'usuario' }] as const) {
+    for (const actor of [{ usuarioId: 'u-oscar', rol: 'usuario' }, { usuarioId: 'u-marco', rol: 'auxiliar' }] as const) {
       await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: 'K' }, actor), actor.rol).rejects.toThrow()
     }
-    await sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: 'K' }, { usuarioId: 'u-marco', rol: 'auxiliar' })
+    await sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: 'K' }, { usuarioId: 'u-marco', rol: 'auxiliar', esReemplazo: true })
     await expect(sv.documentos.despacharAArchivoExterno(ids, { cajaExterna: 'C', contenedor: 'K' }, supervisor)).rejects.toThrow(/Archivo Intermedio/)
   })
 

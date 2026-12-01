@@ -73,7 +73,7 @@ export function InicioCompartido() {
                 Crear documento (OCR)
               </Link>
             </Button>
-            {rol === 'colaborador' && <BotonReemplazante />}
+            {(rol === 'colaborador' || rol === 'administrador') && <BotonReemplazante />}
           </>
         }
       />

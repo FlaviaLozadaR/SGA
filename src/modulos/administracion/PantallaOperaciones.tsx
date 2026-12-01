@@ -10,7 +10,7 @@ import { useConsulta } from '@/hooks/useConsulta'
 import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { rutaGerencia } from '@/lib/gerencias'
-import { textoSinResponsable, cajasDelDocumento, motivoNoPuedeRegistrarEn, type Documento, type Solicitud } from '@/modelo'
+import { textoSinResponsable, cajasDelDocumento, motivoNoPuedeRegistrarEn, type Documento, type Solicitud, puedeEnCajas } from '@/modelo'
 import { esOperativo, puedeAsignarSolicitudes } from '@/modelo/permisos'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
@@ -194,7 +194,7 @@ export function PantallaOperaciones() {
                 </div>
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
                 <div ref={setLugarDeEnvio} className="contents" />
-                {actor.rol !== 'usuario' && (
+                {puedeEnCajas('modificar', actor.rol, actor.esReemplazo) && (
                   <Link
                     to="/cajas"
                     state={{ marcados: [...marcadosAI] }}

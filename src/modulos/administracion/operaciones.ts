@@ -1,5 +1,5 @@
 import { normalizarTexto } from '@/lib/texto'
-import { ACCION_CORREGIR_RECOLECCION, esArchivoFinal, puedeEjecutar, type Actor, type Documento, type EventoHistorial, type Id, type Solicitud } from '@/modelo'
+import { ACCION_CORREGIR_RECOLECCION, esArchivoFinal, puedeEjecutar, type Actor, type Documento, type EventoHistorial, type Id, type Solicitud, esSupervisor } from '@/modelo'
 import type { Etapa } from '../inicio/etapas'
 import { etapaDe } from '../inicio/etapas'
 import { etapaDelDocumento } from './repositorio'
@@ -112,7 +112,7 @@ export function contarPorEtapa(filas: readonly FilaDeOperaciones[]): Record<Pest
  */
 export function transicionesDeEtapa(fila: FilaDeOperaciones, actor: Actor): TransicionDeEtapa[] {
   // Pasa a Ingreso quien recogió (el responsable asignado) o el Supervisor, y solo lo físico: lo digital entra directo a Ingreso.
-  const quienPuede = actor.rol === 'colaborador' || (fila.solicitud.responsableId !== null && fila.solicitud.responsableId === actor.usuarioId)
+  const quienPuede = esSupervisor(actor.rol) || (fila.solicitud.responsableId !== null && fila.solicitud.responsableId === actor.usuarioId)
   if (!fila.documento && fila.etapa === 'recoleccion' && quienPuede && puedeEjecutar('recibir', fila.solicitud, actor)) {
     return [{ destino: 'ingreso', accion: 'recibir' }]
   }

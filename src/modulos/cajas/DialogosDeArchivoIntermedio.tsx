@@ -144,7 +144,7 @@ export function DialogoEnviarAExterno({ envio, todos, cajas, actor, alCerrar, al
   }
 
   const nueva = (gerenciaId: string, para: string) =>
-    puedeEnCajas('crear', actor.rol) && (
+    puedeEnCajas('crear', actor.rol, actor.esReemplazo) && (
       <Button type="button" variant="outline" className="h-9 shrink-0" onClick={() => setCreando({ gerenciaId, para })}>
         <Plus aria-hidden />
         Nueva caja de Archivo Final

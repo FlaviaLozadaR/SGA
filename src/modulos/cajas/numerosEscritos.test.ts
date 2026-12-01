@@ -5,7 +5,7 @@ import { listarTodo } from '@/servicios'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 
 const SUPERVISOR: Actor = { usuarioId: 'u-lucia', rol: 'colaborador' }
-const AUXILIAR: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' }
+const AUXILIAR: Actor = { usuarioId: 'u-marco', rol: 'auxiliar', esReemplazo: true }
 const CAJA: DatosCaja = {
   numero: 'C-100',
   tipo: 'temporal',
@@ -38,7 +38,7 @@ describe('el número de caja y de contenedor lo escribe el Supervisor', () => {
     expect(problemasDeCaja(CAJA)).toEqual([])
   })
 
-  it('el Supervisor y el Auxiliar crean cajas y contenedores', async () => {
+  it('el Supervisor y el Auxiliar reemplazante crean cajas y contenedores', async () => {
     const s = nuevos()
     const caja = await s.cajas.crear(CAJA, AUXILIAR)
     const contenedor = await s.contenedores.crear({ cajaId: caja.id, texto: 'Cosido 01' }, AUXILIAR)

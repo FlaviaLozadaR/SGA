@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { fechaLocalHoy } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
-import type { Caja, Usuario } from '@/modelo'
+import { puedeEnCajas, type Caja, type Usuario } from '@/modelo'
 import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
@@ -47,6 +47,8 @@ type ValoresCaja = z.infer<typeof esquemaCaja>
 export function PanelCaja({ gerenciaId, cajas, usuarios, conteoPorCaja, descripcionSugerida, alCrearCaja }: Props) {
   const { control, watch, setValue, formState } = useFormContext<ValoresFormulario>()
   const { configuracion } = useDatosComunes()
+  const actor = useActor()
+  const puedeCrear = puedeEnCajas('crear', actor.rol, actor.esReemplazo)
   const [creando, setCreando] = useState(false)
   const tipoCaja = watch('tipoCaja')
   const cajaElegida = watch('cajaId')
@@ -128,13 +130,15 @@ export function PanelCaja({ gerenciaId, cajas, usuarios, conteoPorCaja, descripc
                 )}
               />
               {disponibles.length === 0 && (
-                <p className="text-sm text-muted-foreground">No hay cajas {tipoCaja === 'temporal' ? 'temporales' : 'definitivas'} abiertas de esta gerencia. Crea una nueva.</p>
+                <p className="text-sm text-muted-foreground">No hay cajas {tipoCaja === 'temporal' ? 'temporales' : 'definitivas'} abiertas de esta gerencia. {puedeCrear ? 'Crea una nueva.' : 'Pídele al Supervisor que la cree.'}</p>
               )}
               {/* Sin cajas que elegir, este botón es a donde va el foco si falta la caja. */}
-              <Button type="button" variant="outline" size="sm" data-clave={disponibles.length === 0 ? 'cajaId' : undefined} onClick={() => setCreando(true)}>
-                <Plus aria-hidden />
-                Crear caja nueva
-              </Button>
+              {puedeCrear && (
+                <Button type="button" variant="outline" size="sm" data-clave={disponibles.length === 0 ? 'cajaId' : undefined} onClick={() => setCreando(true)}>
+                  <Plus aria-hidden />
+                  Crear caja nueva
+                </Button>
+              )}
             </div>
           )}
         </Campo>

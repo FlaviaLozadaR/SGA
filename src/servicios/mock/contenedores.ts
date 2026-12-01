@@ -94,7 +94,7 @@ export function crearRepositorioContenedores(almacen: Almacen, ahora: () => stri
     crear({ cajaId, texto }, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['contenedores', 'historial'], () => {
-          if (!puedeEnCajas('crear', actor.rol)) throw accionNoPermitida('Solo el Supervisor o un Auxiliar crea contenedores.')
+          if (!puedeEnCajas('crear', actor.rol, actor.esReemplazo)) throw accionNoPermitida('Solo el Supervisor, el Administrador o un Auxiliar reemplazante crea contenedores.')
           const caja = almacen.datos.cajas.find((c) => c.id === cajaId)
           if (!caja) throw noEncontrado('La caja no existe.')
           if (caja.estado === 'cerrada') throw accionNoPermitida(`La caja ${caja.numero} está cerrada: ya no admite contenedores nuevos.`)
@@ -111,7 +111,7 @@ export function crearRepositorioContenedores(almacen: Almacen, ahora: () => stri
     eliminar(cajaId: Id, texto: string, actor: Actor) {
       return demora(() =>
         almacen.transaccion(['contenedores', 'historial'], () => {
-          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite quitar cosidos.')
+          if (!puedeEnCajas('modificar', actor.rol, actor.esReemplazo)) throw accionNoPermitida('Tu rol no permite quitar cosidos.')
           const caja = almacen.datos.cajas.find((c) => c.id === cajaId)
           if (!caja) throw noEncontrado('La caja no existe.')
           if (caja.cierre) throw accionNoPermitida(`La caja ${caja.numero} está cerrada: reábrela para quitar cosidos.`)

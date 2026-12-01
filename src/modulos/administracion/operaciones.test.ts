@@ -94,9 +94,9 @@ describe('cambios de etapa disponibles en Operaciones', () => {
     const paso = [{ destino: 'ingreso', accion: 'recibir' }]
     expect(transicionesDeEtapa(asignada, { usuarioId: 'u-marco', rol: 'auxiliar' })).toEqual(paso)
     expect(transicionesDeEtapa(asignada, { usuarioId: 'u-lucia', rol: 'colaborador' })).toEqual(paso)
-    // Otro Auxiliar, el administrador o quien pidió no la pasan.
+    // El administrador sí; otro Auxiliar o quien pidió no la pasan.
     expect(transicionesDeEtapa(asignada, { usuarioId: 'u-ruben', rol: 'auxiliar' })).toEqual([])
-    expect(transicionesDeEtapa(asignada, administrador)).toEqual([])
+    expect(transicionesDeEtapa(asignada, administrador)).toEqual(paso)
     expect(transicionesDeEtapa(asignada, { usuarioId: 'u-oscar', rol: 'usuario' })).toEqual([])
   })
 
@@ -153,12 +153,12 @@ describe('Producción → Control de Calidad', () => {
     await expect(mal.solicitudes.enviarACalidad('s-405', samuel)).rejects.toThrow(/folio/)
   })
 
-  it('no la pasa otro Auxiliar, el administrador ni quien la pidió, ni desde otra etapa', async () => {
+  it('no la pasa otro Auxiliar ni quien la pidió, ni desde otra etapa', async () => {
     const { copia, completo } = enProduccion()
     copia.documentos.find((d) => d.id === completo.id)!.cajasPorEtapa = { trabajo: '3' }
     copia.documentos.find((d) => d.id === completo.id)!.contenedoresPorEtapa = { trabajo: '12' }
     const sv = serviciosDePrueba(copia)
-    for (const actor of [{ usuarioId: 'u-hever', rol: 'auxiliar' }, { usuarioId: 'u-paola', rol: 'administrador' }, { usuarioId: 'u-oscar', rol: 'usuario' }] as const) {
+    for (const actor of [{ usuarioId: 'u-hever', rol: 'auxiliar' }, { usuarioId: 'u-oscar', rol: 'usuario' }] as const) {
       await expect(sv.solicitudes.enviarACalidad('s-405', actor), actor.rol).rejects.toThrow()
     }
     const recibida = datos.solicitudes.find((s) => s.estado === 'recibida')!
@@ -363,11 +363,11 @@ describe('cambiar el responsable desde Operaciones', () => {
     await expect(sv.solicitudes.asignar([cerrada.id], 'u-marco', { usuarioId: 'u-lucia', rol: 'colaborador' })).rejects.toThrow()
   })
 
-  it('solo el Supervisor asigna desde Operaciones, y el cambio queda auditado; ni el Auxiliar ni el administrador pueden', async () => {
+  it('el Supervisor y el administrador asignan desde Operaciones, y el cambio queda auditado; el Auxiliar no', async () => {
     const sv = serviciosDePrueba(structuredClone(datos))
     const solicitud = datos.solicitudes.find((s) => (ESTADOS_REASIGNABLES as readonly string[]).includes(s.estado))!
     const destino = datos.usuarios.find((u) => u.activo && u.roles.some((rol) => rol === 'colaborador' || rol === 'auxiliar') && u.id !== 'u-lucia' && u.id !== solicitud.responsableId)!
-    for (const actor of [{ usuarioId: 'u-paola', rol: 'administrador' }, { usuarioId: 'u-marco', rol: 'auxiliar' }] as const) {
+    for (const actor of [{ usuarioId: 'u-marco', rol: 'auxiliar' }] as const) {
       await expect(sv.solicitudes.asignarDesdeOperaciones([solicitud.id], destino.id, actor), actor.rol).rejects.toThrow()
     }
     const supervisor = { usuarioId: 'u-lucia', rol: 'colaborador' } as const

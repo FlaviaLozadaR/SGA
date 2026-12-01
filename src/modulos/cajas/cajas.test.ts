@@ -36,12 +36,12 @@ describe('cajas: crear caja', () => {
     expect(caja.numero).toMatch(/^\d{9}$/)
   })
 
-  it('rechaza crear caja si el rol es administrador', async () => {
+  it('rechaza crear caja a un Auxiliar que no es reemplazante', async () => {
     const sv = serviciosDePrueba(cloneDatos())
     await expect(
       sv.cajas.crear(
         { tipo: 'temporal', gerenciaId: GERENCIA_PROD, ubicacion: 'X', codigoAnterior: null, precinto1: null, precinto2: null, descripcion: '', fechaRecepcion: '2026-11-05' },
-        { usuarioId: 'u-paola', rol: 'administrador' },
+        { usuarioId: 'u-marco', rol: 'auxiliar' },
       ),
     ).rejects.toThrow('Tu rol no permite crear cajas.')
   })

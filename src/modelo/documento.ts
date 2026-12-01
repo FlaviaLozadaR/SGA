@@ -1,4 +1,4 @@
-import { puede } from './permisos'
+import { puede, esSupervisor } from './permisos'
 import { normalizarTexto } from '@/lib/texto'
 import type { TipoDocumental } from './administracion'
 import type { FechaISO, Id, NivelSeguridad } from './comunes'
@@ -141,7 +141,7 @@ export function motivoNoPuedeRegistrarEn(solicitud: Solicitud, actor: Actor): st
     return 'Solo un Supervisor, un Auxiliar o el Administrador puede crear documentos.'
   }
   // En Control de Calidad solo verifican y corrigen los Supervisores (todos, a la vez si hace falta).
-  if (solicitud.estado === 'en_calidad' && actor.rol !== 'colaborador') return `${solicitud.codigoGenerico} está en Control de Calidad: solo la revisan los Supervisores.`
+  if (solicitud.estado === 'en_calidad' && !esSupervisor(actor.rol)) return `${solicitud.codigoGenerico} está en Control de Calidad: solo la revisan los Supervisores.`
   // El administrador cataloga en las demás etapas. Una cancelada no admite nada.
   if (actor.rol === 'administrador' && solicitud.estado !== 'cancelada') return null
   if (!(ESTADOS_SOLICITUD_QUE_ADMITEN_DOCUMENTOS as readonly string[]).includes(solicitud.estado)) {
@@ -159,7 +159,7 @@ export function motivoNoPermitidoDocumento(documento: Documento | null, solicitu
     return `${solicitud.codigoGenerico} está en ${solicitud.estado === 'en_calidad' ? 'Control de Calidad' : 'Digitalización'}: ya no admite documentos nuevos.`
   }
   // En Control de Calidad corrige quien revisa, aunque la solicitud todavía figure en otra etapa por sus otros documentos.
-  const editableEnCalidad = documento?.estado === 'en_calidad' && actor.rol === 'colaborador'
+  const editableEnCalidad = documento?.estado === 'en_calidad' && esSupervisor(actor.rol)
   if (documento && !ESTADOS_EDITABLES.includes(documento.estado) && !editableEnCalidad) {
     return 'Este documento ya no se puede editar: solo se edita hasta que llega a Calidad (borrador, por digitalizar o en digitalización) o si Calidad lo devolvió por un error de datos.'
   }

@@ -39,13 +39,14 @@ describe('devolver la solicitud desde Control de Calidad', () => {
   it('pide un motivo y solo lo hace un Supervisor', async () => {
     const { servicios, solicitud } = enControlDeCalidad()
     await expect(servicios.solicitudes.devolverAProduccion(solicitud.id, '  ', SUPERVISOR)).rejects.toThrow(/corregir/)
-    for (const actor of [AUXILIAR, ADMIN]) await expect(servicios.solicitudes.devolverAProduccion(solicitud.id, 'x', actor)).rejects.toThrow()
+    for (const actor of [AUXILIAR]) await expect(servicios.solicitudes.devolverAProduccion(solicitud.id, 'x', actor)).rejects.toThrow()
   })
 
-  it('cualquier Supervisor revisa y corrige, no solo el elegido; el Auxiliar y el administrador no', () => {
+  it('cualquier Supervisor revisa y corrige, no solo el elegido; el administrador también; el Auxiliar no', () => {
     const { solicitud, documento } = enControlDeCalidad()
     const abierta = { ...solicitud, responsableId: 'u-otro-supervisor' }
     expect(motivoNoPermitidoDocumento(documento, abierta, SUPERVISOR)).toBeNull()
-    for (const actor of [AUXILIAR, ADMIN]) expect(motivoNoPermitidoDocumento(documento, abierta, actor)).toMatch(/solo la revisan los Supervisores/)
+    expect(motivoNoPermitidoDocumento(documento, abierta, ADMIN)).toBeNull()
+    for (const actor of [AUXILIAR]) expect(motivoNoPermitidoDocumento(documento, abierta, actor)).toMatch(/solo la revisan los Supervisores/)
   })
 })

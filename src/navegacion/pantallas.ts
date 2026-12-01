@@ -132,7 +132,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     titulo: 'Cola de digitalización',
     descripcion: 'Documentos con su escaneo: el sistema los limpia solo y los pasa a Calidad. Producción y Archivo Central ven el estado.',
     // Producción y Archivo Central solo ven cómo va cada documento; subir y corregir es de Digitalización.
-    roles: ROLES_COLABORADORES,
+    roles: [...ROLES_COLABORADORES, 'administrador'],
     // Oculta del menú por ahora: la digitalización se hace desde Operaciones (pestaña Imagen del documento).
     fueraDelMenu: true,
     activaEn: 'operaciones',
@@ -146,7 +146,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     ruta: '/digitalizacion/limpieza',
     titulo: 'Limpieza y revisión',
     descripcion: 'Antes y después de la limpieza automática. Solo por si quedó mal: corregir a mano, eliminar o reordenar páginas.',
-    roles: ROLES_COLABORADORES,
+    roles: [...ROLES_COLABORADORES, 'administrador'],
     seccion: 'Digitalización',
     icono: Sparkles,
     // Se entra desde cada documento de la Cola de digitalización, no desde el menú.
@@ -161,7 +161,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     ruta: '/busqueda',
     titulo: 'Búsqueda',
     descripcion: 'Un solo cuadro de texto, filtros y contador de documentos por filtro.',
-    roles: [...ROLES_COLABORADORES, 'usuario'],
+    roles: [...ROLES_COLABORADORES, 'usuario', 'administrador'],
     seccion: 'Consulta',
     icono: Search,
     parte: 8,
@@ -287,8 +287,9 @@ export const PANTALLAS: readonly Pantalla[] = [
     numero: 6,
     ruta: '/cajas',
     titulo: 'Cajas',
-    descripcion: 'Las cajas y sus contenedores: crearlas, organizarlas y consultar Archivo Final. El administrador las consulta.',
+    descripcion: 'Las cajas y sus contenedores: crearlas, organizarlas y consultar Archivo Final.',
     roles: ['colaborador', 'auxiliar', 'administrador'],
+    conReemplazo: true,
     anchoCompleto: true,
     seccion: 'Vista general',
     icono: Boxes,

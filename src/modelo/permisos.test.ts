@@ -10,12 +10,11 @@ describe('la tabla de permisos', () => {
     expect(Object.keys(PERMISOS).sort()).toEqual([...ACCIONES].sort())
   })
 
-  it('el Auxiliar hace todo el flujo, salvo asignar solicitudes; el administrador solo administra y crea documentos', () => {
+  it('el Auxiliar hace todo el flujo, salvo asignar solicitudes; el administrador puede todo lo del Supervisor y además administra', () => {
     for (const accion of ACCIONES) {
       expect(puede(accion, 'colaborador'), accion).toBe(accion !== 'administrar' && accion !== 'pedir_documentos')
       expect(puede(accion, 'auxiliar'), `${accion} auxiliar`).toBe(accion !== 'administrar' && accion !== 'asignar_responsable' && accion !== 'pedir_documentos')
-      // El administrador administra y, además, puede crear documentos. Asignar el responsable es solo del Supervisor.
-      expect(puede(accion, 'administrador'), accion).toBe(accion === 'administrar' || accion === 'crear_documentos')
+      expect(puede(accion, 'administrador'), accion).toBe(accion !== 'pedir_documentos')
     }
     expect(esOperativo('colaborador') && esOperativo('auxiliar') && !esOperativo('administrador')).toBe(true)
   })
@@ -29,7 +28,7 @@ describe('la tabla de permisos', () => {
     expect(puedeAsignarSolicitudes('colaborador')).toBe(true)
     expect(puedeAsignarSolicitudes('auxiliar')).toBe(false)
     expect(puedeAsignarSolicitudes('auxiliar', true)).toBe(true)
-    expect(puedeAsignarSolicitudes('administrador')).toBe(false)
+    expect(puedeAsignarSolicitudes('administrador')).toBe(true)
     expect(puedeAsignarSolicitudes('usuario', true)).toBe(false)
   })
 

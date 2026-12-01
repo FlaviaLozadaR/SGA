@@ -1,8 +1,8 @@
 import type { Rol } from './comunes'
 
 /**
- * Quién puede hacer qué, en UNA sola tabla. El Supervisor puede hacer y ver todo el flujo; el Administrador solo administra
- * el sistema (configuración, usuarios), no hace trabajo operativo. Las pantallas, el menú y los servicios leen esta
+ * Quién puede hacer qué, en UNA sola tabla. El Supervisor puede hacer y ver todo el flujo; el Administrador puede todo lo del
+ * Supervisor y además administra el sistema (configuración, usuarios). Las pantallas, el menú y los servicios leen esta
  * tabla: para cambiar quién puede algo, basta cambiarla aquí.
  */
 export const ACCIONES = [
@@ -21,25 +21,27 @@ export const ACCIONES = [
 export type Accion = (typeof ACCIONES)[number]
 
 const COLABORADOR: readonly Rol[] = ['colaborador', 'auxiliar']
-const SOLO_COLABORADOR: readonly Rol[] = ['colaborador']
+const SUPERVISORES: readonly Rol[] = ['colaborador', 'administrador']
+/** Quien trabaja el flujo y el Administrador, que puede todo lo que puede el Supervisor. */
+const DEL_FLUJO: readonly Rol[] = ['colaborador', 'auxiliar', 'administrador']
 const ROLES_GESTION_OPERACIONES: readonly Rol[] = ['colaborador', 'auxiliar', 'administrador']
 const USUARIO: readonly Rol[] = ['usuario']
 const GESTOR: readonly Rol[] = ['gestor']
 const ADMINISTRADOR: readonly Rol[] = ['administrador']
 
 export const PERMISOS: Record<Accion, readonly Rol[]> = {
-  recibir_solicitud: COLABORADOR,
-  /** Asigna solo el Supervisor; un Auxiliar puede hacerlo únicamente si el Supervisor lo designó de reemplazo (ver `puedeAsignarSolicitudes`). */
-  asignar_responsable: SOLO_COLABORADOR,
-  registrar_documentos: COLABORADOR,
-  /** Crear y editar los documentos de una solicitud. El Administrador también puede; el resto del registro es de quien trabaja el flujo. */
-  crear_documentos: [...COLABORADOR, ...ADMINISTRADOR],
-  digitalizar: COLABORADOR,
-  decidir_calidad: COLABORADOR,
-  gestionar_cajas: COLABORADOR,
-  gestionar_contenedores: COLABORADOR,
+  recibir_solicitud: DEL_FLUJO,
+  /** Asignan el Supervisor y el Administrador; un Auxiliar puede hacerlo únicamente si el Supervisor lo designó de reemplazo (ver `puedeAsignarSolicitudes`). */
+  asignar_responsable: SUPERVISORES,
+  registrar_documentos: DEL_FLUJO,
+  /** Crear y editar los documentos de una solicitud. */
+  crear_documentos: DEL_FLUJO,
+  digitalizar: DEL_FLUJO,
+  decidir_calidad: DEL_FLUJO,
+  gestionar_cajas: DEL_FLUJO,
+  gestionar_contenedores: DEL_FLUJO,
   /** El Usuario y el Gestor también consultan el archivo. */
-  buscar: [...COLABORADOR, ...USUARIO, ...GESTOR],
+  buscar: [...DEL_FLUJO, ...USUARIO, ...GESTOR],
   /** Crear una solicitud que queda «enviada» hasta que un Supervisor la recibe. */
   pedir_documentos: [...USUARIO, ...GESTOR],
   administrar: ADMINISTRADOR,
@@ -66,9 +68,21 @@ export const esOperativo = (rol: Rol): boolean => ROLES_COLABORADORES.includes(r
 export const puedeCrearSolicitud = (rol: Rol): boolean => rol === 'colaborador' || rol === 'auxiliar' || rol === 'administrador'
 
 /** Recibe solicitudes (y cambia su vagón) quien trabaja el flujo y el Administrador. */
-export const puedeRecibirSolicitudes = (rol: Rol): boolean => puede('recibir_solicitud', rol) || rol === 'administrador'
+export const puedeRecibirSolicitudes = (rol: Rol): boolean => puede('recibir_solicitud', rol)
 
-/** Asigna solicitudes el Supervisor y, mientras dure, el Auxiliar que el Supervisor designó de reemplazo. */
+/** El Supervisor, o el Administrador, que puede todo lo que puede el Supervisor. */
+export const esSupervisor = (rol: Rol): boolean => SUPERVISORES.includes(rol)
+
+/**
+ * A quiénes puede designar de reemplazo: el Supervisor, a los Auxiliares de su lista; el Administrador, a los de la lista de
+ * cualquier Supervisor.
+ */
+export function auxiliaresDe(actor: { usuarioId: string; rol: Rol }, usuarios: readonly { id: string; roles: readonly string[]; auxiliaresIds?: readonly string[] }[]): string[] {
+  const listas = actor.rol === 'administrador' ? usuarios.filter((u) => u.roles.includes('colaborador')) : usuarios.filter((u) => u.id === actor.usuarioId)
+  return [...new Set(listas.flatMap((u) => u.auxiliaresIds ?? []))]
+}
+
+/** Asigna solicitudes el Supervisor (y el Administrador) y, mientras dure, el Auxiliar que el Supervisor designó de reemplazo. */
 export const puedeAsignarSolicitudes = (rol: Rol, esReemplazo = false): boolean => puede('asignar_responsable', rol) || (rol === 'auxiliar' && esReemplazo)
 
 /**

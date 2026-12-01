@@ -3,19 +3,20 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { auxiliaresDe } from '@/modelo'
 import { servicios } from '@/servicios'
 import { useDatosComunes, useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 
 /**
- * Para el Supervisor: un botón «Reemplazante» que abre una ventana chica para marcar quiénes lo reemplazan ahora. La lista de
+ * Para el Supervisor y el Administrador: un botón «Reemplazante» que abre una ventana chica para marcar quiénes lo reemplazan ahora. La lista de
  * posibles la define el administrador en Configuración › Roles y usuarios.
  */
 export function BotonReemplazante() {
   const { usuarios } = useDatosComunes()
   const recargar = useRecargarDatosComunes()
   const actor = useActor()
-  const suyos = usuarios.find((u) => u.id === actor.usuarioId)?.auxiliaresIds ?? []
+  const suyos = auxiliaresDe(actor, usuarios)
   const posibles = usuarios.filter((u) => u.activo && u.roles.includes('auxiliar') && suyos.includes(u.id))
   const activos = posibles.filter((u) => u.reemplazoDeAsignacion === true).map((u) => u.id)
 
@@ -24,7 +25,7 @@ export function BotonReemplazante() {
     try {
       await servicios.solicitudes.designarReemplazos(ids, actor)
       recargar()
-      toast.success(ids.length === 0 ? 'Nadie te reemplaza ahora: solo tú asignas.' : 'Actualizaste quiénes te reemplazan.')
+      toast.success(ids.length === 0 ? 'Nadie reemplaza ahora al Supervisor.' : 'Actualizaste quiénes te reemplazan.')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo cambiar el reemplazo.')
     }

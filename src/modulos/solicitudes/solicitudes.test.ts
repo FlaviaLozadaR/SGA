@@ -133,7 +133,7 @@ describe('reglas de estado', () => {
 })
 
 describe('permisos por rol', () => {
-  it('todos reciben y cancelan, pero solo el Supervisor asigna; el administrador recibe, pero no asigna ni cancela', () => {
+  it('todos reciben y cancelan, pero solo el Supervisor asigna; el administrador puede lo mismo que el Supervisor', () => {
     const enviada = solicitudEn('enviada')
     for (const actor of [ARCHIVO, PRODUCCION, USUARIO_FINAL, OTRA_PRODUCCION]) {
       expect(puedeEjecutar('recibir', enviada, actor)).toBe(true)
@@ -143,8 +143,8 @@ describe('permisos por rol', () => {
     // Un Auxiliar designado de reemplazo sí asigna.
     expect(puedeEjecutar('asignar', solicitudEn('recibida'), { ...PRODUCCION, esReemplazo: true })).toBe(true)
     expect(puedeEjecutar('recibir', enviada, ADMIN)).toBe(true)
-    expect(puedeEjecutar('cancelar', solicitudEn('recibida'), ADMIN)).toBe(false)
-    expect(puedeEjecutar('asignar', solicitudEn('recibida'), ADMIN)).toBe(false)
+    expect(puedeEjecutar('cancelar', solicitudEn('recibida'), ADMIN)).toBe(true)
+    expect(puedeEjecutar('asignar', solicitudEn('recibida'), ADMIN)).toBe(true)
   })
 
   it('cualquier Supervisor comienza, finaliza y reabre el registro, sea o no el responsable', () => {
@@ -155,8 +155,8 @@ describe('permisos por rol', () => {
       expect(puedeEjecutar('completar', enProceso, actor)).toBe(true)
       expect(puedeEjecutar('reabrir', solicitudEn('en_digitalizacion'), actor)).toBe(true)
     }
-    expect(puedeEjecutar('comenzar_registro', asignada, ADMIN)).toBe(false)
-    expect(puedeEjecutar('completar', enProceso, ADMIN)).toBe(false)
+    expect(puedeEjecutar('comenzar_registro', asignada, ADMIN)).toBe(true)
+    expect(puedeEjecutar('completar', enProceso, ADMIN)).toBe(true)
   })
 
   it('comenzar_registro y registrar en lote se deshabilitan igual: solo recibida (Ingreso), asignada o en_proceso', () => {
@@ -178,7 +178,7 @@ describe('permisos por rol', () => {
     expect(motivoNoPermitido('recibir', solicitudEn('enviada'), ARCHIVO)).toBeNull()
     expect(motivoNoPermitido('cancelar', solicitudEn('en_proceso'), ARCHIVO)).toBeNull()
     expect(motivoNoPermitido('recibir', solicitudEn('enviada'), ADMIN)).toBeNull()
-    expect(motivoNoPermitido('cancelar', solicitudEn('recibida'), ADMIN)).toMatch(/Tu rol/)
+    expect(motivoNoPermitido('cancelar', solicitudEn('recibida'), ADMIN)).toBeNull()
   })
 
   it('todos los Supervisores y el administrador ven todas las solicitudes; el Usuario solo las suyas', () => {

@@ -30,6 +30,7 @@ import {
   type Id,
   type Solicitud,
   type TipoDocumental,
+  esSupervisor,
 } from '@/modelo'
 import type { RepositorioDocumentos } from '../contratos'
 import type { Almacen } from './almacen'
@@ -366,7 +367,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
       return demora(() =>
         almacen.transaccion(['documentos', 'contenedores', 'historial', 'cajas', 'solicitudes'], () => {
           const antesDeMover = almacen.datos.documentos
-          if (!puedeEnCajas('modificar', actor.rol)) throw accionNoPermitida('Tu rol no permite organizar las cajas.')
+          if (!puedeEnCajas('modificar', actor.rol, actor.esReemplazo)) throw accionNoPermitida('Tu rol no permite organizar las cajas.')
           const pedidos = [...new Set(ids)]
           if (pedidos.length === 0) throw datosInvalidos('Marca al menos un documento.')
           const elegidos = pedidos.map((id) => {
@@ -420,8 +421,8 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
       return demora(() =>
         almacen.transaccion(['documentos', 'cajas', 'historial', 'solicitudes'], () => {
           const antesDeMover = almacen.datos.documentos
-          if (actor.rol !== 'colaborador' && actor.rol !== 'auxiliar' && actor.rol !== 'administrador') {
-            throw accionNoPermitida('Solo el Supervisor, un Auxiliar o el administrador envía a Archivo Final.')
+          if (!puedeEnCajas('modificar', actor.rol, actor.esReemplazo)) {
+            throw accionNoPermitida('Solo el Supervisor, el Administrador o un Auxiliar reemplazante envía a Archivo Final.')
           }
           const responsableId = datos.responsableId ?? actor.usuarioId
           const responsable = almacen.datos.usuarios.find((u) => u.id === responsableId)
@@ -495,7 +496,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
           const solicitud = almacen.datos.solicitudes.find((s) => s.id === documento.solicitudId)
           if (!solicitud || solicitud.estado !== 'en_digitalizacion') throw accionNoPermitida('El PDF se carga cuando la solicitud está en Digitalización.')
           if (!['por_digitalizar', 'en_digitalizacion'].includes(documento.estado)) throw accionNoPermitida('Este documento ya no admite un PDF nuevo.')
-          if (actor.rol !== 'colaborador' && !(actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)) {
+          if (!esSupervisor(actor.rol) && !(actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)) {
             throw accionNoPermitida('Solo quien digitaliza esta solicitud, o el Supervisor, carga el PDF.')
           }
           if (!/\.pdf$/i.test(pdf.nombre)) throw datosInvalidos('Solo se admiten archivos PDF.')
