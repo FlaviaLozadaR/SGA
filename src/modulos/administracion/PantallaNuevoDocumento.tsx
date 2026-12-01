@@ -1,4 +1,4 @@
-import { Check, FileText, HardDrive, Link2, Plus, TriangleAlert, Undo2, Eye } from 'lucide-react'
+import { Check, ChevronDown, FileText, HardDrive, Link2, Plus, ScanLine, TriangleAlert, Undo2, Eye, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -41,6 +41,7 @@ import { ultimaCajaAnotada } from './SelectoresDeCaja'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { PanelImagenDelDocumento } from './PanelImagenDelDocumento'
 import { EstadoEnElFlujo } from './EstadoEnElFlujo'
+import { EstadoEnElFlujoOcr } from './EstadoEnElFlujoOcr'
 import { cajaCompleta, esFisica, etapaDeLaSolicitud, exigeCajaDeTrabajo } from './etapasDelFlujo'
 
 const NOMBRE_DEL_CONTROL: Record<ColumnaMasiva['control'], string> = {
@@ -87,12 +88,18 @@ export function PantallaNuevoDocumento() {
   const desde = parametros.get('desde')
   const pestanaDeOrigen = parametros.get('pestana')
   // La misma pantalla, con la lectura OCR: se sube el archivo y sus datos llegan a las casillas.
-  const conOcr = parametros.get('ocr') === '1'
+  const ocrPedido = parametros.get('ocr') === '1'
+  const [conOcr, setConOcr] = useState(ocrPedido)
+  useEffect(() => setConOcr(ocrPedido), [ocrPedido])
+  // Con el OCR a la vista, la lista de documentos de la solicitud se esconde para dejar sitio al visor y al formulario.
+  const [listaAbierta, setListaAbierta] = useState(false)
   const [archivoOcr, setArchivoOcr] = useState<File | null>(null)
   // Solo manda el tipo que la persona eligió; el que viene puesto de entrada lo puede cambiar la lectura.
   const [tipoDeLaPersona, setTipoDeLaPersona] = useState(false)
   // Lo que puso la última lectura: al subir otro archivo se reemplaza, pero lo que la persona cambió se queda.
   const puestoPorOcr = useRef<Record<string, string>>({})
+  // Con qué seguridad leyó el OCR cada campo: «confiable» o «revisar». Sirve para marcarlos en el formulario.
+  const [nivelesOcr, setNivelesOcr] = useState<Record<string, 'confiable' | 'revisar'>>({})
   const { gerencias, proveedores, campos, tiposDocumentales, usuarios } = useDatosComunes()
 
   const consulta = useConsulta(async () => {
@@ -309,6 +316,17 @@ export function PantallaNuevoDocumento() {
     setIntentado(false)
     setError(null)
   }
+  /** «Usar OCR»: abre la lectura del archivo. Es para un documento nuevo: si había uno abierto, se pasa a uno nuevo. */
+  function activarOcr() {
+    if (documentoEditado) elegirDocumento('')
+    setConOcr(true)
+  }
+  /** Se deja de usar el OCR: lo que la lectura ya puso en las casillas se queda. */
+  function dejarElOcr() {
+    setConOcr(false)
+    setArchivoOcr(null)
+    puestoPorOcr.current = {}
+  }
   function poner(id: string, valor: string) {
     tocado.current = true
     setValores((actuales) => ({ ...actuales, [id]: valor }))
@@ -509,6 +527,7 @@ export function PantallaNuevoDocumento() {
     const anterior = puestoPorOcr.current
     const nuevos: Record<string, string> = {}
     puestoPorOcr.current = nuevos
+    setNivelesOcr(Object.fromEntries(Object.values(porClave).flatMap((s) => (s ? [[s.clave, s.nivel === 'revisar' ? 'revisar' : 'confiable'] as const] : []))))
     setValores((actuales) => {
       const siguientes: Record<string, string> = cambioDeTipo ? (actuales.titulo ? { titulo: actuales.titulo } : {}) : { ...actuales }
       for (const [clave, valor] of Object.entries(anterior)) if (siguientes[clave] === valor) delete siguientes[clave]
@@ -560,18 +579,34 @@ export function PantallaNuevoDocumento() {
   if (!solicitud) faltantes.push(solicitudes.length === 0 && consulta.datos ? 'No hay solicitudes por registrar: una solicitud aparece aquí cuando está asignada o en proceso.' : 'Elige la solicitud de ingreso.')
   else if (!tipo) faltantes.push('Elige el tipo documental.')
 
+  /** Si el OCR llenó este campo y nadie lo ha cambiado: cómo lo leyó. Al editarlo, la marca se va. */
+  const marcaDeOcr = (clave: string): 'confiable' | 'revisar' | null => (clave in puestoPorOcr.current && valores[clave] === puestoPorOcr.current[clave] ? (nivelesOcr[clave] ?? 'confiable') : null)
+  const claseDeMarca = (marca: 'confiable' | 'revisar' | null) =>
+    marca === 'revisar' ? '-m-2 rounded-lg border-l-4 border-amber-500 bg-amber-50/80 p-2' : marca === 'confiable' ? '-m-2 rounded-lg border-l-4 border-emerald-500 bg-emerald-50/80 p-2' : ''
+  const etiquetaDeMarca = (marca: 'confiable' | 'revisar' | null) =>
+    marca ? (
+      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${marca === 'revisar' ? 'bg-amber-200 text-amber-950' : 'bg-emerald-200 text-emerald-950'}`}>
+        <ScanLine className="size-3" aria-hidden />
+        {marca === 'revisar' ? 'OCR · revisar' : 'OCR'}
+      </span>
+    ) : null
+
   /** Un campo del formulario, con su control según el tipo de dato. */
   const renderCampo = (c: (typeof columnas)[number]) => {
                       const mensaje = intentado ? errores[c.id] : undefined
                       const id = `campo-${c.id}`
+                      const marca = marcaDeOcr(c.id)
                       return (
-                        <div key={c.id} className="space-y-1.5">
+                        <div key={c.id} className={`space-y-1.5 ${claseDeMarca(marca)}`} data-ocr={marca ?? undefined}>
                           <div className="flex items-baseline justify-between gap-2">
                             <Label htmlFor={id}>
                               {c.etiqueta}
                               {c.obligatoria && <span className="text-destructive"> *</span>}
                             </Label>
-                            <span className="text-xs text-muted-foreground">{NOMBRE_DEL_CONTROL[c.control]}</span>
+                            <span className="flex items-center gap-2">
+                              {etiquetaDeMarca(marca)}
+                              <span className="text-xs text-muted-foreground">{NOMBRE_DEL_CONTROL[c.control]}</span>
+                            </span>
                           </div>
                           {c.control === 'lista' || c.control === 'proveedor' ? (
                             <Select value={valores[c.id] ?? ''} onValueChange={(v) => poner(c.id, v)}>
@@ -609,74 +644,25 @@ export function PantallaNuevoDocumento() {
                       )
   }
 
-  return (
-    <div className="space-y-6">
-      {desde === 'operaciones' && <BotonVolver a={rutaDe({ pantallaId: 'operaciones', filtros: pestanaDeOrigen ? { etapa: pestanaDeOrigen } : {} })}>Volver a Operaciones</BotonVolver>}
-      {desde === 'archivo' && <BotonVolver a={rutaDe({ pantallaId: 'archivo-final' })}>Volver a Archivo Final</BotonVolver>}
-      {desde === 'entrega' && <BotonVolver a={rutaDe({ pantallaId: 'entrega-documental' })}>Volver a Entrega documental</BotonVolver>}
-      <div>
-        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-          {conOcr ? 'Nuevo documento con lectura OCR' : 'Nuevo documento (catalogación operativa)'}
-        </h1>
-        <p className="text-sm text-muted-foreground">Una misma solicitud de ingreso puede contener varios tipos documentales. Selecciona la solicitud y el tipo documental.</p>
-      </div>
-
-      {(
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b">
-        <div role="tablist" aria-label="Documento" className="flex gap-1">
-          {(['datos', 'imagen'] as const).map((id) => {
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={pestana === id}
-                onClick={() => setPestana(id)}
-                className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${pestana === id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-              >
-                {id === 'datos' ? 'Datos del documento' : 'Imagen'}
-              </button>
-            )
-          })}
-        </div>
-        {solicitud && (
-          <div className="pb-2">
-            <ObservacionesDeEtapa key={solicitud.id} solicitudId={solicitud.id} />
-          </div>
-        )}
-        </div>
-      )}
-
-      {pestana === 'imagen' && !documentoEditado && <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Guarda o abre un documento para ver y cargar su imagen.</p>}
-
-      {documentoEditado && pestana === 'imagen' ? (
-        <PanelImagenDelDocumento
-          documento={documentoEditado}
-          responsable={responsable}
-          enDigitalizacion={solicitud?.estado === 'en_digitalizacion'}
-          puedeCargar={puedeEnviarAlArchivo}
-          nombreDeQuien={(id) => usuarios.find((u) => u.id === id)?.nombre ?? 'Usuario desconocido'}
-          alCargar={cargarPdf}
-        />
-      ) : null}
-
-      {conOcr && pestana === 'datos' && (
-        <LectorOcrDelDocumento
-          archivo={archivoOcr}
-          alElegirArchivo={setArchivoOcr}
-          tipoElegido={tipoDeLaPersona || documentoEditado ? tipoId || null : null}
-          proveedores={proveedores}
-          alLeer={aplicarLectura}
-          deshabilitado={!solicitud || Boolean(motivoSoloLectura)}
-        />
-      )}
-
+  const ocrDividido = conOcr && pestana === 'datos'
+  const bloqueDelDocumento = (
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-96 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
-          <div className={`grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[18rem_minmax(0,1fr)_22rem] ${pestana === 'imagen' ? 'hidden' : ''}`}>
+          <div className={`grid grid-cols-1 gap-6 ${ocrDividido ? '' : 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[18rem_minmax(0,1fr)_22rem]'} ${pestana === 'imagen' ? 'hidden' : ''}`}>
             {/* Los documentos de la solicitud, a un lado: el recuadro mide lo que ocupan y, si pasan del alto de las otras secciones, se desplazan. */}
-            <div className="min-w-0 lg:col-span-2 2xl:relative 2xl:col-span-1">
-              <section className="flex max-h-80 flex-col overflow-hidden rounded-xl border bg-card text-sm 2xl:absolute 2xl:inset-x-0 2xl:top-0 2xl:max-h-full" aria-label="Documentos de la solicitud">
+            {ocrDividido && (
+              <button
+                type="button"
+                aria-expanded={listaAbierta}
+                onClick={() => setListaAbierta(!listaAbierta)}
+                className="flex w-full items-center justify-between rounded-xl border bg-card px-4 py-2.5 text-sm font-semibold hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <span>Documentos de la solicitud ({documentosDeLaSolicitud.length})</span>
+                <ChevronDown className={`size-4 transition-transform ${listaAbierta ? 'rotate-180' : ''}`} aria-hidden />
+              </button>
+            )}
+            <div className={ocrDividido ? (listaAbierta ? 'min-w-0' : 'hidden') : 'min-w-0 lg:col-span-2 2xl:relative 2xl:col-span-1'}>
+              <section className={`flex max-h-80 flex-col overflow-hidden rounded-xl border bg-card text-sm ${ocrDividido ? '' : '2xl:absolute 2xl:inset-x-0 2xl:top-0 2xl:max-h-full'}`} aria-label="Documentos de la solicitud">
                 <div className="space-y-2 border-b p-4">
                   <p>
                     Documentos ya vinculados{solicitud ? <> a <strong className="font-mono text-primary">{solicitud.codigoGenerico}</strong></> : null}: <strong>{documentosDeLaSolicitud.length}</strong>
@@ -815,10 +801,13 @@ export function PantallaNuevoDocumento() {
               </Bloqueable>
 
               <Bloqueable lectura={Boolean(motivoSoloLectura)}>
-              <div className="space-y-1.5">
-                <Label htmlFor="descripcion-del-documento">
-                  Descripción del documento <span className="text-destructive">*</span>
-                </Label>
+              <div className={`space-y-1.5 ${claseDeMarca(marcaDeOcr('titulo'))}`} data-ocr={marcaDeOcr('titulo') ?? undefined}>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="descripcion-del-documento">
+                    Descripción del documento <span className="text-destructive">*</span>
+                  </Label>
+                  {etiquetaDeMarca(marcaDeOcr('titulo'))}
+                </div>
                 <Input
                   id="descripcion-del-documento"
                   value={valores.titulo ?? ''}
@@ -835,7 +824,7 @@ export function PantallaNuevoDocumento() {
               </Bloqueable>
 
               {faltantes.length > 0 && (
-                <div role="alert" className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+                <div role="alert" className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <div>
                     <p className="font-medium">Para llenar el documento falta:</p>
@@ -952,7 +941,10 @@ export function PantallaNuevoDocumento() {
 
             {/* 4. Estado en el flujo y responsable */}
             <div className="min-w-0 self-start">
-            <EstadoEnElFlujo
+            {(() => {
+              const Panel = ocrDividido ? EstadoEnElFlujoOcr : EstadoEnElFlujo
+              return (
+            <Panel
               codigoSolicitud={solicitud?.codigoGenerico ?? null}
               etapaActual={etapaActual}
               fisico={fisico}
@@ -979,10 +971,87 @@ export function PantallaNuevoDocumento() {
               responsable={responsable}
               totalCampos={tipo ? delTipo.length : null}
             />
+              )
+            })()}
             </div>
           </div>
         )}
       </EstadoBloque>
+  )
+
+  return (
+    <div className="space-y-6">
+      {desde === 'operaciones' && <BotonVolver a={rutaDe({ pantallaId: 'operaciones', filtros: pestanaDeOrigen ? { etapa: pestanaDeOrigen } : {} })}>Volver a Operaciones</BotonVolver>}
+      {desde === 'archivo' && <BotonVolver a={rutaDe({ pantallaId: 'archivo-final' })}>Volver a Archivo Final</BotonVolver>}
+      {desde === 'entrega' && <BotonVolver a={rutaDe({ pantallaId: 'entrega-documental' })}>Volver a Entrega documental</BotonVolver>}
+      <div>
+        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
+          {conOcr ? 'Nuevo documento con lectura OCR' : 'Nuevo documento (catalogación operativa)'}
+        </h1>
+        <p className="text-sm text-muted-foreground">Una misma solicitud de ingreso puede contener varios tipos documentales. Selecciona la solicitud y el tipo documental.</p>
+      </div>
+
+      {(
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b">
+        <div role="tablist" aria-label="Documento" className="flex gap-1">
+          {(['datos', 'imagen'] as const).map((id) => {
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={pestana === id}
+                onClick={() => setPestana(id)}
+                className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${pestana === id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+              >
+                {id === 'datos' ? 'Datos del documento' : 'Imagen'}
+              </button>
+            )
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pb-2">
+          {pestana === 'datos' && !motivoSoloLectura && (
+            <Button type="button" variant={conOcr ? 'secondary' : 'outline'} size="sm" onClick={conOcr ? dejarElOcr : activarOcr}>
+              {conOcr ? <X aria-hidden /> : <ScanLine aria-hidden />}
+              {conOcr ? 'Dejar de usar OCR' : 'Usar OCR'}
+            </Button>
+          )}
+          {solicitud && <ObservacionesDeEtapa key={solicitud.id} solicitudId={solicitud.id} />}
+        </div>
+        </div>
+      )}
+
+      {pestana === 'imagen' && !documentoEditado && <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Guarda o abre un documento para ver y cargar su imagen.</p>}
+
+      {documentoEditado && pestana === 'imagen' ? (
+        <PanelImagenDelDocumento
+          documento={documentoEditado}
+          responsable={responsable}
+          enDigitalizacion={solicitud?.estado === 'en_digitalizacion'}
+          puedeCargar={puedeEnviarAlArchivo}
+          nombreDeQuien={(id) => usuarios.find((u) => u.id === id)?.nombre ?? 'Usuario desconocido'}
+          alCargar={cargarPdf}
+        />
+      ) : null}
+
+      {ocrDividido ? (
+        // Con el OCR activado: el archivo, a la izquierda y fijo; el formulario, a la derecha. En pantallas angostas se apilan.
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <div className="min-w-0 xl:sticky xl:top-2 xl:max-h-[calc(100vh-1rem)] xl:overflow-y-auto">
+        <LectorOcrDelDocumento
+          archivo={archivoOcr}
+          alElegirArchivo={setArchivoOcr}
+          tipoElegido={tipoDeLaPersona || documentoEditado ? tipoId || null : null}
+          proveedores={proveedores}
+          alLeer={aplicarLectura}
+          deshabilitado={!solicitud || Boolean(motivoSoloLectura)}
+        />
+          </div>
+          <div className="min-w-0">{bloqueDelDocumento}</div>
+        </div>
+      ) : (
+        bloqueDelDocumento
+      )}
       {terminandoIngreso && solicitud && (
         <Dialog open onOpenChange={(abierto) => !abierto && setTerminandoIngreso(false)}>
           <DialogContent className="sm:max-w-md">

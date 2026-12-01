@@ -1,4 +1,4 @@
-import { FileUp, Paperclip, RefreshCw, ScanLine, TriangleAlert } from 'lucide-react'
+import { Check, FileText, FileUp, Paperclip, RefreshCw, ScanLine, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { toast } from 'sonner'
 import { AvisoOcr } from '@/components/comunes/AvisoOcr'
@@ -108,10 +108,12 @@ export function LectorOcrDelDocumento({ archivo, alElegirArchivo, tipoElegido, p
 
   const { estado } = lectura
 
+  const peso = archivo ? (archivo.size >= 1024 * 1024 ? `${(archivo.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(archivo.size / 1024))} KB`) : ''
+
   return (
     <section
       aria-label="Documento escaneado"
-      className={cn('space-y-4 rounded-xl border bg-card p-6', arrastrando && 'border-primary ring-2 ring-primary/30')}
+      className={cn('overflow-hidden rounded-xl border bg-card shadow-sm transition-colors', arrastrando && 'border-primary ring-2 ring-primary/30')}
       onDragOver={(e) => {
         e.preventDefault()
         setArrastrando(true)
@@ -119,101 +121,145 @@ export function LectorOcrDelDocumento({ archivo, alElegirArchivo, tipoElegido, p
       onDragLeave={() => setArrastrando(false)}
       onDrop={soltar}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <ScanLine className="size-4 text-primary" aria-hidden />
-            Documento escaneado — lectura OCR
-          </h2>
-          <p className="truncate text-sm text-muted-foreground">{archivo ? archivo.name : 'Sube el archivo y el sistema propone los campos para que los valides.'}</p>
-        </div>
-        <input
-          ref={entrada}
-          type="file"
-          accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff"
-          className="sr-only"
-          aria-label="Adjuntar archivo escaneado"
-          onChange={(e) => {
-            elegir(e.target.files?.[0])
-            e.target.value = ''
-          }}
-        />
-        <div className="flex flex-wrap gap-2">
-          {archivo && estado.fase !== 'leyendo' && (
-            <Button type="button" variant="ghost" onClick={() => void leer(archivo)} disabled={deshabilitado}>
-              <RefreshCw aria-hidden />
-              Leer de nuevo
-            </Button>
-          )}
-          <Button type="button" variant={archivo ? 'outline' : 'default'} onClick={() => entrada.current?.click()} disabled={deshabilitado}>
-            <Paperclip aria-hidden />
-            {archivo ? 'Cambiar archivo' : 'Subir documento'}
-          </Button>
-        </div>
-      </div>
-
-      {estado.fase === 'leyendo' && (
-        <div role="status" className="flex items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm">
-          <RefreshCw className="size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
-          <span className="min-w-0 flex-1">Leyendo el documento… {estado.segundos} s. Cada página puede tardar varios segundos.</span>
-          <Button type="button" variant="outline" size="sm" onClick={lectura.cancelar}>
-            Cancelar
-          </Button>
-        </div>
-      )}
-      {estado.fase === 'error' && (
-        <MensajeError error={estado.error}>
-          <p className="text-sm text-muted-foreground">No pasa nada: puedes llenar los campos a mano.</p>
-        </MensajeError>
-      )}
-      {leido && (
-        <div className="space-y-2">
-          {leido.resultado.aviso ? (
-            <AvisoOcr mensaje={leido.resultado.aviso} />
-          ) : (
-            leido.resultado.simulado && <AvisoOcr mensaje="Lectura simulada: estos campos son datos de ejemplo, no se leyeron del archivo." />
-          )}
-          <p role="status" className="text-sm font-medium">
-            {sugerencias.length === 0 ? 'No se propuso ningún campo: llénalos a mano.' : `${sugerencias.length} ${sugerencias.length === 1 ? 'campo llenado' : 'campos llenados'} con lo leído. Revísalos abajo.`}
-          </p>
-          {porRevisar.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-              <TriangleAlert className="size-4 shrink-0" aria-hidden />
-              <span>Míralos con atención:</span>
-              {porRevisar.map((s) => (
-                <Button key={s.clave} type="button" size="xs" variant="outline" className="bg-white" onClick={() => irAlCampo(s.clave)}>
-                  {leido.aplicada.etiquetas[s.clave] ?? s.clave}
-                </Button>
-              ))}
-            </div>
-          )}
-          {leido.aplicada.sinAplicar.map((s) => (
-            <p key={s.etiqueta} className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">{s.etiqueta}:</span> se leyó «{s.leido}». {s.motivo}
-            </p>
-          ))}
-        </div>
-      )}
-
-      <VisorDocumento
-        archivo={archivo}
-        vistasPrevias={leido?.resultado.paginas.map((p) => p.imagen)}
-        resaltados={resaltados}
-        codigoBarras={leido?.resultado.codigoBarras?.posicion ?? null}
-        claveActiva={campoActivo}
-        alElegir={irAlCampo}
-        paginaPedida={paginaPedida}
-        className={archivo ? 'h-[36rem]' : 'h-48'}
-        vacio={
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <FileUp className="mx-auto size-8 text-primary" aria-hidden />
-            <p>
-              Arrastra aquí el archivo escaneado o usa <span className="font-medium text-foreground">Subir documento</span>.
-            </p>
-            <p>PDF o imagen PNG, JPG o TIFF, hasta 50 MB.</p>
-          </div>
-        }
+      <input
+        ref={entrada}
+        type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff"
+        className="sr-only"
+        aria-label="Adjuntar archivo escaneado"
+        onChange={(e) => {
+          elegir(e.target.files?.[0])
+          e.target.value = ''
+        }}
       />
+
+      <header className="flex flex-wrap items-center gap-3 border-b bg-gradient-to-r from-primary/10 to-transparent px-5 py-3.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+          <ScanLine className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-semibold">Lectura OCR</h2>
+          {archivo ? (
+            <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+              <FileText className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate font-medium text-foreground">{archivo.name}</span>
+              <span aria-hidden>·</span>
+              <span className="shrink-0">{peso}</span>
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">El sistema propone los campos y tú los validas.</p>
+          )}
+        </div>
+        {archivo && (
+          <div className="flex flex-wrap gap-2">
+            {estado.fase !== 'leyendo' && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => void leer(archivo)} disabled={deshabilitado}>
+                <RefreshCw aria-hidden />
+                Leer de nuevo
+              </Button>
+            )}
+            <Button type="button" variant="outline" size="sm" onClick={() => entrada.current?.click()} disabled={deshabilitado}>
+              <Paperclip aria-hidden />
+              Cambiar archivo
+            </Button>
+          </div>
+        )}
+      </header>
+
+      <div className="space-y-4 p-5">
+        {estado.fase === 'leyendo' && (
+          <div role="status" className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+            <div className="flex items-center gap-3">
+              <RefreshCw className="size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
+              <span className="min-w-0 flex-1 font-medium">Leyendo el documento… {estado.segundos} s</span>
+              <Button type="button" variant="outline" size="sm" onClick={lectura.cancelar}>
+                Cancelar
+              </Button>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-primary/15" aria-hidden>
+              <div className="h-full w-1/3 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
+            </div>
+            <p className="text-xs text-muted-foreground">Cada página puede tardar varios segundos.</p>
+          </div>
+        )}
+        {estado.fase === 'error' && (
+          <MensajeError error={estado.error}>
+            <p className="text-sm text-muted-foreground">No pasa nada: puedes llenar los campos a mano.</p>
+          </MensajeError>
+        )}
+        {leido && (
+          <div className="space-y-3">
+            {leido.resultado.aviso ? (
+              <AvisoOcr mensaje={leido.resultado.aviso} />
+            ) : (
+              leido.resultado.simulado && <AvisoOcr mensaje="Lectura simulada: estos campos son datos de ejemplo, no se leyeron del archivo." />
+            )}
+            <div role="status" className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border px-4 py-3', sugerencias.length === 0 ? 'bg-muted/40' : 'border-emerald-200 bg-emerald-50')}>
+              <span className={cn('grid size-7 shrink-0 place-items-center rounded-full', sugerencias.length === 0 ? 'bg-muted text-muted-foreground' : 'bg-emerald-600 text-white')}>
+                <Check className="size-4" aria-hidden />
+              </span>
+              <p className="min-w-0 flex-1 text-sm font-medium">
+                {sugerencias.length === 0 ? 'No se propuso ningún campo: llénalos a mano.' : `${sugerencias.length} ${sugerencias.length === 1 ? 'campo llenado' : 'campos llenados'} con lo leído. Revísalos en el formulario.`}
+              </p>
+              {sugerencias.length > 0 && (
+                <p className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground" aria-label="Qué significa cada color">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="size-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+                    Leído con seguridad
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="size-2.5 shrink-0 rounded-full bg-amber-500" aria-hidden />
+                    Revísalo
+                  </span>
+                </p>
+              )}
+            </div>
+            {porRevisar.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                <TriangleAlert className="size-4 shrink-0" aria-hidden />
+                <span className="font-medium">Míralos con atención:</span>
+                {porRevisar.map((s) => (
+                  <Button key={s.clave} type="button" size="xs" variant="outline" className="bg-white" onClick={() => irAlCampo(s.clave)}>
+                    {leido.aplicada.etiquetas[s.clave] ?? s.clave}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {leido.aplicada.sinAplicar.map((s) => (
+              <p key={s.etiqueta} className="text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{s.etiqueta}:</span> se leyó «{s.leido}». {s.motivo}
+              </p>
+            ))}
+          </div>
+        )}
+
+        <VisorDocumento
+          archivo={archivo}
+          vistasPrevias={leido?.resultado.paginas.map((p) => p.imagen)}
+          resaltados={resaltados}
+          codigoBarras={leido?.resultado.codigoBarras?.posicion ?? null}
+          claveActiva={campoActivo}
+          alElegir={irAlCampo}
+          paginaPedida={paginaPedida}
+          className={archivo ? 'h-[36rem] xl:h-[calc(100vh-22rem)] xl:min-h-[22rem]' : 'min-h-64'}
+          vacio={
+            <div className="mx-auto flex max-w-sm flex-col items-center gap-3 py-6 text-sm text-muted-foreground">
+              <span className="grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
+                <FileUp className="size-7" aria-hidden />
+              </span>
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">Arrastra aquí el documento escaneado</p>
+                <p>PDF o imagen PNG, JPG o TIFF, hasta 50 MB.</p>
+              </div>
+              <Button type="button" onClick={() => entrada.current?.click()} disabled={deshabilitado}>
+                <Paperclip aria-hidden />
+                Subir documento
+              </Button>
+              {deshabilitado && <p className="text-xs">Primero elige la solicitud.</p>}
+            </div>
+          }
+        />
+      </div>
     </section>
   )
 }

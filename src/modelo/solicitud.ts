@@ -54,7 +54,7 @@ export interface ObservacionDeEtapa {
 
 export interface Solicitud {
   id: Id
-  /** `SOL-AAAA-NNNN`. Lo genera el sistema; nunca se escribe a mano. */
+  /** `AAAA-NNNN`. Lo genera el sistema; nunca se escribe a mano. */
   codigoGenerico: string
   fechaRecepcion: FechaISO
   gerenciaId: Id

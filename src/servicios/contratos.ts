@@ -207,6 +207,8 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
  * evento de auditoría. Rechazan con `ErrorServicio`.
  */
 export interface RepositorioDocumentos extends Repositorio<Documento> {
+  /** Lo que dice cada documento por dentro, por id. Hoy es texto de ejemplo; mañana saldrá del OCR. */
+  contenidos(): Promise<Record<Id, string>>
   /** Guarda como borrador (o actualiza uno): pide lo mínimo. */
   guardar(datos: DatosDocumento, actor: Actor, id?: Id): Promise<Documento>
   /** Guarda y lo pasa a su siguiente estado: pide todo lo obligatorio, caja y contenedor incluidos. */

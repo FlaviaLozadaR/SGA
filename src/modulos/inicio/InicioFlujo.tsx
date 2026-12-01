@@ -26,6 +26,7 @@ export function BienvenidaDelInicio({
   compacta = false,
   conAccesosComunes = true,
   puedeCrear = true,
+  accionesAbajo = false,
 }: {
   nombre: string
   rol: string
@@ -35,11 +36,13 @@ export function BienvenidaDelInicio({
   compacta?: boolean
   conAccesosComunes?: boolean
   puedeCrear?: boolean
+  /** Los botones van debajo del saludo, en vez de a su derecha. */
+  accionesAbajo?: boolean
 }) {
   return (
     <section className="overflow-hidden rounded-xl border bg-card">
       <div className={`${compacta ? 'h-1' : 'h-1.5'} bg-gradient-to-r from-primary via-primary to-amber-400`} aria-hidden />
-      <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+      <div className={accionesAbajo ? 'flex flex-col gap-4 p-5' : 'flex flex-wrap items-center justify-between gap-4 p-5'}>
         <div className="min-w-0">
           <p className={`${compacta ? 'text-xs' : 'text-sm'} text-muted-foreground`}>{etiquetaSuperior ?? `Archivo Digital · ${rol}`}</p>
           <h1 tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight outline-none">

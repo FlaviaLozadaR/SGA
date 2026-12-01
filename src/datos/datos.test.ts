@@ -194,7 +194,7 @@ describe('coherencia con el flujo', () => {
   it('las solicitudes tienen código con el formato del sistema, sin repetir', () => {
     const codigos = datos.solicitudes.map((s) => s.codigoGenerico)
     expect(new Set(codigos).size).toBe(codigos.length)
-    for (const codigo of codigos) expect(codigo).toMatch(/^SOL-\d{4}-\d{4}$/)
+    for (const codigo of codigos) expect(codigo).toMatch(/^\d{4}-\d{4}$/)
   })
 
   it('una solicitud cancelada tiene motivo, y las demás no', () => {

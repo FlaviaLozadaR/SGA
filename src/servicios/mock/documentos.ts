@@ -1,3 +1,4 @@
+import contenidosDeEjemplo from '@/datos/contenidos.json'
 import { siglaDelTipo, siguienteCodigoDeDocumento } from '@/lib/tiposDocumentales'
 import { formatearFecha } from '@/lib/fechas'
 import {
@@ -362,6 +363,7 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
 
   return {
     ...base,
+    contenidos: () => Promise.resolve({ ...contenidosDeEjemplo } as Record<string, string>),
     guardar: (datos, actor, id) => escribir(datos, actor, id, false),
     moverEnArchivoIntermedio(ids, destino, actor) {
       return demora(() =>

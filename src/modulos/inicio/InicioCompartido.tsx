@@ -1,4 +1,4 @@
-import { FilePlus2, FileSearch, FileText, Inbox, Search } from 'lucide-react'
+import { FilePlus2, FileText, Inbox, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { Button } from '@/components/ui/button'
@@ -46,6 +46,7 @@ export function InicioCompartido() {
         descripcion={descripcion}
         etiquetaSuperior={rol === 'administrador' ? 'Sistema de Gestión de Archivo · Administrador' : 'SGA · Gestión Documental'}
         compacta
+        accionesAbajo
         conAccesosComunes={false}
         acciones={
           <>
@@ -65,12 +66,6 @@ export function InicioCompartido() {
               <Link to={rutaDe({ pantallaId: 'nuevo-documento' })}>
                 <FilePlus2 aria-hidden />
                 Catalogar Documento
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm" title="Nuevo documento con lectura OCR">
-              <Link to={rutaDe({ pantallaId: 'nuevo-documento', filtros: { ocr: '1' } })}>
-                <FileSearch aria-hidden />
-                Crear documento (OCR)
               </Link>
             </Button>
             {(rol === 'colaborador' || rol === 'administrador') && <BotonReemplazante />}

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { FileText, Inbox, UploadCloud } from 'lucide-react'
+import { ArrowLeft, FileText, Inbox, UploadCloud } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
@@ -114,8 +114,19 @@ export function PantallaNuevaSolicitud() {
     }
   }
 
+  // Vuelve a la pantalla de la que se vino (Entrega documental, Inicio…); si se abrió directo, a Entrega documental.
+  const volver = () => {
+    const desdeOtraPantalla = typeof window.history.state?.idx === 'number' && window.history.state.idx > 0
+    if (desdeOtraPantalla) navegar(-1)
+    else navegar(rutaDe({ pantallaId: 'entrega-documental' }))
+  }
+
   return (
     <div className="space-y-6">
+      <Button type="button" variant="ghost" size="sm" className="-ml-2 -mb-3 self-start" onClick={volver}>
+        <ArrowLeft aria-hidden />
+        Volver
+      </Button>
       <EncabezadoPagina titulo="Nueva entrega" descripcion="Elige cómo llegan los documentos. El código y la fecha se generan solos al registrar." />
 
       <Card>
