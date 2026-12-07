@@ -1,3 +1,4 @@
+import { conFolioDeLosPdf } from '@/modelo'
 import { conEtapasCoherentes } from '@/datos/coherencia'
 import { siglaDelTipo, siguienteCodigoDeDocumento } from '@/lib/tiposDocumentales'
 import type { DatosEjemplo } from '@/datos'
@@ -145,6 +146,8 @@ export class Almacen {
       // Las solicitudes de ejemplo no tenían anotados sus cambios de etapa: se completan sin pedir restablecer.
       if (tablas.historial) this.datosActuales.historial = conPasosDeEjemplo(tablas.historial, this.base.historial)
       sinPdfDePrueba(this.datosActuales)
+      // Lo cargado antes de que el folio sumara las páginas de los PDF se pone al día al leer.
+      if (tablas.documentos) this.datosActuales.documentos = conFolioDeLosPdf(this.datosActuales.documentos, this.datosActuales.solicitudes)
       for (const nombre of ['historial', 'documentos', 'contenedores', 'tiposContenedor'] as const) {
         if (tablas[nombre]) Object.assign(this.datosActuales, { [nombre]: conCosidoConS(this.datosActuales[nombre]) })
       }

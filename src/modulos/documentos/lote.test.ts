@@ -243,6 +243,7 @@ describe('cambio de estado de la solicitud tras el registro', () => {
 
 describe('finalización manual del registro', () => {
   it('completarRegistro pasa la solicitud a en_digitalizacion', async () => {
+    datos.solicitudes.find((s) => s.id === 's-409')!.cantidadDocumentos = 1
     const sv = serviciosDePrueba(datos)
     const caja = await sv.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     // Poner en marcha registrando un documento
@@ -253,6 +254,7 @@ describe('finalización manual del registro', () => {
   })
 
   it('completarRegistro deja un evento en el historial', async () => {
+    datos.solicitudes.find((s) => s.id === 's-409')!.cantidadDocumentos = 1
     const sv = serviciosDePrueba(datos)
     const caja = await sv.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     await sv.documentos.registrar(boletin('s-409', caja.id), DANIELA)

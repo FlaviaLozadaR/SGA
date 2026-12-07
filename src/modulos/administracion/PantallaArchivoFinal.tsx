@@ -1,3 +1,4 @@
+import { COLOR_ORIGEN } from '@/lib/etiquetas'
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
 import { Archive, CalendarDays, Clock, FileText, ScrollText, Search, Truck, User } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -149,7 +150,7 @@ export function PantallaArchivoFinal() {
                           <span className="block text-xs text-muted-foreground">{tipoDe(documento.tipoDocumentalId)}</span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                          <span className={`inline-flex items-center gap-1.5 ${COLOR_ORIGEN[solicitud.formato]}`}>
                             <FileText className="size-4" aria-hidden />
                             {solicitud.formato === 'digital' ? 'Digital' : 'Físico'}
                           </span>

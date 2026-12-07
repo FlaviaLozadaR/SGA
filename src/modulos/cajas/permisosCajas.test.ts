@@ -15,7 +15,7 @@ import {
 } from '@/modelo'
 import { menuParaRol, PANTALLAS } from '@/navegacion/pantallas'
 import { ErrorServicio } from '@/servicios/errores'
-import { serviciosDePrueba } from '@/servicios/mock/pruebas'
+import { datosSinTope, serviciosDePrueba } from '@/servicios/mock/pruebas'
 
 /** Los Supervisores ven, crean, modifican y cierran cajas sin importar el proceso (Producción, Digitalización o Archivo Central). La aprobación de la caja es solo automática. */
 
@@ -71,7 +71,7 @@ const documento = (cajaId: string, numero: string): DatosDocumento => ({
   motivoDuplicado: null,
 })
 
-const nuevosServicios = () => serviciosDePrueba(structuredClone(originales))
+const nuevosServicios = () => serviciosDePrueba(datosSinTope(originales))
 
 const rechaza = async (promesa: Promise<unknown>, codigo: string) => {
   const error = await promesa.then(

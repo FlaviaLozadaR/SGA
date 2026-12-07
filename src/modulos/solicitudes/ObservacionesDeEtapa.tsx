@@ -10,6 +10,7 @@ import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { etapaDeLaSolicitud, etapasRecorridas, TITULOS_DE_ETAPA, type EtapaDelPanel } from '../administracion/etapasDelFlujo'
+import { colorDeEtapaPorNombre } from '../inicio/etapas'
 
 /** En observaciones, la última etapa se llama como en Operaciones. */
 const nombreDeEtapa = (etapa: string) => (etapa === 'archivo' ? 'Archivo Intermedio' : (TITULOS_DE_ETAPA[etapa as EtapaDelPanel] ?? etapa))
@@ -76,7 +77,7 @@ export function ObservacionesDeEtapa({ solicitudId, soloLectura = false }: { sol
             return (
               <li key={o.id} className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-azul-oscuro/10 px-2.5 py-0.5 font-medium text-azul-oscuro">{nombreDeEtapa(o.etapa)}</span>
+                  <span className={`font-semibold ${colorDeEtapaPorNombre(nombreDeEtapa(o.etapa))}`}>{nombreDeEtapa(o.etapa)}</span>
                   <span className="text-muted-foreground tabular-nums">{formatearFechaHora(o.fecha)}</span>
                 </div>
                 <p className="mt-2 text-sm font-semibold">{o.motivo}</p>

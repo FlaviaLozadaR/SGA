@@ -1,23 +1,29 @@
-import { Building2, CalendarDays, ChevronDown, ChevronRight, FileText, ScrollText, MapPin, Package, Search, User } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Building2, CalendarDays, ChevronDown, ChevronRight, Eye, FileText, ScrollText, MapPin, Package, Search, Send, User, Images } from 'lucide-react'
+import { normalizarTexto } from '@/lib/texto'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { ConPdf } from '@/components/comunes/ConPdf'
+import { Resaltado } from '@/components/comunes/Resaltado'
+import { coincideAlgo } from '@/lib/resaltar'
+import { palabrasBuscadas } from '../busqueda/motorDeBusqueda'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { useConsulta } from '@/hooks/useConsulta'
 import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
-import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { rutaGerencia } from '@/lib/gerencias'
-import { textoSinResponsable, cajasDelDocumento, motivoNoPuedeRegistrarEn, type Documento, type Solicitud, puedeEnCajas } from '@/modelo'
-import { esOperativo, puedeAsignarSolicitudes } from '@/modelo/permisos'
+import { textoSinResponsable, cajasDelDocumento, motivoNoPuedeRegistrarEn, etapaDeEnvioDe, type EtapaDeEnvio, type Documento, type Solicitud, puedeEnCajas, motivoCantidadIncompleta } from '@/modelo'
+import { esOperativo, puedeAsignarSolicitudes, esSupervisor } from '@/modelo/permisos'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { ETAPAS, dos } from '../inicio/etapas'
-import { agruparPorSolicitud, contarPorEtapa, ESTADOS_ASIGNABLES_DESDE_OPERACIONES, eventoDeRecoleccion, filasDeOperaciones, filtrarOperaciones, formatearTranscurrido, transicionesDeEtapa, type FilaDeOperaciones, type PestanaDeOperaciones } from './operaciones'
+import { COLOR_ETAPA, ETAPAS, dos } from '../inicio/etapas'
+import { agruparPorSolicitud, contarPorEtapa, ESTADOS_ASIGNABLES_DESDE_OPERACIONES, eventoDeRecoleccion, filasDeOperaciones, filtrarOperaciones, formatearTranscurrido, resumenDeDocumentos, transicionesDeEtapa, type FilaDeOperaciones, type PestanaDeOperaciones } from './operaciones'
 import { Link, useSearchParams } from 'react-router-dom'
 import { paginarEntrega } from '../documentos/entrega'
 import { ObservacionesDeEtapa } from '../solicitudes/ObservacionesDeEtapa'
@@ -26,7 +32,14 @@ import { etapaDelDocumento } from './repositorio'
 import { ArchivoIntermedioPorCaja } from '../cajas/ArchivoIntermedioPorCaja'
 import { ArchivoIntermedioPorDocumento } from '../cajas/ArchivoIntermedioPorDocumento'
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
+import { CargaMasivaDePdf } from './CargaMasivaDePdf'
+import { DialogoDeEnvio } from './DialogoDeEnvio'
+import { EstadoDeCarga } from './EstadoDelDocumento'
+import { datosFisicosDe, faltasDelDocumento } from './faltasDelDocumento'
 import { DialogoRecoleccion } from './DialogoRecoleccion'
+import { PdfDeLaSolicitud } from './PdfDeLaSolicitud'
+import { PanelDetalleDeEntrega } from './PanelDetalleDeEntrega'
+import { PanelDetalleDeDocumento } from '../busqueda/PanelDetalleDeDocumento'
 
 /** En Operaciones la última etapa se llama «Archivo Intermedio»: de ahí salen a Archivo Final. */
 const tituloDeEtapa = (e: { id: string; titulo: string }) => (e.id === 'archivo' ? 'Archivo Intermedio' : e.titulo.slice(4))
@@ -35,6 +48,20 @@ const PESTANAS: { id: PestanaDeOperaciones; etiqueta: string }[] = [
   { id: 'todas', etiqueta: 'Todas' },
   ...ETAPAS.map((e) => ({ id: e.id as PestanaDeOperaciones, etiqueta: tituloDeEtapa(e) })),
 ]
+const COLUMNAS = ['Cód. ingreso', 'Documentos', 'Solicitud / tipo', 'Origen', 'Gerencia propietaria', 'Etapa', 'Responsable', 'Tiempo', 'Detalle', 'Log']
+/** En Recolección solo lo necesario para recoger; ahí «Estado» es desde donde se pasa a Ingreso. */
+const COLUMNAS_DE_RECOLECCION = ['Cód. ingreso', 'Documentos', 'Solicitud', 'Estado', 'Responsable', 'Tiempo', 'Acciones']
+/** En estas pestañas las solicitudes se marcan para pasarlas, completas, a la etapa siguiente. */
+const ENVIO_DESDE: Partial<Record<PestanaDeOperaciones, EtapaDeEnvio | 'ingreso'>> = { ingreso: 'ingreso', procesamiento: 'en_proceso', calidad: 'en_calidad', digitalizacion: 'en_digitalizacion' }
+const SIGUIENTE: Partial<Record<PestanaDeOperaciones, string>> = { ingreso: 'Producción', procesamiento: 'Control de Calidad', calidad: 'Digitalización', digitalizacion: 'Archivo Intermedio' }
+/** La etapa solo se repite en «Todas»: en las demás pestañas ya la dice la pestaña. */
+const columnasDe = (pestana: PestanaDeOperaciones) =>
+  pestana === 'todas'
+    ? COLUMNAS
+    : pestana === 'recoleccion'
+      ? COLUMNAS_DE_RECOLECCION
+      : // En Digitalización, además, cuántos documentos ya tienen su PDF.
+        COLUMNAS.flatMap((c) => (c !== 'Etapa' ? [c] : pestana === 'digitalizacion' ? ['Estado', 'PDF'] : ['Estado']))
 /** Cada cuánto se vuelve a leer la lista, para que el seguimiento se mantenga al día sin recargar. */
 const REFRESCO_MS = 30_000
 const POR_PAGINA = 15
@@ -45,13 +72,20 @@ const POR_PAGINA = 15
  */
 export function PantallaOperaciones() {
   const actor = useActor()
-  const { gerencias, usuarios, tiposDocumentales } = useDatosComunes()
+  const { gerencias, usuarios, tiposDocumentales, campos } = useDatosComunes()
   const [parametros, setParametros] = useSearchParams()
   const [texto, setTexto] = useState('')
   const [recogiendo, setRecogiendo] = useState<Solicitud | null>(null)
   const [logAbierto, setLogAbierto] = useState<(FilaDeOperaciones & { variosDocumentos?: boolean }) | null>(null)
-  // Las solicitudes con sus documentos a la vista.
-  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set())
+  // La solicitud con sus documentos a la vista: una a la vez.
+  const [abierta, setAbierta] = useState<string | null>(null)
+  // El detalle de una solicitud y el de uno de sus documentos.
+  const [detalleDe, setDetalleDe] = useState<(FilaDeOperaciones & { documentosDelGrupo: Documento[] }) | null>(null)
+  const [documentoAbierto, setDocumentoAbierto] = useState<Documento | null>(null)
+  // La solicitud de la que se está viendo qué PDF están cargados y cuáles faltan.
+  const [pdfDe, setPdfDe] = useState<{ solicitud: Solicitud; documentos: Documento[] } | null>(null)
+  // Solo lo que tiene esta persona como responsable.
+  const [soloMias, setSoloMias] = useState(false)
   const vista = parametros.get('vista') === 'caja' ? 'caja' : 'documento'
   // Lo marcado en Archivo Intermedio se conserva al pasar de Vista Documento a Vista Caja y al revés.
   const [marcadosAI, setMarcadosAI] = useState<ReadonlySet<string>>(new Set())
@@ -59,6 +93,22 @@ export function PantallaOperaciones() {
   const [lugarDeEnvio, setLugarDeEnvio] = useState<HTMLDivElement | null>(null)
   const pestanaPedida = parametros.get('etapa')
   const pestana: PestanaDeOperaciones = PESTANAS.some((p) => p.id === pestanaPedida) ? (pestanaPedida as PestanaDeOperaciones) : 'todas'
+  const columnas = columnasDe(pestana)
+  const enRecoleccion = pestana === 'recoleccion'
+  const etapaDelEnvio = ENVIO_DESDE[pestana]
+  // Las solicitudes marcadas; al enviarlas, las que piden datos pasan una ventana por vez (la cola).
+  const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(new Set())
+  const [cola, setCola] = useState<{ solicitud: Solicitud; etapa: EtapaDeEnvio; documentos: Documento[]; algunos?: boolean }[]>([])
+  const [aProduccion, setAProduccion] = useState<Solicitud[]>([])
+  useEffect(() => setMarcadas(new Set()), [pestana, soloMias])
+  // En la lista desplegada: lo que se busca y los documentos marcados para enviar solo esos.
+  const [buscadoEnLista, setBuscadoEnLista] = useState('')
+  const [documentosMarcados, setDocumentosMarcados] = useState<ReadonlySet<string>>(new Set())
+  useEffect(() => {
+    setBuscadoEnLista('')
+    setDocumentosMarcados(new Set())
+  }, [abierta, pestana])
+  const conEtapa = pestana === 'todas' || enRecoleccion
 
   const consulta = useConsulta(async () => {
     const [solicitudes, documentos, historial] = await Promise.all([
@@ -74,7 +124,10 @@ export function PantallaOperaciones() {
       const pasaron = suyos.filter((d) => d.estado === 'publicado').length
       if (pasaron > 0) parciales.set(s.id, `${pasaron} de ${suyos.length} ya en Archivo`)
     }
-    return { filas: filasDeOperaciones(solicitudes, documentos, historial), parciales }
+    // Cuántos documentos tiene registrados cada solicitud, en cualquier etapa.
+    const registradosPor = new Map<string, number>()
+    for (const d of documentos) if (d.estado !== 'anulado') registradosPor.set(d.solicitudId, (registradosPor.get(d.solicitudId) ?? 0) + 1)
+    return { filas: filasDeOperaciones(solicitudes, documentos, historial), registradosPor, parciales, cajas: await listarTodo(servicios.cajas) }
   }, 'operaciones')
   const { reintentar } = consulta
   useEffect(() => {
@@ -86,29 +139,89 @@ export function PantallaOperaciones() {
   const sePuedeRegistrar = (f: FilaDeOperaciones) => !f.documento && motivoNoPuedeRegistrarEn(f.solicitud, actor) === null
   const equipo = useMemo(() => usuarios.filter((u) => u.activo && u.roles.some(esOperativo)), [usuarios])
   const nombreDe = (id: string | null) => (id ? (usuarios.find((u) => u.id === id)?.nombre ?? 'Usuario desconocido') : 'Pendiente de asignar')
-  const filas = consulta.datos?.filas ?? []
+  const todas = consulta.datos?.filas ?? []
+  const filas = useMemo(() => (soloMias ? todas.filter((f) => f.solicitud.responsableId === actor.usuarioId) : todas), [todas, soloMias, actor.usuarioId])
   // Hasta Digitalización se sigue por solicitud; en Archivo Intermedio, por documento o por caja.
   const cuenta = useMemo(() => contarPorEtapa(agruparPorSolicitud(filas).map((g) => g.filas[0]!)), [filas])
-  const visibles = useMemo(() => filtrarOperaciones(filas, pestana, texto, (id) => (id ? nombreDe(id) : '')), [filas, pestana, texto, usuarios]) // eslint-disable-line react-hooks/exhaustive-deps
   const tipoDe = (id: string) => tiposDocumentales.find((t) => t.id === id)?.nombre ?? '—'
+  const visibles = useMemo(
+    () => filtrarOperaciones(filas, pestana, texto, (id) => (id ? nombreDe(id) : ''), (f) => `${rutaGerencia(f.solicitud.gerenciaId, gerencias)} ${f.solicitud.tipoDocumentalIds.map((id) => tipoDe(id)).join(' ')} ${f.documento ? tipoDe(f.documento.tipoDocumentalId) : ''} ${f.solicitud.responsableId ? '' : f.solicitud.estado === 'en_calidad' ? 'equipo de calidad supervisores' : 'pendiente de asignar sin responsable'}`),
+    [filas, pestana, texto, usuarios, gerencias, tiposDocumentales], // eslint-disable-line react-hooks/exhaustive-deps
+  )
   const grupos = useMemo(() => agruparPorSolicitud(visibles), [visibles])
+  // Lo que se marca en amarillo: las mismas palabras con las que se filtra.
+  const buscadas = palabrasBuscadas(texto)
+  // Las tarjetas cuentan todo lo filtrado (no solo la página). Archivo Intermedio por documento filtra por su cuenta y lo avisa.
+  const [delArchivo, setDelArchivo] = useState<Documento[] | null>(null)
+  const resumen = resumenDeDocumentos(pestana === 'archivo' && vista === 'documento' && delArchivo ? delArchivo : visibles.map((f) => f.documento))
   const [paginaPedida, setPagina] = useState(1)
   // Al cambiar de pestaña o de búsqueda se vuelve a la primera.
-  useEffect(() => setPagina(1), [pestana, texto])
+  useEffect(() => setPagina(1), [pestana, texto, soloMias])
   const { filas: gruposDeLaPagina, pagina, totalPaginas } = paginarEntrega(grupos, paginaPedida, POR_PAGINA)
+  // La solicitud con la que se llegó (desde Inicio): se señala, sin filtrar nada. Se va a su página una sola vez.
+  const senalada = parametros.get('solicitud')
+  const ubicada = useRef<string | null>(null)
+  const yaCargo = Boolean(consulta.datos)
+  useEffect(() => {
+    if (!senalada || !yaCargo || ubicada.current === senalada) return
+    ubicada.current = senalada
+    const indice = grupos.findIndex((g) => g.solicitud.id === senalada)
+    if (indice >= 0) setPagina(Math.floor(indice / POR_PAGINA) + 1)
+    else toast.info('Esa solicitud ya no está en Seguimiento (pasó a Archivo Final o se canceló).')
+  }, [senalada, yaCargo, grupos])
+  const filaSenalada = useRef<string | null>(null)
+  const acercar = (fila: HTMLTableRowElement | null) => {
+    if (!fila || filaSenalada.current === senalada) return
+    filaSenalada.current = senalada
+    fila.scrollIntoView({ block: 'center' })
+  }
+  const quePasan = (g: (typeof grupos)[number]) => g.filas.flatMap((x) => (x.documento && etapaDeEnvioDe(x.documento) === etapaDelEnvio ? [x.documento] : []))
+  /** `null` si la solicitud se puede marcar; si no, por qué. */
+  const motivoSinMarcar = (g: (typeof grupos)[number]): string | null => {
+    const s = g.filas[0]!.solicitud
+    if (!etapaDelEnvio || !(esSupervisor(actor.rol) || (etapaDelEnvio !== 'en_calidad' && actor.rol === 'auxiliar' && s.responsableId === actor.usuarioId))) return 'No te toca pasarla de etapa.'
+    // La solicitud sale completa: con todos los documentos que se entregaron ya registrados (en la etapa que sea).
+    const registrados = consulta.datos?.registradosPor.get(s.id) ?? 0
+    const motivoCantidad = motivoCantidadIncompleta(s, registrados)
+    if (motivoCantidad) return motivoCantidad
+    if (etapaDelEnvio !== 'ingreso') return quePasan(g).length > 0 ? null : 'No tiene documentos para enviar.'
+    if (registrados === 0) return 'Falta registrar sus documentos.'
+    return s.estado === 'recibida' || s.estado === 'asignada' ? null : 'Todavía no se recibió.'
+  }
+  const seleccion = grupos.filter((g) => marcadas.has(g.id) && motivoSinMarcar(g) === null)
+  const marcablesDeLaPagina = gruposDeLaPagina.filter((g) => motivoSinMarcar(g) === null)
+  const todaLaPagina = marcablesDeLaPagina.length > 0 && marcablesDeLaPagina.every((g) => marcadas.has(g.id))
+  const alternarMarca = (id: string) =>
+    setMarcadas((antes) => {
+      const despues = new Set(antes)
+      if (!despues.delete(id)) despues.add(id)
+      return despues
+    })
+  const faltasDe = (x: FilaDeOperaciones) => (x.documento ? faltasDelDocumento(x.documento, pestana, x.solicitud.formato, tiposDocumentales, campos) : ['registrar el documento'])
+  function enviarSeleccion() {
+    if (etapaDelEnvio === 'ingreso') setAProduccion(seleccion.map((g) => g.filas[0]!.solicitud))
+    else if (etapaDelEnvio) setCola(seleccion.map((g) => ({ solicitud: g.filas[0]!.solicitud, etapa: etapaDelEnvio, documentos: quePasan(g) })))
+  }
+  async function pasarAProduccion() {
+    for (const s of aProduccion) {
+      try {
+        await servicios.solicitudes.comenzarRegistro(s.id, actor)
+        toast.success(`${s.codigoGenerico} pasó a Producción.`)
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : `No se pudo pasar ${s.codigoGenerico} a Producción.`)
+      }
+    }
+    setAProduccion([])
+    setMarcadas(new Set())
+    reintentar()
+  }
   const descripcionDe = (s: Solicitud) => s.observaciones?.trim() || s.tipoDocumentalIds.map((id) => tipoDe(id)).join(', ') || 'Sin descripción'
   // Se dice de dónde se viene, para que el documento tenga cómo volver a esta misma pestaña.
   const abrir = (solicitudId: string, documentoId?: string) =>
     rutaDe({ pantallaId: 'nuevo-documento', filtros: { solicitud: solicitudId, ...(documentoId ? { documento: documentoId } : {}), desde: 'operaciones', ...(pestana === 'todas' ? {} : { pestana }) } })
   const rutaDeDocumento = (f: FilaDeOperaciones) => abrir(f.solicitud.id, f.documento!.id)
-  function alternarAbierta(id: string) {
-    setAbiertas((actuales) => {
-      const siguiente = new Set(actuales)
-      if (siguiente.has(id)) siguiente.delete(id)
-      else siguiente.add(id)
-      return siguiente
-    })
-  }
+  /** Una a la vez: al abrir otra, la anterior se cierra. */
+  const alternarAbierta = (id: string) => setAbierta((actual) => (actual === id ? null : id))
 
   function elegirPestana(id: PestanaDeOperaciones) {
     setMarcadosAI(new Set())
@@ -145,9 +258,17 @@ export function PantallaOperaciones() {
           </h1>
           <p className="text-sm text-muted-foreground">Sigue cada solicitud por etapa. Solo se cambia a mano Recolección → Ingreso; el Supervisor asigna al responsable.</p>
         </div>
-        <div className="relative w-full max-w-xs" role="search">
-          <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
-          <Input type="search" aria-label="Filtrar" placeholder={pestana === 'archivo' ? 'Buscar solicitud, documento o caja…' : 'Filtrar por código o responsable…'} className="pl-8" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <div className="flex w-full max-w-xl flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className="relative min-w-60 flex-1" role="search">
+            <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
+            <Input type="search" aria-label="Filtrar" placeholder={pestana === 'archivo' ? 'Buscar solicitud, documento o caja…' : 'Buscar por código, etapa, fecha, responsable…'} className="pl-8" value={texto} onChange={(e) => setTexto(e.target.value)} />
+          </div>
+          {esOperativo(actor.rol) && (
+            <Button type="button" variant={soloMias ? 'secondary' : 'outline'} aria-pressed={soloMias} onClick={() => setSoloMias(!soloMias)} className={soloMias ? 'text-primary' : ''}>
+              <User aria-hidden />
+              Mis solicitudes
+            </Button>
+          )}
         </div>
       </div>
 
@@ -166,6 +287,28 @@ export function PantallaOperaciones() {
           </button>
         ))}
       </div>
+
+      {consulta.datos && (
+        <dl className="grid gap-3 sm:grid-cols-2 lg:max-w-xl" aria-label="Resumen de lo que se está viendo">
+          {(
+            [
+              ['Documentos', resumen.documentos, `${resumen.conPdf} con PDF cargado`, FileText],
+              ['Imágenes', resumen.imagenes, resumen.sinContar > 0 ? `Páginas de los PDF · ${resumen.sinContar} sin poder contar` : 'Páginas de los PDF cargados', Images],
+            ] as const
+          ).map(([titulo, cifra, detalle, Icono]) => (
+            <div key={titulo} className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                <Icono className="size-5" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{titulo}</dt>
+                <dd className="text-2xl leading-tight font-semibold tabular-nums">{cifra.toLocaleString('es')}</dd>
+                <dd className="text-xs text-muted-foreground">{detalle}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-64 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
@@ -212,6 +355,7 @@ export function PantallaOperaciones() {
                 <ArchivoIntermedioPorCaja texto={texto} alCambiar={reintentar} soloEnvio lugarDeEnvio={lugarDeEnvio} seleccionCompartida={{ marcados: marcadosAI, alMarcar: setMarcadosAI }} />
               ) : (
                 <ArchivoIntermedioPorDocumento
+                  alFiltrar={setDelArchivo}
                   lugarDeEnvio={lugarDeEnvio}
                   texto={texto}
                   alCambiar={reintentar}
@@ -225,13 +369,39 @@ export function PantallaOperaciones() {
             </div>
           ) : (
           <section className="rounded-xl border bg-card" aria-label="Operaciones">
+            {pestana === 'digitalizacion' && (esSupervisor(actor.rol) || actor.rol === 'auxiliar') && <CargaMasivaDePdf alTerminar={reintentar} />}
+            {seleccion.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-primary/5 px-4 py-2.5 text-sm">
+                <span className="font-medium">
+                  {seleccion.length} {seleccion.length === 1 ? 'solicitud marcada' : 'solicitudes marcadas'}
+                </span>
+                <Button type="button" size="sm" onClick={enviarSeleccion}>
+                  <Send aria-hidden />
+                  Enviar a {SIGUIENTE[pestana]}
+                </Button>
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
-                    {['Cód. ingreso', 'Cód. documento', 'Solicitud / tipo', 'Origen / estación', 'Gerencia propietaria', 'Etapa', 'Responsable', 'Tiempo', 'Log'].map((t) => (
-                      <th key={t} scope="col" className={`px-4 py-2.5 ${t === 'Tiempo' ? 'text-right' : ''}`}>
-                        {t}
+                    {columnas.map((t) => (
+                      <th key={t} scope="col" className={`px-3 py-2.5 ${t === 'Tiempo' ? 'text-right' : ''} ${t === 'Detalle' || t === 'Log' || t === 'Acciones' ? 'text-center' : ''}`}>
+                        {t === 'Cód. ingreso' && etapaDelEnvio ? (
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              className="size-4 accent-primary"
+                              aria-label="Marcar todas las solicitudes completas"
+                              disabled={marcablesDeLaPagina.length === 0}
+                              checked={todaLaPagina}
+                              onChange={() => setMarcadas(todaLaPagina ? new Set() : new Set(marcablesDeLaPagina.map((g) => g.id)))}
+                            />
+                            {t}
+                          </label>
+                        ) : (
+                          t
+                        )}
                       </th>
                     ))}
                   </tr>
@@ -240,36 +410,67 @@ export function PantallaOperaciones() {
                   {gruposDeLaPagina.map((g) => {
                     const f = g.filas[0]!
                     const varios = g.filas.length > 1
-                    const abierta = abiertas.has(g.id)
+                    const desplegada = abierta === g.id
                     const etapa = ETAPAS.find((e) => e.id === f.etapa)!
-                    const reasignable = puedeAsignarSolicitudes(actor.rol, actor.esReemplazo) && (ESTADOS_ASIGNABLES_DESDE_OPERACIONES as readonly string[]).includes(f.solicitud.estado)
+                    const reasignable = !f.solicitud.repartida && puedeAsignarSolicitudes(actor.rol, actor.esReemplazo) && (ESTADOS_ASIGNABLES_DESDE_OPERACIONES as readonly string[]).includes(f.solicitud.estado)
                     const tiempo = f.etapa === 'archivo' ? 'Completado' : formatearTranscurrido(g.desde)
                     const transiciones = transicionesDeEtapa(f, actor)
                     return (
                       <Fragment key={g.id}>
-                      <tr className="border-b last:border-0">
-                        <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-primary">
+                      <tr
+                        ref={g.solicitud.id === senalada ? acercar : undefined}
+                        aria-current={g.solicitud.id === senalada ? 'true' : undefined}
+                        className={`border-b last:border-0 ${g.solicitud.id === senalada ? 'bg-yellow-50 shadow-[inset_4px_0_0_var(--color-yellow-300)]' : ''}`}
+                      >
+                        <td className="px-3 py-3 font-mono text-xs font-semibold whitespace-nowrap text-primary">
+                          {etapaDelEnvio && (
+                            <input
+                              type="checkbox"
+                              className="mr-2 size-4 align-middle accent-primary disabled:opacity-40"
+                              aria-label={`Marcar ${f.solicitud.codigoGenerico}`}
+                              title={motivoSinMarcar(g) ?? 'Marcar para enviar'}
+                              disabled={motivoSinMarcar(g) !== null}
+                              checked={marcadas.has(g.id) && motivoSinMarcar(g) === null}
+                              onChange={() => alternarMarca(g.id)}
+                            />
+                          )}
+                          {pestana === 'digitalizacion' && g.filas.some((x) => x.documento?.pdf) && (
+                            <span className="mr-1.5 inline-block size-2 rounded-full bg-yellow-400 align-middle" title="Ya recibió PDF">
+                              <span className="sr-only">Ya recibió PDF</span>
+                            </span>
+                          )}
                           {sePuedeRegistrar(f) || f.documento ? (
                             <Link to={abrir(f.solicitud.id)} className="underline-offset-2 hover:underline" title={f.documento ? 'Abrir la solicitud completa' : 'Registrar el documento de esta solicitud'}>
-                              {f.solicitud.codigoGenerico}
+                              <Resaltado texto={f.solicitud.codigoGenerico} palabras={buscadas} />
                             </Link>
                           ) : (
-                            f.solicitud.codigoGenerico
+                            <Resaltado texto={f.solicitud.codigoGenerico} palabras={buscadas} />
                           )}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs">
+                        <td className="px-3 py-3 font-mono text-xs">
                           {varios ? (
-                            <button type="button" aria-expanded={abierta} onClick={() => alternarAbierta(g.id)} className="inline-flex items-center gap-1 font-sans text-xs font-semibold whitespace-nowrap text-primary hover:underline">
-                              <ChevronRight className={`size-3.5 transition-transform ${abierta ? 'rotate-90' : ''}`} aria-hidden />
-                              {g.filas.length} documentos
-                            </button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className={`h-8 px-2.5 font-sans text-xs ${g.filas.some((x) => coincideAlgo(`${x.documento!.codigoDocumento ?? ''} ${x.documento!.codigoBarras} ${x.documento!.titulo} ${tipoDe(x.documento!.tipoDocumentalId)}`, buscadas)) ? 'border-yellow-300 bg-yellow-50 hover:bg-yellow-100' : ''}`}
+                              aria-expanded={desplegada}
+                              aria-label={`Documentos de ${f.solicitud.codigoGenerico}: ${g.filas.length}`}
+                              onClick={() => alternarAbierta(g.id)}
+                            >
+                              <FileText className="size-3.5" aria-hidden />
+                              {g.filas.length}
+                              {f.solicitud.cantidadDocumentos > 0 && f.solicitud.cantidadDocumentos !== g.filas.length ? ` de ${f.solicitud.cantidadDocumentos}` : ''}
+                              <ChevronDown className={`size-3 transition-transform ${desplegada ? 'rotate-180' : ''}`} aria-hidden />
+                            </Button>
                           ) : f.documento ? (
                             <Link
                               to={abrir(f.solicitud.id, f.documento.id)}
                               className="font-semibold text-primary underline-offset-2 hover:underline"
                               title="Abrir el documento"
                             >
-                              {f.documento.codigoDocumento ?? f.documento.codigoBarras}
+                              <Resaltado texto={f.documento.codigoDocumento ?? f.documento.codigoBarras} palabras={buscadas} />
+                              {pestana === 'digitalizacion' && f.documento.pdf && <ConPdf />}
                             </Link>
                           ) : sePuedeRegistrar(f) ? (
                             <Link to={abrir(f.solicitud.id)} className="font-sans font-semibold whitespace-nowrap text-primary underline-offset-2 hover:underline">
@@ -279,10 +480,10 @@ export function PantallaOperaciones() {
                             '—'
                           )}
                         </td>
-                        <td className="min-w-56 px-4 py-3">
-                          <span className="block font-medium">{varios ? descripcionDe(f.solicitud) : (f.documento?.titulo ?? f.solicitud.tipoDocumentalIds.map((id) => tipoDe(id)).join(', '))}</span>
+                        <td className="min-w-48 px-3 py-3">
+                          <span className="block font-medium"><Resaltado texto={varios ? descripcionDe(f.solicitud) : (f.documento?.titulo ?? f.solicitud.tipoDocumentalIds.map((id) => tipoDe(id)).join(', '))} palabras={buscadas} /></span>
                           <span className="text-xs text-muted-foreground">
-                            {f.documento && !varios ? tipoDe(f.documento.tipoDocumentalId) : `Solicita: ${f.solicitud.solicitante}`}
+                            <Resaltado texto={f.documento && !varios ? tipoDe(f.documento.tipoDocumentalId) : `Solicita: ${f.solicitud.solicitante}`} palabras={buscadas} />
                             {g.etapa === 'calidad' && f.solicitud.estado === 'en_calidad' ? (f.solicitud.verificacionDeCalidad ? ' · Verificada' : ' · Sin verificar') : ''}
                             {f.documento && f.etapa === 'archivo' && f.solicitud.formato === 'fisico' ? ` · ${detalleDeArchivo(f.documento)}` : ''}
                           </span>
@@ -290,24 +491,28 @@ export function PantallaOperaciones() {
                             <span className="mt-0.5 block text-xs font-medium text-azul-oscuro">{consulta.datos.parciales.get(f.solicitud.id)}</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                        {!enRecoleccion && (
+                          <>
+                        <td className="px-3 py-3">
+                          <span className={`inline-flex items-center gap-1.5 text-sm whitespace-nowrap ${COLOR_ORIGEN[f.solicitud.formato]}`}>
                             <FileText className="size-4" aria-hidden />
-                            {ETIQUETAS_FORMATO_SOLICITUD[f.solicitud.formato]}
+                            <Resaltado texto={ETIQUETAS_FORMATO_SOLICITUD[f.solicitud.formato]} palabras={buscadas} />
                           </span>
-                          {f.solicitud.ubicacionTemporal && <span className="block text-xs text-muted-foreground">{f.solicitud.ubicacionTemporal}</span>}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs">{rutaGerencia(f.solicitud.gerenciaId, gerencias)}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-3 font-mono text-xs"><Resaltado texto={rutaGerencia(f.solicitud.gerenciaId, gerencias)} palabras={buscadas} /></td>
+                          </>
+                        )}
+                        {conEtapa && (
+                        <td className="px-3 py-3">
                           {transiciones.length === 0 ? (
-                            <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${etapa.tono}`} title={ayudaEtapaSinCambio(f)}>
-                              <etapa.icono className="size-4 shrink-0" aria-hidden />
-                              {tituloDeEtapa(etapa)}
+                            <span className={`inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap ${COLOR_ETAPA[f.etapa]}`} title={ayudaEtapaSinCambio(f)}>
+                              <etapa.icono className="size-3.5 shrink-0" aria-hidden />
+                              <Resaltado texto={tituloDeEtapa(etapa)} palabras={buscadas} />
                             </span>
                           ) : (
                           <select
                             aria-label={`Cambiar etapa de ${f.solicitud.codigoGenerico}${f.documento ? `, documento ${f.documento.codigoBarras}` : ''}`}
-                            className={`h-9 w-44 max-w-full rounded-md border bg-background px-2 text-sm font-medium ${etapa.tono}`}
+                            className={`h-9 w-40 max-w-full rounded-md border px-2 text-sm font-medium ${coincideAlgo(tituloDeEtapa(etapa), buscadas) ? 'bg-yellow-100' : 'bg-background'} ${COLOR_ETAPA[f.etapa]}`}
                             value={f.etapa}
                             title={transiciones.length > 0 ? 'Recibir la solicitud: pasa de Recolección a Ingreso.' : ayudaEtapaSinCambio(f)}
                             onChange={(e) => elegirEtapa(f, e.target.value)}
@@ -324,11 +529,40 @@ export function PantallaOperaciones() {
                           </select>
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        )}
+                        {etapaDelEnvio && (
+                          <td className="px-3 py-3">
+                            <EstadoDeCarga completo={motivoCantidadIncompleta(f.solicitud, consulta.datos?.registradosPor.get(f.solicitud.id) ?? 0) === null && g.filas.every((x) => faltasDe(x).length === 0)} />
+                          </td>
+                        )}
+                        {pestana === 'digitalizacion' && (
+                          <td className="px-3 py-3">
+                            {(() => {
+                              const suyos = g.filas.flatMap((x) => (x.documento ? [x.documento] : []))
+                              const conPdf = suyos.filter((d) => d.pdf).length
+                              if (suyos.length === 0) return <span className="text-muted-foreground">—</span>
+                              return (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className={`h-8 px-2.5 text-xs whitespace-nowrap tabular-nums ${conPdf === suyos.length ? 'text-emerald-700' : 'text-amber-700'}`}
+                                  title="Ver cuáles tienen PDF y cuáles faltan"
+                                  aria-label={`PDF de ${f.solicitud.codigoGenerico}: ${conPdf} de ${suyos.length} cargados`}
+                                  onClick={() => setPdfDe({ solicitud: f.solicitud, documentos: suyos })}
+                                >
+                                  <Eye className="size-3.5" aria-hidden />
+                                  {conPdf} de {suyos.length}
+                                </Button>
+                              )
+                            })()}
+                          </td>
+                        )}
+                        <td className="px-3 py-3">
                           {reasignable ? (
                             <select
                               aria-label={`Responsable de ${f.solicitud.codigoGenerico}`}
-                              className="h-9 w-56 max-w-full rounded-md border bg-background px-2 text-sm"
+                              className={`h-9 w-48 max-w-full rounded-md border px-2 text-sm ${f.solicitud.responsableId && coincideAlgo(nombreDe(f.solicitud.responsableId), buscadas) ? 'bg-yellow-100' : 'bg-background'}`}
                               value={f.solicitud.responsableId ?? ''}
                               onChange={(e) => void elegirResponsable(f.solicitud, e.target.value)}
                             >
@@ -344,30 +578,134 @@ export function PantallaOperaciones() {
                               ))}
                             </select>
                           ) : (
-                            <span>{f.solicitud.responsableId ? nombreDe(f.solicitud.responsableId) : textoSinResponsable(f.solicitud)}</span>
+                            f.solicitud.responsableId ? (
+                              <span className="text-sm"><Resaltado texto={nombreDe(f.solicitud.responsableId)} palabras={buscadas} /></span>
+                            ) : (
+                              <span className="text-sm text-muted-foreground"><Resaltado texto={f.solicitud.estado === 'en_calidad' ? 'Equipo de Calidad' : textoSinResponsable(f.solicitud)} palabras={buscadas} /></span>
+                            )
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap text-muted-foreground">{tiempo ?? '—'}</td>
-                        <td className="px-4 py-3 text-center">
-                          <Button type="button" variant="ghost" size="icon" aria-label={`Ver log de ${f.solicitud.codigoGenerico}`} onClick={() => setLogAbierto({ ...f, variosDocumentos: varios })}>
+                        <td className="px-3 py-3 text-right font-mono text-xs whitespace-nowrap text-muted-foreground">{tiempo ?? '—'}</td>
+                        {(() => {
+                          const verDetalle = (
+                            <Button type="button" variant="ghost" size="icon" title="Ver detalle" aria-label={`Ver detalle de ${f.solicitud.codigoGenerico}`} className="text-primary hover:text-primary" onClick={() => setDetalleDe({ ...f, etapa: g.etapa, documentosDelGrupo: g.filas.flatMap((x) => (x.documento ? [x.documento] : [])) })}>
+                            <Eye className="size-4" aria-hidden />
+                          </Button>
+                          )
+                          const verLog = (
+                            <Button type="button" variant="ghost" size="icon" title="Ver historial (log)" aria-label={`Ver log de ${f.solicitud.codigoGenerico}`} onClick={() => setLogAbierto({ ...f, variosDocumentos: varios })}>
                             <ScrollText className="size-4" aria-hidden />
                           </Button>
-                        </td>
+                          )
+                          return enRecoleccion ? (
+                            <td className="px-3 py-3 text-center whitespace-nowrap">
+                              {verDetalle}
+                              {verLog}
+                            </td>
+                          ) : (
+                            <>
+                              <td className="px-3 py-3 text-center">{verDetalle}</td>
+                              <td className="px-3 py-3 text-center">{verLog}</td>
+                            </>
+                          )
+                        })()}
                       </tr>
-                      {varios && abierta && (
+                      {varios && desplegada && (
                         <tr className="border-b bg-muted/30">
-                          <td colSpan={10} className="px-4 py-2">
-                            <ul className="divide-y rounded-lg border bg-card" aria-label={`Documentos de ${f.solicitud.codigoGenerico}`}>
-                              {g.filas.map((x) => (
-                                <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
-                                  <Link to={rutaDeDocumento(x)} className="font-mono text-xs font-semibold text-primary underline-offset-2 hover:underline" title="Abrir el documento">
-                                    {x.documento!.codigoDocumento ?? x.documento!.codigoBarras}
-                                  </Link>
-                                  <span className="min-w-0 flex-1 truncate">{x.documento!.titulo}</span>
-                                  <span className="text-xs text-muted-foreground">{tipoDe(x.documento!.tipoDocumentalId)}</span>
-                                </li>
-                              ))}
-                            </ul>
+                          <td colSpan={columnas.length} className="px-4 py-2">
+                            <div className="overflow-hidden rounded-lg border bg-card">
+                              <div className="flex items-center justify-between gap-2 border-b bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
+                                <span>
+                                  Documentos de <span className="font-mono font-semibold text-primary">{f.solicitud.codigoGenerico}</span>
+                                </span>
+                                <span className="tabular-nums">{g.filas.length} en total</span>
+                              </div>
+                              {(() => {
+                                const visibles_ = g.filas.filter((x) => normalizarTexto(`${x.documento!.codigoDocumento ?? ''} ${x.documento!.codigoBarras} ${x.documento!.titulo} ${tipoDe(x.documento!.tipoDocumentalId)}`).includes(normalizarTexto(buscadoEnLista)))
+                                // En Producción, Calidad y Digitalización se pueden enviar solo algunos, sin entrar a la solicitud.
+                                // En la lista se marca lo del buscador de arriba y lo del propio buscador.
+                                const enLista = [...buscadas, normalizarTexto(buscadoEnLista)].filter(Boolean)
+                                const seEnvia = Boolean(etapaDelEnvio) && etapaDelEnvio !== 'ingreso'
+                                const motivoDelEnvio = seEnvia ? motivoSinMarcar(g) : null
+                                const pasan = quePasan(g)
+                                const marcados = pasan.filter((d) => documentosMarcados.has(d.id))
+                                const marcables = visibles_.flatMap((x) => (x.documento && pasan.includes(x.documento) ? [x.documento.id] : []))
+                                const todos = marcables.length > 0 && marcables.every((id) => documentosMarcados.has(id))
+                                const alternarDocumento = (id: string) =>
+                                  setDocumentosMarcados((antes) => {
+                                    const despues = new Set(antes)
+                                    if (!despues.delete(id)) despues.add(id)
+                                    return despues
+                                  })
+                                return (
+                                  <>
+                                    <div className="flex flex-wrap items-center gap-3 border-b px-3 py-2 text-xs">
+                                      {seEnvia && (
+                                        <label className="flex items-center gap-2">
+                                          <input
+                                            type="checkbox"
+                                            className="size-4 accent-primary disabled:opacity-40"
+                                            disabled={Boolean(motivoDelEnvio) || marcables.length === 0}
+                                            checked={todos}
+                                            onChange={() => setDocumentosMarcados(todos ? new Set() : new Set(marcables))}
+                                          />
+                                          Marcar todos
+                                        </label>
+                                      )}
+                                      <Input className="h-8 w-96 max-w-full bg-background text-xs" placeholder="Buscar documento por código, descripción o tipo…" aria-label="Buscar documento en la solicitud" value={buscadoEnLista} onChange={(e) => setBuscadoEnLista(e.target.value)} />
+                                      {motivoDelEnvio && <span className="text-amber-700">{motivoDelEnvio}</span>}
+                                      {seEnvia && !motivoDelEnvio && (
+                                        <Button type="button" size="sm" className="ml-auto" disabled={marcados.length === 0} onClick={() => setCola([{ solicitud: f.solicitud, etapa: etapaDelEnvio as EtapaDeEnvio, documentos: marcados, algunos: true }])}>
+                                          <Send aria-hidden />
+                                          Enviar {marcados.length > 0 ? `${marcados.length} ` : ''}a {SIGUIENTE[pestana]}
+                                        </Button>
+                                      )}
+                                    </div>
+                                    <ul className="max-h-[28rem] divide-y overflow-y-auto" aria-label={`Documentos de ${f.solicitud.codigoGenerico}`}>
+                                {visibles_.map((x) => (
+                                  <li key={x.id} className="flex items-center gap-4 px-3 py-1.5 text-xs">
+                                    {seEnvia && (
+                                      <input
+                                        type="checkbox"
+                                        className="size-4 shrink-0 accent-primary disabled:opacity-40"
+                                        aria-label={`Marcar ${x.documento!.codigoDocumento ?? x.documento!.codigoBarras}`}
+                                        disabled={Boolean(motivoDelEnvio) || !pasan.includes(x.documento!)}
+                                        checked={documentosMarcados.has(x.documento!.id)}
+                                        onChange={() => alternarDocumento(x.documento!.id)}
+                                      />
+                                    )}
+                                    <Link to={rutaDeDocumento(x)} className="w-28 shrink-0 font-mono font-semibold text-primary underline-offset-2 hover:underline" title="Abrir el documento">
+                                      <Resaltado texto={x.documento!.codigoDocumento ?? x.documento!.codigoBarras} palabras={enLista} />
+                                      {x.documento!.pdf && <ConPdf />}
+                                    </Link>
+                                    <span className="w-[34%] min-w-0 shrink-0">
+                                      <span className="block truncate text-sm" title={x.documento!.titulo}>
+                                        <Resaltado texto={x.documento!.titulo} palabras={enLista} />
+                                      </span>
+                                      <span className="block truncate text-muted-foreground"><Resaltado texto={datosFisicosDe(x.documento!)} palabras={buscadas} /></span>
+                                    </span>
+                                    <span className="hidden min-w-0 flex-1 truncate text-muted-foreground md:block" title={tipoDe(x.documento!.tipoDocumentalId)}>
+                                      <Resaltado texto={tipoDe(x.documento!.tipoDocumentalId)} palabras={enLista} />
+                                    </span>
+                                    {etapaDelEnvio && (
+                                      <div className="ml-auto w-28 shrink-0">
+                                        <EstadoDeCarga completo={faltasDe(x).length === 0} />
+                                      </div>
+                                    )}
+                                    <Button type="button" variant="ghost" size="icon-sm" title="Ver historial (log)" aria-label={`Ver log del documento ${x.documento!.codigoDocumento ?? x.documento!.codigoBarras}`} className="shrink-0" onClick={() => setLogAbierto({ ...x, variosDocumentos: false })}>
+                                      <ScrollText aria-hidden />
+                                    </Button>
+                                    <Button type="button" variant="ghost" size="icon-sm" title="Ver detalle del documento" aria-label={`Ver detalle del documento ${x.documento!.codigoDocumento ?? x.documento!.codigoBarras}`} className="shrink-0 text-primary hover:text-primary" onClick={() => setDocumentoAbierto(x.documento!)}>
+                                      <Eye aria-hidden />
+                                    </Button>
+                                  </li>
+                                ))}
+                              </ul>
+                                    {visibles_.length === 0 && <p className="px-3 py-3 text-xs text-muted-foreground">Ningún documento coincide.</p>}
+                                  </>
+                                )
+                              })()}
+                            </div>
                           </td>
                         </tr>
                       )}
@@ -376,7 +714,7 @@ export function PantallaOperaciones() {
                   })}
                   {visibles.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="px-4 py-10 text-center text-muted-foreground">
+                      <td colSpan={columnas.length} className="px-3 py-10 text-center text-muted-foreground">
                         No hay nada en esta etapa con ese filtro.
                       </td>
                     </tr>
@@ -408,6 +746,43 @@ export function PantallaOperaciones() {
           </>
         )}
       </EstadoBloque>
+      {pdfDe && <PdfDeLaSolicitud {...pdfDe} alCerrar={() => setPdfDe(null)} />}
+      {cola[0] && (
+        <DialogoDeEnvio
+          key={cola[0].solicitud.id}
+          {...cola[0]}
+          algunos={cola[0].algunos ?? false}
+          alCerrar={() => setCola([])}
+          alEnviar={() => {
+            setCola((antes) => antes.slice(1))
+            setMarcadas(new Set())
+            setDocumentosMarcados(new Set())
+            reintentar()
+          }}
+        />
+      )}
+      {aProduccion.length > 0 && (
+        <Dialog open onOpenChange={(abierto) => !abierto && setAProduccion([])}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Enviar a Producción</DialogTitle>
+              <DialogDescription>
+                {aProduccion.map((s) => s.codigoGenerico).join(', ')}. Los saca {nombreDe(actor.usuarioId)}.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setAProduccion([])}>
+                Cancelar
+              </Button>
+              <Button type="button" onClick={() => void pasarAProduccion()}>
+                Enviar a Producción
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+      <PanelDetalleDeEntrega solicitud={detalleDe?.solicitud ?? null} documentos={detalleDe?.documentosDelGrupo ?? []} cajas={consulta.datos?.cajas ?? []} etapaActual={detalleDe?.etapa ?? null} alCerrar={() => setDetalleDe(null)} />
+      <PanelDetalleDeDocumento documento={documentoAbierto} alCerrar={() => setDocumentoAbierto(null)} />
       <PanelLogOperaciones fila={logAbierto && { ...(filas.find((f) => f.id === logAbierto.id) ?? logAbierto), variosDocumentos: logAbierto.variosDocumentos }} alCerrar={() => setLogAbierto(null)} />
     </div>
   )
@@ -547,7 +922,7 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: (FilaDeOperaciones & { 
                       <DatoLog etiqueta="Responsable Actual">
                         {fila.solicitud.responsableId ? nombreUsuario(fila.solicitud.responsableId) : textoSinResponsable(fila.solicitud)}
                       </DatoLog>
-                      {documento && <DatoLog etiqueta="Folio (documentos)">{documento.folio?.trim() || 'Pendiente de registrar'}</DatoLog>}
+                      {documento && <DatoLog etiqueta="Folio (hojas)">{documento.folio?.trim() || 'Pendiente de registrar'}</DatoLog>}
                       {documento && fila.solicitud.formato === 'fisico' && (
                         <>
                           <DatoLog etiqueta={`Caja (${nombreEtapa})`}>{fila.etapa === 'archivo' ? resumenDeLugar((a) => a.caja.numero, 'cajas') : lugar?.caja.trim() || 'Pendiente de registrar'}</DatoLog>

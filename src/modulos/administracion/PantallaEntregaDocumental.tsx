@@ -1,19 +1,17 @@
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
-import { ArrowRight, Check, ChevronDown, Eye, FileText, ScrollText, Plus, Printer, Search, User } from 'lucide-react'
+import { CalendarDays, ArrowRight, ChevronDown, Eye, FileText, ScrollText, Plus, Printer, Search } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
-import { ETIQUETAS_ESTADO_SOLICITUD, ETIQUETAS_FORMATO_SOLICITUD, ETIQUETAS_PRIORIDAD } from '@/lib/etiquetas'
-import { ahoraLocalISO, formatearFecha } from '@/lib/fechas'
+import { COLOR_ORIGEN, ETIQUETAS_ESTADO_SOLICITUD, ETIQUETAS_FORMATO_SOLICITUD, ETIQUETAS_PRIORIDAD } from '@/lib/etiquetas'
+import { formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
-import { cn } from '@/lib/utils'
-import { textoSinResponsable, puedeCrearSolicitud, puedeEnCajas, type Documento, type Solicitud } from '@/modelo'
+import { puedeCrearSolicitud, puedeEnCajas, type Documento, type Solicitud } from '@/modelo'
 import { cargarVistaDeLaGerencia } from '@/modulos/inicio/gerenciaDelGestor'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
@@ -21,10 +19,9 @@ import { destinoEtiquetaDeDocumento } from '@/modulos/documentos/etiquetas'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 import { fechaParaBuscar, nombreDeEtapa, palabrasBuscadas, SINONIMOS_DE_ETAPA } from '../busqueda/motorDeBusqueda'
-import { ETAPAS, etapaDe, type Etapa } from '../inicio/etapas'
+import { COLOR_ETAPA, ETAPAS, etapaDe } from '../inicio/etapas'
 import { PanelLogEntrega } from './PanelLogEntrega'
-import { DatosDeLaEntrega } from './DatosDeLaEntrega'
-import { TrazabilidadEntrega } from './TrazabilidadEntrega'
+import { PanelDetalleDeEntrega } from './PanelDetalleDeEntrega'
 
 type Origen = 'todas' | 'digital' | 'fisico'
 const ORIGENES: { id: Origen; etiqueta: string }[] = [
@@ -115,9 +112,7 @@ export function PantallaEntregaDocumental() {
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consulta.datos, texto, origen, gerencias, tiposDocumentales, usuarios, parametros, etapaSolicitada])
-  // El responsable es información interna: quien pidió la entrega y el Gestor no lo ven.
-  const conResponsable = !esUsuario && !esGestor
-  const columnas = ['Código Solicitud', 'Descripción de Entrega', 'Origen', 'Gerencia Propietaria', ...(conResponsable ? ['Responsable'] : []), 'Etapa Actual', 'Fecha de Registro', 'Documentos', 'Detalle']
+  const columnas = ['Código Solicitud', 'Descripción de Entrega', 'Origen', 'Gerencia Propietaria', 'Etapa Actual', 'Fecha de Registro', 'Documentos', 'Detalle']
   const paginas = usePaginas(visibles, `${texto}|${origen}|${etapaSolicitada}|${estados.join()}`)
 
   return (
@@ -210,25 +205,24 @@ export function PantallaEntregaDocumental() {
                             <span className="text-xs text-muted-foreground">Solicita: {s.solicitante}</span>
                           </td>
                           <td className="min-w-32 px-3 py-3">
-                            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                            <span className={`inline-flex items-center gap-1.5 ${COLOR_ORIGEN[s.formato]}`}>
                               <FileText className="size-3" aria-hidden />
                               {ETIQUETAS_FORMATO_SOLICITUD[s.formato]}
                             </span>
-                            {s.ubicacionTemporal && <span className="block text-xs text-muted-foreground">{s.ubicacionTemporal}</span>}
                           </td>
-                          <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">{rutaGerencia(s.gerenciaId, gerencias)}</td>
-                          {conResponsable && (
-                            <td className="min-w-40 px-3 py-3 text-xs">
-                              {usuarios.find((u) => u.id === s.responsableId)?.nombre ?? <span className="text-muted-foreground">{textoSinResponsable(s)}</span>}
-                            </td>
-                          )}
+                          <td className="whitespace-nowrap px-3 py-3 text-[13px] font-medium text-foreground/80">{rutaGerencia(s.gerenciaId, gerencias)}</td>
                           <td className="whitespace-nowrap px-3 py-3">
-                            <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+                            <span className={`inline-flex items-center gap-1.5 font-medium ${etapa ? COLOR_ETAPA[etapa.id] : 'text-muted-foreground'}`}>
                               {Icono && <Icono className="size-3" aria-hidden />}
                               {etapa ? etapa.titulo.slice(4) : 'Cancelada'}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-3 py-3 text-right font-mono text-xs text-muted-foreground">{formatearFecha(s.fechaRecepcion)}</td>
+                          <td className="whitespace-nowrap px-3 py-3">
+                            <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground/80 tabular-nums">
+                              <CalendarDays className="size-3.5 text-muted-foreground" aria-hidden />
+                              {formatearFecha(s.fechaRecepcion)}
+                            </span>
+                          </td>
                           <td className="whitespace-nowrap px-3 py-3 text-right">
                             <Button
                               type="button"
@@ -370,36 +364,7 @@ export function PantallaEntregaDocumental() {
         )}
       </EstadoBloque>
 
-      <Sheet open={abierta !== null} onOpenChange={(v) => !v && setAbierta(null)}>
-        <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
-          {abierta && (
-            <>
-              <div className="space-y-2 border-b bg-muted/30 p-6 pr-12">
-                <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">{codigoVisible(abierta.codigoGenerico)}</span>
-                <SheetTitle className="text-lg leading-snug">{abierta.observaciones || (abierta.tipoDocumentalIds.length > 0 ? descripcionDe(abierta.tipoDocumentalIds) : 'Entrega sin descripción')}</SheetTitle>
-                <SheetDescription className="flex items-center gap-1.5">
-                  <User className="size-3.5" aria-hidden />
-                  Solicita: {abierta.solicitante}
-                </SheetDescription>
-              </div>
-
-              <div className="flex-1 space-y-5 overflow-y-auto p-6">
-                <Recorrido solicitud={abierta} etapaActual={etapaActualId(abierta)} />
-
-                <TrazabilidadEntrega solicitud={abierta} ahora={ahoraLocalISO()} />
-
-                <DatosDeLaEntrega solicitud={abierta} documentos={documentosDe(abierta.id)} cajas={consulta.datos?.cajas ?? []} />
-              </div>
-
-              <div className="border-t p-6">
-                <Button className="w-full" onClick={() => setAbierta(null)}>
-                  Cerrar detalle
-                </Button>
-              </div>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
+      <PanelDetalleDeEntrega solicitud={abierta} documentos={abierta ? documentosDe(abierta.id) : []} cajas={consulta.datos?.cajas ?? []} etapaActual={abierta ? etapaActualId(abierta) : null} alCerrar={() => setAbierta(null)} />
 
       <PanelLogEntrega
         solicitud={logAbierto?.solicitud ?? null}
@@ -411,48 +376,6 @@ export function PantallaEntregaDocumental() {
         }
         alCerrar={() => setLogAbierto(null)}
       />
-    </div>
-  )
-}
-
-/** Las etapas del recorrido: Recolección solo se muestra para solicitudes físicas. */
-function Recorrido({ solicitud, etapaActual }: { solicitud: Solicitud; etapaActual: Etapa | null }) {
-  if (etapaActual === null) {
-    return <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">Esta solicitud fue cancelada.</p>
-  }
-  const etapas = solicitud.formato === 'digital' ? ETAPAS.filter((etapa) => etapa.id !== 'recoleccion') : ETAPAS
-  const indice = etapas.findIndex((e) => e.id === etapaActual)
-  const actual = etapas[indice]
-  return (
-    <div className="space-y-3" role="group" aria-label={`Etapa actual de ${solicitud.codigoGenerico}`}>
-      <ol className="flex items-center">
-        {etapas.map((e, i) => {
-          const Icono = e.icono
-          const hecha = i < indice
-          const ahora = i === indice
-          return (
-            <li key={e.id} className="flex flex-1 items-center last:flex-none">
-              <span
-                title={e.titulo}
-                className={cn(
-                  'grid size-8 shrink-0 place-items-center rounded-full border-2 text-xs',
-                  hecha && 'border-primary bg-primary text-primary-foreground',
-                  ahora && 'border-primary bg-primary/10 text-primary ring-4 ring-primary/15',
-                  !hecha && !ahora && 'border-muted bg-muted text-muted-foreground',
-                )}
-              >
-                {hecha ? <Check className="size-4" aria-hidden /> : <Icono className="size-4" aria-hidden />}
-              </span>
-              {i < etapas.length - 1 && <span className={cn('h-0.5 flex-1', hecha ? 'bg-primary' : 'bg-muted')} aria-hidden />}
-            </li>
-          )
-        })}
-      </ol>
-      <div>
-        <p className="text-xs text-muted-foreground">Etapa actual</p>
-        <p className="font-semibold text-primary">{actual?.titulo.slice(4)}</p>
-        <p className="text-xs text-muted-foreground">{actual?.ayuda}</p>
-      </div>
     </div>
   )
 }

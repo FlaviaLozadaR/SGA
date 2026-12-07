@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { datos as originales } from '@/datos'
 import { problemasParaRegistrar, type Actor, type DatosCaja, type DatosDocumento } from '@/modelo'
 import { listarTodo } from '@/servicios'
-import { serviciosDePrueba } from '@/servicios/mock/pruebas'
+import { datosSinTope, serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { adjuntosDelDocumento, datosDelAdjunto } from './adjuntos'
 
 /** «Nuevo documento» en la pestaña Adjuntos: el adjunto hijo se guarda con su propio código de barras y cuelga del principal. */
@@ -52,7 +52,7 @@ const principal = (cajaId: string): DatosDocumento => ({
 
 describe('crear un adjunto desde un archivo', () => {
   it('queda como documento hijo, con su propio código de barras y la caja y el contenedor del principal', async () => {
-    const sv = serviciosDePrueba(structuredClone(originales))
+    const sv = serviciosDePrueba(datosSinTope(originales))
     const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const padre = await sv.documentos.registrar(principal(caja.id), MARCO)
     const tipo = (await sv.obtenerCatalogos()).tiposDocumentales.find((t) => t.id === padre.tipoDocumentalId)
@@ -78,7 +78,7 @@ describe('crear un adjunto desde un archivo', () => {
   })
 
   it('un adjunto no puede tener a su vez otros adjuntos', async () => {
-    const sv = serviciosDePrueba(structuredClone(originales))
+    const sv = serviciosDePrueba(datosSinTope(originales))
     const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const padre = await sv.documentos.registrar(principal(caja.id), MARCO)
     const tipo = (await sv.obtenerCatalogos()).tiposDocumentales.find((t) => t.id === padre.tipoDocumentalId)
@@ -87,7 +87,7 @@ describe('crear un adjunto desde un archivo', () => {
   })
 
   it('el adjunto siempre va en la caja y el contenedor del principal, aunque se pida otro', async () => {
-    const sv = serviciosDePrueba(structuredClone(originales))
+    const sv = serviciosDePrueba(datosSinTope(originales))
     const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const otraCaja = await sv.cajas.crear({ ...CAJA, descripcion: 'Otra caja' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const padre = await sv.documentos.registrar(principal(caja.id), MARCO)
@@ -98,7 +98,7 @@ describe('crear un adjunto desde un archivo', () => {
   })
 
   it('si cambia la caja o el contenedor del principal, sus adjuntos lo siguen y queda en el historial', async () => {
-    const sv = serviciosDePrueba(structuredClone(originales))
+    const sv = serviciosDePrueba(datosSinTope(originales))
     const caja = await sv.cajas.crear(CAJA, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const otraCaja = await sv.cajas.crear({ ...CAJA, descripcion: 'Otra caja' }, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const padre = await sv.documentos.guardar(principal(caja.id), MARCO)

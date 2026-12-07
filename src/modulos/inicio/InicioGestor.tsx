@@ -6,14 +6,14 @@ import { EstadoBloque } from '@/components/comunes/Bloque'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
-import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 import { contadoresDeGestor } from './contadores'
-import { ETAPAS, etapaDe, resumir } from './etapas'
+import { COLOR_ETAPA, ETAPAS, etapaDe, resumir } from './etapas'
 import { cargarVistaDeLaGerencia } from './gerenciaDelGestor'
 import { BienvenidaDelInicio, EtapasDelFlujo, TarjetasDelFlujo } from './InicioFlujo'
 
@@ -112,14 +112,14 @@ export function InicioGestor() {
                               <span className="text-xs text-muted-foreground">{s.cantidadDocumentos} documentos</span>
                             </td>
                             <td className="px-5 py-3">
-                              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                              <span className={`inline-flex items-center gap-1.5 ${COLOR_ORIGEN[s.formato]}`}>
                                 <FileText className="size-4" aria-hidden />
                                 {ETIQUETAS_FORMATO_SOLICITUD[s.formato]}
                               </span>
                             </td>
                             <td className="px-5 py-3 font-mono text-xs">{rutaGerencia(s.gerenciaId, vista.gerencias)}</td>
                             <td className="px-5 py-3">
-                              <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+                              <span className={`inline-flex items-center gap-1.5 font-medium ${etapa ? COLOR_ETAPA[etapa.id] : 'text-muted-foreground'}`}>
                                 {Icono && <Icono className="size-4" aria-hidden />}
                                 {etapa ? etapa.titulo.slice(4) : 'Cancelada'}
                               </span>

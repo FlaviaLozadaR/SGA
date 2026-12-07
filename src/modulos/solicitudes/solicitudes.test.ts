@@ -129,6 +129,9 @@ describe('reglas de estado', () => {
     expect(estadoInicialPara('auxiliar')).toBe('recibida')
     expect(estadoInicialPara('administrador')).toBe('recibida')
     expect(estadoInicialPara('usuario')).toBe('enviada')
+    // Lo físico entra por Recolección, lo cree quien lo cree.
+    expect(estadoInicialPara('colaborador', 'fisico')).toBe('enviada')
+    expect(estadoInicialPara('colaborador', 'digital')).toBe('recibida')
   })
 })
 
@@ -224,13 +227,13 @@ describe('crear solicitudes no depende del reemplazo', () => {
   it('cualquier Auxiliar crea solicitudes, esté o no designado de reemplazo', async () => {
     const servicios = crearServicios()
     for (const actor of [PRODUCCION, OTRA_PRODUCCION, ARCHIVO]) {
-      expect((await servicios.solicitudes.crear(NUEVA, actor)).estado).toBe('recibida')
+      expect((await servicios.solicitudes.crear(NUEVA, actor)).estado).toBe('enviada')
     }
   })
 
   it('el administrador la crea siempre, sin depender del reemplazo', async () => {
     const servicios = crearServicios()
-    expect((await servicios.solicitudes.crear(NUEVA, ADMIN)).estado).toBe('recibida')
+    expect((await servicios.solicitudes.crear(NUEVA, ADMIN)).estado).toBe('enviada')
   })
 })
 
@@ -313,10 +316,10 @@ describe('crear', () => {
     expect(segunda.id).not.toBe(primera.id)
   })
 
-  it('cualquier Supervisor la deja ya recibida', async () => {
+  it('lo físico del Supervisor también entra por Recolección', async () => {
     const servicios = crearServicios()
-    expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
-    expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('recibida')
+    expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('enviada')
+    expect((await servicios.solicitudes.crear(NUEVA, ARCHIVO)).estado).toBe('enviada')
   })
 
   it('rechaza datos inválidos', async () => {
@@ -418,7 +421,7 @@ describe('auditoría automática', () => {
       accion: 'Creó la solicitud',
       fecha: '2026-11-05T10:30:00',
       valorAnterior: null,
-      valorNuevo: 'recibida',
+      valorNuevo: 'enviada',
     })
   })
 
@@ -485,8 +488,9 @@ describe('auditoría automática', () => {
   })
 
   it('comenzar el registro deja evento la primera vez, no al continuar', async () => {
-    const servicios = crearServicios()
     const asignada = datos.solicitudes.find((s) => s.estado === 'asignada')!
+    asignada.cantidadDocumentos = datos.documentos.filter((d) => d.solicitudId === asignada.id && d.estado !== 'anulado').length
+    const servicios = crearServicios()
     const actor: Actor = { usuarioId: asignada.responsableId!, rol: 'colaborador' }
     const antes = datos.historial.length
     expect((await servicios.solicitudes.comenzarRegistro(asignada.id, actor)).estado).toBe('en_proceso')

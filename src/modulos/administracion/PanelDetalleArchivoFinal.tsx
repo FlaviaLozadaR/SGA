@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
-import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { cajasDelDocumento } from '@/modelo'
@@ -50,7 +50,7 @@ export function PanelDetalleArchivoFinal({ fila, alCerrar }: { fila: FilaDeArchi
                     <CheckCircle2 className="size-4" aria-hidden />
                     Archivo Final
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <span className={`inline-flex items-center gap-1.5 ${COLOR_ORIGEN[solicitud.formato]}`}>
                     {fisico ? <FileText className="size-4" aria-hidden /> : <HardDrive className="size-4" aria-hidden />}
                     {ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}
                   </span>

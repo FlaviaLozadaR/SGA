@@ -12,7 +12,7 @@ import {
 import { listarTodo } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
 import { VERSION_DATOS } from '@/servicios/mock/almacen'
-import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
+import { memoria, datosSinTope, serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { cocidosDeLosDocumentos, conCodigo, listarCocidos, textoDelCodigo } from './cocidos'
 
 const MARCO: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' } // Responsable de s-396 (en proceso)
@@ -28,7 +28,7 @@ const CAJA: DatosCaja = {
   fechaRecepcion: '2026-11-05',
 }
 
-const nuevosServicios = (almacenamiento = null as ReturnType<typeof memoria> | null) => serviciosDePrueba(structuredClone(originales), almacenamiento)
+const nuevosServicios = (almacenamiento = null as ReturnType<typeof memoria> | null) => serviciosDePrueba(datosSinTope(originales), almacenamiento)
 type Servicios = ReturnType<typeof nuevosServicios>
 
 const documento = (cajaId: string, contenedor: string, numero: string): DatosDocumento => ({

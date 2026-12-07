@@ -1,7 +1,7 @@
 import { Building2, CalendarDays, ClipboardCheck, FileText, Files, Flag, Inbox, MapPin, MessageSquareWarning, Package, Paperclip, ShieldCheck, Tags, Truck, User, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Avatar } from '@/components/comunes/Avatar'
-import { ETIQUETAS_FORMATO_SOLICITUD, ETIQUETAS_PRIORIDAD, ETIQUETAS_SEGURIDAD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD, ETIQUETAS_PRIORIDAD, ETIQUETAS_SEGURIDAD } from '@/lib/etiquetas'
 import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { textoSinResponsable, type Caja, type Documento, type Solicitud } from '@/modelo'
@@ -69,7 +69,7 @@ export function DatosDeLaEntrega({ solicitud, documentos, cajas }: Props) {
   return (
     <dl className="divide-y rounded-lg border text-sm">
       <Dato icono={digital ? Inbox : FileText} etiqueta="Origen">
-        {ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}
+        <span className={COLOR_ORIGEN[solicitud.formato]}>{ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}</span>
       </Dato>
       <Dato icono={Flag} etiqueta="Prioridad">
         {ETIQUETAS_PRIORIDAD[solicitud.prioridad ?? 'estandar']}

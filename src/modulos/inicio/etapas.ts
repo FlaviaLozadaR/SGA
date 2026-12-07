@@ -64,3 +64,19 @@ export function textosDelFlujo(resumen: ResumenDeEtapas, archivados: ReturnType<
     archivados: archivados.porcentaje === null ? 'Sin documentos archivados este mes' : `${archivados.porcentaje}% con código de trazabilidad`,
   }
 }
+
+/** El color de cada etapa, el mismo en todas las pantallas: solo la letra, sin fondo. */
+export const COLOR_ETAPA: Record<Etapa, string> = {
+  recoleccion: 'text-orange-700',
+  ingreso: 'text-sky-700',
+  procesamiento: 'text-teal-700',
+  calidad: 'text-amber-700',
+  digitalizacion: 'text-sky-700',
+  archivo: 'text-emerald-700',
+}
+
+/** El mismo color cuando solo se tiene el nombre («Producción», «Archivo Intermedio»…). */
+export function colorDeEtapaPorNombre(nombre: string): string {
+  const etapa = ETAPAS.find((e) => nombre.toLowerCase().startsWith(e.titulo.slice(4).toLowerCase()))
+  return etapa ? COLOR_ETAPA[etapa.id] : 'text-muted-foreground'
+}

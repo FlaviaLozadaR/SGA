@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { Resaltado } from '@/components/comunes/Resaltado'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
@@ -24,7 +25,7 @@ const POR_PAGINA = 15
 const COLUMNAS = ['Cód. documento', 'Título / tipo', 'Solicitud', 'Gerencia', 'Caja', 'Cosido', 'Log']
 
 /** Archivo Intermedio visto por documento: dónde quedó cada uno. Desde aquí se envía a Archivo Final; `texto` filtra la lista. */
-export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCambiar, seleccionCompartida, lugarDeEnvio }: { lugarDeEnvio: HTMLElement | null; texto: string; alVerLogDeSolicitud: (solicitudId: Id) => void; alCambiar: () => void; seleccionCompartida?: Seleccion }) {
+export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCambiar, seleccionCompartida, lugarDeEnvio, alFiltrar }: { alFiltrar?: (documentos: Documento[]) => void; lugarDeEnvio: HTMLElement | null; texto: string; alVerLogDeSolicitud: (solicitudId: Id) => void; alCambiar: () => void; seleccionCompartida?: Seleccion }) {
   const actor = useActor()
   const puedeEnviar = puedeEnCajas('modificar', actor.rol, actor.esReemplazo)
   const [propios, setPropios] = useState<ReadonlySet<string>>(new Set())
@@ -59,6 +60,8 @@ export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCa
   const palabras = normalizarTexto(texto).split(/\s+/).filter(Boolean)
   const visibles = (consulta.datos?.lista ?? []).filter((f) => palabras.every((p) => normalizarTexto(`${f.documento.codigoDocumento ?? ''} ${f.documento.codigoBarras} ${f.documento.titulo} ${f.solicitud} ${f.caja} ${f.cocido}`).includes(p)))
   const { filas, pagina, totalPaginas } = paginarEntrega(visibles, paginaPedida, POR_PAGINA)
+  // Avisa qué quedó a la vista, para que las tarjetas de arriba cuenten lo mismo.
+  useEffect(() => alFiltrar?.(visibles.map((f) => f.documento)), [consulta.datos, texto]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const todos = consulta.datos?.todos ?? []
   // Se puede marcar lo físico; lo digital no va en cajas.
@@ -136,22 +139,22 @@ export function ArchivoIntermedioPorDocumento({ texto, alVerLogDeSolicitud, alCa
                       )}
                       <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap">
                         <Link to={rutaDe({ pantallaId: 'nuevo-documento', filtros: { solicitud: documento.solicitudId, documento: documento.id, desde: 'operaciones', pestana: 'archivo' } })} className="text-primary underline-offset-2 hover:underline">
-                          {codigo}
+                          <Resaltado texto={codigo} palabras={palabras} />
                         </Link>
                       </td>
                       <td className="min-w-56 px-4 py-3">
-                        <span className="block font-medium">{documento.titulo}</span>
-                        <span className="text-xs text-muted-foreground">{tipo?.nombre ?? '—'}</span>
+                        <span className="block font-medium"><Resaltado texto={documento.titulo} palabras={palabras} /></span>
+                        <span className="text-xs text-muted-foreground"><Resaltado texto={tipo?.nombre ?? '—'} palabras={palabras} /></span>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="font-mono text-xs">{solicitud}</span>
+                        <span className="font-mono text-xs"><Resaltado texto={solicitud} palabras={palabras} /></span>
                         <Button type="button" variant="ghost" size="icon-sm" className="ml-1" title="Log de la solicitud" aria-label={`Ver log de la solicitud ${solicitud}`} onClick={() => alVerLogDeSolicitud(documento.solicitudId)}>
                           <ScrollText aria-hidden />
                         </Button>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">{rutaGerencia(documento.gerenciaId, gerencias)}</td>
-                      <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap">{caja}</td>
-                      <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{cocido}</td>
+                      <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap"><Resaltado texto={caja} palabras={palabras} /></td>
+                      <td className="px-4 py-3 font-mono text-xs whitespace-nowrap"><Resaltado texto={cocido} palabras={palabras} /></td>
                       <td className="px-4 py-3">
                         <Button type="button" variant="outline" size="icon-sm" title="Log del documento" aria-label={`Ver log de ${codigo}`} onClick={() => setRastro({ documento, solicitud })}>
                           <ScrollText aria-hidden />

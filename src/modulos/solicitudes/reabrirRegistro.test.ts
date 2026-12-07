@@ -3,7 +3,7 @@ import { datos as originales } from '@/datos'
 import { estadoTras, motivoNoPermitido, puedeAplicar, puedeEjecutar, type Actor, type DatosCaja, type DatosDocumento, type Solicitud } from '@/modelo'
 import { listarTodo } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
-import { serviciosDePrueba } from '@/servicios/mock/pruebas'
+import { datosSinTope, serviciosDePrueba } from '@/servicios/mock/pruebas'
 
 /** «Reabrir registro»: una solicitud ya finalizada, pero todavía no completada, vuelve a admitir documentos. */
 
@@ -26,7 +26,7 @@ const CAJA: DatosCaja = {
   fechaRecepcion: '2026-11-05',
 }
 
-const nuevosServicios = () => serviciosDePrueba(structuredClone(originales))
+const nuevosServicios = () => serviciosDePrueba(datosSinTope(originales))
 type Servicios = ReturnType<typeof nuevosServicios>
 
 const documentoNuevo = (cajaId: string): DatosDocumento => ({

@@ -69,6 +69,8 @@ export interface Solicitud {
   nivelSeguridad: NivelSeguridad
   responsableId: Id | null
   estado: EstadoSolicitud
+  /** Sus documentos están en etapas distintas porque se enviaron solo algunos (ver `modelo/reparto`). */
+  repartida?: boolean
   /** Vagón donde esperan los documentos. */
   ubicacionTemporal: string | null
   observaciones: string | null
@@ -152,10 +154,31 @@ export interface Actor {
   esReemplazo?: boolean
 }
 
-/** Estado con el que nace una solicitud, según quién la crea. `null`: ese rol no puede crearla. */
-export function estadoInicialPara(rol: Rol): EstadoSolicitud | null {
+/**
+ * Estado con el que nace una solicitud. `null`: ese rol no puede crearla. Lo físico pasa siempre por Recolección, lo cree quien lo
+ * cree; lo digital que carga el equipo de archivo ya está recibido.
+ */
+export function estadoInicialPara(rol: Rol, formato?: Solicitud['formato']): EstadoSolicitud | null {
   if (puede('pedir_documentos', rol)) return 'enviada'
-  return puedeCrearSolicitud(rol) ? 'recibida' : null
+  if (!puedeCrearSolicitud(rol)) return null
+  return formato === 'fisico' ? 'enviada' : 'recibida'
+}
+
+/** `null` si todavía se puede agregar un documento; si no, por qué. Cuántos son lo decide el Supervisor. */
+export function motivoSinCupo(solicitud: Pick<Solicitud, 'codigoGenerico' | 'cantidadDocumentos'>, registrados: number): string | null {
+  const declarados = solicitud.cantidadDocumentos
+  if (declarados <= 0 || registrados < declarados) return null
+  return `${solicitud.codigoGenerico} ya tiene ${declarados === 1 ? 'registrado el documento' : `registrados los ${declarados} documentos`} de la entrega: no se pueden agregar más. Si son más, el Supervisor corrige la cantidad.`
+}
+
+/**
+ * Para pasar de etapa tienen que estar registrados exactamente los documentos declarados. `null` si ya lo están (o si la solicitud
+ * no declara cantidad); si no, por qué no puede avanzar.
+ */
+export function motivoCantidadIncompleta(solicitud: Pick<Solicitud, 'codigoGenerico' | 'cantidadDocumentos'>, registrados: number): string | null {
+  const declarados = solicitud.cantidadDocumentos
+  if (declarados <= 0 || registrados === declarados) return null
+  return `${solicitud.codigoGenerico} tiene ${registrados} de ${declarados} documentos: para pasar de etapa deben ser exactamente ${declarados}. Si la cantidad está mal, la corrige el Supervisor.`
 }
 
 function rolPuede(accion: AccionSolicitud, solicitud: Solicitud, actor: Actor): boolean {

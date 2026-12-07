@@ -179,12 +179,16 @@ export interface RepositorioSolicitudes extends Repositorio<Solicitud> {
    * Producción → Control de Calidad. La pasa quien la trabajó (el responsable) o el Supervisor, y la revisa el Supervisor elegido, que
    * pasa a ser su responsable. Exige al menos un documento, todos completos (y, si es física, con la caja de Producción).
    */
-  enviarACalidad(id: Id, actor: Actor): Promise<Solicitud>
+  /** Con `documentoIds` pasan solo esos y la solicitud queda repartida; el historial dice quién los sacó. */
+  /** El Supervisor corrige cuántos documentos tiene la entrega. */
+  corregirCantidad(id: Id, cantidad: number, actor: Actor): Promise<Solicitud>
+  enviarACalidad(id: Id, actor: Actor, documentoIds?: readonly Id[]): Promise<Solicitud>
   /**
    * Control de Calidad → Digitalización. La pasa el Supervisor que la revisó y elige quién digitaliza. Exige los datos completos y,
    * si es física, la caja de Control de Calidad.
    */
-  enviarADigitalizacion(id: Id, responsableId: Id, actor: Actor, atendieronIds?: readonly Id[]): Promise<Solicitud>
+  /** Con `documentoIds` pasan solo esos, a cargo de `responsableId`. */
+  enviarADigitalizacion(id: Id, responsableId: Id, actor: Actor, atendieronIds?: readonly Id[], documentoIds?: readonly Id[]): Promise<Solicitud>
   /**
    * Digitalización → Archivo. La pasa quien digitalizó o el Supervisor, y elige el responsable y el destino (Archivo Intermedio o
    * Custodia Externa). Exige el PDF de cada documento y, si es física, la caja de Digitalización. Los documentos quedan publicados.
@@ -218,6 +222,8 @@ export interface RepositorioDocumentos extends Repositorio<Documento> {
   /** Deja constancia en el historial de que se imprimió la etiqueta. */
   imprimirEtiqueta(id: Id, actor: Actor): Promise<void>
   /** Digitalización: anota el PDF cargado (solo PDF). Con el primero, el documento pasa a «en digitalización». */
+  /** Quita el PDF cargado por error: el documento sigue y vuelve a quedar por digitalizar. */
+  quitarPdf(id: Id, actor: Actor): Promise<Documento>
   cargarPdf(id: Id, pdf: Pick<PdfDelDocumento, 'nombre' | 'tamano' | 'paginas'>, actor: Actor): Promise<Documento>
   /**
    * Archivo Intermedio → Archivo Final (Archivo Final): salen solo los documentos indicados, con la misma remesa. Sin `cajaExterna`

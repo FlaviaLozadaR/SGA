@@ -117,7 +117,7 @@ describe('Producción → Control de Calidad', () => {
   /** La 2026-0137 en Producción, con un solo documento completo y a cargo de Samuel. */
   function enProduccion() {
     const copia = structuredClone(datos)
-    copia.solicitudes.find((s) => s.id === 's-405')!.responsableId = 'u-marco'
+    Object.assign(copia.solicitudes.find((s) => s.id === 's-405')!, { responsableId: 'u-marco', cantidadDocumentos: 1 })
     const documentos = copia.documentos.filter((d) => d.solicitudId === 's-405')
     const completo = documentos.find((d) => d.estado === 'por_digitalizar')!
     for (const d of documentos) if (d.id !== completo.id) d.estado = 'anulado'
@@ -171,7 +171,7 @@ describe('Control de Calidad → Digitalización', () => {
   function enCalidad() {
     const copia = structuredClone(datos)
     const solicitud = copia.solicitudes.find((s) => s.id === 's-405')!
-    Object.assign(solicitud, { estado: 'en_calidad', responsableId: 'u-lucia', responsableDeProduccionId: 'u-marco' })
+    Object.assign(solicitud, { estado: 'en_calidad', responsableId: 'u-lucia', responsableDeProduccionId: 'u-marco', cantidadDocumentos: 1 })
     const documentos = copia.documentos.filter((d) => d.solicitudId === 's-405')
     const completo = documentos.find((d) => d.estado === 'por_digitalizar')!
     for (const d of documentos) d.estado = d.id === completo.id ? 'en_calidad' : 'anulado'
@@ -188,7 +188,7 @@ describe('Control de Calidad → Digitalización', () => {
     await expect(sv.solicitudes.enviarADigitalizacion('s-405', 'u-marco', supervisor)).rejects.toThrow(/falta/)
     await sv.solicitudes.verificarCalidad('s-405', true, supervisor)
     const enviada = await sv.solicitudes.enviarADigitalizacion('s-405', 'u-marco', supervisor)
-    expect(enviada).toMatchObject({ estado: 'en_digitalizacion', responsableId: 'u-marco' })
+    expect(enviada).toMatchObject({ estado: 'en_digitalizacion', responsableId: 'u-marco', cantidadDocumentos: 1 })
     expect((await sv.documentos.obtener(completo.id)).estado).toBe('por_digitalizar')
     const eventos = (await listarTodo(sv.historial)).filter((e) => e.entidad === 'solicitud' && e.entidadId === 's-405')
     expect(eventos.at(-1)).toMatchObject({ accion: 'Envió la solicitud a Digitalización', usuarioId: 'u-lucia' })
@@ -216,7 +216,7 @@ describe('Control de Calidad → Digitalización', () => {
 
   it('al enviarla a Calidad queda anotado quién hizo Producción, para preseleccionarlo después', async () => {
     const copia = structuredClone(datos)
-    copia.solicitudes.find((s) => s.id === 's-405')!.responsableId = 'u-marco'
+    Object.assign(copia.solicitudes.find((s) => s.id === 's-405')!, { responsableId: 'u-marco', cantidadDocumentos: 1 })
     const documentos = copia.documentos.filter((d) => d.solicitudId === 's-405')
     const completo = documentos.find((d) => d.estado === 'por_digitalizar')!
     for (const d of documentos) if (d.id !== completo.id) d.estado = 'anulado'
@@ -234,7 +234,7 @@ describe('Digitalización → Archivo', () => {
   function enDigitalizacion() {
     const copia = structuredClone(datos)
     const solicitud = copia.solicitudes.find((s) => s.id === 's-405')!
-    Object.assign(solicitud, { estado: 'en_digitalizacion', responsableId: 'u-marco' })
+    Object.assign(solicitud, { estado: 'en_digitalizacion', responsableId: 'u-marco', cantidadDocumentos: 1 })
     const documentos = copia.documentos.filter((d) => d.solicitudId === 's-405')
     const completo = documentos.find((d) => d.estado === 'por_digitalizar')!
     for (const d of documentos) if (d.id !== completo.id) d.estado = 'anulado'
@@ -242,25 +242,37 @@ describe('Digitalización → Archivo', () => {
   }
   const samuel = { usuarioId: 'u-marco', rol: 'auxiliar' as const }
   const pdf = { nombre: 'escaneo.pdf', tamano: 2048, paginas: 3 }
+  /** El PDF se llama como el código del documento. */
+  const pdfDe = (id: string, codigoDe = datos.documentos.find((d) => d.id === id)) => ({ ...pdf, nombre: `${codigoDe!.codigoDocumento ?? codigoDe!.codigoBarras}.pdf` })
 
   it('quien digitaliza carga el PDF (solo PDF) y el documento pasa a «en digitalización»', async () => {
     const { copia, completo } = enDigitalizacion()
     const sv = serviciosDePrueba(copia)
-    const cargado = await sv.documentos.cargarPdf(completo.id, pdf, samuel)
-    expect(cargado).toMatchObject({ estado: 'en_digitalizacion', pdf: { nombre: 'escaneo.pdf', paginas: 3, subidoPorId: 'u-marco' } })
+    const cargado = await sv.documentos.cargarPdf(completo.id, pdfDe(completo.id), samuel)
+    expect(cargado).toMatchObject({ estado: 'en_digitalizacion', pdf: { nombre: pdfDe(completo.id).nombre, paginas: 3, subidoPorId: 'u-marco' } })
     // El folio es la cantidad de imágenes del PDF.
     expect(cargado.folio).toBe('3')
     await expect(sv.documentos.cargarPdf(completo.id, { ...pdf, nombre: 'escaneo.docx' }, samuel)).rejects.toThrow(/PDF/)
-    await expect(sv.documentos.cargarPdf(completo.id, pdf, { usuarioId: 'u-hever', rol: 'auxiliar' })).rejects.toThrow()
+    await expect(sv.documentos.cargarPdf(completo.id, pdfDe(completo.id), { usuarioId: 'u-hever', rol: 'auxiliar' })).rejects.toThrow()
+  })
+
+  it('un PDF cargado por error se quita: el documento queda por digitalizar y en el historial', async () => {
+    const { copia, completo } = enDigitalizacion()
+    const sv = serviciosDePrueba(copia)
+    await sv.documentos.cargarPdf(completo.id, pdfDe(completo.id), samuel)
+    await expect(sv.documentos.quitarPdf(completo.id, { usuarioId: 'u-hever', rol: 'auxiliar' })).rejects.toThrow()
+    expect(await sv.documentos.quitarPdf(completo.id, samuel)).toMatchObject({ estado: 'por_digitalizar', pdf: null })
+    const eventos = await listarTodo(sv.historial, { filtros: { entidad: 'documento', entidadId: completo.id } })
+    expect(eventos.some((e) => e.accion === 'Quitó el PDF')).toBe(true)
   })
 
   it('al Archivo pasa con el PDF, la caja y el contenedor y un destino; los documentos quedan publicados', async () => {
     const { copia, completo } = enDigitalizacion()
     const sv = serviciosDePrueba(copia)
     await expect(sv.solicitudes.enviarAlArchivo('s-405', 'u-marco', 'AI', samuel)).rejects.toThrow(/PDF/)
-    await sv.documentos.cargarPdf(completo.id, pdf, samuel)
+    await sv.documentos.cargarPdf(completo.id, pdfDe(completo.id), samuel)
     const sinCaja = serviciosDePrueba(structuredClone(copia))
-    await sinCaja.documentos.cargarPdf(completo.id, pdf, samuel)
+    await sinCaja.documentos.cargarPdf(completo.id, pdfDe(completo.id), samuel)
     await expect(sinCaja.solicitudes.enviarAlArchivo('s-405', 'u-marco', 'AI', samuel)).rejects.toThrow(/Indica la caja/)
     await expect(sv.solicitudes.enviarAlArchivo('s-405', 'u-marco', 'XX' as 'AI', samuel)).rejects.toThrow()
   })
@@ -269,7 +281,7 @@ describe('Digitalización → Archivo', () => {
     const { copia, completo } = enDigitalizacion()
     Object.assign(copia.documentos.find((d) => d.id === completo.id)!, { cajasPorEtapa: { trabajo: '7' }, contenedoresPorEtapa: { trabajo: '2' } })
     const sv = serviciosDePrueba(copia)
-    await sv.documentos.cargarPdf(completo.id, pdf, samuel)
+    await sv.documentos.cargarPdf(completo.id, pdfDe(completo.id), samuel)
     await expect(sv.solicitudes.enviarAlArchivo('s-405', 'u-marco', 'AI', samuel)).rejects.toThrow(/Archivo Intermedio/)
   })
 
@@ -280,7 +292,7 @@ describe('Digitalización → Archivo', () => {
       contenedoresPorEtapa: { trabajo: '2', archivo_intermedio: '4' },
     })
     const sv = serviciosDePrueba(copia)
-    await sv.documentos.cargarPdf(completo.id, pdf, samuel)
+    await sv.documentos.cargarPdf(completo.id, pdfDe(completo.id), samuel)
     // Nunca directo a custodia externa.
     await expect(sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'CE', samuel)).rejects.toThrow(/primero por Archivo Intermedio/)
     const enviada = await sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'AI', samuel)
@@ -293,11 +305,12 @@ describe('Digitalización → Archivo', () => {
 
   it('puede pasar solo algunos documentos: la solicitud se cierra con el último', async () => {
     const { copia, completo } = enDigitalizacion()
+    copia.solicitudes.find((s) => s.id === 's-405')!.cantidadDocumentos = 2
     Object.assign(copia.documentos.find((d) => d.id === completo.id)!, { cajasPorEtapa: { trabajo: '7' }, contenedoresPorEtapa: { trabajo: '2' } })
     const otro = { ...structuredClone(copia.documentos.find((d) => d.id === completo.id)!), id: 'd-otro', codigoBarras: '999999998' }
     copia.documentos.push(otro)
     const sv = serviciosDePrueba(copia)
-    await sv.documentos.cargarPdf(completo.id, pdf, samuel)
+    await sv.documentos.cargarPdf(completo.id, pdfDe(completo.id), samuel)
     const caja = { caja: '9', contenedor: '4' }
     await expect(sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'AI', samuel, caja, [])).rejects.toThrow(/Marca documentos/)
 
@@ -309,7 +322,7 @@ describe('Digitalización → Archivo', () => {
     expect(queda.estado).toBe('por_digitalizar')
     expect(queda.cajasPorEtapa?.archivo_intermedio).toBeUndefined()
 
-    await sv.documentos.cargarPdf('d-otro', pdf, samuel)
+    await sv.documentos.cargarPdf('d-otro', pdfDe(completo.id), samuel)
     const cerrada = await sv.solicitudes.enviarAlArchivo('s-405', 'u-lucia', 'AI', samuel, caja, ['d-otro'])
     expect(cerrada.estado).toBe('completada')
   })
@@ -317,11 +330,11 @@ describe('Digitalización → Archivo', () => {
   it('en Digitalización se corrigen los datos sin pedir caja real, contenedor ni páginas, y el PDF se conserva', async () => {
     const { copia, completo } = enDigitalizacion()
     const sv = serviciosDePrueba(copia)
-    await sv.documentos.cargarPdf(completo.id, pdf, samuel)
+    await sv.documentos.cargarPdf(completo.id, pdfDe(completo.id), samuel)
     const actual = await sv.documentos.obtener(completo.id)
     const { id: _id, codigoBarras: _cb, clase: _c, estado: _e, loteId: _l, gestorId: _g, fechaRegistro: _f, pdf: _p, destinoDeArchivo: _d, ...datos } = actual
     const guardado = await sv.documentos.guardar({ ...datos, cajaId: null, contenedor: null, cantidadPaginas: 0 } as never, samuel, completo.id)
-    expect(guardado.pdf?.nombre).toBe('escaneo.pdf')
+    expect(guardado.pdf?.nombre).toBe(pdfDe(completo.id).nombre)
   })
 })
 

@@ -9,7 +9,7 @@ describe('una solicitud con muchos documentos', () => {
   it('pasa de etapa igual: de Ingreso a Producción y a Control de Calidad', async () => {
     const copia = structuredClone(originales)
     const solicitud = copia.solicitudes.find((s) => s.id === 's-405')!
-    Object.assign(solicitud, { estado: 'recibida', formato: 'digital' })
+    Object.assign(solicitud, { estado: 'recibida', formato: 'digital', cantidadDocumentos: 150 })
     const modelo = copia.documentos.find((d) => d.solicitudId === 's-405' && d.estado === 'por_digitalizar')!
     copia.documentos = copia.documentos.filter((d) => d.solicitudId !== 's-405')
     for (let i = 0; i < 150; i++) copia.documentos.push({ ...modelo, id: `d-muchos-${i}`, codigoBarras: String(900000000 + i), codigoDocumento: null, estado: 'borrador', folio: '150' })

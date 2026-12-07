@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Avatar } from '@/components/comunes/Avatar'
 import { Button } from '@/components/ui/button'
 import { SheetDescription, SheetTitle } from '@/components/ui/sheet'
-import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { ETIQUETAS_PROCESO_DE_CAJA, hesDelDocumento, textoSinResponsable, type Caja, type Documento, type Id, type Solicitud } from '@/modelo'
@@ -14,15 +14,7 @@ import type { Etapa } from '../inicio/etapas'
 import { anioDeGestion } from './busqueda'
 import { empresaDe } from './motorDeBusqueda'
 import { Resaltado } from './Resaltado'
-
-const COLOR_ETAPA: Record<Etapa, string> = {
-  recoleccion: 'bg-orange-50 text-orange-700 ring-orange-200',
-  ingreso: 'bg-sky-50 text-sky-700 ring-sky-200',
-  procesamiento: 'bg-teal-50 text-teal-700 ring-teal-200',
-  calidad: 'bg-amber-50 text-amber-700 ring-amber-200',
-  digitalizacion: 'bg-sky-50 text-sky-700 ring-sky-200',
-  archivo: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-}
+import { COLOR_ETAPA } from '../inicio/etapas'
 
 interface Props {
   documento: Documento
@@ -87,8 +79,8 @@ export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, conten
         <SheetTitle className="mt-2 text-lg leading-snug">{documento.titulo}</SheetTitle>
         <SheetDescription className="sr-only">Detalle del documento</SheetDescription>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${COLOR_ETAPA[etapa]}`}>{nombreDeEtapa(etapa)}</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+          <span className={`text-xs font-semibold ${COLOR_ETAPA[etapa]}`}>{nombreDeEtapa(etapa)}</span>
+          <span className={`inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium ${COLOR_ORIGEN[documento.formato]}`}>
             <FileText className="size-3" aria-hidden />
             {ETIQUETAS_FORMATO_SOLICITUD[documento.formato]}
           </span>

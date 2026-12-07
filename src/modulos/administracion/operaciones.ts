@@ -1,5 +1,7 @@
+import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { fechaParaBuscar, nombreDeEtapa, palabrasBuscadas, SINONIMOS_DE_ETAPA } from '../busqueda/motorDeBusqueda'
 import { normalizarTexto } from '@/lib/texto'
-import { ACCION_CORREGIR_RECOLECCION, esArchivoFinal, puedeEjecutar, type Actor, type Documento, type EventoHistorial, type Id, type Solicitud, esSupervisor } from '@/modelo'
+import { ACCION_CORREGIR_RECOLECCION, esArchivoFinal, puedeEjecutar, type Actor, solicitudSegunDocumento, type Documento, type EventoHistorial, type Id, type Solicitud, esSupervisor } from '@/modelo'
 import type { Etapa } from '../inicio/etapas'
 import { etapaDe } from '../inicio/etapas'
 import { etapaDelDocumento } from './repositorio'
@@ -59,7 +61,7 @@ export function filasDeOperaciones(solicitudes: readonly Solicitud[], documentos
     if (!solicitud || !etapa || solicitud.estado === 'cancelada') return []
     // Despachado a Archivo Final: ya es Archivo Final y sale de Operaciones.
     if (esArchivoFinal(documento)) return []
-    return [{ id: `d:${documento.id}`, solicitud, documento, etapa, desde: desde('documento', documento.id, documento.fechaRegistro) }]
+    return [{ id: `d:${documento.id}`, solicitud: solicitudSegunDocumento(solicitud, documento), documento, etapa, desde: desde('documento', documento.id, documento.fechaRegistro) }]
   })
   const deSolicitudes = solicitudes.flatMap((solicitud): FilaDeOperaciones[] => {
     if (conDocumentos.has(solicitud.id)) return []
@@ -119,13 +121,41 @@ export function transicionesDeEtapa(fila: FilaDeOperaciones, actor: Actor): Tran
   return []
 }
 
-/** Filtra por pestaña y por texto: código de solicitud, código de documento, título o nombre del responsable. */
-export function filtrarOperaciones(filas: readonly FilaDeOperaciones[], pestana: PestanaDeOperaciones, texto: string, nombreDe: (id: Id | null) => string): FilaDeOperaciones[] {
-  const palabras = normalizarTexto(texto).split(/\s+/).filter(Boolean)
+/**
+ * Filtra por pestaña y por texto. Se busca en todo lo que se ve en la fila: los códigos, el título, la etapa, la fecha, el origen,
+ * la estación, el solicitante y el responsable. `textoExtra` suma lo que depende de los catálogos (gerencia, tipos…).
+ */
+export function filtrarOperaciones(
+  filas: readonly FilaDeOperaciones[],
+  pestana: PestanaDeOperaciones,
+  texto: string,
+  nombreDe: (id: Id | null) => string,
+  textoExtra?: (fila: FilaDeOperaciones) => string,
+): FilaDeOperaciones[] {
+  const palabras = palabrasBuscadas(texto)
   return filas.filter((fila) => {
     if (pestana !== 'todas' && fila.etapa !== pestana) return false
     if (palabras.length === 0) return true
-    const indice = normalizarTexto([fila.solicitud.codigoGenerico, fila.documento?.codigoBarras, fila.documento?.titulo, fila.solicitud.solicitante, nombreDe(fila.solicitud.responsableId)].filter(Boolean).join(' '))
+    const s = fila.solicitud
+    const indice = normalizarTexto(
+      [
+        s.codigoGenerico,
+        fila.documento?.codigoBarras,
+        fila.documento?.codigoDocumento,
+        fila.documento?.titulo,
+        s.solicitante,
+        s.observaciones,
+        s.ubicacionTemporal,
+        nombreDe(s.responsableId),
+        nombreDeEtapa(fila.etapa),
+        SINONIMOS_DE_ETAPA[fila.etapa],
+        fechaParaBuscar(s.fechaRecepcion),
+        ETIQUETAS_FORMATO_SOLICITUD[s.formato],
+        textoExtra?.(fila),
+      ]
+        .filter(Boolean)
+        .join(' '),
+    )
     return palabras.every((p) => indice.includes(p))
   })
 }
@@ -145,4 +175,17 @@ export function formatearTranscurrido(desde: string, ahora: Date = new Date()): 
   const horas = Math.floor(minutos / 60)
   if (horas < 48) return `${horas}h ${String(minutos % 60).padStart(2, '0')}m`
   return `${Math.floor(horas / 24)} d ${horas % 24} h`
+}
+
+/** Las tarjetas de Seguimiento. Cada página de un PDF cargado es una imagen. */
+export function resumenDeDocumentos(documentos: readonly (Documento | null)[]) {
+  const unicos = [...new Map(documentos.flatMap((d) => (d ? [[d.id, d] as const] : []))).values()]
+  const conPdf = unicos.flatMap((d) => (d.pdf ? [d.pdf] : []))
+  return {
+    documentos: unicos.length,
+    conPdf: conPdf.length,
+    imagenes: conPdf.reduce((suma, pdf) => suma + (pdf.paginas ?? 0), 0),
+    /** PDF de los que no se pudo saber cuántas páginas traen. */
+    sinContar: conPdf.filter((pdf) => !pdf.paginas).length,
+  }
 }

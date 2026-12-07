@@ -1,7 +1,8 @@
-import { Check, ChevronDown, FileText, HardDrive, Link2, Plus, ScanLine, TriangleAlert, Undo2, Eye, X } from 'lucide-react'
+import { Check, ChevronDown, FileText, Files, HardDrive, Link2, Plus, ScanLine, TriangleAlert, Undo2, Eye, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { ConPdf } from '@/components/comunes/ConPdf'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { SelectorDeSubtipo, SelectorDeTipo, useSelectoresDeTipo } from '@/components/comunes/SelectoresDeTipo'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -15,7 +16,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
-import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
 import { rutaGerencia, tipoAplicaAGerencia } from '@/lib/gerencias'
 import { subtipoDe } from '@/lib/tiposDocumentales'
@@ -27,7 +28,7 @@ import { descriptoresDelTipo } from '../documentos/campos'
 import { sugerenciasDelOcr } from '../documentos/sugerencias'
 import { LectorOcrDelDocumento, type LecturaAplicada } from './LectorOcrDelDocumento'
 import type { ResultadoOcr } from '@/servicios'
-import { exigePdf, textoSinResponsable, ETIQUETAS_ROL, esOperativo, motivoNoPermitidoDocumento, motivoNoPuedeRegistrarEn, type CajaYContenedor, type ClaveDeAnotacion, ETAPAS_DE_TRABAJO, cajasDeCadaEtapa, type Documento, type Proveedor, cajasParaGuardar, siguienteCodigoBarras, compartidoDeLaSolicitud, esArchivoFinal, ETIQUETAS_PROCESO_DE_CAJA, motivoCajaDeOtraGerencia, puedeEnCajas, esSupervisor, puede } from '@/modelo'
+import { exigePdf, textoSinResponsable, ETIQUETAS_ROL, esOperativo, motivoNoPermitidoDocumento, motivoNoPuedeRegistrarEn, type CajaYContenedor, type ClaveDeAnotacion, ETAPAS_DE_TRABAJO, cajasDeCadaEtapa, type Documento, type Proveedor, cajasParaGuardar, siguienteCodigoBarras, compartidoDeLaSolicitud, esArchivoFinal, ETIQUETAS_PROCESO_DE_CAJA, motivoCajaDeOtraGerencia, puedeEnCajas, esSupervisor, motivoCantidadIncompleta, folioDeLosPdf, motivoSinCupo, puede, solicitudSegunDocumento, etapaDeEnvioDe, type EtapaDeEnvio } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
@@ -35,6 +36,8 @@ import { descartarBorrador, guardarBorrador, leerBorrador } from './borradorDeDo
 import { columnasDelTipo, validarFilas, type ColumnaMasiva, type ContextoMasivo } from '../documentos/registroMasivo'
 import { rutaDe } from '@/navegacion/destinos'
 import { DialogoDevolverSolicitud } from './DialogoDevolverSolicitud'
+import { CantidadDeDocumentos } from './CantidadDeDocumentos'
+import { DialogoDeEnvio, ENVIOS } from './DialogoDeEnvio'
 import { DialogoEnviarAEtapa } from './DialogoEnviarAEtapa'
 import { ObservacionesDeEtapa } from '../solicitudes/ObservacionesDeEtapa'
 import { ultimaCajaAnotada } from './SelectoresDeCaja'
@@ -76,6 +79,8 @@ function valoresDeDocumento(documento: Documento, columnas: readonly ColumnaMasi
   }
   return valores
 }
+
+const ENVIOS_ETAPA: Record<EtapaDeEnvio, string> = { en_proceso: 'Producción', en_calidad: 'Control de Calidad', en_digitalizacion: 'Digitalización', completada: 'Archivo' }
 
 export function PantallaNuevoDocumento() {
   const actor = useActor()
@@ -137,20 +142,21 @@ export function PantallaNuevoDocumento() {
   const [enviandoAlArchivo, setEnviandoAlArchivo] = useState(false)
   const [terminandoIngreso, setTerminandoIngreso] = useState(false)
   const [devolviendo, setDevolviendo] = useState(false)
-  const [pestana, setPestana] = useState<'datos' | 'imagen'>('datos')
+  const [pestana, setPestana] = useState<'datos' | 'imagen'>(parametros.get('ver') === 'imagen' ? 'imagen' : 'datos')
   const [error, setError] = useState<unknown>(null)
 
   const solicitudes = useMemo(
     // Un Auxiliar ve solo sus solicitudes (las que tiene asignadas, ya ingresadas) para hacer su propio seguimiento; el Supervisor y el Administrador ven todas.
     () =>
       (consulta.datos?.solicitudes ?? []).filter(
-        (s) => s.id === solicitudPedida || (s.estado !== 'cancelada' && motivoNoPuedeRegistrarEn(s, actor) === null && (actor.rol !== 'auxiliar' || s.responsableId === actor.usuarioId)),
+        (s) => s.id === solicitudPedida || (s.estado !== 'cancelada' && motivoNoPuedeRegistrarEn(s, actor) === null && (actor.rol !== 'auxiliar' || s.responsableId === actor.usuarioId || (s.repartida && consulta.datos!.documentos.some((d) => d.solicitudId === s.id && d.responsableDeEtapaId === actor.usuarioId)))),
       ),
     [consulta.datos, actor, solicitudPedida],
   )
   const solicitudBase = solicitudes.find((s) => s.id === solicitudId)
   // Todos los documentos de una solicitud son de su gerencia: una caja no puede mezclar gerencias.
-  const solicitud = solicitudBase
+  // En una repartida, la etapa y el responsable son los del documento abierto.
+  const solicitud = solicitudBase && solicitudSegunDocumento(solicitudBase, consulta.datos?.documentos.find((d) => d.id === documentoId && d.solicitudId === solicitudId))
   // Lo escrito sin guardar se conserva aunque se actualice la página. Solo cuenta lo que la persona tocó.
   const tocado = useRef(false)
   const descartar = () => {
@@ -265,6 +271,8 @@ export function PantallaNuevoDocumento() {
     // Quien solo mira ve el primero.
     const pendiente = pedido ?? (conOcr ? undefined : (documentosDeLaSolicitud.find(seEdita) ?? documentosDeLaSolicitud[0]))
     if (pendiente) elegirDocumento(pendiente.id)
+    // Desde la lista de PDF de Seguimiento se viene a ver la imagen.
+    if (pendiente && parametros.get('ver') === 'imagen') setPestana('imagen')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solicitudId, consulta.datos])
 
@@ -333,7 +341,7 @@ export function PantallaNuevoDocumento() {
   }
 
   const enCalidad = useMemo(() => new Set((consulta.datos?.documentos ?? []).filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)), [consulta.datos])
-  const etapaActual = solicitud ? (yaPaso ? 'archivo' : etapaDeLaSolicitud(solicitud, enCalidad)) : null
+  const etapaActual = solicitud ? (yaPaso ? 'archivo' : etapaDeLaSolicitud(solicitud, solicitud.repartida ? new Set<string>() : enCalidad)) : null
   const fisico = solicitud ? esFisica(solicitud) : false
   // La etapa de trabajo actual empieza con la última caja anotada; se puede dejar o cambiar. Lo que quede es «donde está hoy».
   const etapaDeTrabajo = ETAPAS_DE_TRABAJO.find((e) => e === etapaActual)
@@ -374,14 +382,66 @@ export function PantallaNuevoDocumento() {
   // Lo físico anota el folio en cada etapa; en lo digital es la cantidad de documentos y no se escribe.
   const pideFolio = exigeCajaDeTrabajo(fisico, etapaActual)
   const exigidas: ClaveDeAnotacion[] = pideFolio && etapaConCaja ? [etapaConCaja] : []
-  const folioValido = /^[1-9]\d*$/.test(folio.trim())
+  // Con PDF cargados el folio es la suma de sus páginas y, en las físicas, no se escribe.
+  const folioDePaginas = folioDeLosPdf(documentosDeLaSolicitud)
+  const folioValido = /^[1-9]\d*$/.test((folioDePaginas ?? folio).trim())
   const folioAutomatico = String(documentosDeLaSolicitud.length)
-  const folioDeLoDigital = folioDigital ?? solicitudBase?.folioCorregido ?? folioAutomatico
+  const folioDeLoDigital = folioDigital ?? solicitudBase?.folioCorregido ?? folioDePaginas ?? folioAutomatico
   const cajaFalta = Boolean(solicitud && (exigidas.some((clave) => !cajaCompleta(cajasVisibles[clave])) || (pideFolio && !folioValido)))
 
   const [buscado, setBuscado] = useState('')
   const documentosVisibles = documentosDeLaSolicitud.filter((d) => normalizarTexto(`${d.codigoDocumento ?? ''} ${d.codigoBarras} ${d.titulo}`).includes(normalizarTexto(buscado)))
   const faltaDescripcion = (valores.titulo ?? '').trim() === ''
+  /** Con la entrega completa no se agregan documentos: solo se corrigen los que ya están. */
+  const sinCupo = solicitudBase && !documentoEditado ? motivoSinCupo(solicitudBase, documentosDeLaSolicitud.length) : null
+  // Enviar solo algunos: se marcan en la lista y van juntos los que están en la misma etapa.
+  const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set())
+  const [enviandoMarcados, setEnviandoMarcados] = useState(false)
+  useEffect(() => setMarcados(new Set()), [solicitudId])
+  const etapaParaEnviar = (d: Documento): EtapaDeEnvio | null => {
+    const etapa = etapaDeEnvioDe(d)
+    if (!solicitudBase || !etapa || !ENVIOS[etapa]) return null
+    const suya = solicitudSegunDocumento(solicitudBase, d)
+    // Lo que sigue en Ingreso todavía no se envía.
+    if (etapa === 'en_proceso' && !solicitudBase.repartida && solicitudBase.estado !== 'en_proceso') return null
+    if (esSupervisor(actor.rol)) return etapa
+    return etapa !== 'en_calidad' && actor.rol === 'auxiliar' && suya.responsableId === actor.usuarioId ? etapa : null
+  }
+  const documentosMarcados = documentosDeLaSolicitud.filter((d) => marcados.has(d.id) && etapaParaEnviar(d))
+  const etapaMarcada = documentosMarcados[0] ? etapaParaEnviar(documentosMarcados[0]) : null
+  const marcables = documentosVisibles.filter((d) => {
+    const etapa = etapaParaEnviar(d)
+    return etapa && (!etapaMarcada || etapa === etapaMarcada)
+  })
+  const todosMarcados = marcables.length > 0 && marcables.every((d) => marcados.has(d.id))
+  const alternarMarcado = (id: string) =>
+    setMarcados((antes) => {
+      const despues = new Set(antes)
+      if (!despues.delete(id)) despues.add(id)
+      return despues
+    })
+  /** Marcar todos: los de la misma etapa que ya está marcada o, si no hay ninguno, los de la etapa del primero. */
+  const marcarTodos = () => {
+    if (todosMarcados) return setMarcados(new Set())
+    const etapa = etapaMarcada ?? (marcables[0] ? etapaParaEnviar(marcables[0]) : null)
+    setMarcados(new Set(marcables.filter((d) => etapaParaEnviar(d) === etapa).map((d) => d.id)))
+  }
+  /** Sin la cantidad exacta de documentos no se pasa de etapa: lo avisa antes de abrir la ventana de envío. */
+  async function faltaLaCantidad(): Promise<boolean> {
+    if (!solicitudBase) return false
+    const registrados = (await listarTodo(servicios.documentos)).filter((d) => d.solicitudId === solicitudBase.id && d.estado !== 'anulado').length
+    const motivo = motivoCantidadIncompleta(solicitudBase, registrados)
+    if (motivo) toast.error(motivo)
+    return motivo !== null
+  }
+  async function enviarMarcados() {
+    // Lo que se esté editando se guarda antes, para que no quede atrás.
+    if (documentoEditado && marcados.has(documentoEditado.id) && !motivoSoloLectura && !(await guardar(false, true))) {
+      return void toast.error('Completa lo marcado en rojo antes de enviar.')
+    }
+    if (await faltaLaCantidad()) return
+    setEnviandoMarcados(true)
+  }
   const enControlDeCalidad = solicitud?.estado === 'en_calidad'
   /** El Supervisor verifica la solicitud completa, una sola vez. */
   const verificando = enControlDeCalidad && esSupervisor(actor.rol)
@@ -424,7 +484,7 @@ export function PantallaNuevoDocumento() {
       if (conOcr && archivoOcr) await guardarArchivoDelRegistro(guardado.id, archivoOcr).catch(() => toast.error('El documento se guardó, pero no se pudo conservar el archivo.'))
       // Digital: si el folio se escribió a mano, queda anotado; igual a la cuenta (o vacío), vuelve a ser automático.
       if (solicitud && !fisico && folioDigital !== null) {
-        const cantidad = String(documentosDeLaSolicitud.length + (documentoEditado ? 0 : 1))
+        const cantidad = folioDePaginas ?? String(documentosDeLaSolicitud.length + (documentoEditado ? 0 : 1))
         const escrito = folioDigital.trim()
         await servicios.solicitudes.corregirFolio(solicitud.id, escrito === '' || escrito === cantidad ? null : escrito, actor)
         setFolioDigital(null)
@@ -468,16 +528,14 @@ export function PantallaNuevoDocumento() {
   const puedeEnviarAlArchivo = Boolean(solicitud && documentoEditado && !yaPaso && solicitud.estado === 'en_digitalizacion' && (esSupervisor(actor.rol) || (actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)))
   const quienDigitaliza = responsablesPosibles.some((u) => u.id === solicitud?.responsableId) ? (solicitud?.responsableId ?? '') : ''
 
-  async function cargarPdf(archivo: File, paginas: number | null) {
-    if (!documentoEditado) return
-    try {
-      await servicios.documentos.cargarPdf(documentoEditado.id, { nombre: archivo.name, tamano: archivo.size, paginas }, actor)
-      toast.success(`PDF cargado: ${archivo.name}.`)
-      consulta.reintentar()
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo cargar el PDF.')
-      throw e
-    }
+  async function cargarPdf(documento: Documento, archivo: File, paginas: number | null) {
+    await servicios.documentos.cargarPdf(documento.id, { nombre: archivo.name, tamano: archivo.size, paginas }, actor)
+    consulta.reintentar()
+  }
+
+  async function quitarPdf(documento: Documento) {
+    await servicios.documentos.quitarPdf(documento.id, actor)
+    consulta.reintentar()
   }
 
   async function continuarAlArchivo() {
@@ -491,6 +549,7 @@ export function PantallaNuevoDocumento() {
       setPestana('imagen')
       return
     }
+    if (await faltaLaCantidad()) return
     setEnviandoAlArchivo(true)
   }
 
@@ -503,6 +562,7 @@ export function PantallaNuevoDocumento() {
       toast.error('Marca la verificación de Control de Calidad antes de continuar.')
       return
     }
+    if (await faltaLaCantidad()) return
     setEnviandoADigitalizacion(true)
   }
 
@@ -512,6 +572,7 @@ export function PantallaNuevoDocumento() {
       toast.error('Completa lo marcado en rojo (campos obligatorios y lo que pide la etapa en el panel de la derecha) para continuar.')
       return
     }
+    if (await faltaLaCantidad()) return
     setEnviandoACalidad(true)
   }
 
@@ -560,6 +621,7 @@ export function PantallaNuevoDocumento() {
     } else if (!documentoEditado && Object.values(valores).some((v) => v.trim() !== '')) {
       return void toast.error('Tienes un documento sin guardar: guárdalo o pulsa «Limpiar» antes de terminar el ingreso.')
     }
+    if (await faltaLaCantidad()) return
     setTerminandoIngreso(true)
   }
 
@@ -648,7 +710,7 @@ export function PantallaNuevoDocumento() {
   const bloqueDelDocumento = (
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-96 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
-          <div className={`grid grid-cols-1 gap-6 ${ocrDividido ? '' : 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[18rem_minmax(0,1fr)_22rem]'} ${pestana === 'imagen' ? 'hidden' : ''}`}>
+          <div className={`grid grid-cols-1 gap-6 ${ocrDividido ? '' : listaAbierta ? 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[18rem_minmax(0,1fr)_22rem]' : 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[2.5rem_minmax(0,1fr)_22rem]'} ${pestana === 'imagen' ? 'hidden' : ''}`}>
             {/* Los documentos de la solicitud, a un lado: el recuadro mide lo que ocupan y, si pasan del alto de las otras secciones, se desplazan. */}
             {ocrDividido && (
               <button
@@ -661,10 +723,24 @@ export function PantallaNuevoDocumento() {
                 <ChevronDown className={`size-4 transition-transform ${listaAbierta ? 'rotate-180' : ''}`} aria-hidden />
               </button>
             )}
-            <div className={ocrDividido ? (listaAbierta ? 'min-w-0' : 'hidden') : 'min-w-0 lg:col-span-2 2xl:relative 2xl:col-span-1'}>
+            {/* La lista empieza plegada, para que el formulario se vea más grande. Abierta, el mismo icono queda al lado de su título. */}
+            <div className={ocrDividido ? 'contents' : 'relative flex min-w-0 flex-col lg:col-span-2 2xl:col-span-1'}>
+            {!ocrDividido && (
+              <button
+                type="button"
+                aria-expanded={listaAbierta}
+                aria-label={`${listaAbierta ? 'Ocultar' : 'Mostrar'} los documentos de la solicitud (${documentosDeLaSolicitud.length})`}
+                title={listaAbierta ? 'Ocultar los documentos' : 'Mostrar los documentos de la solicitud'}
+                onClick={() => setListaAbierta(!listaAbierta)}
+                className={`grid size-10 shrink-0 place-items-center self-start rounded-lg border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${listaAbierta ? 'absolute top-3 left-3 z-10 border-primary/40 bg-primary/10' : 'bg-card hover:bg-muted/40'}`}
+              >
+                <Files className="size-5 text-primary" aria-hidden />
+              </button>
+            )}
+            <div className={!listaAbierta ? 'hidden' : ocrDividido ? 'min-w-0' : 'min-w-0 2xl:relative 2xl:min-h-80 2xl:flex-1'}>
               <section className={`flex max-h-80 flex-col overflow-hidden rounded-xl border bg-card text-sm ${ocrDividido ? '' : '2xl:absolute 2xl:inset-x-0 2xl:top-0 2xl:max-h-full'}`} aria-label="Documentos de la solicitud">
                 <div className="space-y-2 border-b p-4">
-                  <p>
+                  <p className={ocrDividido ? undefined : 'min-h-10 pl-11'}>
                     Documentos ya vinculados{solicitud ? <> a <strong className="font-mono text-primary">{solicitud.codigoGenerico}</strong></> : null}: <strong>{documentosDeLaSolicitud.length}</strong>
                   </p>
                   {solicitud?.estado === 'en_digitalizacion' && pendientes.length < documentosDeLaSolicitud.length && (
@@ -678,6 +754,20 @@ export function PantallaNuevoDocumento() {
                       Nuevo documento
                     </Button>
                   )}
+                  {marcables.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" className="size-4 accent-primary" checked={todosMarcados} onChange={marcarTodos} />
+                        Marcar todos
+                      </label>
+                      <span className="tabular-nums text-muted-foreground">{documentosMarcados.length} marcados</span>
+                    </div>
+                  )}
+                  {etapaMarcada && (
+                    <Button type="button" size="sm" className="w-full" onClick={() => void enviarMarcados()}>
+                      Enviar {documentosMarcados.length} a {ENVIOS[etapaMarcada]!.destino}
+                    </Button>
+                  )}
                   {documentosDeLaSolicitud.length > 0 && (
                     <Input type="search" aria-label="Buscar en los documentos de la solicitud" placeholder="Buscar código o descripción…" className="h-9" value={buscado} onChange={(e) => setBuscado(e.target.value)} />
                   )}
@@ -687,18 +777,32 @@ export function PantallaNuevoDocumento() {
                 ) : (
                   <ul className="min-h-0 flex-1 divide-y overflow-y-auto" aria-label="Documentos registrados en esta solicitud">
                     {documentosVisibles.map((d) => (
-                      <li key={d.id}>
+                      <li key={d.id} className={`flex border-l-4 ${d.id === documentoId ? 'border-primary bg-primary/10' : 'border-transparent hover:bg-muted/60'}`}>
+                        {etapaParaEnviar(d) && (
+                          <input
+                            type="checkbox"
+                            className="mt-3 ml-3 size-4 shrink-0 accent-primary"
+                            aria-label={`Marcar ${d.codigoDocumento ?? d.codigoBarras} para enviar`}
+                            checked={marcados.has(d.id)}
+                            disabled={Boolean(etapaMarcada) && etapaParaEnviar(d) !== etapaMarcada}
+                            onChange={() => alternarMarcado(d.id)}
+                          />
+                        )}
                         <button
                           type="button"
                           aria-current={d.id === documentoId ? 'true' : undefined}
                           onClick={() => elegirDocumento(d.id)}
-                          className={`block w-full space-y-0.5 border-l-2 px-4 py-2.5 text-left hover:bg-muted/60 ${d.id === documentoId ? 'border-primary bg-primary/10' : 'border-transparent'}`}
+                          className="block w-full space-y-0.5 px-4 py-2.5 text-left"
                         >
-                          <span className="block font-mono text-xs font-semibold text-primary">{d.codigoDocumento ?? d.codigoBarras}</span>
+                          <span className="block font-mono text-xs font-semibold text-primary">
+                            {d.codigoDocumento ?? d.codigoBarras}
+                            {d.pdf && <ConPdf />}
+                          </span>
                           {d.estado === 'publicado' && solicitud?.estado !== 'completada' && (
                             <span className="inline-block rounded bg-emerald-100 px-1.5 text-[11px] font-medium text-emerald-900">{esArchivoFinal(d) ? 'Archivo Final' : 'Archivo Intermedio'}</span>
                           )}
                           <span className="line-clamp-2 text-[13px] leading-snug">{d.titulo}</span>
+                          {solicitudBase?.repartida && etapaDeEnvioDe(d) && <span className="inline-block rounded bg-sky-100 px-1.5 text-[11px] font-medium text-sky-900">{ENVIOS_ETAPA[etapaDeEnvioDe(d)!]}</span>}
                         </button>
                       </li>
                     ))}
@@ -706,6 +810,7 @@ export function PantallaNuevoDocumento() {
                   </ul>
                 )}
               </section>
+            </div>
             </div>
             <section className="min-w-0 space-y-6 rounded-xl border bg-card p-6 self-start" aria-label="Datos del documento">
               {motivoSoloLectura && (
@@ -758,11 +863,12 @@ export function PantallaNuevoDocumento() {
                     {solicitud ? (
                       <>
                         {solicitud.formato === 'digital' ? <HardDrive className="size-4 shrink-0 text-sky-700" aria-hidden /> : <FileText className="size-4 shrink-0 text-primary" aria-hidden />}
-                        <span className={`font-medium ${solicitud.formato === 'digital' ? 'text-sky-700' : 'text-foreground'}`}>{ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}</span>
+                        <span className={`font-medium ${COLOR_ORIGEN[solicitud.formato]}`}>{ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}</span>
                         <span aria-hidden>·</span>
                         <span>
                           Solicita: <span className="font-medium text-foreground">{solicitud.solicitante}</span>
                         </span>
+                        <CantidadDeDocumentos key={solicitud.id} solicitud={solicitud} registrados={documentosDeLaSolicitud.length} alCambiar={consulta.reintentar} />
                       </>
                     ) : (
                       'Origen y solicitante de la solicitud'
@@ -870,6 +976,11 @@ export function PantallaNuevoDocumento() {
                   )}
                   {intentado && vacia && !hayErrores && <p className="text-sm text-destructive">Llena al menos un campo del documento.</p>}
                   {error != null && <MensajeError error={error} />}
+                  {sinCupo && (
+                    <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                      {sinCupo}
+                    </p>
+                  )}
 
                   {verificando && (
                     <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
@@ -899,7 +1010,7 @@ export function PantallaNuevoDocumento() {
                         <Button type="button" variant="outline" onClick={() => { limpiar(); descartar() }} disabled={guardando}>
                           Limpiar
                         </Button>
-                        <Button type="button" variant="outline" className="border-primary text-primary" onClick={() => void guardar(true)} disabled={guardando}>
+                        <Button type="button" variant="outline" className="border-primary text-primary" onClick={() => void guardar(true)} disabled={guardando || Boolean(sinCupo)}>
                           Guardar y agregar otro
                         </Button>
                       </>
@@ -910,7 +1021,7 @@ export function PantallaNuevoDocumento() {
                         Devolver al Auxiliar
                       </Button>
                     )}
-                    <Button type="button" onClick={() => void guardar(false)} disabled={guardando}>
+                    <Button type="button" onClick={() => void guardar(false)} disabled={guardando || Boolean(sinCupo)}>
                       {guardando ? 'Guardando…' : documentoEditado ? 'Guardar cambios' : 'Guardar documento'}
                     </Button>
                     {puedeTerminarIngreso && (
@@ -959,7 +1070,8 @@ export function PantallaNuevoDocumento() {
               opcionesDeCaja={opcionesDeCaja}
               puedeCrearCajas={puedeEnCajas('crear', actor.rol, actor.esReemplazo)}
               codigoDeBarras={codigoDeBarras}
-              folio={solicitud && !fisico ? folioDeLoDigital : folio}
+              folio={solicitud && !fisico ? folioDeLoDigital : (folioDePaginas ?? folio)}
+              pdfDelFolio={folioDePaginas ? { conPdf: documentosDeLaSolicitud.filter((d) => d.pdf).length, total: documentosDeLaSolicitud.length } : null}
               alCambiarFolio={(valor: string) => {
                 tocado.current = true
                 if (solicitud && !fisico) setFolioDigital(valor)
@@ -1025,12 +1137,20 @@ export function PantallaNuevoDocumento() {
 
       {documentoEditado && pestana === 'imagen' ? (
         <PanelImagenDelDocumento
+          key={documentoEditado.solicitudId}
           documento={documentoEditado}
           responsable={responsable}
           enDigitalizacion={solicitud?.estado === 'en_digitalizacion'}
           puedeCargar={puedeEnviarAlArchivo}
           nombreDeQuien={(id) => usuarios.find((u) => u.id === id)?.nombre ?? 'Usuario desconocido'}
+          documentosQueAdmiten={documentosDeLaSolicitud.filter((d) => d.estado === 'por_digitalizar' || d.estado === 'en_digitalizacion')}
           alCargar={cargarPdf}
+          alQuitar={quitarPdf}
+          documentos={documentosDeLaSolicitud}
+          alElegir={(id) => {
+            elegirDocumento(id)
+            setPestana('imagen')
+          }}
         />
       ) : null}
 
@@ -1071,6 +1191,21 @@ export function PantallaNuevoDocumento() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+      )}
+      {enviandoMarcados && solicitudBase && etapaMarcada && (
+        <DialogoDeEnvio
+          solicitud={solicitudBase}
+          etapa={etapaMarcada}
+          documentos={documentosMarcados}
+          algunos
+          alCerrar={() => setEnviandoMarcados(false)}
+          alEnviar={() => {
+            setEnviandoMarcados(false)
+            setMarcados(new Set())
+            compartidoDe.current = ''
+            consulta.reintentar()
+          }}
+        />
       )}
       {devolviendo && solicitud && (
         <DialogoDevolverSolicitud solicitud={solicitud} totalDocumentos={documentosDeLaSolicitud.length} supervisores={supervisores} actor={actor} alCerrar={() => setDevolviendo(false)} alTerminar={() => consulta.reintentar()} />

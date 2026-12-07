@@ -24,7 +24,7 @@ import {
 import { listarTodo } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
 import { CLAVE_ALMACEN_DATOS } from '@/servicios/mock/almacen'
-import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
+import { memoria, datosSinTope, serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { calcularAvance } from '../solicitudes/avance'
 import { documentoADatos } from './formulario'
 
@@ -518,6 +518,7 @@ describe('auditoría de documentos', () => {
 
 describe('el código de barras no se repite', () => {
   it('ni con registros simultáneos', async () => {
+    for (const s of datos.solicitudes) s.cantidadDocumentos = 0
     const { servicios, caja } = await conCaja()
     const creados = await Promise.all(Array.from({ length: 40 }, (_, i) => servicios.documentos.guardar(contrato(caja.id, { folio: String(i) }), DANIELA)))
     const codigos = (await listarTodo(servicios.documentos)).map((d) => d.codigoBarras)
@@ -528,8 +529,8 @@ describe('el código de barras no se repite', () => {
 
   it('ni desde dos pestañas del navegador que comparten el almacenamiento', async () => {
     const compartido = memoria()
-    const pestanaA = serviciosDePrueba(structuredClone(originales), compartido)
-    const pestanaB = serviciosDePrueba(structuredClone(originales), compartido)
+    const pestanaA = serviciosDePrueba(datosSinTope(originales), compartido)
+    const pestanaB = serviciosDePrueba(datosSinTope(originales), compartido)
     const caja = await pestanaA.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     // La pestaña B no pidió nada todavía: debe ver la caja que creó A.
     expect((await pestanaB.cajas.obtener(caja.id)).numero).toBe(caja.numero)
@@ -553,10 +554,10 @@ describe('el código de barras no se repite', () => {
 
   it('ni después de recargar la página', async () => {
     const compartido = memoria()
-    const antes = serviciosDePrueba(structuredClone(originales), compartido)
+    const antes = serviciosDePrueba(datosSinTope(originales), compartido)
     const caja = await antes.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     const primero = await antes.documentos.guardar(contrato(caja.id), DANIELA)
-    const despues = serviciosDePrueba(structuredClone(originales), compartido)
+    const despues = serviciosDePrueba(datosSinTope(originales), compartido)
     const segundo = await despues.documentos.guardar(contrato(caja.id), DANIELA)
     expect(segundo.codigoBarras).not.toBe(primero.codigoBarras)
     expect(Number(segundo.codigoBarras)).toBeGreaterThan(Number(primero.codigoBarras))
@@ -564,8 +565,8 @@ describe('el código de barras no se repite', () => {
 
   it('un cambio hecho en otra pestaña se ve sin recargar, y restablecer también', async () => {
     const compartido = memoria()
-    const a = serviciosDePrueba(structuredClone(originales), compartido)
-    const b = serviciosDePrueba(structuredClone(originales), compartido)
+    const a = serviciosDePrueba(datosSinTope(originales), compartido)
+    const b = serviciosDePrueba(datosSinTope(originales), compartido)
     await a.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
     expect(await listarTodo(b.cajas)).toHaveLength(originales.cajas.length + 1)
     await a.restablecerDatos()

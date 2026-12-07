@@ -89,3 +89,6 @@ export const ETIQUETAS_SEGURIDAD: Record<NivelSeguridad, string> = {
   confidencial: 'Confidencial',
   secreta: 'Secreta',
 }
+
+/** El color del origen en todas las pantallas: digital en azul, físico en plomo. */
+export const COLOR_ORIGEN: Record<'fisico' | 'digital', string> = { digital: 'text-sky-700', fisico: 'text-muted-foreground' }

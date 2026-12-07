@@ -1,10 +1,10 @@
 import { FilePlus2, FileText, Inbox, Search } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
-import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { formatearEntero } from '@/lib/numeros'
@@ -13,7 +13,7 @@ import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
-import { archivadosDelMes, ETAPAS, etapaDe, resumir } from './etapas'
+import { COLOR_ETAPA, archivadosDelMes, ETAPAS, etapaDe, resumir } from './etapas'
 import { BienvenidaDelInicio, EtapasDelFlujo, TarjetasDelFlujo } from './InicioFlujo'
 import { crearContadoresDelFlujo } from './contadores'
 import { BotonReemplazante } from './TarjetaReemplazos'
@@ -128,6 +128,7 @@ function ActividadReciente({
   usuarios: ReturnType<typeof useDatosComunes>['usuarios']
   enCalidad: ReadonlySet<string>
 }) {
+  const navegar = useNavigate()
   const documentosPorSolicitud = new Map<string, Documento[]>()
   for (const documento of documentos) {
     const relacionados = documentosPorSolicitud.get(documento.solicitudId) ?? []
@@ -164,9 +165,15 @@ function ActividadReciente({
                   .map((id) => tiposDocumentales.find((tipo) => tipo.id === id)?.nombre)
                   .filter((nombre): nombre is string => Boolean(nombre))
                   .join(', ') || solicitud.solicitante
+              // Al tocar la fila se va a Seguimiento, con esta solicitud señalada.
+              const enSeguimiento = rutaDe({ pantallaId: 'operaciones', filtros: { solicitud: solicitud.id } })
               return (
-                <tr key={solicitud.id} className="border-b last:border-0 hover:bg-muted/20">
-                  <td className="whitespace-nowrap px-5 py-4 font-mono text-xs font-semibold text-primary">{solicitud.codigoGenerico}</td>
+                <tr key={solicitud.id} className="cursor-pointer border-b last:border-0 hover:bg-muted/20" onClick={() => navegar(enSeguimiento)}>
+                  <td className="whitespace-nowrap px-5 py-4 font-mono text-xs font-semibold text-primary">
+                    <Link to={enSeguimiento} className="underline-offset-2 hover:underline" title="Ver en Seguimiento" onClick={(e) => e.stopPropagation()}>
+                      {solicitud.codigoGenerico}
+                    </Link>
+                  </td>
                   <td className="min-w-52 px-5 py-4">
                     <span className="block max-w-72 truncate font-medium" title={documento?.titulo || descripcionSolicitud}>
                       {documento?.titulo || descripcionSolicitud}
@@ -178,13 +185,13 @@ function ActividadReciente({
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-5 py-4">
-                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <span className={`inline-flex items-center gap-1.5 ${COLOR_ORIGEN[solicitud.formato]}`}>
                       <FileText className="size-4" aria-hidden />
                       {ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-5 py-4 text-muted-foreground">{rutaGerencia(solicitud.gerenciaId, gerencias)}</td>
-                  <td className="whitespace-nowrap px-5 py-4 font-medium text-primary">{etapa ? etapa.titulo.slice(4) : 'Cancelada'}</td>
+                  <td className={`whitespace-nowrap px-5 py-4 font-medium ${etapa ? COLOR_ETAPA[etapa.id] : 'text-muted-foreground'}`}>{etapa ? etapa.titulo.slice(4) : 'Cancelada'}</td>
                   <td className="whitespace-nowrap px-5 py-4">{responsable}</td>
                 </tr>
               )

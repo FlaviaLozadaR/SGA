@@ -6,12 +6,13 @@ import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { useConsulta } from '@/hooks/useConsulta'
-import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFechaHora } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import type { Documento, Solicitud } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { colorDeEtapaPorNombre } from '../inicio/etapas'
 
 interface Props {
   solicitud: Solicitud | null
@@ -56,11 +57,11 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
               <SheetTitle className="mt-1 text-lg leading-6">{documento.titulo}</SheetTitle>
               <SheetDescription asChild>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                  <span className="inline-flex items-center gap-1 text-sky-700">
+                  <span className={`inline-flex items-center gap-1 ${colorDeEtapaPorNombre(etapa)}`}>
                     <Inbox className="size-3" aria-hidden />
                     {etapa}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-sky-700">
+                  <span className={`inline-flex items-center gap-1 ${COLOR_ORIGEN[documento.formato]}`}>
                     <FileText className="size-3" aria-hidden />
                     {ETIQUETAS_FORMATO_SOLICITUD[documento.formato]}
                   </span>

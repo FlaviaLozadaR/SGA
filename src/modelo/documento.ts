@@ -5,6 +5,7 @@ import type { FechaISO, Id, NivelSeguridad } from './comunes'
 import { NIVELES_SEGURIDAD } from './comunes'
 import { puedeCambiarEstado, type Documento, type EstadoDocumento } from './flujo'
 import type { Actor, Solicitud } from './solicitud'
+import { solicitudSegunDocumento } from './reparto'
 
 /**
  * Reglas del registro de documentos, en un solo lugar: lo que consultan las pantallas para avisar
@@ -151,7 +152,9 @@ export function motivoNoPuedeRegistrarEn(solicitud: Solicitud, actor: Actor): st
 }
 
 /** `null` si se puede; si no, por qué. Con `documento` nulo se pregunta por crear uno nuevo. */
-export function motivoNoPermitidoDocumento(documento: Documento | null, solicitud: Solicitud, actor: Actor): string | null {
+export function motivoNoPermitidoDocumento(documento: Documento | null, entera: Solicitud, actor: Actor): string | null {
+  // En una solicitud repartida manda la etapa de este documento.
+  const solicitud = solicitudSegunDocumento(entera, documento)
   const motivo = motivoNoPuedeRegistrarEn(solicitud, actor)
   if (motivo) return motivo
   if (documento && documento.solicitudId !== solicitud.id) return 'El documento no pertenece a esta solicitud.'
@@ -339,9 +342,34 @@ export function problemasDeLaCaja(documento: ConCajas, clave: ClaveDeCaja): stri
   return problemas
 }
 
-/** El folio es la cantidad de documentos que tiene la solicitud: un número entero, el mismo en todos ellos. */
+/** El folio son las hojas de la solicitud: un número entero, el mismo en todos sus documentos. */
 export function problemasDelFolio(documento: Pick<Documento, 'folio'>): string[] {
-  return /^[1-9]\d*$/.test((documento.folio ?? '').trim()) ? [] : ['Indica el folio: cuántos documentos tiene la solicitud (un número).']
+  return /^[1-9]\d*$/.test((documento.folio ?? '').trim()) ? [] : ['Indica el folio: cuántas hojas tiene la solicitud (un número).']
+}
+
+/**
+ * Desde que se cargan los PDF, en Digitalización, el folio sale solo: la suma de sus páginas en toda la solicitud.
+ * `null` si no hay ninguno o alguno no se pudo contar (entonces queda el anotado a mano).
+ */
+export function folioDeLosPdf(documentos: readonly Pick<Documento, 'estado' | 'pdf'>[]): string | null {
+  const conPdf = documentos.flatMap((d) => (d.estado !== 'anulado' && d.pdf ? [d.pdf.paginas] : []))
+  if (conPdf.length === 0 || conPdf.some((paginas) => !paginas)) return null
+  return String(conPdf.reduce<number>((suma, paginas) => suma + (paginas ?? 0), 0))
+}
+
+/** Pone en cada documento el folio que sale de los PDF de su solicitud. En las digitales, el corregido a mano manda. */
+export function conFolioDeLosPdf(documentos: Documento[], solicitudes: readonly { id: string; formato: string; folioCorregido?: string | null }[]): Documento[] {
+  const porSolicitud = new Map<string, string>()
+  for (const id of new Set(documentos.filter((d) => d.pdf).map((d) => d.solicitudId))) {
+    const solicitud = solicitudes.find((s) => s.id === id)
+    if (solicitud?.formato === 'digital' && solicitud.folioCorregido) continue
+    const folio = folioDeLosPdf(documentos.filter((d) => d.solicitudId === id))
+    if (folio) porSolicitud.set(id, folio)
+  }
+  return documentos.map((d) => {
+    const folio = porSolicitud.get(d.solicitudId)
+    return folio && d.estado !== 'anulado' && d.folio !== folio ? { ...d, folio } : d
+  })
 }
 
 /**
@@ -426,3 +454,11 @@ export function encontrarDuplicados(
 
 /** Motivos que se ofrecen al continuar con un posible duplicado. El texto de cada uno es editable. */
 export const MOTIVOS_DUPLICADO = ['Es una copia', 'Es una versión distinta', 'Es un anexo del mismo trámite', 'Otro motivo'] as const
+
+/** El PDF de un documento se llama como su código: `DOC-ITE-0506.pdf`. */
+export const codigoParaElPdf = (documento: Pick<Documento, 'codigoDocumento' | 'codigoBarras'>) => documento.codigoDocumento ?? documento.codigoBarras
+
+/** ¿El archivo se llama como el documento? No distingue mayúsculas. */
+export function pdfEsDelDocumento(nombre: string, documento: Pick<Documento, 'codigoDocumento' | 'codigoBarras'>): boolean {
+  return /\.pdf$/i.test(nombre) && nombre.slice(0, -4).trim().toUpperCase() === codigoParaElPdf(documento).toUpperCase()
+}

@@ -103,7 +103,7 @@ export function PantallaNuevaSolicitud() {
     try {
       const creada = await servicios.solicitudes.crear(aNuevaSolicitud(completos, usuario.id, archivos.map((a) => a.name)), actor)
       toast.success(
-        estadoInicialPara(rol) === 'enviada'
+        estadoInicialPara(rol, valores.formato) === 'enviada'
           ? `Solicitud ${creada.codigoGenerico} enviada a Archivo Central.`
           : `Solicitud ${creada.codigoGenerico} creada y recibida. Ya se puede asignar.`,
       )
@@ -281,7 +281,21 @@ export function PantallaNuevaSolicitud() {
                     {(controlCampo) => <Input {...controlCampo} autoComplete="off" placeholder="Ej. Edif. Central · Piso 3 · Estación 14" {...register('ubicacionTemporal')} />}
                   </Campo>
                   <Campo etiqueta="Cantidad de documentos" obligatorio error={errors.cantidadDocumentos?.message}>
-                    {(controlCampo) => <Input {...controlCampo} inputMode="numeric" {...register('cantidadDocumentos')} />}
+                    {(controlCampo) => {
+                      const campo = register('cantidadDocumentos')
+                      // Solo entran números: lo demás se descarta al escribir o pegar.
+                      return (
+                        <Input
+                          {...controlCampo}
+                          inputMode="numeric"
+                          {...campo}
+                          onChange={(e) => {
+                            e.target.value = e.target.value.replace(/\D/g, '')
+                            void campo.onChange(e)
+                          }}
+                        />
+                      )
+                    }}
                   </Campo>
                 </>
               )}

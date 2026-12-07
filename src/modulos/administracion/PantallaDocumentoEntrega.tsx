@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import { formatearFecha } from '@/lib/fechas'
-import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { textoSinResponsable, valorDeClave, type Documento } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
@@ -143,7 +143,7 @@ export function PantallaDocumentoEntrega() {
                     </Select>
                     <div className="flex h-11 min-w-0 items-center gap-2 rounded-md border bg-muted/30 px-3 text-sm text-muted-foreground">
                       <FileText className="size-4 shrink-0 text-primary" aria-hidden />
-                      <span className="font-medium text-foreground">{ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}</span>
+                      <span className={`font-medium ${COLOR_ORIGEN[solicitud.formato]}`}>{ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}</span>
                       <span aria-hidden>·</span>
                       <span className="truncate">Solicita: {solicitud.solicitante}</span>
                     </div>

@@ -26,7 +26,7 @@ describe('la caja, el contenedor y el folio son de la solicitud', () => {
 
   it('el folio es un número entero mayor que cero', () => {
     expect(problemasDelFolio({ folio: '3' })).toEqual([])
-    expect(problemasDelFolio({ folio: '' })[0]).toMatch(/cuántos documentos/)
+    expect(problemasDelFolio({ folio: '' })[0]).toMatch(/cuántas hojas/)
   })
 })
 
@@ -49,7 +49,7 @@ describe('folio de una solicitud digital', () => {
   it('es la cantidad de sus documentos y lo pone el sistema al enviarla a Calidad', async () => {
     const copia = structuredClone(originales)
     const solicitud = copia.solicitudes.find((s) => s.id === 's-405')!
-    Object.assign(solicitud, { estado: 'en_proceso', formato: 'digital' })
+    Object.assign(solicitud, { estado: 'en_proceso', formato: 'digital', cantidadDocumentos: 3 })
     const modelo = copia.documentos.find((d) => d.solicitudId === 's-405' && d.estado === 'por_digitalizar')!
     copia.documentos = copia.documentos.filter((d) => d.solicitudId !== 's-405')
     for (let i = 0; i < 3; i++) copia.documentos.push({ ...modelo, id: `d-dig-${i}`, codigoBarras: String(900000000 + i), codigoDocumento: null, estado: 'borrador', folio: null })
@@ -64,7 +64,7 @@ describe('corregir a mano el folio de una digital', () => {
   it('vale lo escrito hasta que se vuelve al automático', async () => {
     const copia = structuredClone(originales)
     const solicitud = copia.solicitudes.find((s) => s.id === 's-405')!
-    Object.assign(solicitud, { estado: 'en_proceso', formato: 'digital' })
+    Object.assign(solicitud, { estado: 'en_proceso', formato: 'digital', cantidadDocumentos: 3 })
     const servicios = serviciosDePrueba(copia, null)
     const folios = async () => new Set((await listarTodo(servicios.documentos, { filtros: { solicitudId: 's-405' } })).filter((d) => d.estado !== 'anulado').map((d) => d.folio))
     expect((await servicios.solicitudes.corregirFolio('s-405', '12', SUPERVISOR)).folioCorregido).toBe('12')

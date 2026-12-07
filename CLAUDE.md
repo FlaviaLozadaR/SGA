@@ -1,40 +1,145 @@
 # Archivo Digital (nombre provisional)
 
-**Antes de cualquier tarea, lee docs/contexto.md**
+**Antes de cualquier tarea, lee docs/contexto.md.** Es el análisis original (4/11/2026) y no se edita. El mockup ya avanzó: donde difieran, mandan este archivo y el código. El enlace suelto en su línea 235 es un error: ignóralo.
+
+Otros documentos: `README.md` (cómo ejecutar y supuestos por parte; partes de él quedaron atrás: roles, estado de las partes), `docs/pendientes.md` (campos y gerencias sin confirmar), `servicio-ocr/README.md`.
 
 ## Proyecto
-Mockup navegable que simplifica la gestión de archivos del SGA actual: lleva un documento físico desde la recepción hasta quedar digitalizado, aprobado y visible. Más adelante TIC podría tomar este frontend como base.
+Mockup navegable que simplifica la gestión de archivos del SGA actual: lleva un documento desde que se entrega hasta quedar digitalizado, archivado y buscable. Más adelante TIC podría tomar este frontend como base. El cliente revisa pantalla por pantalla (Juan Carlos y Mariela) y los cambios llegan como capturas y comentarios.
 
-Flujo (5 pasos, 1 sola aprobación):
-1. **Recepción** (Archivo Central): solicitud con código genérico, asignada a un responsable.
-2. **Registro** (Producción): OCR + validación; caja y contenedor en la misma pantalla.
-3. **Escaneo y digitalización** (Digitalización): subida a su caja; limpieza automática; se revisan solo las páginas dudosas.
-4. **Calidad** (Control de calidad): papel contra registro e imágenes; aprueba el lote completo.
-5. **Publicado**: visible y buscable.
-
-Con observaciones, vuelve al paso 2 (error de datos) o al 3 (error de imagen).
-
-## Reglas del mockup
-- Sin backend real: datos de ejemplo en JSON local. Única excepción: el OCR (ver Stack). Ningún documento sale del computador: sin APIs en la nube.
-- El enlace suelto en la línea 235 de docs/contexto.md es un error: ignóralo.
-- Lo marcado como "lectura mía", "inferencia" o sin confirmar en el contexto es dato de ejemplo editable, nunca regla fija.
+## Reglas que no se rompen
+- Sin backend real: datos de ejemplo en JSON. Única excepción: el servicio local de OCR y limpieza. Ningún documento sale del computador: sin APIs en la nube.
+- Lo marcado como "lectura mía", "inferencia" o sin confirmar es dato de ejemplo editable, nunca regla fija.
 - No usar el logo ni la marca de Petrobras.
+- El código de barras (9 dígitos) lo asigna el sistema, nunca se escribe a mano y es la clave del documento. Códigos de caja de 9 dígitos.
+- El número de pedido se repite (no es clave). Los números de caja se reciclan (la clave es el id interno).
+- Sin borrado de documentos: se anulan.
+
+## Cómo trabajar
+- **Cambia solo lo pedido.** Si un rediseño es para un modo o una pestaña, el resto queda idéntico.
+- **No quites funciones ni atajos** que hoy existen, tampoco al ordenar la arquitectura.
+- Antes de borrar datos o archivos, confirma.
+- Orden acordado: 1) pruebas completas del sistema, 2) arquitectura, 3) UX/UI al final.
+- Después de cambiar código: `npm run typecheck`, `npm test`, `npm run build`. Si es visual, míralo en el navegador; si no lo hiciste, dilo.
+- Un commit por cada parte terminada, con mensaje claro.
+
+## Flujo vigente
+`Recolección → Ingreso → Producción → Control de Calidad → Digitalización → Archivo Intermedio → Archivo Final`
+
+Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalización. La etapa es de la solicitud y el documento la hereda, salvo en las repartidas (abajo).
+
+| Etapa | Estado de la solicitud | Cómo sale de ahí |
+|---|---|---|
+| Recolección (solo física, la cree quien la cree) | `enviada` | A mano en Operaciones: quien recoge (responsable) o el Supervisor |
+| Ingreso | `recibida`, `asignada` (y `enviada` digital) | Con «Terminar ingreso y pasar a Producción» (o desde Seguimiento). Solo «Registro», la pantalla anterior, la pasa sola al registrar |
+| Producción | `en_proceso` | Responsable o Supervisor la envía a Calidad |
+| Control de Calidad | `en_calidad` | Solo Supervisores: verificar y enviar a Digitalización, o devolver a Producción |
+| Digitalización | `en_digitalizacion` | Responsable o Supervisor la envía al Archivo |
+| Archivo Intermedio | `completada` (documento `publicado`) | Desde Cajas, a Archivo Final |
+| Archivo Final | documento con `despachoExterno` | Fin; ya no sale en Operaciones |
+
+- Estados, transiciones y quién puede: `src/modelo/solicitud.ts` y `src/modelo/flujo.ts`. La etapa se deriva en `modulos/administracion/etapasDelFlujo.ts` (`modulos/inicio/etapas.ts` llama `procesamiento` a Producción).
+- Todo documento pertenece a una solicitud (`solicitudId` obligatorio).
+- Código de solicitud `AAAA-NNNN` (los datos viejos traen `SOL-`).
+- En Control de Calidad no hay un responsable único: la ven los Supervisores.
+
+### Cantidad de documentos
+- Para pasar de etapa deben estar registrados **exactamente** los documentos declarados (`motivoCantidadIncompleta`), también al enviar solo algunos. Devolver a Producción no lo exige.
+- No se pueden crear más documentos que los declarados (`motivoSinCupo`); los que ya existen se corrigen.
+- La cantidad la corrige solo el Supervisor (y el Administrador), en Nuevo documento → Trazabilidad; queda en el historial.
+- En Nuevo documento, guardar no mueve la solicitud: sigue en Ingreso hasta terminar el ingreso.
+
+### PDF en la pestaña Imagen
+- Folio: en Producción y Calidad se escribe a mano (hojas). Con PDF cargados es **la suma de sus páginas** de toda la solicitud, igual en todos sus documentos, y en las físicas no se escribe (`folioDeLosPdf`). En las digitales manda el corregido a mano.
+- El PDF debe llamarse como el código del documento (`DOC-ITE-0506.pdf`); con otro nombre se rechaza (`pdfEsDelDocumento`). Se carga de a uno o en «Carga masiva», que reparte por nombre dentro de la solicitud. Al terminar una carga de varios, una ventana lista aceptados y rechazados. La pestaña tiene la lista de documentos para ver el PDF de cada uno; el archivo se conserva en el navegador (`pdfEnEsteComputador.ts`). Un PDF cargado por error se quita con «Quitar PDF» (con confirmación y registro en el historial); el documento no se borra.
+
+- En Seguimiento → Digitalización, un punto amarillo junto al código marca la solicitud que ya recibió algún PDF. Los documentos con PDF llevan un visto verde discreto (`ConPdf`) en la lista desplegada, en Nuevo documento y en la pestaña Imagen.
+- En Seguimiento → Digitalización, la columna «PDF» (ojo + «3 de 10») abre qué documentos ya tienen PDF y cuáles faltan.
+- En Seguimiento → Digitalización, «Carga masiva de PDF» enlaza por nombre en cualquier solicitud (`cargaDePdf.ts`). Ahí no reemplaza: un documento con PDF se rechaza.
+
+### Envíos por documento
+- De Producción, Control de Calidad y Digitalización pueden pasar **solo algunos documentos**: se marcan con casillas en la lista de documentos, dentro de la solicitud. La ventana muestra quién los saca y queda en el historial.
+- En Seguimiento, en Ingreso, Producción, Calidad y Digitalización hay una casilla junto al código para enviar solicitudes completas (una o varias). Desde ahí solo sale la solicitud que ya tiene registrados todos los documentos declarados; sin la cantidad exacta tampoco sale nada marcando documentos dentro de la solicitud.
+- Con documentos en etapas distintas la solicitud está `repartida`: conserva su código, sale una fila por etapa y cada documento usa su etapa y su `responsableDeEtapaId` (`modelo/reparto.ts`). `solicitud.estado` es el del documento más atrasado. Usa `solicitudSegunDocumento` antes de revisar permisos de un documento.
+
+## Roles y permisos
+| Rol en código | En pantalla | Qué hace |
+|---|---|---|
+| `colaborador` | Supervisor | Todo el flujo, asigna, cajas, Calidad |
+| `administrador` | Administrador | **Todo lo del Supervisor** y además configura el sistema |
+| `auxiliar` | Auxiliar | El flujo; **sin Cajas** ni asignar, salvo que sea reemplazante |
+| `gestor` | Gestor | Pide documentos y consulta; solo su gerencia y subáreas |
+| `usuario` | Usuario | Pide documentos y consulta; solo sus solicitudes y documentos publicados |
+
+- Usa `esSupervisor`, `puede`, `puedeAsignarSolicitudes` (`modelo/permisos.ts`) y `puedeEnCajas` (`modelo/permisosCajas.ts`). No compares nombres de rol sueltos en pantallas.
+- El Auxiliar reemplazante lo designa el Supervisor (`esReemplazo` en el `Actor`). Imprimir etiquetas es de todo el equipo.
+- «Ver imagen» es un permiso por gerencia (cubre subáreas) y vale para todos menos el Administrador.
+
+## Pantallas
+`src/navegacion/pantallas.ts` es el catálogo único de menú, rutas y permisos (`roles`, `conReemplazo`). Cada pantalla se registra en `PANTALLAS_CONSTRUIDAS` de `src/app/rutas.tsx`. El código no siempre está en la carpeta que su nombre sugiere:
+
+| Pantalla | Archivo en `src/modulos/` |
+|---|---|
+| Inicio por rol | `inicio/` |
+| Entrega documental | `administracion/PantallaEntregaDocumental` + `PanelDetalleDeEntrega` |
+| Nueva entrega | `solicitudes/PantallaNuevaSolicitud` |
+| Nuevo documento | `administracion/PantallaNuevoDocumento` |
+| Operaciones | `administracion/PantallaOperaciones` + `operaciones.ts` |
+| Cajas | `administracion/PantallaCajas` + `cajas/` |
+| Etiqueta | `cajas/PantallaEtiqueta` + `TablaDeEtiquetas` |
+| Búsqueda (dos rutas, un buscador) | `busqueda/Buscador` + `motorDeBusqueda.ts` |
+| Archivo Final, Reportes, Configuración | `administracion/` |
+| Registro (anterior, fuera del menú) | `documentos/PantallaRegistro` |
+| Cola y limpieza (fuera del menú) | `digitalizacion/` |
+
+### Decisiones tomadas por pantalla (no revertir)
+- **Operaciones:** al buscar, lo que coincide se marca en amarillo suave (`Resaltado`), también en la lista desplegada y en Archivo Intermedio → Vista Documento; el botón Documentos se tiñe si la coincidencia está dentro. Columna «Etapa» solo en «Todas». Recolección muestra: Cód. ingreso, Documentos, Solicitud, Estado, Responsable, Tiempo, Acciones. Una solicitud desplegada a la vez. Arriba, en todas las pestañas, tarjetas de Documentos e Imágenes (páginas de los PDF cargados) que siguen la etapa, el buscador y «Mis solicitudes». Ingreso, Producción, Calidad y Digitalización tienen columna «Estado» (solo «Completado» o «Pendiente», sin decir qué falta; la solicitud es «Completado» solo con la cantidad exacta de documentos y todos completos, y cada documento muestra el suyo por separado); la lista desplegada muestra por documento sus datos físicos, su estado (icono y «Completado»/«Pendiente») y su log; tiene buscador y, en Producción, Calidad y Digitalización, casillas para enviar solo algunos sin entrar.
+- **Búsqueda:** todos los documentos visibles de entrada, filtros instantáneos (sin «Aplicar»), «Limpiar» en verde, «Más filtros» con embudo, selector Físico/Digital, sin filtro de Empresa. Se busca en todo lo visible. Origen y Estado no filtran al hacer clic. El detalle es un ojo verde. Subtipo depende del tipo.
+- **Entrega documental:** buscador ancho que encuentra por etapa, fecha y demás; sin botón de imprimir etiquetas; la tabla no muestra el responsable (se ve en el detalle).
+- **Nuevo documento:** el OCR se activa con «Usar OCR». La pantalla dividida, las marcas de campos llenados y `EstadoEnElFlujoOcr` existen **solo** en ese modo; sin él se usa `EstadoEnElFlujo` como siempre. La lista de documentos de la solicitud empieza plegada y se abre con su icono.
+- **Cajas:** una sola pantalla (antes eran dos), siempre paginada.
+- **Inicio:** los botones van debajo del saludo; sin «Crear documento (OCR)». Al tocar una fila de Actividad Reciente se abre Seguimiento con esa solicitud señalada en amarillo suave (`?solicitud=`), sin filtrar nada.
 
 ## Stack
-- React + TypeScript + Vite (SPA, no Next.js); Tailwind y shadcn/ui; React Router.
-- TanStack Table (tablas editables), Recharts (panel), pdf.js (visor).
-- **OCR por etapas:** las pantallas solo usan `OcrService`. Hecho (4A, 4B): servicio real local en `servicio-ocr/` (FastAPI + RapidOCR, modelo latino y corrección con listas), elegido con `VITE_OCR=real|simulado`; si no responde, cae al simulado. `npm run dev:todo` levanta todo. Lo usa el Registro (`modulos/documentos`).
+- React 19 + TypeScript + Vite (SPA, no Next.js); Tailwind v4 y shadcn/ui; React Router; TanStack Table, Recharts, pdf.js; Vitest.
+- **OCR:** las pantallas solo usan `OcrService` (`servicios/ocr/contrato.ts`). Servicio local en `servicio-ocr/` (FastAPI + RapidOCR, modelo latino, puerto 8765), elegido con `VITE_OCR=real|simulado`; si no responde, cae al simulado. La demo en Vercel usa el simulado.
 - Backend y base de datos futuros sin decidir: el modelo debe ser compatible con SQL Server.
 
-## Código
-- Pantallas en `src/modulos/<módulo>/`: solicitudes, documentos, cajas, digitalización, calidad, búsqueda, panel, administración.
-- Las pantallas no leen el JSON directamente: usan `src/servicios`, que mañana llamará a la API. Menú, rutas y permisos salen de `src/navegacion/pantallas.ts`.
-- Tipos TypeScript que reflejen el modelo, con estados y bitácora; sin lógica de negocio en las pantallas.
-- Pestaña "Historial" en cada documento y caja. Listas paginadas y errores en lenguaje claro.
-- Un commit por cada parte terminada, con mensaje claro. La demo guiada es la "parte 7b", al terminar la 7.
+| Comando | Para qué |
+|---|---|
+| `npm run dev` | Frontend con OCR simulado |
+| `npm run dev:todo` | Frontend + servicio de OCR |
+| `npm run typecheck` / `test` / `build` | Revisiones |
+| `npm run ocr:instalar` / `ocr:probar` | Instalar y probar el servicio |
 
-## Diseño y datos
-- Aspecto de producto terminado: sobrio, limpio, acento verde discreto.
-- Interfaz en español; fechas en día/mes/año. Demo guiada de la solicitud a publicado. Datos de ejemplo realistas (gerencias PEB / CORP / CAS).
-- El código de barras (9 dígitos) lo asigna el sistema y nunca se escribe a mano; es la clave del documento. Códigos de caja de 9 dígitos.
-- El número de pedido se repite (no es clave). Los números de caja se reciclan (usar id interno aparte).
+## Código
+- Las pantallas no leen el JSON: usan `src/servicios` (contrato en `contratos.ts`, implementación en `mock/`), que mañana llamará a la API.
+- Cada escritura recibe un `Actor`, valida permiso y estado en el repositorio y deja el evento en el historial. Sin lógica de negocio en las pantallas.
+- Persistencia en `localStorage` (`archivo-digital.datos`). Si cambia la forma de los datos, sube `VERSION_DATOS` en `servicios/mock/almacen.ts`.
+- Catálogo de tipos y campos: `src/datos/catalogo-sga.json` (27 tipos).
+- Pestaña "Historial" en cada documento y caja. Listas paginadas y errores en lenguaje claro.
+- Las pruebas son de lógica (`src/**/*.test.ts`, entorno node): no hay pruebas de componentes, así que lo visual se verifica a mano.
+
+## Diseño y textos
+- Producto terminado: sobrio, limpio, acento verde discreto. Solo tema claro.
+- Interfaz en español; fechas en día/mes/año.
+- La etapa se escribe con su color, sin fondo ni sombreado (`COLOR_ETAPA` en `modulos/inicio/etapas.ts`).
+- El origen se muestra solo como «Digital» (azul) o «Físico» (plomo), sin la estación debajo (`COLOR_ORIGEN`); la estación se ve en el detalle.
+- Siglas de gerencia juntas, sin espacios: PEB/CORP/CAS, PEB/CORP/CBS (CAS y CBS son gerencias distintas).
+- Siempre «cosido», nunca «cocido» (algunos archivos aún se llaman `cocidos.ts`).
+
+## Trampas conocidas
+- La variante `dark:` de Tailwind v4 sigue al sistema operativo y la app no tiene tema oscuro: con Windows en oscuro se ven mal. No agregues clases `dark:`.
+- Windows no distingue mayúsculas: no crees `Buscador.tsx` junto a `buscador.ts`.
+- Datos creados por el usuario viven en su navegador, no en los JSON.
+- El "hoy" de la demo (`fechaReferencia` en `datos/configuracion.json`) es fijo para contadores y plazos; el historial usa la hora real.
+
+## Pendientes (no actuar sin que se pidan)
+**Estado de las pruebas al 3/12/2026: 1156 pasan, 9 fallan por causas conocidas.** Una falla distinta es nueva.
+- 6 en `camposDelCliente.test.ts`: confirmar con Juan Carlos si el tipo «Pago a proveedores – contratación directa» sigue existiendo.
+- 2 en `modeloUnificado.test.ts`: campos duplicados en el catálogo (Bloque, Sociedad, Emisor, Nivel PTD, Tipo de Proceso); unirlos exige migrar valores guardados.
+- 1 en `datos.test.ts`: los datos mencionan la marca (recomendado: dejar solo «PEB»).
+
+Más adelante:
+- Arquitectura: retirar «Registro» cuando «Nuevo documento» tenga lo mismo (sugerencias del OCR por confirmar, aviso de duplicado, adjuntos con OCR); código muerto; permisos en un solo lugar; guía de traspaso a TIC; rendimiento.
+- Búsqueda, segunda etapa: búsqueda semántica sin nube, texto OCR real por documento (hoy `datos/contenidos.json` es de ejemplo), control de acceso por perfil.

@@ -72,6 +72,8 @@ export type ClaseDocumento = (typeof CLASES_DOCUMENTO)[number]
 
 export interface Documento {
   id: Id
+  /** Solo en solicitudes repartidas: quién quedó a cargo del envío en el que va este documento (`null`: Control de Calidad). */
+  responsableDeEtapaId?: Id | null
   /** 9 dígitos, lo asigna el sistema al registrar y nunca se escribe a mano. Clave del documento. */
   codigoBarras: string
   solicitudId: Id

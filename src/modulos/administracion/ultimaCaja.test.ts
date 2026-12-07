@@ -11,7 +11,7 @@ describe('la caja que sale de entrada al enviar a Archivo Final', () => {
   it('es la última que se eligió en el proceso: la del envío a Archivo Intermedio, y no la de Producción', async () => {
     const copia = structuredClone(originales)
     const solicitud = copia.solicitudes.find((s) => s.id === 's-405')!
-    Object.assign(solicitud, { estado: 'en_digitalizacion', formato: 'fisico' })
+    Object.assign(solicitud, { estado: 'en_digitalizacion', formato: 'fisico', cantidadDocumentos: 1 })
     const completo = copia.documentos.find((x) => x.solicitudId === 's-405' && x.estado === 'por_digitalizar')!
     for (const d of copia.documentos.filter((x) => x.solicitudId === 's-405')) {
       if (d.id !== completo.id) d.estado = 'anulado'

@@ -10,6 +10,7 @@ import {
   puedeEnCajas,
   esOperativo,
   compartidoDeLaSolicitud,
+  conFolioDeLosPdf,
   CAMPOS_BASE,
   DEFINICION_CAMPOS_BASE,
   ESTADOS_DE_CORRECCION,
@@ -17,6 +18,10 @@ import {
   estadoTras,
   estadoTrasRegistrar,
   motivoNoPermitidoDocumento,
+  motivoSinCupo,
+  codigoParaElPdf,
+  pdfEsDelDocumento,
+  solicitudSegunDocumento,
   normalizarContenedor,
   problemasParaGuardar,
   esArchivoIntermedio,
@@ -184,6 +189,9 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
 
         const motivo = motivoNoPermitidoDocumento(existente ?? null, solicitud, actor)
         if (motivo) throw accionNoPermitida(motivo)
+        // No entran más documentos de los que tiene la entrega; corregir uno que ya existe sí se puede.
+        const sinCupo = existente ? null : motivoSinCupo(solicitud, almacen.datos.documentos.filter((d) => d.solicitudId === solicitud.id && d.estado !== 'anulado').length)
+        if (sinCupo) throw accionNoPermitida(sinCupo)
         // Una solicitud es de una sola gerencia, y su caja no puede mezclar gerencias.
         const deOtraGerencia = motivoCajaDeOtraGerencia(almacen.datos.cajas, Object.values(datosCrudos.cajasPorEtapa ?? {}).map(String), solicitud.gerenciaId)
         if (deOtraGerencia) throw datosInvalidos(deOtraGerencia)
@@ -264,6 +272,9 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
         almacen.datos.documentos = existente
           ? documentos.map((d) => (d.id === nuevo.id ? nuevo : idsHermanos.has(d.id) ? conLoComun(d) : d))
           : [...documentos.map((d) => (idsHermanos.has(d.id) ? conLoComun(d) : d)), nuevo]
+        // Con PDF cargados, el folio es la suma de sus páginas: manda sobre lo escrito.
+        almacen.datos.documentos = conFolioDeLosPdf(almacen.datos.documentos, [solicitud])
+        nuevo.folio = almacen.datos.documentos.find((d) => d.id === nuevo.id)?.folio ?? nuevo.folio
 
         // El cosido donde queda el documento recibe su registro y su código, si todavía no los tenía.
         if (nuevo.cajaId && nuevo.contenedor) asegurarContenedor(almacen, ahora, nuevo.cajaId, nuevo.contenedor)
@@ -490,35 +501,66 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
       )
     },
 
+    quitarPdf(id, actor) {
+      return demora(() =>
+        almacen.transaccion(['documentos', 'historial'], () => {
+          const documento = almacen.datos.documentos.find((d) => d.id === id)
+          if (!documento) throw noEncontrado('No se encontró el documento.')
+          const entera = almacen.datos.solicitudes.find((s) => s.id === documento.solicitudId)
+          const solicitud = entera && solicitudSegunDocumento(entera, documento)
+          if (!solicitud || solicitud.estado !== 'en_digitalizacion' || !['por_digitalizar', 'en_digitalizacion'].includes(documento.estado)) {
+            throw accionNoPermitida('El PDF solo se quita mientras el documento está en Digitalización.')
+          }
+          if (!esSupervisor(actor.rol) && !(actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)) {
+            throw accionNoPermitida('Solo quien digitaliza esta solicitud, o el Supervisor, quita el PDF.')
+          }
+          if (!documento.pdf) throw datosInvalidos('Este documento no tiene un PDF cargado.')
+          const sinPdf: Documento = { ...documento, estado: 'por_digitalizar', pdf: null }
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => (d.id === id ? sinPdf : d))
+          // El folio se vuelve a sumar con los que quedan; sin ninguno, la física lo pide otra vez y la digital cuenta documentos.
+          const suyos = () => almacen.datos.documentos.filter((d) => d.solicitudId === documento.solicitudId && d.estado !== 'anulado')
+          if (suyos().some((d) => d.pdf)) almacen.datos.documentos = conFolioDeLosPdf(almacen.datos.documentos, [entera])
+          else {
+            const folio = entera.formato === 'digital' ? (entera.folioCorregido ?? String(suyos().length)) : null
+            almacen.datos.documentos = almacen.datos.documentos.map((d) => (d.solicitudId === documento.solicitudId && d.estado !== 'anulado' ? { ...d, folio } : d))
+          }
+          const nuevo = almacen.datos.documentos.find((d) => d.id === id)!
+          auditor('documento', id, actor, { accion: 'Quitó el PDF', valorAnterior: documento.pdf.nombre, valorNuevo: null })
+          return structuredClone(nuevo)
+        }),
+      )
+    },
+
     cargarPdf(id, pdf, actor) {
       return demora(() =>
         almacen.transaccion(['documentos', 'historial'], () => {
           const documento = almacen.datos.documentos.find((d) => d.id === id)
           if (!documento) throw noEncontrado('No se encontró el documento.')
-          const solicitud = almacen.datos.solicitudes.find((s) => s.id === documento.solicitudId)
+          const entera = almacen.datos.solicitudes.find((s) => s.id === documento.solicitudId)
+          // En una repartida manda la etapa de este documento.
+          const solicitud = entera && solicitudSegunDocumento(entera, documento)
           if (!solicitud || solicitud.estado !== 'en_digitalizacion') throw accionNoPermitida('El PDF se carga cuando la solicitud está en Digitalización.')
           if (!['por_digitalizar', 'en_digitalizacion'].includes(documento.estado)) throw accionNoPermitida('Este documento ya no admite un PDF nuevo.')
           if (!esSupervisor(actor.rol) && !(actor.rol === 'auxiliar' && solicitud.responsableId === actor.usuarioId)) {
             throw accionNoPermitida('Solo quien digitaliza esta solicitud, o el Supervisor, carga el PDF.')
           }
           if (!/\.pdf$/i.test(pdf.nombre)) throw datosInvalidos('Solo se admiten archivos PDF.')
+          if (!pdfEsDelDocumento(pdf.nombre, documento)) throw datosInvalidos(`${pdf.nombre} rechazado: el PDF debe llamarse ${codigoParaElPdf(documento)}.pdf, como el código del documento.`)
           if (pdf.tamano <= 0) throw datosInvalidos('El archivo está vacío.')
           const anterior = documento.pdf
           const nuevo: Documento = {
             ...documento,
             estado: 'en_digitalizacion',
-            // El folio lo anotan en Producción (hojas físicas); si falta, se toma de las páginas del PDF.
-            folio: documento.folio?.trim() ? documento.folio : pdf.paginas ? String(pdf.paginas) : documento.folio,
             pdf: { nombre: pdf.nombre, tamano: pdf.tamano, paginas: pdf.paginas, subidoPorId: actor.usuarioId, fecha: ahora().slice(0, 19) },
           }
-          almacen.datos.documentos = almacen.datos.documentos.map((d) => (d.id === id ? nuevo : d))
+          almacen.datos.documentos = conFolioDeLosPdf(almacen.datos.documentos.map((d) => (d.id === id ? nuevo : d)), [entera])
           auditor('documento', id, actor, {
             accion: anterior ? 'Reemplazó el PDF' : 'Cargó el PDF',
             valorAnterior: anterior?.nombre ?? null,
             valorNuevo: pdf.nombre,
             ...(pdf.paginas ? { detalle: `${pdf.paginas} ${pdf.paginas === 1 ? 'página' : 'páginas'}.` } : {}),
           })
-          return structuredClone(nuevo)
+          return structuredClone(almacen.datos.documentos.find((d) => d.id === id)!)
         }),
       )
     },

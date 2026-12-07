@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConsulta } from '@/hooks/useConsulta'
-import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
+import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { normalizarTexto } from '@/lib/texto'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -40,6 +40,7 @@ import { listarCocidos } from './cocidos'
 import { FiltroDeGerencia } from './FiltroDeGerencia'
 import { EstadoDeImpresion, TablaDeEtiquetas } from './TablaDeEtiquetas'
 import { etapaVisibleDeEtiqueta, filtrarDocumentosParaEtiquetas, type OrigenEtiqueta } from './filtrarEtiquetas'
+import { colorDeEtapaPorNombre } from '../inicio/etapas'
 
 type TipoEtiqueta = 'documento' | 'solicitud' | 'caja' | 'contenedor'
 
@@ -437,7 +438,7 @@ export function PantallaEtiqueta() {
             <span className="block text-muted-foreground">{solicitud.solicitante}</span>
           </>,
           <span className="tabular-nums">{etiquetas.documentos.length}</span>,
-          <span className="text-muted-foreground">{ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}</span>,
+          <span className={COLOR_ORIGEN[solicitud.formato]}>{ETIQUETAS_FORMATO_SOLICITUD[solicitud.formato]}</span>,
           total === 0 ? (
             <span className="text-muted-foreground">Sin etiquetas</span>
           ) : faltan === 0 && ultima ? (
@@ -761,20 +762,7 @@ export function PantallaEtiqueta() {
                         const marcado = documentosMarcados.has(fila.id)
                         const solicitudDeFila = (consultaSolicitudes.datos ?? []).find((item) => item.id === fila.solicitudId)
                         const etapa = etapaVisibleDeEtiqueta(fila.estado)
-                        const colorEtapa = etapa === 'Digitalización'
-                          ? 'text-sky-700'
-                          : etapa === 'Control de calidad'
-                            ? 'text-amber-700'
-                            : etapa === 'Producción'
-                              ? 'text-teal-700'
-                              : 'text-cyan-700'
-                        const puntoEtapa = etapa === 'Digitalización'
-                          ? 'bg-sky-600'
-                          : etapa === 'Control de calidad'
-                            ? 'bg-amber-600'
-                            : etapa === 'Producción'
-                              ? 'bg-teal-600'
-                              : 'bg-cyan-600'
+                        const colorEtapa = colorDeEtapaPorNombre(etapa)
                         const IconoOrigen = fila.formato === 'digital' ? HardDrive : FileText
                         const colorOrigen = fila.formato === 'digital' ? 'text-sky-700' : 'text-muted-foreground'
                         return (
@@ -808,7 +796,7 @@ export function PantallaEtiqueta() {
                             </td>
                             <td className={`px-2 py-2 text-xs font-medium ${colorEtapa}`}>
                               <span className="inline-flex items-center gap-1.5">
-                                <span className={`size-1.5 rounded-full ${puntoEtapa}`} aria-hidden />
+                                <span className="size-1.5 rounded-full bg-current" aria-hidden />
                                 {etapa}
                               </span>
                             </td>

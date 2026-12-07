@@ -29,9 +29,11 @@ interface Props {
   codigoDeBarras: { valor: string; sugerido: boolean } | null
   /** Cuántos documentos tiene ya la solicitud, como ayuda para anotar el folio. */
   totalDocumentos: number
-  /** El folio: la cantidad de documentos de la solicitud, el mismo para todos. */
+  /** El folio: las hojas de la solicitud, el mismo para todos sus documentos. */
   folio: string
   alCambiarFolio: (valor: string) => void
+  /** Si el folio sale de las páginas de los PDF: cuántos documentos ya lo tienen. */
+  pdfDelFolio?: { conPdf: number; total: number } | null
 }
 
 const vacio = (valor: string | undefined) => (valor ?? '').trim() === ''
@@ -115,7 +117,7 @@ function CajaYContenedorDe({
  * `EstadoEnElFlujo`, que es el que se ve cuando el OCR no está activado. Cada etapa por separado. En lo físico, desde Producción cada una anota su caja, su contenedor
  * (número de cosido) y el folio; se habilita la de la etapa en que está la solicitud, y las anteriores muestran lo anotado.
  */
-export function EstadoEnElFlujoOcr({ codigoSolicitud, etapaActual, fisico, cajas, alCambiarCaja, exigidas, intentado, destinoDeArchivo, responsable, totalCampos, codigoDeBarras, folio, alCambiarFolio, opcionesDeCaja, puedeCrearCajas, totalDocumentos }: Props) {
+export function EstadoEnElFlujoOcr({ codigoSolicitud, etapaActual, fisico, cajas, alCambiarCaja, exigidas, intentado, destinoDeArchivo, responsable, totalCampos, codigoDeBarras, folio, alCambiarFolio, pdfDelFolio, opcionesDeCaja, puedeCrearCajas, totalDocumentos }: Props) {
   const conCajas = fisico && codigoSolicitud !== null
   const concluido = etapaActual === 'archivo'
   const trabajo = cajas.trabajo
@@ -209,6 +211,7 @@ export function EstadoEnElFlujoOcr({ codigoSolicitud, etapaActual, fisico, cajas
                           <Input
                             id="folio-hojas"
                             inputMode="numeric"
+                            readOnly={fisico && Boolean(pdfDelFolio)}
                             value={folio}
                             onChange={(e) => alCambiarFolio(e.target.value)}
                             maxLength={6}
@@ -217,11 +220,13 @@ export function EstadoEnElFlujoOcr({ codigoSolicitud, etapaActual, fisico, cajas
                             className={cn('h-9 font-mono text-xs', folioFalta && 'border-destructive')}
                           />
                         </div>
-                        {folioFalta && <p className="mt-1 text-xs text-destructive">{fisico ? 'Indica cuántos documentos tiene la solicitud (un número).' : 'Indica el número de hojas (un número).'}</p>}
+                        {folioFalta && <p className="mt-1 text-xs text-destructive">{fisico ? 'Indica cuántas hojas tiene la solicitud (un número).' : 'Indica el número de hojas (un número).'}</p>}
                         <p className="text-xs text-muted-foreground">
-                          {!fisico
-                            ? `El número de documentos es ${totalDocumentos}.`
-                            : `${totalDocumentos === 1 ? 'Hay 1 documento registrado.' : `Hay ${totalDocumentos} documentos registrados.`} Se pide al pasar de etapa.`}
+                          {pdfDelFolio
+                            ? `Suma de las páginas de los PDF (${pdfDelFolio.conPdf} de ${pdfDelFolio.total} cargados).`
+                            : !fisico
+                              ? `El número de documentos es ${totalDocumentos}.`
+                              : 'Se pide al pasar de etapa. En Digitalización se suma solo de los PDF.'}
                         </p>
                       </div>
                     </div>

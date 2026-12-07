@@ -21,7 +21,7 @@ import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
-import { ETAPAS, type Etapa } from '../inicio/etapas'
+import { COLOR_ETAPA, ETAPAS, type Etapa } from '../inicio/etapas'
 import { cargarVistaDeLaGerencia } from '../inicio/gerenciaDelGestor'
 import { anioDeGestion } from './busqueda'
 import { buscar, delMismoContrato, empresaDe, numeroDeContrato, palabrasBuscadas, relacionados, SIN_FILTROS, type FiltrosDelBuscador } from './motorDeBusqueda'
@@ -31,14 +31,6 @@ import { Resaltado } from './Resaltado'
 import { etapaDelDocumento } from '../administracion/repositorio'
 import { VisorImagenesDelDocumento } from './VisorImagenesDelDocumento'
 
-const COLOR_ETAPA: Record<Etapa, string> = {
-  recoleccion: 'bg-orange-50 text-orange-700',
-  ingreso: 'bg-sky-50 text-sky-700',
-  procesamiento: 'bg-teal-50 text-teal-700',
-  calidad: 'bg-amber-50 text-amber-700',
-  digitalizacion: 'bg-sky-50 text-sky-700',
-  archivo: 'bg-emerald-50 text-emerald-700',
-}
 const nombreDeEtapa = (etapa: Etapa) => ETAPAS.find((e) => e.id === etapa)!.titulo.slice(4)
 const ORIGENES: { id: FiltrosDelBuscador['origen']; etiqueta: string }[] = [
   { id: '', etiqueta: 'Todos' },
@@ -326,7 +318,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                           </span>
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap">
-                          <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${COLOR_ETAPA[h.etapa]}`}>{nombreDeEtapa(h.etapa)}</span>
+                          <span className={`text-xs font-semibold ${COLOR_ETAPA[h.etapa]}`}>{nombreDeEtapa(h.etapa)}</span>
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap">
                           <div className="flex items-center gap-1">
