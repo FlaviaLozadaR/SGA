@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import { NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
+import { NOMBRE_PRODUCTO, nombreEnElMenu } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { BarraLateral } from './BarraLateral'
 import { BotonRestablecer, tomarAvisoPendiente } from './BotonRestablecer'
@@ -60,12 +60,12 @@ export function AppShell() {
           <p className="min-w-0 truncate text-sm text-muted-foreground">
             {pantalla && (
               <>
-                {pantalla.id === 'busqueda-repositorio' || pantalla.id === 'detalle-documento-entrega' ? 'SGA' : pantalla.seccion}
+                SGA
                 <span className="mx-1.5" aria-hidden>
                   /
                 </span>
                 <span className="font-medium text-foreground">
-                  {pantalla.id === 'detalle-documento-entrega' ? 'Entrega Documental' : pantalla.titulo}
+                  {pantalla.id === 'detalle-documento-entrega' ? 'Entrega documental' : nombreEnElMenu(pantalla)}
                 </span>
               </>
             )}

@@ -389,5 +389,10 @@ export function menuParaRol(rol: Rol, esReemplazo = false): ItemMenu[] {
   })
 }
 
+/** El nombre con el que la pantalla sale en el menú: es el que se escribe arriba, después de «SGA». */
+export function nombreEnElMenu(pantalla: Pantalla): string {
+  return MENU_DEL_FLUJO.find((e) => e.id === pantalla.id)?.enOperaciones ?? pantalla.tituloMenu ?? pantalla.titulo
+}
+
 export const ICONO_MARCA = Archive
 export const NOMBRE_PRODUCTO = 'Archivo Digital'

@@ -115,7 +115,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
         <p className="text-sm text-muted-foreground">
           {esGestor
             ? 'Consulta documentos archivados o en proceso de tu Gerencia asignada y sus subáreas.'
-            : 'Escribe lo que recuerdes: un código, el título, el estado (por ejemplo «calidad»), una fecha («01/12/2026» o «noviembre»), la empresa, la caja, el responsable o algo que diga el documento. La lista se ajusta mientras escribes.'}
+            : ''}
         </p>
       </div>
 
