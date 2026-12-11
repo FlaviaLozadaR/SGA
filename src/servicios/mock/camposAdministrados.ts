@@ -6,8 +6,8 @@ import {
   problemaDeLaLista,
   problemasDelCampo,
   problemaDelNombre,
-} from '@/modulos/administracion/catalogosCampos'
-import { vistaDeCampos } from '@/modulos/administracion/usoDeCampos'
+} from '@/modelo/reglas/catalogosCampos'
+import { vistaDeCampos } from '@/modelo/reglas/usoDeCampos'
 import type { DatosDeCampoNuevo, RepositorioCamposAdministrados } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, datosInvalidos, noEncontrado } from './escritura'

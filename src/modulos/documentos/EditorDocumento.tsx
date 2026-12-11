@@ -43,7 +43,7 @@ import {
   type ValoresFormulario,
 } from './formulario'
 import { destinoEtiquetaDeDocumento } from './etiquetas'
-import { estaEnLaLista, nombreEnLaLista } from './tiposContenedor'
+import { estaEnLaLista, nombreEnLaLista } from '@/modelo/reglas/tiposContenedor'
 import { PanelCaja } from './PanelCaja'
 import { PanelOcr } from './PanelOcr'
 import { PestanaAdjuntos, type VistaAdjunto } from './PestanaAdjuntos'

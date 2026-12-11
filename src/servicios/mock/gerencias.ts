@@ -1,6 +1,6 @@
 import { slug } from '@/datos/catalogo'
 import type { Gerencia } from '@/modelo'
-import { problemaDeLaSigla } from '@/modulos/administracion/estructuraDeGerencias'
+import { problemaDeLaSigla } from '@/modelo/reglas/estructuraDeGerencias'
 import type { RepositorioGerencias } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos } from './escritura'

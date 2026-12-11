@@ -16,8 +16,8 @@ import { normalizarTexto } from '@/lib/texto'
 import { ETIQUETAS_ROL, type Gerencia, type Id, type Permiso, type UsuarioAdministrado } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useActor } from '@/sesion/sesion'
-import { gerenciasDe, GERENCIAS_SOLO_DE_RRHH, puedeAgregarLaGerencia } from './usuarios'
-import { alcanceDeAdicional, gerenciasAdicionales, veTodo } from './visualizacion'
+import { gerenciasDe, GERENCIAS_SOLO_DE_RRHH, puedeAgregarLaGerencia } from '@/modelo/reglas/usuarios'
+import { alcanceDeAdicional, gerenciasAdicionales, veTodo } from '@/modelo/reglas/visualizacion'
 
 const MUESTRA = 4
 

@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { servicios } from '@/servicios'
 import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { estaEnLaLista, leerLaLista, OPCION_OTRO, problemaDeLaListaDeContenedores, textoDeLaLista } from './tiposContenedor'
+import { estaEnLaLista, leerLaLista, OPCION_OTRO, problemaDeLaListaDeContenedores, textoDeLaLista } from '@/modelo/reglas/tiposContenedor'
 
 /** El valor interno de «Otro…» en el selector. No puede chocar con un tipo real. */
 const VALOR_OTRO = '__otro__'

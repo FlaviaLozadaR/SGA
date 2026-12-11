@@ -20,7 +20,7 @@ import {
   puedeAgregarLaGerencia,
   vistaDeUsuarios,
   type ColumnaUsuarios,
-} from './usuarios'
+} from '@/modelo/reglas/usuarios'
 
 /**
  * Los datos de ejemplo ya solo traen a la gente de la demo. Para probar las reglas de Seguridad que necesitan más personas (la

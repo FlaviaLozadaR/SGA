@@ -6,8 +6,8 @@ import {
   problemaDelNombreDelTipo,
   problemaDeLosAnios,
   problemaDelTiempo,
-} from '@/modulos/administracion/tiposDocumentales'
-import { vistaDeTipos } from '@/modulos/administracion/usoDeTipos'
+} from '@/modelo/reglas/tiposDocumentales'
+import { vistaDeTipos } from '@/modelo/reglas/usoDeTipos'
 import type { DatosDeTipoNuevo, FilaDeCamposDeTipo, RepositorioTiposAdministrados } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'

@@ -37,7 +37,7 @@ import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado, type EventoSinId } from './escritura'
 import { anotarMovimientosEnCajas } from './movimientosDeCajas'
 import { TIEMPOS_ESTANDAR_DE_EJEMPLO, TITULOS_DE_ACTIVIDAD } from '@/modelo/tiempos'
-import { etapaDeLaSolicitud, etapasRecorridas, TITULOS_DE_ETAPA } from '@/modulos/administracion/etapasDelFlujo'
+import { etapaDeLaSolicitud, etapasRecorridas, TITULOS_DE_ETAPA } from '@/modelo/reglas/etapasDelFlujo'
 import { crearRepositorio, demora } from './repositorio'
 
 /**

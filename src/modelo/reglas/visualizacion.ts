@@ -1,6 +1,6 @@
 import { idsConSubareas } from '@/lib/gerencias'
 import type { Documento, Gerencia, Id, Permiso, Rol, Solicitud } from '@/modelo'
-import { GERENCIAS_SOLO_DE_RRHH, permisoNuevo, type FilaDePermiso } from './usuarios'
+import { GERENCIAS_SOLO_DE_RRHH, permisoNuevo, type FilaDePermiso } from '@/modelo/reglas/usuarios'
 
 /**
  * Quién puede ver los documentos de qué gerencias. El Usuario y el Gestor ven su gerencia principal y las adicionales que les dé

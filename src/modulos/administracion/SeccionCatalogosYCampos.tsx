@@ -27,7 +27,7 @@ import {
   textoDeRango,
   textoDeUso,
   type ColumnaCampos,
-} from './catalogosCampos'
+} from '@/modelo/reglas/catalogosCampos'
 
 const TODOS = '__todos'
 const COLUMNAS: { id: ColumnaCampos; titulo: string; derecha?: boolean }[] = [

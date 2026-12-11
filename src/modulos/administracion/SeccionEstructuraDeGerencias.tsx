@@ -14,7 +14,7 @@ import type { Gerencia } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { filasDeGerencias, NIVEL_MAXIMO_DE_GERENCIA, problemaDeLaSigla, siglaCompleta } from './estructuraDeGerencias'
+import { filasDeGerencias, NIVEL_MAXIMO_DE_GERENCIA, problemaDeLaSigla, siglaCompleta } from '@/modelo/reglas/estructuraDeGerencias'
 
 /** Configuración › Estructura de Gerencias: el árbol de siglas propietarias de documentación y cuánto tiene archivado cada una. */
 export function SeccionEstructuraDeGerencias() {

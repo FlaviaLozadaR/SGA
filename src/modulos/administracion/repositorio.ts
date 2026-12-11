@@ -1,30 +1,11 @@
 import { idsConSubareas } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { grupoDe } from '@/lib/tiposDocumentales'
-import type { Documento, EstadoDocumento, FormatoSolicitud, Gerencia, Id, Proveedor, Solicitud, TipoDocumental } from '@/modelo'
+import type { Documento, FormatoSolicitud, Gerencia, Id, Proveedor, Solicitud, TipoDocumental } from '@/modelo'
 import { textoBusquedaDoc } from '../busqueda/busqueda'
-import type { Etapa } from '../inicio/etapas'
+import { ETAPA_DE_DOCUMENTO, etapaDelDocumento, type Etapa } from '@/modelo/reglas/etapasDelFlujo'
 
-/**
- * En qué etapa del flujo está un documento. Un documento ya existe cuando se registra, así que su recorrido empieza en
- * Producción. Los anulados no están en ninguna etapa: no salen en la búsqueda.
- */
-export const ETAPA_DE_DOCUMENTO: Record<EstadoDocumento, Etapa | null> = {
-  borrador: 'procesamiento',
-  observado_datos: 'procesamiento',
-  por_digitalizar: 'digitalizacion',
-  en_digitalizacion: 'digitalizacion',
-  observado_imagen: 'digitalizacion',
-  en_calidad: 'calidad',
-  publicado: 'archivo',
-  anulado: null,
-}
-
-/** La etapa de un documento, contando la de su solicitud: mientras ella siga en Ingreso, lo guardado también está en Ingreso. */
-export function etapaDelDocumento(documento: Pick<Documento, 'estado'>, solicitud: Pick<Solicitud, 'estado' | 'formato'> | undefined): Etapa | null {
-  const enIngreso = solicitud && (solicitud.estado === 'recibida' || solicitud.estado === 'asignada' || (solicitud.estado === 'enviada' && solicitud.formato === 'digital'))
-  return documento.estado === 'borrador' && enIngreso ? 'ingreso' : ETAPA_DE_DOCUMENTO[documento.estado]
-}
+export { ETAPA_DE_DOCUMENTO, etapaDelDocumento }
 
 export interface FiltrosRepositorio {
   texto: string

@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { paginarEntrega } from '@/modulos/documentos/entrega'
+import { paginarEntrega } from '@/lib/paginar'
 
 /** Cuántos elementos muestra como mucho cada página de una lista. */
 export const POR_PAGINA = 15

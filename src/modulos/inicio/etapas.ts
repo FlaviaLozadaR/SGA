@@ -1,10 +1,10 @@
 import { Archive, ClipboardCheck, Inbox, Layers, ScanLine, Truck, type LucideIcon } from 'lucide-react'
 import type { Documento, Lote, Solicitud } from '@/modelo'
-import { etapaDeLaSolicitud } from '../administracion/etapasDelFlujo'
+import { etapaDe, type Etapa } from '@/modelo/reglas/etapasDelFlujo'
 
 export const dos = (n: number) => String(n).padStart(2, '0')
 
-export type Etapa = 'recoleccion' | 'ingreso' | 'procesamiento' | 'calidad' | 'digitalizacion' | 'archivo'
+export { etapaDe, type Etapa }
 
 export const ETAPAS: { id: Etapa; titulo: string; ayuda: string; icono: LucideIcon; barra: string; tono: string }[] = [
   { id: 'recoleccion', titulo: '01. Recolección', ayuda: 'Entrega física pendiente de retiro en estación', icono: Truck, barra: 'bg-orange-600', tono: 'text-orange-600' },
@@ -14,12 +14,6 @@ export const ETAPAS: { id: Etapa; titulo: string; ayuda: string; icono: LucideIc
   { id: 'digitalizacion', titulo: '05. Digitalización', ayuda: 'Escaneo e indexación OCR de soporte físico', icono: ScanLine, barra: 'bg-sky-500', tono: 'text-sky-600' },
   { id: 'archivo', titulo: '06. Archivo', ayuda: 'Resguardo definitivo y disponible para consulta', icono: Archive, barra: 'bg-primary', tono: 'text-primary' },
 ]
-
-/** En qué etapa del flujo está una solicitud. Calidad no es un estado de la solicitud: sale de sus documentos. */
-export function etapaDe(solicitud: Solicitud, enCalidad: ReadonlySet<string>): Etapa | null {
-  const etapa = etapaDeLaSolicitud(solicitud, enCalidad)
-  return etapa === 'produccion' ? 'procesamiento' : etapa
-}
 
 /** Cuántas solicitudes hay en cada etapa, más lo que necesitan los contadores del Inicio. */
 export function resumir(solicitudes: readonly Solicitud[], documentos: readonly Documento[]) {

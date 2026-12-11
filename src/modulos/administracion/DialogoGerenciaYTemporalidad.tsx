@@ -9,7 +9,7 @@ import { rutaGerencia } from '@/lib/gerencias'
 import { DISPOSICIONES_FINALES, type DisposicionFinal, type Gerencia, type TipoAdministrado } from '@/modelo'
 import { servicios } from '@/servicios'
 import { useActor } from '@/sesion/sesion'
-import { aniosDeRetencion, problemaDeLosAnios } from './tiposDocumentales'
+import { aniosDeRetencion, problemaDeLosAnios } from '@/modelo/reglas/tiposDocumentales'
 
 const LISTA = 'h-10 w-full rounded-md border bg-background px-3 text-sm'
 

@@ -17,7 +17,7 @@ import { CATALOGOS_DE_CAMPOS, type CampoAdministrado, type Gerencia, type Id, ty
 import { listarTodo, servicios } from '@/servicios'
 import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { OPCIONES_POR_PAGINA, textoDeRango } from './catalogosCampos'
+import { OPCIONES_POR_PAGINA, textoDeRango } from '@/modelo/reglas/catalogosCampos'
 import { DialogoCatalogoDeCampos } from './DialogoCatalogoDeCampos'
 import { DialogoGerenciaYTemporalidad } from './DialogoGerenciaYTemporalidad'
 import {
@@ -32,7 +32,7 @@ import {
   resumenDeRetencion,
   type ColumnaTipos,
   type FilaDeCampos,
-} from './tiposDocumentales'
+} from '@/modelo/reglas/tiposDocumentales'
 
 const TODAS = '__todas'
 const COLUMNAS: { id: ColumnaTipos; titulo: string; derecha?: boolean }[] = [

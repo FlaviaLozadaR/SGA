@@ -15,8 +15,8 @@ import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 import { descriptoresDelTipo, type ControlCampo } from '../documentos/campos'
 import { rutaDeCodigos } from '../documentos/entrega'
-import { etapasDelPanel, etapaDeLaSolicitud, TITULOS_DE_ETAPA, type EtapaDelPanel } from './etapasDelFlujo'
-import { puedeConsultarDocumento } from './visualizacion'
+import { etapasDelPanel, etapaDeLaSolicitud, TITULOS_DE_ETAPA, type EtapaDelPanel } from '@/modelo/reglas/etapasDelFlujo'
+import { puedeConsultarDocumento } from '@/modelo/reglas/visualizacion'
 
 const ETIQUETAS_CONTROL: Record<ControlCampo, string> = {
   texto: 'Texto',

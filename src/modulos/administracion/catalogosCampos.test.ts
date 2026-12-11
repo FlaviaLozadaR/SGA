@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { datos as originales, type DatosEjemplo } from '@/datos'
-import { vistaDeCampos } from './usoDeCampos'
+import { vistaDeCampos } from '@/modelo/reglas/usoDeCampos'
 import { CATALOGOS_DE_CAMPOS, type CampoAdministrado } from '@/modelo'
 import { listarTodo } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
@@ -15,7 +15,7 @@ import {
   problemaDelNombre,
   problemasDelCampo,
   textoDeRango,
-} from './catalogosCampos'
+} from '@/modelo/reglas/catalogosCampos'
 
 const ADMIN = { usuarioId: 'u-admin', rol: 'administrador' as const }
 const PRODUCCION = { usuarioId: 'u-daniela', rol: 'auxiliar' as const }

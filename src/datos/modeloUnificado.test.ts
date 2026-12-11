@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import { CATALOGOS_DE_CAMPOS, TIPOS_DE_DATO } from '@/modelo'
-import { usoDeCampos, vistaDeCampos } from '@/modulos/administracion/usoDeCampos'
+import { usoDeCampos, vistaDeCampos } from '@/modelo/reglas/usoDeCampos'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { idDeCatalogo } from './catalogo'
 

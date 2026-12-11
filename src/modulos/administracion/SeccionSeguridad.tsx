@@ -19,7 +19,7 @@ import { ETIQUETAS_ROL, ROLES, type AccesosDeUsuario, type Gerencia, type Id, ty
 import { listarTodo, servicios } from '@/servicios'
 import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { OPCIONES_POR_PAGINA } from './catalogosCampos'
+import { OPCIONES_POR_PAGINA } from '@/modelo/reglas/catalogosCampos'
 import {
   ACCESOS_NUEVOS,
   AVISO_GERENCIA_RRHH,
@@ -37,7 +37,7 @@ import {
   puedeAgregarLaGerencia,
   type ColumnaUsuarios,
   type FilaDePermiso,
-} from './usuarios'
+} from '@/modelo/reglas/usuarios'
 
 const TODAS = '__todas'
 

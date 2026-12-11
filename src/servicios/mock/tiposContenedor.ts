@@ -5,7 +5,7 @@ import {
   nombreEnLaLista,
   problemaDeLaListaDeContenedores,
   problemaDelTipoContenedor,
-} from '@/modulos/documentos/tiposContenedor'
+} from '@/modelo/reglas/tiposContenedor'
 import type { RepositorioTiposContenedor } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, datosInvalidos } from './escritura'

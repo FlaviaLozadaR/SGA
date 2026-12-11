@@ -3,7 +3,7 @@ import type { Lote } from '@/modelo'
 import { rutaGerencia } from '@/lib/gerencias'
 import { listarTodo } from '@/servicios'
 import { cargarVistaDeLaGerencia, type VistaDeLaGerencia } from './gerenciaDelGestor'
-import { gerenciasAdicionales, gerenciasVisibles } from '../administracion/visualizacion'
+import { gerenciasAdicionales, gerenciasVisibles } from '@/modelo/reglas/visualizacion'
 import { archivadosDelMes, resumir, textosDelFlujo, type ResumenDeEtapas } from './etapas'
 import type { Contador, ContextoInicio } from './tipos'
 

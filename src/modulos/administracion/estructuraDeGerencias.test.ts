@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
 import { listarTodo } from '@/servicios'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
-import { filasDeGerencias } from './estructuraDeGerencias'
+import { filasDeGerencias } from '@/modelo/reglas/estructuraDeGerencias'
 
 const admin = { usuarioId: 'u-mariela', rol: 'administrador' as const }
 

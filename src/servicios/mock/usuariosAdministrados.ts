@@ -12,8 +12,8 @@ import {
   puedeAgregarLaGerencia,
   resumenDeAccesos,
   vistaDeUsuarios,
-} from '@/modulos/administracion/usuarios'
-import { conGerenciasAdicionales, gerenciasAdicionales } from '@/modulos/administracion/visualizacion'
+} from '@/modelo/reglas/usuarios'
+import { conGerenciasAdicionales, gerenciasAdicionales } from '@/modelo/reglas/visualizacion'
 import type { DatosDeUsuarioEditado, DatosDeUsuarioNuevo, PermisoDeGerencia, RepositorioUsuariosAdministrados } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'

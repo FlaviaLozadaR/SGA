@@ -45,7 +45,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PanelImagenDelDocumento } from './PanelImagenDelDocumento'
 import { EstadoEnElFlujo } from './EstadoEnElFlujo'
 import { EstadoEnElFlujoOcr } from './EstadoEnElFlujoOcr'
-import { cajaCompleta, esFisica, etapaDeLaSolicitud, exigeCajaDeTrabajo } from './etapasDelFlujo'
+import { cajaCompleta, esFisica, etapaDeLaSolicitud, exigeCajaDeTrabajo } from '@/modelo/reglas/etapasDelFlujo'
 
 const NOMBRE_DEL_CONTROL: Record<ColumnaMasiva['control'], string> = {
   texto: 'Texto',

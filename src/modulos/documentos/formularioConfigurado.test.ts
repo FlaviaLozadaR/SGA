@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { datos as originales } from '@/datos'
 import type { Actor, DatosCaja, DatosDocumento } from '@/modelo'
-import { filasDelTipo, type FilaDeCampos } from '@/modulos/administracion/tiposDocumentales'
+import { filasDelTipo, type FilaDeCampos } from '@/modelo/reglas/tiposDocumentales'
 import { listarTodo } from '@/servicios'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { descriptoresDelTipo } from './campos'

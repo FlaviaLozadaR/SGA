@@ -38,7 +38,7 @@ Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalizació
 | Archivo Intermedio | `completada` (documento `publicado`) | Desde Cajas, a Archivo Final |
 | Archivo Final | documento con `despachoExterno` | Fin; ya no sale en Operaciones |
 
-- Estados, transiciones y quién puede: `src/modelo/solicitud.ts` y `src/modelo/flujo.ts`. La etapa se deriva en `modulos/administracion/etapasDelFlujo.ts` (`modulos/inicio/etapas.ts` llama `procesamiento` a Producción).
+- Estados, transiciones y quién puede: `src/modelo/solicitud.ts` y `src/modelo/flujo.ts`. La etapa se deriva en `modelo/reglas/etapasDelFlujo.ts` (ahí y en `modulos/inicio/etapas.ts`, Producción se llama `procesamiento` fuera del panel).
 - Todo documento pertenece a una solicitud (`solicitudId` obligatorio).
 - Código de solicitud `AAAA-NNNN` (los datos viejos traen `SOL-`).
 - En Control de Calidad no hay un responsable único: la ven los Supervisores.
@@ -74,7 +74,7 @@ Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalizació
 - Usa `esSupervisor`, `puede`, `puedeAsignarSolicitudes` (`modelo/permisos.ts`) y `puedeEnCajas` (`modelo/permisosCajas.ts`). No compares nombres de rol sueltos en pantallas.
 - El Auxiliar reemplazante lo designa el Supervisor (`esReemplazo` en el `Actor`). Imprimir etiquetas es de todo el equipo.
 - «Ver imagen» es un permiso por gerencia (cubre subáreas) y vale para todos menos el Administrador.
-- Visualización (`modulos/administracion/visualizacion.ts`): Usuario y Gestor solo ven en Búsqueda (y al abrir un documento por su dirección) su gerencia principal y las adicionales (permiso «Buscar Doc.»), con subáreas; Supervisor, Auxiliar y Administrador ven todo. Se editan en Configuración → Permisos de visualización. RR. HH. no se hereda al marcar una gerencia superior. Entrega documental no cambia.
+- Visualización (`modelo/reglas/visualizacion.ts`): Usuario y Gestor solo ven en Búsqueda (y al abrir un documento por su dirección) su gerencia principal y las adicionales (permiso «Buscar Doc.»), con subáreas; Supervisor, Auxiliar y Administrador ven todo. Se editan en Configuración → Permisos de visualización. RR. HH. no se hereda al marcar una gerencia superior. Entrega documental no cambia.
 
 ## Pantallas
 `src/navegacion/pantallas.ts` es el catálogo único de menú, rutas y permisos (`roles`, `conReemplazo`). Cada pantalla se registra en `PANTALLAS_CONSTRUIDAS` de `src/app/rutas.tsx`. El código no siempre está en la carpeta que su nombre sugiere:
@@ -116,6 +116,7 @@ Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalizació
 ## Código
 - Las pantallas no leen el JSON: usan `src/servicios` (contrato en `contratos.ts`, implementación en `mock/`), que mañana llamará a la API.
 - Cada escritura recibe un `Actor`, valida permiso y estado en el repositorio y deja el evento en el historial. Sin lógica de negocio en las pantallas.
+- Las reglas del negocio viven en `src/modelo` (las que usan catálogos y listas, en `modelo/reglas/`). `modelo`, `servicios`, `lib`, `components` y `datos` nunca importan de `modulos/` (lo vigila `src/capas.test.ts`).
 - Persistencia en `localStorage` (`archivo-digital.datos`). Si cambia la forma de los datos, sube `VERSION_DATOS` en `servicios/mock/almacen.ts`.
 - Catálogo de tipos y campos: `src/datos/catalogo-sga.json` (27 tipos).
 - Pestaña "Historial" en cada documento y caja. Listas paginadas y errores en lenguaje claro.

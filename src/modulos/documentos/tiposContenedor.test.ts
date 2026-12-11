@@ -15,7 +15,7 @@ import {
   problemaDeLaListaDeContenedores,
   problemaDelTipoContenedor,
   textoDeLaLista,
-} from './tiposContenedor'
+} from '@/modelo/reglas/tiposContenedor'
 
 const MARCO: Actor = { usuarioId: 'u-marco', rol: 'auxiliar' }
 const FINAL: Actor = { usuarioId: 'u-andrea', rol: 'auxiliar' }

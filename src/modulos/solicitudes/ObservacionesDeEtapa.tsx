@@ -9,7 +9,7 @@ import { esOperativo, MOTIVOS_DE_DEMORA, type Id } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { etapaDeLaSolicitud, etapasRecorridas, TITULOS_DE_ETAPA, type EtapaDelPanel } from '../administracion/etapasDelFlujo'
+import { etapaDeLaSolicitud, etapasRecorridas, TITULOS_DE_ETAPA, type EtapaDelPanel } from '@/modelo/reglas/etapasDelFlujo'
 import { colorDeEtapaPorNombre } from '../inicio/etapas'
 
 /** En observaciones, la última etapa se llama como en Operaciones. */

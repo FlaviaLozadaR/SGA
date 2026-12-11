@@ -1,7 +1,7 @@
 import { idsConSubareas } from '@/lib/gerencias'
 import type { Documento, Gerencia, Id, Solicitud, Usuario } from '@/modelo'
 import { listarTodo, type Servicios } from '@/servicios'
-import { gerenciasVisibles } from '../administracion/visualizacion'
+import { gerenciasVisibles } from '@/modelo/reglas/visualizacion'
 
 /** Lo que ve un Gestor: las entregas y los documentos de su Gerencia (y de las áreas que dependen de ella). */
 export interface VistaDeLaGerencia {

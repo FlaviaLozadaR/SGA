@@ -7,7 +7,7 @@ import { listarTodo } from '@/servicios'
 import { ErrorServicio } from '@/servicios/errores'
 import { VERSION_DATOS } from '@/servicios/mock/almacen'
 import { memoria, serviciosDePrueba } from '@/servicios/mock/pruebas'
-import { textoDeRango } from './catalogosCampos'
+import { textoDeRango } from '@/modelo/reglas/catalogosCampos'
 import {
   agruparTipos,
   consultarTipos,
@@ -21,9 +21,9 @@ import {
   problemaDelTiempo,
   problemasDelTipo,
   resumenDeRetencion,
-} from './tiposDocumentales'
-import { vistaDeCampos } from './usoDeCampos'
-import { vistaDeTipos } from './usoDeTipos'
+} from '@/modelo/reglas/tiposDocumentales'
+import { vistaDeCampos } from '@/modelo/reglas/usoDeCampos'
+import { vistaDeTipos } from '@/modelo/reglas/usoDeTipos'
 
 const ADMIN = { usuarioId: 'u-admin', rol: 'administrador' as const }
 const PRODUCCION = { usuarioId: 'u-daniela', rol: 'auxiliar' as const }

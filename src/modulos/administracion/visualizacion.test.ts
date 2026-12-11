@@ -4,7 +4,7 @@ import type { Actor } from '@/modelo'
 import { listarTodo } from '@/servicios'
 import { serviciosDePrueba } from '@/servicios/mock/pruebas'
 import { cargarVistaDeLaGerencia } from '../inicio/gerenciaDelGestor'
-import { conGerenciasAdicionales, gerenciasAdicionales, gerenciasVisibles, puedeConsultarDocumento } from './visualizacion'
+import { conGerenciasAdicionales, gerenciasAdicionales, gerenciasVisibles, puedeConsultarDocumento } from '@/modelo/reglas/visualizacion'
 
 const gerencias = originales.gerencias
 const ADMIN: Actor = { usuarioId: originales.usuarios.find((u) => u.roles.includes('administrador'))!.id, rol: 'administrador' }

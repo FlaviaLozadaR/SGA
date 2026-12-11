@@ -1,5 +1,5 @@
 import type { Documento, Solicitud, TablaRetencion, TipoAdministrado, TipoDocumental } from '@/modelo'
-import { filasDeOperaciones } from './operaciones'
+import { filasDeOperaciones } from './filasDeOperaciones'
 
 const SIN_TIEMPOS = { tiempoAI: 0, tiempoAC: 0, tiempoCE: 0, unidad: 'meses' }
 

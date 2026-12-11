@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cajasDelDocumento, cajasParaGuardar, problemasDeLaCaja } from '@/modelo'
-import { cajaCompleta, esFisica, etapaDeLaSolicitud, etapasDelPanel, exigeCajaDeTrabajo } from './etapasDelFlujo'
+import { cajaCompleta, esFisica, etapaDeLaSolicitud, etapasDelPanel, exigeCajaDeTrabajo } from '@/modelo/reglas/etapasDelFlujo'
 
 const solicitud = (estado: Parameters<typeof etapaDeLaSolicitud>[0]['estado'], formato: 'fisico' | 'digital' = 'fisico') => ({ id: 's-1', estado, formato })
 const nadaEnCalidad = new Set<string>()

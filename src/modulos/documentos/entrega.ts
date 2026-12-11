@@ -1,5 +1,6 @@
 import { idsConSubareas } from '@/lib/gerencias'
 import type { Documento, EstadoDocumento, Gerencia, Id } from '@/modelo'
+import { paginarEntrega, TAMANO_PAGINA_DE_ENTREGA, type PaginaDeEntrega } from '@/lib/paginar'
 
 /**
  * «Entrega de documentos»: la lista de documentos por estado y por gerencia, como en el SGA actual. Los cinco estados del SGA
@@ -61,20 +62,7 @@ export function traerDocumentos(documentos: readonly Documento[], consulta: Cons
     .sort((a, b) => a.codigoBarras.localeCompare(b.codigoBarras))
 }
 
-export const TAMANO_PAGINA_DE_ENTREGA = 15
-
-export interface PaginaDeEntrega<T> {
-  filas: T[]
-  total: number
-  pagina: number
-  totalPaginas: number
-}
-
-export function paginarEntrega<T>(items: readonly T[], pagina: number, tamano = TAMANO_PAGINA_DE_ENTREGA): PaginaDeEntrega<T> {
-  const totalPaginas = Math.max(1, Math.ceil(items.length / tamano))
-  const actual = Math.min(Math.max(1, pagina), totalPaginas)
-  return { filas: items.slice((actual - 1) * tamano, actual * tamano), total: items.length, pagina: actual, totalPaginas }
-}
+export { paginarEntrega, TAMANO_PAGINA_DE_ENTREGA, type PaginaDeEntrega }
 
 /** O de original, C de copia. */
 export const letraDeVersion = (version: Documento['version']): string => (version === 'original' ? 'O' : 'C')

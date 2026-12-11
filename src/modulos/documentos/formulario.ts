@@ -16,7 +16,7 @@ import {
   type TipoDocumental,
 } from '@/modelo'
 import type { DescriptorCampo } from './campos'
-import { problemaDelTipoContenedor } from './tiposContenedor'
+import { problemaDelTipoContenedor } from '@/modelo/reglas/tiposContenedor'
 
 /** Lo que muestra y escribe el formulario: todo en texto. Las fechas van como dd/mm/aaaa. */
 export interface ValoresFormulario {
