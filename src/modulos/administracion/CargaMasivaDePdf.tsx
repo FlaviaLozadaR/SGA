@@ -1,5 +1,5 @@
 import { Files } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -19,7 +19,7 @@ interface Resultado {
 }
 
 /** Seguimiento → Digitalización: varios PDF de golpe, de cualquier solicitud; cada uno va al documento de su nombre. */
-export function CargaMasivaDePdf({ alTerminar }: { alTerminar: () => void }) {
+export function CargaMasivaDePdf({ alTerminar, children }: { alTerminar: () => void; /** Otros botones que van en la misma línea. */ children?: ReactNode }) {
   const actor = useActor()
   const entrada = useRef<HTMLInputElement>(null)
   const [cargando, setCargando] = useState(false)
@@ -65,10 +65,13 @@ export function CargaMasivaDePdf({ alTerminar }: { alTerminar: () => void }) {
     <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
       <p className="text-xs text-muted-foreground">Cada PDF se enlaza solo con su documento: el nombre debe ser su código, como DOC-ITE-0506.pdf.</p>
       <input ref={entrada} type="file" multiple accept="application/pdf,.pdf" className="sr-only" aria-label="Carga masiva de PDF" onChange={(e) => void cargar([...(e.target.files ?? [])])} />
-      <Button type="button" variant="outline" size="sm" onClick={() => entrada.current?.click()} disabled={cargando}>
-        <Files aria-hidden />
-        {cargando ? 'Cargando…' : 'Carga masiva de PDF'}
-      </Button>
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        <Button type="button" size="sm" onClick={() => entrada.current?.click()} disabled={cargando}>
+          <Files aria-hidden />
+          {cargando ? 'Cargando…' : 'Carga masiva de PDF'}
+        </Button>
+        {children}
+      </div>
 
       {resultados.length > 0 && (
         <Dialog open onOpenChange={(abierto) => !abierto && setResultados([])}>

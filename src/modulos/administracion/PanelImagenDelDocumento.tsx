@@ -206,6 +206,12 @@ export function PanelImagenDelDocumento({ documento, responsable, enDigitalizaci
         </div>
         <div className="flex flex-wrap items-center gap-2">
         {pdf && puedeCargar && (
+          <Button type="button" variant="outline" size="sm" onClick={() => entrada.current?.click()} disabled={cargando}>
+            <FileUp aria-hidden />
+            Reemplazar PDF
+          </Button>
+        )}
+        {pdf && puedeCargar && (
           <Button type="button" variant="outline" size="sm" className="border-destructive text-destructive hover:text-destructive" onClick={() => setPorQuitar(documento)} disabled={cargando}>
             <Trash2 aria-hidden />
             Quitar PDF

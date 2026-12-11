@@ -5,7 +5,7 @@
 import JsBarcode from 'jsbarcode'
 
 export interface EtiquetaParaPdf {
-  /** Primera línea, en mayúsculas: la gerencia. */
+  /** Primera línea, en mayúsculas. */
   cabecera: string
   /** Lo que va en las barras y debajo de ellas. */
   codigo: string
@@ -47,7 +47,13 @@ function dibujar(etiqueta: EtiquetaParaPdf, ancho: number, alto: number, escala:
   const margen = 1.5 * escala * PUNTOS_POR_MM
   const separacion = 0.7 * escala * PUNTOS_POR_MM
   const partes: string[] = []
-  let arriba = alto - margen
+  // Sin líneas debajo del número, las barras van más altas y el conjunto queda centrado.
+  const sola = etiqueta.lineas.length === 0
+  const altoBarras = (sola ? 17 : 13) * escala * PUNTOS_POR_MM
+  const tamanoCabecera = sola ? 11 : 7
+  const tamanoCodigo = sola ? 12 : 11
+  const sobra = sola ? Math.max(0, alto - 2 * margen - (tamanoCabecera + tamanoCodigo) * escala - altoBarras - 2 * separacion) : 0
+  let arriba = alto - margen - sobra / 2
 
   const escribir = (texto: string, tamano: number, negrita: boolean) => {
     const cuerpo = tamano * escala
@@ -60,10 +66,9 @@ function dibujar(etiqueta: EtiquetaParaPdf, ancho: number, alto: number, escala:
     arriba -= separacion
   }
 
-  escribir(etiqueta.cabecera.toUpperCase(), 7, true)
+  escribir(etiqueta.cabecera.toUpperCase(), tamanoCabecera, true)
 
   const barras = barrasDe(etiqueta.codigo)
-  const altoBarras = 13 * escala * PUNTOS_POR_MM
   // Blanco a los lados: los lectores lo necesitan para reconocer dónde empieza el código.
   const lado = margen + 3 * escala * PUNTOS_POR_MM
   const modulo = (ancho - 2 * lado) / barras.length
@@ -73,7 +78,7 @@ function dibujar(etiqueta: EtiquetaParaPdf, ancho: number, alto: number, escala:
   }
   arriba -= separacion
 
-  escribir(etiqueta.codigo, 11, true)
+  escribir(etiqueta.codigo, tamanoCodigo, true)
   etiqueta.lineas.forEach((linea, i) => {
     if (linea) escribir(linea, i === 0 ? 7 : 6, false)
   })

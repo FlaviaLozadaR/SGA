@@ -409,6 +409,8 @@ export interface RepositorioUsuariosAdministrados extends Repositorio<UsuarioAdm
   /** Cambia llave, nombres, gerencia principal, rol y estado de una vez: o se aplica todo o nada. Cada cambio deja su evento. */
   editar(id: Id, datos: DatosDeUsuarioEditado, actor: Actor): Promise<UsuarioAdministrado>
   actualizarGerencias(id: Id, filas: readonly PermisoDeGerencia[], actor: Actor): Promise<UsuarioAdministrado>
+  /** Las gerencias que, además de la principal, puede consultar la persona. */
+  cambiarVisualizacion(id: Id, adicionales: readonly Id[], actor: Actor): Promise<UsuarioAdministrado>
   /** Inhabilita (`false`) o habilita (`true`). Un usuario inhabilitado ya no se puede elegir para entrar a la demo. */
   cambiarEstado(id: Id, activo: boolean, actor: Actor): Promise<UsuarioAdministrado>
 }

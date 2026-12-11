@@ -12,9 +12,11 @@ import { textoSinResponsable, valorDeClave, type Documento } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { useSesion } from '@/sesion/sesion'
 import { descriptoresDelTipo, type ControlCampo } from '../documentos/campos'
 import { rutaDeCodigos } from '../documentos/entrega'
 import { etapasDelPanel, etapaDeLaSolicitud, TITULOS_DE_ETAPA, type EtapaDelPanel } from './etapasDelFlujo'
+import { puedeConsultarDocumento } from './visualizacion'
 
 const ETIQUETAS_CONTROL: Record<ControlCampo, string> = {
   texto: 'Texto',
@@ -29,14 +31,15 @@ export function PantallaDocumentoEntrega() {
   const { documentoId = '' } = useParams()
   const navegar = useNavigate()
   const { campos, gerencias, proveedores, tiposDocumentales, usuarios } = useDatosComunes()
+  const { usuario, rol } = useSesion()
   const consulta = useConsulta(async () => {
-    const [documentos, solicitudes] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes)])
-    return { documentos, solicitudes }
-  }, `detalle-documento-entrega:${documentoId}`)
+    const [documentos, solicitudes, permisos] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.permisos, { filtros: { usuarioId: usuario.id } })])
+    return { documentos, solicitudes, permisos }
+  }, `detalle-documento-entrega:${documentoId}:${rol}:${usuario.id}`)
 
   return (
     <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-[34rem] w-full rounded-xl" role="status" aria-label="Cargando documento" />}>
-      {({ documentos, solicitudes }) => {
+      {({ documentos, solicitudes, permisos }) => {
         const documento = documentos.find((item) => item.id === documentoId)
         if (!documento) {
           return (
@@ -63,8 +66,21 @@ export function PantallaDocumentoEntrega() {
           )
         }
 
+        const persona = { rol, usuarioId: usuario.id, filas: permisos }
+        if (!puedeConsultarDocumento(documento, solicitud, persona, gerencias)) {
+          return (
+            <section role="alert" className="space-y-4 rounded-xl border bg-card p-5">
+              <h1 className="text-base font-semibold">No tienes permiso para ver este documento</h1>
+              <p className="text-sm text-muted-foreground">Es de una gerencia que no puedes consultar. Si lo necesitas, pide el permiso al administrador.</p>
+              <Button asChild variant="outline">
+                <Link to={rutaDe({ pantallaId: 'entrega-documental' })}>Volver a Solicitudes</Link>
+              </Button>
+            </section>
+          )
+        }
+
         const tipo = tiposDocumentales.find((item) => item.id === documento.tipoDocumentalId)
-        const documentosSolicitud = documentos.filter((item) => item.solicitudId === solicitud.id)
+        const documentosSolicitud = documentos.filter((item) => item.solicitudId === solicitud.id && puedeConsultarDocumento(item, solicitud, persona, gerencias))
         const descriptores = descriptoresDelTipo(tipo, campos)
         const codigoDocumento = documento.codigoDocumento ?? documento.codigoBarras
         const codigoSolicitud = solicitud.codigoGenerico.replace(/^SOL-/, '')

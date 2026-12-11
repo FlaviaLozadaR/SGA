@@ -13,6 +13,7 @@ import {
   resumenDeAccesos,
   vistaDeUsuarios,
 } from '@/modulos/administracion/usuarios'
+import { conGerenciasAdicionales, gerenciasAdicionales } from '@/modulos/administracion/visualizacion'
 import type { DatosDeUsuarioEditado, DatosDeUsuarioNuevo, PermisoDeGerencia, RepositorioUsuariosAdministrados } from '../contratos'
 import type { Almacen } from './almacen'
 import { accionNoPermitida, crearAuditor, datosInvalidos, noEncontrado } from './escritura'
@@ -245,6 +246,32 @@ export function crearRepositorioUsuariosAdministrados(almacen: Almacen, ahora: (
             valorNuevo: `${codigos(despues.gerenciaIds)} (principal ${despues.gerenciaPrincipal})`,
           })
           return despues
+        }),
+      )
+    },
+
+    cambiarVisualizacion(id, adicionales: readonly Id[], actor) {
+      return demora(() =>
+        almacen.transaccion([...TABLAS], () => {
+          exigirAdministrador(actor)
+          const antes = usuarioDe(id)
+          const actuales = almacen.datos.permisos.filter((p) => p.usuarioId === id)
+          const previas = gerenciasAdicionales(actuales)
+          // La principal ya está incluida: no cuenta como adicional.
+          const nuevas = [...new Set(adicionales)].filter((g) => g !== antes.gerenciaPrincipalId)
+          for (const gerenciaId of nuevas) {
+            gerenciaDe(gerenciaId)
+            if (!previas.includes(gerenciaId)) exigirPermisoParaAgregar(gerenciaId, actor)
+          }
+          if ([...previas].sort().join(',') === [...nuevas].sort().join(',')) return antes
+          const suyas: Permiso[] = conGerenciasAdicionales(actuales, nuevas).map((f) => ({ ...f, usuarioId: id }))
+          almacen.datos.permisos = [...almacen.datos.permisos.filter((p) => p.usuarioId !== id), ...suyas]
+          auditor('usuario', id, actor, {
+            accion: 'Cambió los permisos de visualización',
+            valorAnterior: codigos(previas) || 'Ninguna gerencia adicional',
+            valorNuevo: codigos(nuevas) || 'Ninguna gerencia adicional',
+          })
+          return usuarioDe(id)
         }),
       )
     },

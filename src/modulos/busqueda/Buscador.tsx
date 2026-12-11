@@ -22,7 +22,7 @@ import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { COLOR_ETAPA, ETAPAS, type Etapa } from '../inicio/etapas'
-import { cargarVistaDeLaGerencia } from '../inicio/gerenciaDelGestor'
+import { gerenciasVisibles, veTodo } from '../administracion/visualizacion'
 import { anioDeGestion } from './busqueda'
 import { buscar, delMismoContrato, empresaDe, numeroDeContrato, palabrasBuscadas, relacionados, SIN_FILTROS, type FiltrosDelBuscador } from './motorDeBusqueda'
 import { descargarDoc } from './descargarDocumento'
@@ -41,11 +41,12 @@ const CLASE_SELECT = 'h-10 w-full rounded-md border border-input bg-background p
 
 /**
  * La pantalla de búsqueda: se ven todos los documentos y, al escribir o elegir un filtro, la lista se acomoda sola (sin botón
- * «Aplicar»). El equipo de archivo ve todos los documentos, el Gestor los de su Gerencia y el Usuario solo los publicados.
+ * «Aplicar»). El equipo de archivo ve todos los documentos; el Gestor y el Usuario, solo los de sus gerencias (el Usuario, además, solo los publicados).
  */
 export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean }) {
   const { usuario, rol } = useSesion()
   const esGestor = rol === 'gestor' && !soloPublicados
+  const limitado = !veTodo(rol)
   const { gerencias, tiposDocumentales, proveedores, usuarios } = useDatosComunes()
   const [parametros] = useSearchParams()
   const etapaPedida = ETAPAS.find((e) => e.id === parametros.get('etapa'))?.id ?? ''
@@ -59,19 +60,22 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
     // «Ver imagen» es un permiso por gerencia (y sus subáreas) que se da en Configuración. El administrador siempre puede.
     const permisos = rol === 'administrador' ? null : await listarTodo(servicios.permisos, { filtros: { usuarioId: usuario.id } })
     const verImagen = permisos ? new Set(permisos.filter((p) => p.verImagen).flatMap((p) => [...idsConSubareas(p.gerenciaId, gerencias)])) : null
-    if (esGestor) {
-      const vista = await cargarVistaDeLaGerencia(servicios, usuario)
-      return { cajas, contenidos, documentos: vista.documentos, solicitudes: vista.solicitudes, gerenciaId: vista.gerenciaId, verImagen }
-    }
-    const [documentos, solicitudes] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes)])
-    return { cajas, contenidos, documentos: soloPublicados ? documentos.filter((d) => d.estado === 'publicado') : documentos, solicitudes, gerenciaId: null, verImagen }
+    const visibles = gerenciasVisibles(rol, permisos ?? [], gerencias)
+    const [todos, solicitudes] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes)])
+    const documentos = todos.filter((d) => (!soloPublicados || d.estado === 'publicado') && (!visibles || visibles.has(d.gerenciaId)))
+    const gerenciaId = permisos?.find((p) => p.principal)?.gerenciaId ?? null
+    return { cajas, contenidos, documentos, solicitudes, gerenciaId, visibles, verImagen }
   }, `buscador:${soloPublicados ? 'publicados' : esGestor ? 'gestor' : rol}:${usuario.id}`)
 
   const datos = consulta.datos
-  const gerenciaDelGestor = datos?.gerenciaId ?? null
-  const permitidas = esGestor && gerenciaDelGestor ? idsConSubareas(gerenciaDelGestor, gerencias) : null
-  const conAncestros = permitidas && gerenciaDelGestor ? idsConAncestros(gerenciaDelGestor, gerencias) : null
-  const gerenciasDelSelector = !esGestor ? gerencias : gerencias.filter((g) => permitidas?.has(g.id) || conAncestros?.has(g.id))
+  const gerenciaPropia = datos?.gerenciaId ?? null
+  const permitidas = datos?.visibles ?? null
+  const conAncestros = permitidas ? new Set([...permitidas].flatMap((id) => [...idsConAncestros(id, gerencias)])) : null
+  const gerenciasDelSelector = !permitidas ? gerencias : gerencias.filter((g) => permitidas.has(g.id) || conAncestros?.has(g.id))
+  const sinGerencia = limitado && permitidas?.size === 0
+  const propias = gerenciaPropia ? idsConSubareas(gerenciaPropia, gerencias) : null
+  const conAdicionales = permitidas !== null && [...permitidas].some((id) => !propias?.has(id))
+  const todasLasMias = !limitado ? undefined : sinGerencia ? 'Sin gerencia asignada' : conAdicionales ? 'Mis gerencias' : gerenciaPropia ? `Mi gerencia (${rutaGerencia(gerenciaPropia, gerencias)})` : undefined
   const nombresDeTipos = gruposVisiblesDeTipos(tiposDocumentales.filter((t) => t.visibleEnSelector !== false)).map((g) => g.grupo)
   // Los subtipos son los del Tipo documental elegido.
   const subtipos = filtros.tipo ? tiposDocumentales.filter((t) => t.visibleEnSelector !== false && grupoDe(t) === filtros.tipo).sort((a, b) => subtipoDe(a).localeCompare(subtipoDe(b), 'es')) : []
@@ -114,12 +118,12 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
         </h1>
         <p className="text-sm text-muted-foreground">
           {esGestor
-            ? 'Consulta documentos archivados o en proceso de tu Gerencia asignada y sus subáreas.'
+            ? `Consulta documentos archivados o en proceso de tu Gerencia asignada y sus subáreas${conAdicionales ? ', y de las gerencias adicionales que te dieron' : ''}.`
             : ''}
         </p>
       </div>
 
-      {esGestor && datos && gerenciaDelGestor === null && (
+      {datos && sinGerencia && (
         <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Tu usuario todavía no tiene una Gerencia asignada. Pide al administrador que la asigne para consultar el repositorio.
         </p>
@@ -143,11 +147,11 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
             aria-label="Gerencia"
             className="h-10 bg-background text-sm"
             gerencias={gerenciasDelSelector}
-            textoVacio={esGestor ? (gerenciaDelGestor ? `Todas las Gerencias (${rutaGerencia(gerenciaDelGestor, gerencias)})` : 'Sin gerencia asignada') : undefined}
+            textoVacio={todasLasMias}
             valor={filtros.gerenciaId || null}
             alCambiar={(id) => cambiar({ gerenciaId: id ?? '' })}
             noElegible={(id) => (permitidas && !permitidas.has(id) ? 'Fuera del alcance asignado' : null)}
-            deshabilitado={esGestor && !gerenciaDelGestor}
+            deshabilitado={sinGerencia}
             permiteVaciar
           />
           <SelectorFiltrable

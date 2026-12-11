@@ -177,6 +177,17 @@ export function formatearTranscurrido(desde: string, ahora: Date = new Date()): 
   return `${Math.floor(horas / 24)} d ${horas % 24} h`
 }
 
+/** Cuánto se señala una solicitud con el punto amarillo después de recibir un PDF. */
+export const MINUTOS_DE_PDF_RECIENTE = 30
+
+/** ¿Alguno de estos documentos recibió su PDF hace poco? La hora de carga es la local, sin zona. */
+export function recibioPdfHacePoco(documentos: readonly (Documento | null)[], ahora: Date = new Date()): boolean {
+  return documentos.some((d) => {
+    if (!d?.pdf) return false
+    return ahora.getTime() - Date.parse(d.pdf.fecha) < MINUTOS_DE_PDF_RECIENTE * 60_000
+  })
+}
+
 /** Las tarjetas de Seguimiento. Cada página de un PDF cargado es una imagen. */
 export function resumenDeDocumentos(documentos: readonly (Documento | null)[]) {
   const unicos = [...new Map(documentos.flatMap((d) => (d ? [[d.id, d] as const] : []))).values()]

@@ -22,7 +22,7 @@ import { useDatosComunes } from '@/sesion/datos-comunes'
 import { crearPdfDeEtiquetas, type EtiquetaParaPdf } from '@/lib/pdf-de-etiquetas'
 import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { formatearFecha } from '@/lib/fechas'
-import { claveDeCocido, ETIQUETAS_ESTADO_CONTENEDOR, ETIQUETAS_PROCESO_DE_CAJA, type VistaPreviaDeContenedor } from '@/modelo'
+import { claveDeCocido, ETIQUETAS_PROCESO_DE_CAJA } from '@/modelo'
 import type { CocidoPedido } from '@/servicios'
 import { useActor } from '@/sesion/sesion'
 import {
@@ -285,29 +285,22 @@ export function PantallaEtiqueta() {
   // Cada etiqueta con su clave: en la vista previa se puede marcar cuáles se imprimen y cuáles no.
   const items: { clave: string; nodo: ReactNode; pdf: EtiquetaParaPdf }[] = [
     ...(tipo === 'caja'
-      ? cajasElegidas.map((c) => ({ clave: `caja:${c.id}`, nodo: <EtiquetaCajaChica caja={c} gerencia={nombreGerencia(c.gerenciaId)} anchoMm={anchoMm} altoMm={altoMm} />, pdf: pdfDeCaja(c, nombreGerencia(c.gerenciaId)) }))
+      ? cajasElegidas.map((c) => ({ clave: `caja:${c.id}`, nodo: <EtiquetaConCodigo codigo={c.numero} nombre={`Etiqueta de caja ${c.numero}`} anchoMm={anchoMm} altoMm={altoMm} />, pdf: pdfDeEtiqueta(c.numero) }))
       : []),
     ...documentosAImprimir.map((d) => ({
       clave: `documento:${d.id}`,
-      nodo: <EtiquetaDocumento documento={d} gerencia={nombreGerencia(d.gerenciaId)} caja={numeroDeCaja(d.cajaId)} anchoMm={anchoMm} altoMm={altoMm} />,
-      pdf: { cabecera: nombreGerencia(d.gerenciaId), codigo: d.codigoBarras, lineas: [ubicacionDeDocumento(numeroDeCaja(d.cajaId), d.contenedor), d.titulo].filter(Boolean) },
+      nodo: <EtiquetaConCodigo codigo={d.codigoBarras} nombre={`Etiqueta de documento ${d.codigoBarras}`} anchoMm={anchoMm} altoMm={altoMm} />,
+      pdf: pdfDeEtiqueta(d.codigoBarras),
     })),
     ...(tipo === 'contenedor' || tipo === 'solicitud'
-      ? previas.map((vista) => {
-          const cajaDe = cajaPorId(vista.cajaId)
-          return {
-            clave: `cosido:${claveDeCocido(vista.cajaId, vista.texto)}`,
-            nodo: <EtiquetaContenedor vista={vista} numeroCaja={cajaDe?.numero ?? ''} gerencia={cajaDe ? nombreGerencia(cajaDe.gerenciaId) : ''} anchoMm={anchoMm} altoMm={altoMm} />,
-            pdf: {
-              cabecera: `Cosido${cajaDe ? ` · ${nombreGerencia(cajaDe.gerenciaId)}` : ''}`,
-              codigo: vista.codigo,
-              lineas: [`Caja ${cajaDe?.numero ?? ''} · ${vista.texto}`, `${vista.documentos} ${vista.documentos === 1 ? 'documento' : 'documentos'} · ${ETIQUETAS_ESTADO_CONTENEDOR[vista.estado]}`],
-            },
-          }
-        })
+      ? previas.map((vista) => ({
+          clave: `cosido:${claveDeCocido(vista.cajaId, vista.texto)}`,
+          nodo: <EtiquetaConCodigo codigo={vista.codigo} nombre={`Etiqueta del cosido ${vista.texto} de la caja ${cajaPorId(vista.cajaId)?.numero ?? ''}`} anchoMm={anchoMm} altoMm={altoMm} />,
+          pdf: pdfDeEtiqueta(vista.codigo),
+        }))
       : []),
     ...(tipo === 'solicitud'
-      ? cajasDeLaSolicitud.map((c) => ({ clave: `caja:${c.id}`, nodo: <EtiquetaCajaChica caja={c} gerencia={nombreGerencia(c.gerenciaId)} anchoMm={anchoMm} altoMm={altoMm} />, pdf: pdfDeCaja(c, nombreGerencia(c.gerenciaId)) }))
+      ? cajasDeLaSolicitud.map((c) => ({ clave: `caja:${c.id}`, nodo: <EtiquetaConCodigo codigo={c.numero} nombre={`Etiqueta de caja ${c.numero}`} anchoMm={anchoMm} altoMm={altoMm} />, pdf: pdfDeEtiqueta(c.numero) }))
       : []),
   ]
   const marcadas = items.filter((i) => marcada(i.clave))
@@ -819,7 +812,7 @@ export function PantallaEtiqueta() {
             <div>
               <CardTitle className="text-sm font-semibold">Vista previa de etiquetas</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
-                Archivo Digital · Código de barras · Código numérico
+                PETROBRAS · Código de barras · Código numérico
               </p>
               {items.length > 1 && (
                 <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
@@ -918,33 +911,20 @@ export function PantallaEtiqueta() {
 
 // ---------- Componentes de etiqueta ----------
 
-const ubicacionDeDocumento = (caja: string, contenedor: string | null) => (caja ? `Caja ${caja}${contenedor ? ` · ${contenedor}` : ''}` : '')
+/** Así rotula el cliente todas sus etiquetas: solo el texto, sin logo. */
+const MARCA_EN_LA_ETIQUETA = 'PETROBRAS'
 
-const pdfDeCaja = (caja: { numero: string; ubicacion: string }, gerencia: string): EtiquetaParaPdf => ({
-  cabecera: `Caja${gerencia ? ` · ${gerencia}` : ''}`,
-  codigo: caja.numero,
-  lineas: caja.ubicacion ? [caja.ubicacion] : [],
-})
-
-interface PropsEtiquetaDoc {
-  documento: { codigoBarras: string; titulo: string; gerenciaId: string; cajaId: string | null; contenedor: string | null }
-  gerencia: string
-  caja: string
-  anchoMm: number
-  altoMm: number
-}
+const pdfDeEtiqueta = (codigo: string): EtiquetaParaPdf => ({ cabecera: MARCA_EN_LA_ETIQUETA, codigo, lineas: [] })
 
 /** Medidas del diseño de referencia, en milímetros: todo lo demás se escala a partir de ellas. */
 const BASE_ANCHO_MM = 60
 const BASE_ALTO_MM = 34
 
 /**
- * Etiqueta de documento. El diseño está pensado para 60 x 34 mm y se escala si el papel es de otra medida.
- * De arriba abajo van, por prioridad: gerencia, código de barras, número, caja y contenedor, y título. El
- * alto es fijo y lo que sobre abajo se corta, así que si algo no cabe es el título y luego la caja, nunca
- * el código ni el número.
+ * La etiqueta, igual para documentos, cajas y cosidos: el nombre de la empresa, el código de barras y su número. El diseño
+ * está pensado para 60 x 34 mm y se escala si el papel es de otra medida.
  */
-function EtiquetaDocumento({ documento, gerencia, caja, anchoMm, altoMm }: PropsEtiquetaDoc) {
+function EtiquetaConCodigo({ codigo, nombre, anchoMm, altoMm }: { codigo: string; /** Qué es, para los lectores de pantalla. */ nombre: string; anchoMm: number; altoMm: number }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const escala = Math.min(anchoMm / BASE_ANCHO_MM, altoMm / BASE_ALTO_MM)
   const pt = (tamano: number) => `${(tamano * escala).toFixed(2)}pt`
@@ -954,7 +934,7 @@ function EtiquetaDocumento({ documento, gerencia, caja, anchoMm, altoMm }: Props
     const svg = svgRef.current
     if (!svg) return
     try {
-      JsBarcode(svg, documento.codigoBarras, { format: 'CODE128', width: 2, height: 40, displayValue: false, margin: 0 })
+      JsBarcode(svg, codigo, { format: 'CODE128', width: 2, height: 40, displayValue: false, margin: 0 })
       // Que las barras ocupen todo el ancho disponible y el alto que se les da, sea cual sea el tamaño.
       const ancho = svg.getAttribute('width')
       const alto = svg.getAttribute('height')
@@ -965,141 +945,22 @@ function EtiquetaDocumento({ documento, gerencia, caja, anchoMm, altoMm }: Props
     } catch {
       // código inválido: no renderizar
     }
-  }, [documento.codigoBarras])
-
-  const ubicacion = ubicacionDeDocumento(caja, documento.contenedor)
+  }, [codigo])
 
   return (
     <div
-      className="flex flex-col overflow-hidden border border-gray-800 bg-white font-mono text-black break-after-page last:break-after-auto"
-      style={{ width: `${anchoMm}mm`, height: `${altoMm}mm`, padding: mm(1.5), gap: mm(0.5) }}
+      className="flex flex-col justify-center overflow-hidden border border-gray-800 bg-white font-mono text-black break-after-page last:break-after-auto"
+      style={{ width: `${anchoMm}mm`, height: `${altoMm}mm`, padding: mm(1.5), gap: mm(0.7) }}
       role="img"
-      aria-label={`Etiqueta de documento ${documento.codigoBarras}`}
+      aria-label={nombre}
     >
-      <p className="flex-none truncate text-center font-semibold uppercase leading-none tracking-wider" style={{ fontSize: pt(7) }}>
-        {gerencia}
+      <p className="flex-none text-center font-bold leading-none tracking-[0.2em]" style={{ fontSize: pt(11) }}>
+        {MARCA_EN_LA_ETIQUETA}
       </p>
       {/* Margen en blanco a los lados: los lectores lo necesitan para reconocer dónde empieza el código. */}
-      <svg ref={svgRef} className="block flex-none self-center" style={{ height: mm(13), width: `calc(100% - ${mm(6)})` }} aria-hidden />
-      <p className="flex-none text-center font-bold leading-none tracking-wider" style={{ fontSize: pt(11) }}>
-        {documento.codigoBarras}
-      </p>
-      {ubicacion && (
-        <p className="flex-none truncate text-center leading-none" style={{ fontSize: pt(7) }}>
-          {ubicacion}
-        </p>
-      )}
-      <p className="flex-none truncate text-center leading-none text-gray-700" style={{ fontSize: pt(6) }}>
-        {documento.titulo}
-      </p>
-    </div>
-  )
-}
-
-interface PropsEtiquetaContenedor {
-  vista: VistaPreviaDeContenedor
-  numeroCaja: string
-  gerencia: string
-  anchoMm: number
-  altoMm: number
-}
-
-/**
- * Etiqueta de un cosido: la gerencia, el código de barras, el código, la caja con el cosido («Caja 013000642 · Cosido 03») y
- * cuántos documentos tiene con su estado. Mismo tamaño y escala que la de documento.
- */
-function EtiquetaContenedor({ vista, numeroCaja, gerencia, anchoMm, altoMm }: PropsEtiquetaContenedor) {
-  const svgRef = useRef<SVGSVGElement>(null)
-  const escala = Math.min(anchoMm / BASE_ANCHO_MM, altoMm / BASE_ALTO_MM)
-  const pt = (tamano: number) => `${(tamano * escala).toFixed(2)}pt`
-  const mm = (tamano: number) => `${(tamano * escala).toFixed(2)}mm`
-
-  useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    try {
-      JsBarcode(svg, vista.codigo, { format: 'CODE128', width: 2, height: 40, displayValue: false, margin: 0 })
-      const ancho = svg.getAttribute('width')
-      const alto = svg.getAttribute('height')
-      if (ancho && alto) svg.setAttribute('viewBox', `0 0 ${parseFloat(ancho)} ${parseFloat(alto)}`)
-      svg.removeAttribute('width')
-      svg.removeAttribute('height')
-      svg.setAttribute('preserveAspectRatio', 'none')
-    } catch {
-      // código inválido: no renderizar
-    }
-  }, [vista.codigo])
-
-  return (
-    <div
-      className="flex flex-col overflow-hidden border border-gray-800 bg-white font-mono text-black break-after-page last:break-after-auto"
-      style={{ width: `${anchoMm}mm`, height: `${altoMm}mm`, padding: mm(1.5), gap: mm(0.5) }}
-      role="img"
-      aria-label={`Etiqueta del cosido ${vista.texto} de la caja ${numeroCaja}`}
-    >
-      <p className="flex-none truncate text-center font-semibold uppercase leading-none tracking-wider" style={{ fontSize: pt(7) }}>
-        Cosido{gerencia ? ` · ${gerencia}` : ''}
-      </p>
-      <svg ref={svgRef} className="block flex-none self-center" style={{ height: mm(13), width: `calc(100% - ${mm(6)})` }} aria-hidden />
-      <p className="flex-none text-center font-bold leading-none tracking-wider" style={{ fontSize: pt(11) }}>
-        {vista.codigo}
-      </p>
-      <p className="flex-none truncate text-center leading-none" style={{ fontSize: pt(7) }}>
-        Caja {numeroCaja} · {vista.texto}
-      </p>
-      <p className="flex-none truncate text-center leading-none text-gray-700" style={{ fontSize: pt(6) }}>
-        {vista.documentos} {vista.documentos === 1 ? 'documento' : 'documentos'} · {ETIQUETAS_ESTADO_CONTENEDOR[vista.estado]}
-      </p>
-    </div>
-  )
-}
-
-interface PropsEtiquetaCajaChica {
-  caja: { numero: string; tipo: string; ubicacion: string; gerenciaId: string }
-  gerencia: string
-  anchoMm: number
-  altoMm: number
-}
-
-/** La etiqueta de caja en el mismo papel que las de documento y cosido, para imprimirlas todas de una vez desde una solicitud. */
-function EtiquetaCajaChica({ caja, gerencia, anchoMm, altoMm }: PropsEtiquetaCajaChica) {
-  const svgRef = useRef<SVGSVGElement>(null)
-  const escala = Math.min(anchoMm / BASE_ANCHO_MM, altoMm / BASE_ALTO_MM)
-  const pt = (tamano: number) => `${(tamano * escala).toFixed(2)}pt`
-  const mm = (tamano: number) => `${(tamano * escala).toFixed(2)}mm`
-
-  useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    try {
-      JsBarcode(svg, caja.numero, { format: 'CODE128', width: 2, height: 40, displayValue: false, margin: 0 })
-      const ancho = svg.getAttribute('width')
-      const alto = svg.getAttribute('height')
-      if (ancho && alto) svg.setAttribute('viewBox', `0 0 ${parseFloat(ancho)} ${parseFloat(alto)}`)
-      svg.removeAttribute('width')
-      svg.removeAttribute('height')
-      svg.setAttribute('preserveAspectRatio', 'none')
-    } catch {
-      // código inválido: no renderizar
-    }
-  }, [caja.numero])
-
-  return (
-    <div
-      className="flex flex-col overflow-hidden border border-gray-800 bg-white font-mono text-black break-after-page last:break-after-auto"
-      style={{ width: `${anchoMm}mm`, height: `${altoMm}mm`, padding: mm(1.5), gap: mm(0.5) }}
-      role="img"
-      aria-label={`Etiqueta de caja ${caja.numero}`}
-    >
-      <p className="flex-none truncate text-center font-semibold uppercase leading-none tracking-wider" style={{ fontSize: pt(7) }}>
-        Caja{gerencia ? ` · ${gerencia}` : ''}
-      </p>
-      <svg ref={svgRef} className="block flex-none self-center" style={{ height: mm(13), width: `calc(100% - ${mm(6)})` }} aria-hidden />
-      <p className="flex-none text-center font-bold leading-none tracking-wider" style={{ fontSize: pt(11) }}>
-        {caja.numero}
-      </p>
-      <p className="flex-none truncate text-center leading-none" style={{ fontSize: pt(7) }}>
-        {caja.ubicacion}
+      <svg ref={svgRef} className="block flex-none self-center" style={{ height: mm(17), width: `calc(100% - ${mm(6)})` }} aria-hidden />
+      <p className="flex-none text-center font-bold leading-none tracking-wider" style={{ fontSize: pt(12) }}>
+        {codigo}
       </p>
     </div>
   )

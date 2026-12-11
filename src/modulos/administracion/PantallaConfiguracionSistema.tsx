@@ -1,15 +1,17 @@
-import { Building2, FileText, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { Building2, Eye, FileText, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { SeccionEstructuraDeGerencias } from './SeccionEstructuraDeGerencias'
 import { SeccionSeguridad } from './SeccionSeguridad'
 import { SeccionTiposDocumentales } from './SeccionTiposDocumentales'
+import { SeccionVisualizacion } from './SeccionVisualizacion'
 
-export type PestanaDeConfiguracion = 'seguridad' | 'tipos' | 'gerencias'
+export type PestanaDeConfiguracion = 'seguridad' | 'tipos' | 'gerencias' | 'visualizacion'
 
 const PESTANAS: { id: PestanaDeConfiguracion; etiqueta: string; descripcion: string; icono: LucideIcon }[] = [
   { id: 'seguridad', etiqueta: 'Roles y usuarios', descripcion: 'Usuarios del sistema: estado, rol y gerencias. Solo el administrador puede cambiarlos.', icono: ShieldCheck },
   { id: 'tipos', etiqueta: 'Tipos documentales', descripcion: 'Tipos documentales, sus campos, gerencias y si se digitalizan. Solo el administrador puede cambiarlos.', icono: FileText },
   { id: 'gerencias', etiqueta: 'Estructura de Gerencias', descripcion: 'Las siglas propietarias de documentación. Solo el administrador puede agregarlas.', icono: Building2 },
+  { id: 'visualizacion', etiqueta: 'Permisos de visualización', descripcion: 'El Usuario y el Gestor ven los documentos de su gerencia principal y de las adicionales que marques aquí, con sus subáreas. Administrador, Supervisor y Auxiliar ven todo.', icono: Eye },
 ]
 
 /**
@@ -29,7 +31,7 @@ export function PantallaConfiguracionSistema({ pestanaInicial = 'seguridad' }: {
         <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
           Configuración del sistema
         </h1>
-        <p className="text-sm text-muted-foreground">Roles y usuarios, los tipos documentales con sus campos y la estructura de gerencias, en un solo lugar.</p>
+        <p className="text-sm text-muted-foreground">Roles y usuarios, los tipos documentales con sus campos, la estructura de gerencias y los permisos de visualización, en un solo lugar.</p>
       </div>
 
       <div role="tablist" aria-label="Secciones de configuración" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1">
@@ -55,6 +57,7 @@ export function PantallaConfiguracionSistema({ pestanaInicial = 'seguridad' }: {
         {pestana === 'seguridad' && <SeccionSeguridad />}
         {pestana === 'tipos' && <SeccionTiposDocumentales />}
         {pestana === 'gerencias' && <SeccionEstructuraDeGerencias />}
+        {pestana === 'visualizacion' && <SeccionVisualizacion />}
       </div>
     </div>
   )

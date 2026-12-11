@@ -23,7 +23,7 @@ import { rutaDe } from '@/navegacion/destinos'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { COLOR_ETAPA, ETAPAS, dos } from '../inicio/etapas'
-import { agruparPorSolicitud, contarPorEtapa, ESTADOS_ASIGNABLES_DESDE_OPERACIONES, eventoDeRecoleccion, filasDeOperaciones, filtrarOperaciones, formatearTranscurrido, resumenDeDocumentos, transicionesDeEtapa, type FilaDeOperaciones, type PestanaDeOperaciones } from './operaciones'
+import { agruparPorSolicitud, contarPorEtapa, ESTADOS_ASIGNABLES_DESDE_OPERACIONES, eventoDeRecoleccion, filasDeOperaciones, filtrarOperaciones, formatearTranscurrido, resumenDeDocumentos, transicionesDeEtapa, type FilaDeOperaciones, type PestanaDeOperaciones, recibioPdfHacePoco } from './operaciones'
 import { Link, useSearchParams } from 'react-router-dom'
 import { paginarEntrega } from '../documentos/entrega'
 import { ObservacionesDeEtapa } from '../solicitudes/ObservacionesDeEtapa'
@@ -77,8 +77,8 @@ export function PantallaOperaciones() {
   const [texto, setTexto] = useState('')
   const [recogiendo, setRecogiendo] = useState<Solicitud | null>(null)
   const [logAbierto, setLogAbierto] = useState<(FilaDeOperaciones & { variosDocumentos?: boolean }) | null>(null)
-  // La solicitud con sus documentos a la vista: una a la vez.
-  const [abierta, setAbierta] = useState<string | null>(null)
+  // Las solicitudes con sus documentos a la vista: al tocar, una a la vez; con «Desplegar todas», varias.
+  const [desplegadas, setDesplegadas] = useState<{ ids: ReadonlySet<string>; varias: boolean }>({ ids: new Set(), varias: false })
   // El detalle de una solicitud y el de uno de sus documentos.
   const [detalleDe, setDetalleDe] = useState<(FilaDeOperaciones & { documentosDelGrupo: Documento[] }) | null>(null)
   const [documentoAbierto, setDocumentoAbierto] = useState<Documento | null>(null)
@@ -101,13 +101,17 @@ export function PantallaOperaciones() {
   const [cola, setCola] = useState<{ solicitud: Solicitud; etapa: EtapaDeEnvio; documentos: Documento[]; algunos?: boolean }[]>([])
   const [aProduccion, setAProduccion] = useState<Solicitud[]>([])
   useEffect(() => setMarcadas(new Set()), [pestana, soloMias])
-  // En la lista desplegada: lo que se busca y los documentos marcados para enviar solo esos.
-  const [buscadoEnLista, setBuscadoEnLista] = useState('')
+  // En cada lista desplegada: lo que se busca y los documentos marcados para enviar solo esos.
+  const [buscadoEnListas, setBuscadoEnListas] = useState<Record<string, string>>({})
   const [documentosMarcados, setDocumentosMarcados] = useState<ReadonlySet<string>>(new Set())
-  useEffect(() => {
-    setBuscadoEnLista('')
+  const olvidarListas = () => {
+    setBuscadoEnListas({})
     setDocumentosMarcados(new Set())
-  }, [abierta, pestana])
+  }
+  useEffect(() => {
+    olvidarListas()
+    setDesplegadas((antes) => (antes.varias ? { ids: new Set(), varias: false } : antes))
+  }, [pestana])
   const conEtapa = pestana === 'todas' || enRecoleccion
 
   const consulta = useConsulta(async () => {
@@ -220,8 +224,38 @@ export function PantallaOperaciones() {
   const abrir = (solicitudId: string, documentoId?: string) =>
     rutaDe({ pantallaId: 'nuevo-documento', filtros: { solicitud: solicitudId, ...(documentoId ? { documento: documentoId } : {}), desde: 'operaciones', ...(pestana === 'todas' ? {} : { pestana }) } })
   const rutaDeDocumento = (f: FilaDeOperaciones) => abrir(f.solicitud.id, f.documento!.id)
-  /** Una a la vez: al abrir otra, la anterior se cierra. */
-  const alternarAbierta = (id: string) => setAbierta((actual) => (actual === id ? null : id))
+  /** Una a la vez: al abrir otra, la anterior se cierra. Después de «Desplegar todas», cada una se abre y cierra por separado. */
+  const alternarAbierta = (id: string) => {
+    if (!desplegadas.varias) olvidarListas()
+    setDesplegadas(({ ids, varias }) => {
+      if (!varias) return { ids: new Set(ids.has(id) ? [] : [id]), varias }
+      const despues = new Set(ids)
+      if (!despues.delete(id)) despues.add(id)
+      return { ids: despues, varias: despues.size > 0 }
+    })
+  }
+  const conVariasEtapas = Boolean(etapaDelEnvio) && etapaDelEnvio !== 'ingreso'
+  const desplegables = grupos.filter((g) => g.filas.length > 1).map((g) => g.id)
+  const conCargaMasiva = pestana === 'digitalizacion' && (esSupervisor(actor.rol) || actor.rol === 'auxiliar')
+  const botonesDeListas = (
+    <>
+            <Button type="button" variant="outline" size="sm" disabled={desplegables.every((id) => desplegadas.ids.has(id))} onClick={() => setDesplegadas({ ids: new Set(desplegables), varias: true })}>
+              Desplegar todas
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!desplegables.some((id) => desplegadas.ids.has(id))}
+              onClick={() => {
+                setDesplegadas({ ids: new Set(), varias: false })
+                olvidarListas()
+              }}
+            >
+              Contraer todas
+            </Button>
+    </>
+  )
 
   function elegirPestana(id: PestanaDeOperaciones) {
     setMarcadosAI(new Set())
@@ -369,7 +403,7 @@ export function PantallaOperaciones() {
             </div>
           ) : (
           <section className="rounded-xl border bg-card" aria-label="Operaciones">
-            {pestana === 'digitalizacion' && (esSupervisor(actor.rol) || actor.rol === 'auxiliar') && <CargaMasivaDePdf alTerminar={reintentar} />}
+            {conCargaMasiva && <CargaMasivaDePdf alTerminar={reintentar}>{botonesDeListas}</CargaMasivaDePdf>}
             {seleccion.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-primary/5 px-4 py-2.5 text-sm">
                 <span className="font-medium">
@@ -381,6 +415,7 @@ export function PantallaOperaciones() {
                 </Button>
               </div>
             )}
+            {conVariasEtapas && !conCargaMasiva && <div className="flex justify-end gap-2 border-b px-4 py-2">{botonesDeListas}</div>}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -410,7 +445,8 @@ export function PantallaOperaciones() {
                   {gruposDeLaPagina.map((g) => {
                     const f = g.filas[0]!
                     const varios = g.filas.length > 1
-                    const desplegada = abierta === g.id
+                    const desplegada = desplegadas.ids.has(g.id)
+                    const buscadoEnLista = buscadoEnListas[g.id] ?? ''
                     const etapa = ETAPAS.find((e) => e.id === f.etapa)!
                     const reasignable = !f.solicitud.repartida && puedeAsignarSolicitudes(actor.rol, actor.esReemplazo) && (ESTADOS_ASIGNABLES_DESDE_OPERACIONES as readonly string[]).includes(f.solicitud.estado)
                     const tiempo = f.etapa === 'archivo' ? 'Completado' : formatearTranscurrido(g.desde)
@@ -434,9 +470,9 @@ export function PantallaOperaciones() {
                               onChange={() => alternarMarca(g.id)}
                             />
                           )}
-                          {pestana === 'digitalizacion' && g.filas.some((x) => x.documento?.pdf) && (
-                            <span className="mr-1.5 inline-block size-2 rounded-full bg-yellow-400 align-middle" title="Ya recibió PDF">
-                              <span className="sr-only">Ya recibió PDF</span>
+                          {pestana === 'digitalizacion' && recibioPdfHacePoco(g.filas.map((x) => x.documento)) && (
+                            <span className="mr-1.5 inline-block size-2 rounded-full bg-yellow-400 align-middle" title="Recibió PDF en la última media hora">
+                              <span className="sr-only">Recibió PDF en la última media hora</span>
                             </span>
                           )}
                           {sePuedeRegistrar(f) || f.documento ? (
@@ -647,12 +683,21 @@ export function PantallaOperaciones() {
                                             className="size-4 accent-primary disabled:opacity-40"
                                             disabled={Boolean(motivoDelEnvio) || marcables.length === 0}
                                             checked={todos}
-                                            onChange={() => setDocumentosMarcados(todos ? new Set() : new Set(marcables))}
+                                            onChange={() =>
+                                              setDocumentosMarcados((antes) => {
+                                                const despues = new Set(antes)
+                                                for (const id of marcables) {
+                                                  if (todos) despues.delete(id)
+                                                  else despues.add(id)
+                                                }
+                                                return despues
+                                              })
+                                            }
                                           />
                                           Marcar todos
                                         </label>
                                       )}
-                                      <Input className="h-8 w-96 max-w-full bg-background text-xs" placeholder="Buscar documento por código, descripción o tipo…" aria-label="Buscar documento en la solicitud" value={buscadoEnLista} onChange={(e) => setBuscadoEnLista(e.target.value)} />
+                                      <Input className="h-8 w-96 max-w-full bg-background text-xs" placeholder="Buscar documento por código, descripción o tipo…" aria-label="Buscar documento en la solicitud" value={buscadoEnLista} onChange={(e) => setBuscadoEnListas((antes) => ({ ...antes, [g.id]: e.target.value }))} />
                                       {motivoDelEnvio && <span className="text-amber-700">{motivoDelEnvio}</span>}
                                       {seEnvia && !motivoDelEnvio && (
                                         <Button type="button" size="sm" className="ml-auto" disabled={marcados.length === 0} onClick={() => setCola([{ solicitud: f.solicitud, etapa: etapaDelEnvio as EtapaDeEnvio, documentos: marcados, algunos: true }])}>
@@ -756,7 +801,9 @@ export function PantallaOperaciones() {
           alEnviar={() => {
             setCola((antes) => antes.slice(1))
             setMarcadas(new Set())
-            setDocumentosMarcados(new Set())
+            // Solo se desmarcan los que salieron: lo marcado en otras listas desplegadas se conserva.
+            const enviados = new Set(cola[0]!.documentos.map((d) => d.id))
+            setDocumentosMarcados((antes) => new Set([...antes].filter((id) => !enviados.has(id))))
             reintentar()
           }}
         />

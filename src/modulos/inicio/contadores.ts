@@ -1,8 +1,9 @@
 import { diferenciaDias } from '@/lib/fechas'
 import type { Lote } from '@/modelo'
-import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
+import { rutaGerencia } from '@/lib/gerencias'
 import { listarTodo } from '@/servicios'
 import { cargarVistaDeLaGerencia, type VistaDeLaGerencia } from './gerenciaDelGestor'
+import { gerenciasAdicionales, gerenciasVisibles } from '../administracion/visualizacion'
 import { archivadosDelMes, resumir, textosDelFlujo, type ResumenDeEtapas } from './etapas'
 import type { Contador, ContextoInicio } from './tipos'
 
@@ -65,18 +66,20 @@ export function crearContadoresDelFlujo(
  * los documentos archivados de su gerencia.
  */
 async function contadoresDeUsuario(ctx: ContextoInicio): Promise<Contador[]> {
-  const [propias, gerencias, documentos, ficha] = await Promise.all([
+  const [propias, gerencias, documentos, ficha, permisos] = await Promise.all([
     listarTodo(ctx.servicios.solicitudes, { filtros: { solicitanteId: ctx.usuario.id } }),
     listarTodo(ctx.servicios.gerencias),
     listarTodo(ctx.servicios.documentos),
     ctx.servicios.usuariosAdministrados.obtener(ctx.usuario.id).catch(() => null),
+    listarTodo(ctx.servicios.permisos, { filtros: { usuarioId: ctx.usuario.id } }),
   ])
   const en = (estados: readonly string[]) => propias.filter((s) => estados.includes(s.estado))
   const activas = en(['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion'])
   const enEscaneo = en(['en_digitalizacion'])
   const gerenciaId = ficha?.gerenciaPrincipalId ?? null
-  const deLaGerencia = gerenciaId ? idsConSubareas(gerenciaId, gerencias) : new Set<string>()
-  const archivados = documentos.filter((d) => d.estado === 'publicado' && deLaGerencia.has(d.gerenciaId)).length
+  const visibles = gerenciasVisibles('usuario', permisos, gerencias)
+  const archivados = documentos.filter((d) => d.estado === 'publicado' && visibles?.has(d.gerenciaId)).length
+  const adicionales = gerenciasAdicionales(permisos).length
   return [
     {
       id: 'mis-activas',
@@ -96,7 +99,7 @@ async function contadoresDeUsuario(ctx: ContextoInicio): Promise<Contador[]> {
       id: 'mis-archivados',
       etiqueta: 'Documentos archivados',
       valor: archivados,
-      ayuda: gerenciaId ? `Gerencia ${rutaGerencia(gerenciaId, gerencias)}` : 'Sin gerencia asignada',
+      ayuda: gerenciaId ? `Gerencia ${rutaGerencia(gerenciaId, gerencias)}${adicionales > 0 ? ` y ${adicionales} más` : ''}` : 'Sin gerencia asignada',
       destino: { pantallaId: 'busqueda', filtros: { estado: 'publicado' } },
     },
     {
@@ -113,7 +116,7 @@ async function contadoresDeUsuario(ctx: ContextoInicio): Promise<Contador[]> {
 export function contadoresDeGestor(vista: VistaDeLaGerencia, lotes: readonly Lote[]): Contador[] {
   const vivas = vista.solicitudes.filter((s) => s.estado !== 'cancelada')
   const enFlujo = vista.solicitudes.filter((s) => ['enviada', 'recibida', 'asignada', 'en_proceso', 'en_digitalizacion'].includes(s.estado))
-  const archivados = vista.documentos.filter((d) => d.estado === 'publicado').length
+  const archivados = vista.archivadosQueVe
   const ruta = vista.gerenciaId ? rutaGerencia(vista.gerenciaId, vista.gerencias) : 'Sin gerencia asignada'
   return [
     { id: 'gerencia-entregas', etiqueta: 'Entregas de mi Gerencia', valor: vivas.length, ayuda: `Gerencia ${ruta}`, destino: { pantallaId: 'entrega-documental' } },
