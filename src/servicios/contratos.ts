@@ -26,7 +26,7 @@ import type {
   RegistroError,
   DestinoDeArchivo,
   DisposicionFinal,
-  PdfDelDocumento,
+  PdfDelDocumento, TranscripcionDelPdf,
   RecoleccionFisica,
   Solicitud,
   TablaRetencion,
@@ -225,6 +225,8 @@ export interface RepositorioDocumentos extends Repositorio<Documento> {
   /** Quita el PDF cargado por error: el documento sigue y vuelve a quedar por digitalizar. */
   quitarPdf(id: Id, actor: Actor): Promise<Documento>
   cargarPdf(id: Id, pdf: Pick<PdfDelDocumento, 'nombre' | 'tamano' | 'paginas'>, actor: Actor): Promise<Documento>
+  /** Guarda el texto leído de un PDF. Si mientras tanto se quitó o se reemplazó ese PDF, no guarda nada. */
+  guardarTranscripcion(id: Id, pdf: Pick<PdfDelDocumento, 'nombre' | 'fecha'>, transcripcion: TranscripcionDelPdf, actor: Actor): Promise<void>
   /**
    * Archivo Intermedio → Archivo Final (Archivo Final): salen solo los documentos indicados, con la misma remesa. Sin `cajaExterna`
    * viajan en su propia caja; sin `contenedor`, cada uno conserva su cosido. Lo hacen el Supervisor, los Auxiliares o el administrador.

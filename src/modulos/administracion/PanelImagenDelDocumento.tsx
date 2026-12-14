@@ -1,4 +1,4 @@
-import { Download, Eye, Files, FileText, FileUp, Trash2 } from 'lucide-react'
+import { Download, Eye, Files, FileText, FileUp, ScanText, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { toast } from 'sonner'
 import { ConPdf } from '@/components/comunes/ConPdf'
@@ -6,8 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatearFechaHora } from '@/lib/fechas'
 import { codigoParaElPdf, pdfEsDelDocumento, type Documento } from '@/modelo'
+import { ErrorServicio } from '@/servicios/errores'
+import { useActor } from '@/sesion/sesion'
 import { eliminarPdfDeEsteComputador, guardarPdfEnEsteComputador, obtenerPdfDeEsteComputador } from './pdfEnEsteComputador'
 import { contarPaginasDelPdf, motivoDeRechazo } from './cargaDePdf'
+import { lecturaEnCurso, leerTextoDelPdf } from './leerTextoDelPdf'
+import { PanelDeTranscripcion } from './PanelDeTranscripcion'
 
 /** Los PDF que se cargaron en esta sesión, para poder verlos: en la demostración no hay un servidor donde guardarlos. */
 const VISTAS_EN_ESTA_SESION = new Map<string, string>()
@@ -42,11 +46,17 @@ interface Props {
   /** Quita el PDF de un documento; si no se puede, falla con el motivo. */
   alQuitar: (documento: Documento) => Promise<void>
   /** Guarda el PDF de un documento; si no se puede, falla con el motivo. */
-  alCargar: (documento: Documento, archivo: File, paginas: number | null) => Promise<void>
+  alCargar: (documento: Documento, archivo: File, paginas: number | null) => Promise<Documento>
+  /** Ya se guardó el texto de un PDF: hay que volver a leer los documentos. */
+  alTranscribir: () => void
 }
 
 /** La pestaña «Imagen»: el PDF del documento. Se carga en Digitalización y solo admite PDF. */
-export function PanelImagenDelDocumento({ documento, responsable, enDigitalizacion, puedeCargar, nombreDeQuien, documentosQueAdmiten, documentos, alElegir, alCargar, alQuitar }: Props) {
+export function PanelImagenDelDocumento({ documento, responsable, enDigitalizacion, puedeCargar, nombreDeQuien, documentosQueAdmiten, documentos, alElegir, alCargar, alQuitar, alTranscribir }: Props) {
+  const actor = useActor()
+  const [verTexto, setVerTexto] = useState(false)
+  // Por qué no se pudo leer cada PDF (por documento).
+  const [sinTexto, setSinTexto] = useState<Readonly<Record<string, string>>>({})
   const entrada = useRef<HTMLInputElement>(null)
   const [arrastrando, setArrastrando] = useState(false)
   const [cargando, setCargando] = useState(false)
@@ -95,8 +105,32 @@ export function PanelImagenDelDocumento({ documento, responsable, enDigitalizaci
     }
   }, [documento.id, documento.pdf])
 
+  /** El texto se lee aparte: cargar el PDF no espera al OCR. */
+  function leerTexto(destino: Documento, archivo: File) {
+    setSinTexto(({ [destino.id]: _anterior, ...resto }) => resto)
+    leerTextoDelPdf(destino, archivo, actor)
+      .then((leido) => {
+        if (leido) return alTranscribir()
+        setSinTexto((antes) => ({ ...antes, [destino.id]: 'No se pudo leer el texto: el PDF es una imagen y el OCR no está encendido, o no se distingue ninguna letra.' }))
+      })
+      .catch((e) => setSinTexto((antes) => ({ ...antes, [destino.id]: e instanceof ErrorServicio ? e.message : 'No se pudo leer el texto. Vuelve a intentarlo.' })))
+  }
+
+  async function leerElGuardado() {
+    if (!vista || !documento.pdf) return
+    const contenido = await (await fetch(vista)).blob()
+    leerTexto(documento, new File([contenido], documento.pdf.nombre, { type: 'application/pdf' }))
+  }
+
+  /** Abrir la transcripción de un PDF que todavía no se leyó la pide de una vez. */
+  function alternarTexto() {
+    setVerTexto(!verTexto)
+    if (!verTexto && pdf && !pdf.transcripcion && !sinTexto[documento.id]) void leerElGuardado()
+  }
+
   async function subir(destino: Documento, archivo: File) {
-    await alCargar(destino, archivo, await contarPaginasDelPdf(archivo))
+    const cargado = await alCargar(destino, archivo, await contarPaginasDelPdf(archivo))
+    leerTexto(cargado, archivo)
     const anterior = VISTAS_EN_ESTA_SESION.get(destino.id)
     if (anterior) URL.revokeObjectURL(anterior)
     VISTAS_EN_ESTA_SESION.set(destino.id, URL.createObjectURL(archivo))
@@ -205,6 +239,12 @@ export function PanelImagenDelDocumento({ documento, responsable, enDigitalizaci
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+        {pdf && (
+          <Button type="button" variant="outline" size="sm" aria-pressed={verTexto} className={verTexto ? 'border-primary bg-primary/10 text-primary hover:text-primary' : ''} onClick={alternarTexto}>
+            <ScanText aria-hidden />
+            Transcripción
+          </Button>
+        )}
         {pdf && puedeCargar && (
           <Button type="button" variant="outline" size="sm" onClick={() => entrada.current?.click()} disabled={cargando}>
             <FileUp aria-hidden />
@@ -233,7 +273,8 @@ export function PanelImagenDelDocumento({ documento, responsable, enDigitalizaci
         </div>
       </div>
 
-      <div className="bg-muted/60 p-4">
+      <div className={`bg-muted/60 p-4 ${pdf && verTexto ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}>
+        <div className="min-w-0">
         {vista ? (
           <iframe src={vista} title={`PDF de ${documento.codigoDocumento ?? documento.codigoBarras}`} className="h-[65vh] w-full rounded-md border bg-white" />
         ) : null}
@@ -275,6 +316,16 @@ export function PanelImagenDelDocumento({ documento, responsable, enDigitalizaci
               <p className="mt-3 text-xs text-muted-foreground">{enDigitalizacion ? 'Solo quien digitaliza esta solicitud, o el Supervisor, puede cargar el PDF.' : 'El PDF se carga cuando el documento llega a Digitalización.'}</p>
             )}
           </div>
+        )}
+        </div>
+        {pdf && verTexto && (
+          <PanelDeTranscripcion
+            key={documento.id}
+            transcripcion={pdf.transcripcion}
+            leyendo={Boolean(lecturaEnCurso(documento))}
+            motivo={faltaElArchivo ? 'El archivo no está guardado en este computador, así que no se puede leer.' : (sinTexto[documento.id] ?? null)}
+            alReintentar={vista ? () => void leerElGuardado() : null}
+          />
         )}
       </div>
     </section>

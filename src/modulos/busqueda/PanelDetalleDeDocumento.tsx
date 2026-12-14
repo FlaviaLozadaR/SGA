@@ -4,6 +4,8 @@ import { useConsulta } from '@/hooks/useConsulta'
 import type { Documento, Id } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { useSesion } from '@/sesion/sesion'
+import { contenidosVisibles, gerenciasConVerImagen } from '@/modelo/reglas/visualizacion'
 import { etapaDelDocumento } from '../administracion/repositorio'
 import { DetalleDelDocumento } from './DetalleDelDocumento'
 import { relacionados } from './motorDeBusqueda'
@@ -13,15 +15,17 @@ import { relacionados } from './motorDeBusqueda'
  * las cajas y lo que dice el documento) y deja pasar a su documento principal o a sus adjuntos.
  */
 export function PanelDetalleDeDocumento({ documento, alCerrar }: { documento: Documento | null; alCerrar: () => void }) {
-  const { tiposDocumentales } = useDatosComunes()
+  const { tiposDocumentales, gerencias } = useDatosComunes()
+  const { usuario, rol } = useSesion()
   const [actualId, setActualId] = useState<Id | null>(documento?.id ?? null)
   useEffect(() => setActualId(documento?.id ?? null), [documento?.id])
 
   const consulta = useConsulta(async () => {
     if (!actualId) return null
     const [documentos, solicitudes, cajas, contenidos] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.cajas), servicios.documentos.contenidos()])
-    return { documentos, solicitudes, cajas, contenidos }
-  }, `detalle-de-documento:${actualId ?? 'cerrado'}`)
+    const permisos = rol === 'administrador' ? null : await listarTodo(servicios.permisos, { filtros: { usuarioId: usuario.id } })
+    return { documentos, solicitudes, cajas, contenidos: contenidosVisibles(contenidos, documentos, permisos ? gerenciasConVerImagen(permisos, gerencias) : null) }
+  }, `detalle-de-documento:${actualId ?? 'cerrado'}:${usuario.id}:${rol}`)
 
   const datos = consulta.datos
   const elegido = datos?.documentos.find((d) => d.id === actualId)

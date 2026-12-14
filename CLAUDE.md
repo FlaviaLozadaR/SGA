@@ -46,13 +46,14 @@ Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalizació
 ### Cantidad de documentos
 - Para pasar de etapa deben estar registrados **exactamente** los documentos declarados (`motivoCantidadIncompleta`), también al enviar solo algunos. Devolver a Producción no lo exige.
 - No se pueden crear más documentos que los declarados (`motivoSinCupo`); los que ya existen se corrigen.
-- La cantidad la corrige solo el Supervisor (y el Administrador), en Nuevo documento → Trazabilidad; queda en el historial.
+- La cantidad la corrige solo el Supervisor (y el Administrador), en Nuevo documento → Trazabilidad o con el lápiz de la columna «Documentos» en Seguimiento → Ingreso; queda en el historial.
 - En Nuevo documento, guardar no mueve la solicitud: sigue en Ingreso hasta terminar el ingreso.
 
 ### PDF en la pestaña Imagen
 - Folio: en Producción y Calidad se escribe a mano (hojas). Con PDF cargados es **la suma de sus páginas** de toda la solicitud, igual en todos sus documentos, y en las físicas no se escribe (`folioDeLosPdf`). En las digitales manda el corregido a mano.
 - El PDF debe llamarse como el código del documento (`DOC-ITE-0506.pdf`); con otro nombre se rechaza (`pdfEsDelDocumento`). Se carga de a uno o en «Carga masiva», que reparte por nombre dentro de la solicitud. Al terminar una carga de varios, una ventana lista aceptados y rechazados. La pestaña tiene la lista de documentos para ver el PDF de cada uno; el archivo se conserva en el navegador (`pdfEnEsteComputador.ts`). Un PDF cargado por error se quita con «Quitar PDF» (con confirmación y registro en el historial); el documento no se borra.
 
+- **Transcripción:** al cargar un PDF se lee su texto (el propio del archivo o, si es un escaneo, con el OCR local) y se guarda con el documento; botón «Transcripción» junto a «Reemplazar PDF». Búsqueda encuentra por ese texto, solo para quien tiene «Ver imagen» de la gerencia. Lo del OCR simulado nunca se guarda.
 - En Seguimiento → Digitalización, un punto amarillo junto al código marca la solicitud que recibió algún PDF **en la última media hora** (`recibioPdfHacePoco`); después se quita solo. Los documentos con PDF llevan un visto verde discreto (`ConPdf`) en la lista desplegada, en Nuevo documento y en la pestaña Imagen.
 - En Seguimiento → Digitalización, la columna «PDF» (ojo + «3 de 10») abre qué documentos ya tienen PDF y cuáles faltan.
 - En Seguimiento → Digitalización, «Carga masiva de PDF» enlaza por nombre en cualquier solicitud (`cargaDePdf.ts`). Ahí no reemplaza: un documento con PDF se rechaza.
@@ -99,6 +100,7 @@ Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalizació
 - **Entrega documental:** buscador ancho que encuentra por etapa, fecha y demás; sin botón de imprimir etiquetas; la tabla no muestra el responsable (se ve en el detalle).
 - **Nuevo documento:** el OCR se activa con «Usar OCR». La pantalla dividida, las marcas de campos llenados y `EstadoEnElFlujoOcr` existen **solo** en ese modo; sin él se usa `EstadoEnElFlujo` como siempre. La lista de documentos de la solicitud empieza plegada y se abre con su icono.
 - **Cajas:** una sola pantalla (antes eran dos), siempre paginada.
+- **Etiquetas:** solo de documentos físicos (lo digital no aparece ni se puede imprimir). Se imprimen todos o por rango, tanto en Etiquetas como en Nuevo documento (botón junto a «Limpiar», sin salir de la pantalla).
 - **Inicio:** los botones van debajo del saludo; sin «Crear documento (OCR)». Al tocar una fila de Actividad Reciente se abre Seguimiento con esa solicitud señalada en amarillo suave (`?solicitud=`), sin filtrar nada.
 
 ## Stack

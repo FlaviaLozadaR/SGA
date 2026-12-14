@@ -297,7 +297,7 @@ export function PantallaEntregaDocumental() {
                                             <td className="min-w-48 px-3 py-2 text-xs">{documento.titulo}</td>
                                             <td className="whitespace-nowrap px-3 py-2 text-right">
                                               <div className="flex justify-end gap-1">
-                                                {puedeImprimirEtiquetas && (
+                                                {puedeImprimirEtiquetas && documento.formato === 'fisico' && (
                                                   <Button asChild variant="ghost" size="xs">
                                                     <Link to={rutaDe(destinoEtiquetaDeDocumento(documento.codigoBarras))}>
                                                       <Printer className="size-3" aria-hidden />

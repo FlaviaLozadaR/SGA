@@ -33,6 +33,7 @@ import { ArchivoIntermedioPorCaja } from '../cajas/ArchivoIntermedioPorCaja'
 import { ArchivoIntermedioPorDocumento } from '../cajas/ArchivoIntermedioPorDocumento'
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { CargaMasivaDePdf } from './CargaMasivaDePdf'
+import { CeldaDeCantidad } from './CeldaDeCantidad'
 import { DialogoDeEnvio } from './DialogoDeEnvio'
 import { EstadoDeCarga } from './EstadoDelDocumento'
 import { datosFisicosDe, faltasDelDocumento } from './faltasDelDocumento'
@@ -451,6 +452,21 @@ export function PantallaOperaciones() {
                     const reasignable = !f.solicitud.repartida && puedeAsignarSolicitudes(actor.rol, actor.esReemplazo) && (ESTADOS_ASIGNABLES_DESDE_OPERACIONES as readonly string[]).includes(f.solicitud.estado)
                     const tiempo = f.etapa === 'archivo' ? 'Completado' : formatearTranscurrido(g.desde)
                     const transiciones = transicionesDeEtapa(f, actor)
+                    const coincideEnLista = varios && g.filas.some((x) => coincideAlgo(`${x.documento!.codigoDocumento ?? ''} ${x.documento!.codigoBarras} ${x.documento!.titulo} ${tipoDe(x.documento!.tipoDocumentalId)}`, buscadas))
+                    const enlaceDelDocumento = f.documento ? (
+                      <Link
+                        to={abrir(f.solicitud.id, f.documento.id)}
+                        className="font-semibold text-primary underline-offset-2 hover:underline"
+                        title="Abrir el documento"
+                      >
+                        <Resaltado texto={f.documento.codigoDocumento ?? f.documento.codigoBarras} palabras={buscadas} />
+                        {pestana === 'digitalizacion' && f.documento.pdf && <ConPdf />}
+                      </Link>
+                    ) : sePuedeRegistrar(f) ? (
+                      <Link to={abrir(f.solicitud.id)} className="font-sans font-semibold whitespace-nowrap text-primary underline-offset-2 hover:underline">
+                        Registrar documento
+                      </Link>
+                    ) : null
                     return (
                       <Fragment key={g.id}>
                       <tr
@@ -484,12 +500,21 @@ export function PantallaOperaciones() {
                           )}
                         </td>
                         <td className="px-3 py-3 font-mono text-xs">
-                          {varios ? (
+                          {pestana === 'ingreso' ? (
+                            <CeldaDeCantidad
+                              solicitud={f.solicitud}
+                              registrados={g.filas.filter((x) => x.documento).length}
+                              alCambiar={reintentar}
+                              lista={varios ? { abierta: desplegada, resaltada: coincideEnLista, alAlternar: () => alternarAbierta(g.id) } : undefined}
+                            >
+                              {!varios && enlaceDelDocumento}
+                            </CeldaDeCantidad>
+                          ) : varios ? (
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              className={`h-8 px-2.5 font-sans text-xs ${g.filas.some((x) => coincideAlgo(`${x.documento!.codigoDocumento ?? ''} ${x.documento!.codigoBarras} ${x.documento!.titulo} ${tipoDe(x.documento!.tipoDocumentalId)}`, buscadas)) ? 'border-yellow-300 bg-yellow-50 hover:bg-yellow-100' : ''}`}
+                              className={`h-8 px-2.5 font-sans text-xs ${coincideEnLista ? 'border-yellow-300 bg-yellow-50 hover:bg-yellow-100' : ''}`}
                               aria-expanded={desplegada}
                               aria-label={`Documentos de ${f.solicitud.codigoGenerico}: ${g.filas.length}`}
                               onClick={() => alternarAbierta(g.id)}
@@ -499,21 +524,8 @@ export function PantallaOperaciones() {
                               {f.solicitud.cantidadDocumentos > 0 && f.solicitud.cantidadDocumentos !== g.filas.length ? ` de ${f.solicitud.cantidadDocumentos}` : ''}
                               <ChevronDown className={`size-3 transition-transform ${desplegada ? 'rotate-180' : ''}`} aria-hidden />
                             </Button>
-                          ) : f.documento ? (
-                            <Link
-                              to={abrir(f.solicitud.id, f.documento.id)}
-                              className="font-semibold text-primary underline-offset-2 hover:underline"
-                              title="Abrir el documento"
-                            >
-                              <Resaltado texto={f.documento.codigoDocumento ?? f.documento.codigoBarras} palabras={buscadas} />
-                              {pestana === 'digitalizacion' && f.documento.pdf && <ConPdf />}
-                            </Link>
-                          ) : sePuedeRegistrar(f) ? (
-                            <Link to={abrir(f.solicitud.id)} className="font-sans font-semibold whitespace-nowrap text-primary underline-offset-2 hover:underline">
-                              Registrar documento
-                            </Link>
                           ) : (
-                            '—'
+                            (enlaceDelDocumento ?? '—')
                           )}
                         </td>
                         <td className="min-w-48 px-3 py-3">

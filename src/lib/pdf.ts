@@ -35,6 +35,21 @@ export async function paginasDelPdf(archivo: File): Promise<number> {
   }
 }
 
+/** El texto que el PDF ya trae escrito, página por página. En un escaneo (solo imagen) sale vacío. */
+export async function textoDeLasPaginas(archivo: File): Promise<string[]> {
+  const { documento, cerrar } = await abrirPdf(archivo)
+  try {
+    const paginas: string[] = []
+    for (let numero = 1; numero <= documento.numPages; numero++) {
+      const { items } = await (await documento.getPage(numero)).getTextContent()
+      paginas.push(items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : '')).join('').trim())
+    }
+    return paginas
+  } finally {
+    await cerrar()
+  }
+}
+
 export type TipoDeArchivo = 'pdf' | 'imagen' | 'otro'
 
 /** Lo que el navegador sabe mostrar: PDF con pdf.js e imágenes PNG o JPG. El resto (TIFF) necesita una vista previa. */

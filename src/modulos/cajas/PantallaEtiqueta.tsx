@@ -1,9 +1,8 @@
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
-import JsBarcode from 'jsbarcode'
 import { Download, FileText, HardDrive, Printer, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EncabezadoPagina } from '@/components/comunes/EncabezadoPagina'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
@@ -17,6 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConsulta } from '@/hooks/useConsulta'
 import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { normalizarTexto } from '@/lib/texto'
+import { tramo } from '@/lib/tramo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { crearPdfDeEtiquetas, type EtiquetaParaPdf } from '@/lib/pdf-de-etiquetas'
@@ -35,11 +35,13 @@ import {
   seleccionPorOmision,
   type SeleccionDeEtiquetas,
 } from '../documentos/etiquetasDeSolicitud'
+import { ordenarPorFamilia } from '../solicitudes/familiaDeDocumentos'
+import { ESTILO_DE_IMPRESION, EtiquetaConCodigo, pdfDeEtiqueta, TAMANOS } from './EtiquetaConCodigo'
 import { PanelDeSeleccionDeEtiquetas } from '../documentos/SeleccionDeEtiquetas'
 import { listarCocidos } from './cocidos'
 import { FiltroDeGerencia } from './FiltroDeGerencia'
 import { EstadoDeImpresion, TablaDeEtiquetas } from './TablaDeEtiquetas'
-import { etapaVisibleDeEtiqueta, filtrarDocumentosParaEtiquetas, type OrigenEtiqueta } from './filtrarEtiquetas'
+import { etapaVisibleDeEtiqueta, filtrarDocumentosParaEtiquetas } from './filtrarEtiquetas'
 import { colorDeEtapaPorNombre } from '../inicio/etapas'
 
 type TipoEtiqueta = 'documento' | 'solicitud' | 'caja' | 'contenedor'
@@ -51,13 +53,6 @@ const TAMANO_POR_DEFECTO: Record<TipoEtiqueta, { ancho: number; alto: number }> 
   caja: { ancho: 100, alto: 50 },
   contenedor: { ancho: 70, alto: 35 },
 }
-
-/** Medidas de papel de uso real; «Otro» deja escribirlas. */
-const TAMANOS = [
-  { id: '70x35', etiqueta: 'Estándar · 70 × 35 mm', ancho: 70, alto: 35 },
-  { id: '60x34', etiqueta: 'Documento o cosido · 60 × 34 mm', ancho: 60, alto: 34 },
-  { id: '100x50', etiqueta: 'Caja · 100 × 50 mm', ancho: 100, alto: 50 },
-] as const
 
 const LIMITES = { anchoMin: 40, anchoMax: 200, altoMin: 25, altoMax: 150 }
 
@@ -112,7 +107,7 @@ export function PantallaEtiqueta() {
   const [codigo, setCodigo] = useState(() => paramDoc ?? '')
   const [documentosMarcados, setDocumentosMarcados] = useState<ReadonlySet<string>>(() => new Set(paramDoc ? [paramDoc] : []))
   const [busquedaDocumentos, setBusquedaDocumentos] = useState('')
-  const [origenDocumentos, setOrigenDocumentos] = useState<OrigenEtiqueta>('todos')
+  const [rango, setRango] = useState({ desde: '', hasta: '' })
   // Si la persona no cambia las medidas, se usan las del tipo de etiqueta.
   const [medidas, setMedidas] = useState<{ ancho: number; alto: number } | null>(null)
   const [otroTamano, setOtroTamano] = useState(false)
@@ -158,27 +153,30 @@ export function PantallaEtiqueta() {
     return (id: string) => m.get(id) ?? id
   }, [gerencias])
 
+  // Las etiquetas son solo de lo físico: lo digital no aparece aquí. En orden de código, para poder imprimir por rango.
+  const documentosFisicos = useMemo(() => ordenarPorFamilia((consultaDocs.datos ?? []).filter((d) => d.formato === 'fisico')), [consultaDocs.datos])
+
   const documento = useMemo(
     () =>
       tipo === 'documento'
-        ? (consultaDocs.datos ?? []).find((d) => d.codigoBarras === codigo || d.id === codigo)
+        ? documentosFisicos.find((d) => d.codigoBarras === codigo || d.id === codigo)
         : undefined,
-    [consultaDocs.datos, codigo, tipo],
+    [documentosFisicos, codigo, tipo],
   )
   const impresionDe = (clave: string) => impresiones.get(clave) ?? null
   const subarbol = gerenciaFiltrada ? idsConSubareas(gerenciaFiltrada, gerencias) : null
   const deLaGerencia = (gerenciaId: string) => !subarbol || subarbol.has(gerenciaId)
   const pasaImpresion = (pendientes: boolean) => filtroImpresion === 'todas' || (filtroImpresion === 'pendientes') === pendientes
-  const claveDeFiltro = `${busquedaDocumentos}|${origenDocumentos}|${filtroImpresion}|${gerenciaFiltrada}`
-  const documentosParaTabla = filtrarDocumentosParaEtiquetas(consultaDocs.datos ?? [], consultaSolicitudes.datos ?? [], busquedaDocumentos, origenDocumentos).filter(
+  const claveDeFiltro = `${busquedaDocumentos}|${filtroImpresion}|${gerenciaFiltrada}`
+  const documentosParaTabla = filtrarDocumentosParaEtiquetas(documentosFisicos, consultaSolicitudes.datos ?? [], busquedaDocumentos, 'todos').filter(
     (d) => deLaGerencia(d.gerenciaId) && pasaImpresion(impresionDe(`documento:${d.id}`) === null),
   )
   const paginasDeDocumentos = usePaginas(documentosParaTabla, claveDeFiltro)
   /** ¿Coincide con lo escrito arriba? Todas las palabras, sin mirar tildes ni mayúsculas. */
   const coincide = (texto: string) => normalizarTexto(busquedaDocumentos).split(/\s+/).filter(Boolean).every((p) => normalizarTexto(texto).includes(p))
   const documentosSeleccionados = useMemo(
-    () => (consultaDocs.datos ?? []).filter((item) => documentosMarcados.has(item.id) || documentosMarcados.has(item.codigoBarras)),
-    [consultaDocs.datos, documentosMarcados],
+    () => documentosFisicos.filter((item) => documentosMarcados.has(item.id) || documentosMarcados.has(item.codigoBarras)),
+    [documentosFisicos, documentosMarcados],
   )
 
   useEffect(() => {
@@ -196,7 +194,7 @@ export function PantallaEtiqueta() {
 
   // Todo lo que tiene cada solicitud para etiquetar: sus documentos (cada adjunto después de su principal), sus cosidos y sus cajas.
   const deCadaSolicitud = (consultaSolicitudes.datos ?? [])
-    .filter((x) => x.estado !== 'cancelada')
+    .filter((x) => x.estado !== 'cancelada' && x.formato === 'fisico')
     .map((solicitud) => {
       const etiquetas = etiquetasDeLosDocumentos((consultaDocs.datos ?? []).filter((d) => d.solicitudId === solicitud.id))
       const resumen = resumirEtiquetas(etiquetas, registrosDeCocidos, impresiones)
@@ -348,6 +346,15 @@ export function PantallaEtiqueta() {
     setConFamilia(false)
   }
 
+  /** Marca solo los documentos del número `desde` al número `hasta` de la lista que se está viendo. */
+  const documentosDelRango = tramo(documentosParaTabla, Number(rango.desde), Number(rango.hasta))
+  function marcarRango() {
+    if (!documentosDelRango) return
+    setDocumentosMarcados(new Set(documentosDelRango.map((d) => d.id)))
+    setCodigo(documentosDelRango.length === 1 ? documentosDelRango[0]!.id : '')
+    setConFamilia(false)
+  }
+
   const conCambio = (actual: ReadonlySet<string>, ids: readonly string[], marcar: boolean) => {
     const siguiente = new Set(actual)
     for (const id of ids) {
@@ -410,7 +417,6 @@ export function PantallaEtiqueta() {
     .filter(({ solicitud, resumen }) => {
       const faltan = Object.values(resumen).reduce((n, g) => n + g.sinImprimir, 0)
       return (
-        (origenDocumentos === 'todos' || solicitud.formato === origenDocumentos) &&
         deLaGerencia(solicitud.gerenciaId) &&
         pasaImpresion(faltan > 0) &&
         coincide(`${solicitud.codigoGenerico} ${solicitud.solicitante} ${nombreGerencia(solicitud.gerenciaId)} ${gerenciaCorta(solicitud.gerenciaId)} ${solicitud.observaciones ?? ''}`)
@@ -557,17 +563,6 @@ export function PantallaEtiqueta() {
                 <TabsTrigger value="impresas" className="data-[state=active]:text-primary">Impresas</TabsTrigger>
               </TabsList>
             </Tabs>
-            {/* Cajas y cosidos son siempre físicos. */}
-            {(tipo === 'documento' || tipo === 'solicitud') && (
-              <Tabs value={origenDocumentos} onValueChange={(valor) => setOrigenDocumentos(valor as OrigenEtiqueta)}>
-                <TabsList className="grid w-48 grid-cols-3" aria-label="Origen">
-                  <TabsTrigger value="todos" className="data-[state=active]:text-primary">Todos</TabsTrigger>
-                  <TabsTrigger value="fisico" className="data-[state=active]:text-primary">Físico</TabsTrigger>
-                  <TabsTrigger value="digital" className="data-[state=active]:text-primary">Digital</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            )}
-
             <div className="flex items-center gap-2">
               <Label htmlFor="tamano-etiqueta" className="text-xs text-muted-foreground">Tamaño:</Label>
               <Select
@@ -723,6 +718,35 @@ export function PantallaEtiqueta() {
                 {documentosMarcados.size} seleccionado(s)
               </span>
             </div>
+            <form
+              className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground"
+              onSubmit={(e) => {
+                e.preventDefault()
+                marcarRango()
+              }}
+            >
+              Por rango: del
+              {(['desde', 'hasta'] as const).map((extremo) => (
+                <Fragment key={extremo}>
+                  {extremo === 'hasta' && 'al'}
+                  <Input
+                    inputMode="numeric"
+                    aria-label={extremo === 'desde' ? 'Desde el número' : 'Hasta el número'}
+                    className="h-7 w-16 text-center text-xs tabular-nums"
+                    value={rango[extremo]}
+                    onChange={(e) => setRango((actual) => ({ ...actual, [extremo]: e.target.value.replace(/\D/g, '') }))}
+                  />
+                </Fragment>
+              ))}
+              <Button type="submit" variant="outline" size="xs" disabled={!documentosDelRango}>
+                Marcar rango
+              </Button>
+              {rango.desde && rango.hasta && !documentosDelRango && (
+                <span role="alert" className="text-destructive">
+                  Escribe un rango entre 1 y {documentosParaTabla.length}.
+                </span>
+              )}
+            </form>
             {documentosDeSeleccion.length >= 1 && documentosMarcados.size === 1 && documento && familiaDelDoc.length > 1 && (
               <label className="flex items-start gap-2 border-b px-4 py-3 text-sm">
                 <Checkbox checked={conFamilia} onCheckedChange={(valor) => setConFamilia(valor === true)} className="mt-0.5" />
@@ -744,6 +768,7 @@ export function PantallaEtiqueta() {
                     <thead className="sticky top-0 z-20 border-b bg-muted text-xs text-muted-foreground">
                       <tr>
                         <th className="w-10 bg-muted px-3 py-2"><span className="sr-only">Seleccionar</span></th>
+                        <th className="w-10 bg-muted px-1 py-2">N.º</th>
                         <th className="w-[20%] bg-muted px-2 py-2">Cód. documento</th>
                         <th className="w-[38%] bg-muted px-2 py-2">Documento / Solicitud</th>
                         <th className="w-[16%] bg-muted px-2 py-2">Origen</th>
@@ -771,6 +796,7 @@ export function PantallaEtiqueta() {
                                 onCheckedChange={(valor) => alternarDocumento(fila.id, valor === true)}
                               />
                             </td>
+                            <td className="px-1 py-2 text-xs text-muted-foreground tabular-nums">{documentosParaTabla.indexOf(fila) + 1}</td>
                             <td className="whitespace-nowrap px-2 py-2 font-mono text-xs font-semibold text-primary">
                               {fila.codigoBarras}
                             </td>
@@ -893,75 +919,12 @@ export function PantallaEtiqueta() {
       {/* Versión de impresión */}
       {puedeImprimir && (
         <div className="hoja-de-etiquetas hidden print:flex">
-          {/*
-            Las etiquetas van una al lado de otra desde arriba, en el papel que tenga la impresora.
-            Sin margen de página, el navegador no agrega la fecha ni la dirección web.
-          */}
-          <style>
-            {'@page { margin: 0; } .hoja-de-etiquetas { flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 4mm; padding: 10mm 5mm; box-decoration-break: clone; } .hoja-de-etiquetas > * { break-after: auto !important; break-inside: avoid; }'}
-          </style>
+          <style>{ESTILO_DE_IMPRESION}</style>
           {marcadas.map((i) => (
             <Fragment key={i.clave}>{i.nodo}</Fragment>
           ))}
         </div>
       )}
-    </div>
-  )
-}
-
-// ---------- Componentes de etiqueta ----------
-
-/** Así rotula el cliente todas sus etiquetas: solo el texto, sin logo. */
-const MARCA_EN_LA_ETIQUETA = 'PETROBRAS'
-
-const pdfDeEtiqueta = (codigo: string): EtiquetaParaPdf => ({ cabecera: MARCA_EN_LA_ETIQUETA, codigo, lineas: [] })
-
-/** Medidas del diseño de referencia, en milímetros: todo lo demás se escala a partir de ellas. */
-const BASE_ANCHO_MM = 60
-const BASE_ALTO_MM = 34
-
-/**
- * La etiqueta, igual para documentos, cajas y cosidos: el nombre de la empresa, el código de barras y su número. El diseño
- * está pensado para 60 x 34 mm y se escala si el papel es de otra medida.
- */
-function EtiquetaConCodigo({ codigo, nombre, anchoMm, altoMm }: { codigo: string; /** Qué es, para los lectores de pantalla. */ nombre: string; anchoMm: number; altoMm: number }) {
-  const svgRef = useRef<SVGSVGElement>(null)
-  const escala = Math.min(anchoMm / BASE_ANCHO_MM, altoMm / BASE_ALTO_MM)
-  const pt = (tamano: number) => `${(tamano * escala).toFixed(2)}pt`
-  const mm = (tamano: number) => `${(tamano * escala).toFixed(2)}mm`
-
-  useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    try {
-      JsBarcode(svg, codigo, { format: 'CODE128', width: 2, height: 40, displayValue: false, margin: 0 })
-      // Que las barras ocupen todo el ancho disponible y el alto que se les da, sea cual sea el tamaño.
-      const ancho = svg.getAttribute('width')
-      const alto = svg.getAttribute('height')
-      if (ancho && alto) svg.setAttribute('viewBox', `0 0 ${parseFloat(ancho)} ${parseFloat(alto)}`)
-      svg.removeAttribute('width')
-      svg.removeAttribute('height')
-      svg.setAttribute('preserveAspectRatio', 'none')
-    } catch {
-      // código inválido: no renderizar
-    }
-  }, [codigo])
-
-  return (
-    <div
-      className="flex flex-col justify-center overflow-hidden border border-gray-800 bg-white font-mono text-black break-after-page last:break-after-auto"
-      style={{ width: `${anchoMm}mm`, height: `${altoMm}mm`, padding: mm(1.5), gap: mm(0.7) }}
-      role="img"
-      aria-label={nombre}
-    >
-      <p className="flex-none text-center font-bold leading-none tracking-[0.2em]" style={{ fontSize: pt(11) }}>
-        {MARCA_EN_LA_ETIQUETA}
-      </p>
-      {/* Margen en blanco a los lados: los lectores lo necesitan para reconocer dónde empieza el código. */}
-      <svg ref={svgRef} className="block flex-none self-center" style={{ height: mm(17), width: `calc(100% - ${mm(6)})` }} aria-hidden />
-      <p className="flex-none text-center font-bold leading-none tracking-wider" style={{ fontSize: pt(12) }}>
-        {codigo}
-      </p>
     </div>
   )
 }

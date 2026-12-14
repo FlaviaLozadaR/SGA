@@ -22,7 +22,7 @@ import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { COLOR_ETAPA, ETAPAS, type Etapa } from '../inicio/etapas'
-import { gerenciasVisibles, veTodo } from '@/modelo/reglas/visualizacion'
+import { contenidosVisibles, gerenciasConVerImagen, gerenciasVisibles, veTodo } from '@/modelo/reglas/visualizacion'
 import { anioDeGestion } from './busqueda'
 import { buscar, delMismoContrato, empresaDe, numeroDeContrato, palabrasBuscadas, relacionados, SIN_FILTROS, type FiltrosDelBuscador } from './motorDeBusqueda'
 import { descargarDoc } from './descargarDocumento'
@@ -59,12 +59,12 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
     const [cajas, contenidos] = await Promise.all([listarTodo(servicios.cajas), servicios.documentos.contenidos()])
     // «Ver imagen» es un permiso por gerencia (y sus subáreas) que se da en Configuración. El administrador siempre puede.
     const permisos = rol === 'administrador' ? null : await listarTodo(servicios.permisos, { filtros: { usuarioId: usuario.id } })
-    const verImagen = permisos ? new Set(permisos.filter((p) => p.verImagen).flatMap((p) => [...idsConSubareas(p.gerenciaId, gerencias)])) : null
+    const verImagen = permisos ? gerenciasConVerImagen(permisos, gerencias) : null
     const visibles = gerenciasVisibles(rol, permisos ?? [], gerencias)
     const [todos, solicitudes] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes)])
     const documentos = todos.filter((d) => (!soloPublicados || d.estado === 'publicado') && (!visibles || visibles.has(d.gerenciaId)))
     const gerenciaId = permisos?.find((p) => p.principal)?.gerenciaId ?? null
-    return { cajas, contenidos, documentos, solicitudes, gerenciaId, visibles, verImagen }
+    return { cajas, contenidos: contenidosVisibles(contenidos, documentos, verImagen), documentos, solicitudes, gerenciaId, visibles, verImagen }
   }, `buscador:${soloPublicados ? 'publicados' : esGestor ? 'gestor' : rol}:${usuario.id}`)
 
   const datos = consulta.datos

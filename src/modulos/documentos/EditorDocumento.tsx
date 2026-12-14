@@ -873,7 +873,7 @@ export function EditorDocumento({ solicitud, documento: documentoInicial, padre,
                     </Button>
                   </>
                 )}
-                {!documento ? (
+                {documento?.formato === 'digital' ? null : !documento ? (
                   <Button type="button" variant="outline" disabled title="Guarda el documento para que el sistema le asigne su código de barras.">
                     <Printer aria-hidden />
                     Imprimir código de barras

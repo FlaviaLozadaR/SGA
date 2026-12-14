@@ -1,4 +1,4 @@
-import { ACCION_CORREGIR_RECOLECCION, esArchivoFinal, solicitudSegunDocumento, type Documento, type EventoHistorial, type Id, type Solicitud } from '@/modelo'
+import { ACCION_CORREGIR_RECOLECCION, ACCION_TRANSCRIBIR, esArchivoFinal, solicitudSegunDocumento, type Documento, type EventoHistorial, type Id, type Solicitud } from '@/modelo'
 import { etapaDe, etapaDelDocumento, type Etapa } from './etapasDelFlujo'
 
 /**
@@ -16,7 +16,7 @@ export interface FilaDeOperaciones {
 }
 
 // Corregir un dato de la recolección no es avanzar: el tiempo de la etapa sigue contando igual.
-const ultimoCambio = (eventos: readonly EventoHistorial[]) => eventos.reduce((max, e) => (e.accion !== ACCION_CORREGIR_RECOLECCION && e.fecha > max ? e.fecha : max), '')
+const ultimoCambio = (eventos: readonly EventoHistorial[]) => eventos.reduce((max, e) => (e.accion !== ACCION_CORREGIR_RECOLECCION && e.accion !== ACCION_TRANSCRIBIR && e.fecha > max ? e.fecha : max), '')
 
 /** El código sin el prefijo «SOL-» de los datos anteriores, para ordenar `2026-0150` y `SOL-2026-0149` en la misma lista. */
 export const claveDeCodigo = (codigo: string) => codigo.replace(/^SOL-/, '')

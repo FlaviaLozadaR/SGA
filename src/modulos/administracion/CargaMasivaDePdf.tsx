@@ -9,6 +9,7 @@ import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useActor } from '@/sesion/sesion'
 import { contarPaginasDelPdf, destinoDelPdf, motivoDeRechazo } from './cargaDePdf'
+import { leerTextoDelPdf } from './leerTextoDelPdf'
 import { guardarPdfEnEsteComputador } from './pdfEnEsteComputador'
 
 interface Resultado {
@@ -40,7 +41,9 @@ export function CargaMasivaDePdf({ alTerminar, children }: { alTerminar: () => v
         if (!motivo && 'documento' in destino) {
           const d = destino.documento
           try {
-            await servicios.documentos.cargarPdf(d.id, { nombre: archivo.name, tamano: archivo.size, paginas: await contarPaginasDelPdf(archivo) }, actor)
+            const cargado = await servicios.documentos.cargarPdf(d.id, { nombre: archivo.name, tamano: archivo.size, paginas: await contarPaginasDelPdf(archivo) }, actor)
+            // El texto se lee aparte: la carga no espera al OCR. Si falla, se puede pedir desde la pestaña Imagen.
+            void leerTextoDelPdf(cargado, archivo, actor).catch(() => {})
             await guardarPdfEnEsteComputador(d.id, archivo).catch(() => {})
             solicitud = { id: d.solicitudId, documentoId: d.id, codigo: solicitudes.find((s) => s.id === d.solicitudId)?.codigoGenerico ?? codigoParaElPdf(d) }
           } catch (e) {

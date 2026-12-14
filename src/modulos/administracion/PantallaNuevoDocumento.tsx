@@ -1,4 +1,4 @@
-import { Check, ChevronDown, FileText, Files, HardDrive, Link2, Plus, ScanLine, TriangleAlert, Undo2, Eye, X } from 'lucide-react'
+import { Check, ChevronDown, FileText, Files, HardDrive, Link2, Plus, Printer, ScanLine, TriangleAlert, Undo2, Eye, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -23,6 +23,8 @@ import { subtipoDe } from '@/lib/tiposDocumentales'
 import { normalizarTexto } from '@/lib/texto'
 import { BotonVolver } from '@/components/comunes/BotonVolver'
 import { listarCocidos } from '../cajas/cocidos'
+import { DialogoImprimirEtiquetas } from '../cajas/DialogoImprimirEtiquetas'
+import { ordenarPorFamilia } from '../solicitudes/familiaDeDocumentos'
 import { guardarArchivoDelRegistro, obtenerArchivoDelRegistro } from '../documentos/archivoDelRegistro'
 import { descriptoresDelTipo } from '../documentos/campos'
 import { sugerenciasDelOcr } from '../documentos/sugerencias'
@@ -142,6 +144,7 @@ export function PantallaNuevoDocumento() {
   const [enviandoAlArchivo, setEnviandoAlArchivo] = useState(false)
   const [terminandoIngreso, setTerminandoIngreso] = useState(false)
   const [devolviendo, setDevolviendo] = useState(false)
+  const [imprimiendo, setImprimiendo] = useState(false)
   const [pestana, setPestana] = useState<'datos' | 'imagen'>(parametros.get('ver') === 'imagen' ? 'imagen' : 'datos')
   const [error, setError] = useState<unknown>(null)
 
@@ -394,6 +397,22 @@ export function PantallaNuevoDocumento() {
   const faltaDescripcion = (valores.titulo ?? '').trim() === ''
   /** Con la entrega completa no se agregan documentos: solo se corrigen los que ya están. */
   const sinCupo = solicitudBase && !documentoEditado ? motivoSinCupo(solicitudBase, documentosDeLaSolicitud.length) : null
+
+  // Etiquetas: solo de lo físico, y solo de lo ya registrado (el código de barras se asigna al guardar).
+  const paraEtiquetar = ordenarPorFamilia(documentosDeLaSolicitud.filter((d) => d.formato === 'fisico'))
+  const botonImprimir = solicitudBase?.formato === 'fisico' && (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      aria-label="Imprimir etiquetas"
+      onClick={() => setImprimiendo(true)}
+      disabled={paraEtiquetar.length === 0}
+      title={paraEtiquetar.length === 0 ? 'Guarda un documento para poder imprimir su etiqueta.' : 'Imprimir etiquetas'}
+    >
+      <Printer aria-hidden />
+    </Button>
+  )
   // Enviar solo algunos: se marcan en la lista y van juntos los que están en la misma etapa.
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set())
   const [enviandoMarcados, setEnviandoMarcados] = useState(false)
@@ -529,8 +548,9 @@ export function PantallaNuevoDocumento() {
   const quienDigitaliza = responsablesPosibles.some((u) => u.id === solicitud?.responsableId) ? (solicitud?.responsableId ?? '') : ''
 
   async function cargarPdf(documento: Documento, archivo: File, paginas: number | null) {
-    await servicios.documentos.cargarPdf(documento.id, { nombre: archivo.name, tamano: archivo.size, paginas }, actor)
+    const cargado = await servicios.documentos.cargarPdf(documento.id, { nombre: archivo.name, tamano: archivo.size, paginas }, actor)
     consulta.reintentar()
+    return cargado
   }
 
   async function quitarPdf(documento: Documento) {
@@ -1005,6 +1025,7 @@ export function PantallaNuevoDocumento() {
                   )}
 
                   <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
+                    {!motivoSoloLectura && botonImprimir}
                     {!enControlDeCalidad && (
                       <>
                         <Button type="button" variant="outline" onClick={() => { limpiar(); descartar() }} disabled={guardando}>
@@ -1048,6 +1069,9 @@ export function PantallaNuevoDocumento() {
                 </fieldset>
               )}
               </Bloqueable>
+              {/* En modo lectura el formulario no responde: imprimir las etiquetas sigue disponible, aparte. */}
+              {motivoSoloLectura && botonImprimir && <div className="flex justify-end">{botonImprimir}</div>}
+              {imprimiendo && <DialogoImprimirEtiquetas documentos={paraEtiquetar} alCerrar={() => setImprimiendo(false)} />}
             </section>
 
             {/* 4. Estado en el flujo y responsable */}
@@ -1146,6 +1170,7 @@ export function PantallaNuevoDocumento() {
           documentosQueAdmiten={documentosDeLaSolicitud.filter((d) => d.estado === 'por_digitalizar' || d.estado === 'en_digitalizacion')}
           alCargar={cargarPdf}
           alQuitar={quitarPdf}
+          alTranscribir={consulta.reintentar}
           documentos={documentosDeLaSolicitud}
           alElegir={(id) => {
             elegirDocumento(id)

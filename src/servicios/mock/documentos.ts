@@ -19,6 +19,7 @@ import {
   estadoTrasRegistrar,
   motivoNoPermitidoDocumento,
   motivoSinCupo,
+  ACCION_TRANSCRIBIR,
   codigoParaElPdf,
   pdfEsDelDocumento,
   solicitudSegunDocumento,
@@ -573,17 +574,40 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
         return structuredClone(encontrarDuplicados(datos, almacen.datos.documentos, tipo, excluirId))
       })
     },
+    guardarTranscripcion(id, pdf, transcripcion, actor) {
+      return demora(() =>
+        almacen.transaccion(['documentos', 'historial'], () => {
+          if (!esOperativo(actor.rol)) throw accionNoPermitida('Solo el equipo de archivo transcribe un PDF.')
+          const documento = almacen.datos.documentos.find((d) => d.id === id)
+          if (!documento) throw noEncontrado('No se encontró el documento.')
+          if (documento.pdf?.nombre !== pdf.nombre || documento.pdf.fecha !== pdf.fecha) return
+          // Se guarda en el navegador: de un PDF muy largo, solo lo que entra.
+          let quedan = MAXIMO_DE_LETRAS_TRANSCRITAS
+          const paginas = transcripcion.paginas.map((texto) => {
+            const cabe = texto.slice(0, quedan)
+            quedan -= cabe.length
+            return cabe
+          })
+          almacen.datos.documentos = almacen.datos.documentos.map((d) => (d.id === id ? { ...d, pdf: { ...d.pdf!, transcripcion: { paginas, origen: transcripcion.origen } } } : d))
+          auditor('documento', id, actor, { accion: ACCION_TRANSCRIBIR, valorAnterior: null, valorNuevo: pdf.nombre, detalle: transcripcion.origen === 'ocr' ? 'Leído con OCR.' : 'Texto del propio PDF.' })
+        }),
+      )
+    },
+
     imprimirEtiqueta(id, actor) {
       return demora(() =>
         almacen.transaccion(['historial'], () => {
           const doc = almacen.datos.documentos.find((d) => d.id === id)
           if (!doc) throw noEncontrado('El documento no existe.')
+          if (doc.formato === 'digital') throw accionNoPermitida('Las etiquetas son solo para documentos físicos.')
           auditor('documento', id, actor, { accion: 'Imprimió etiqueta', valorAnterior: null, valorNuevo: doc.codigoBarras })
         }),
       )
     },
   }
 }
+
+const MAXIMO_DE_LETRAS_TRANSCRITAS = 60_000
 
 function siguienteId(documentos: readonly Documento[]): Id {
   const numeros = documentos.map((d) => Number(/^d-(\d+)$/.exec(d.id)?.[1] ?? 0))

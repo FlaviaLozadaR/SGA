@@ -75,3 +75,25 @@ export function puedeConsultarDocumento(
   if (principal && idsConSubareas(principal.gerenciaId, gerencias).has(solicitud.gerenciaId)) return true
   return visibles.has(documento.gerenciaId)
 }
+
+/** Las gerencias (con sus subáreas) en las que estos permisos dan «Ver imagen». */
+export const gerenciasConVerImagen = (permisos: readonly Pick<Permiso, 'gerenciaId' | 'verImagen'>[], gerencias: readonly Gerencia[]): Set<Id> =>
+  new Set(permisos.filter((p) => p.verImagen).flatMap((p) => [...idsConSubareas(p.gerenciaId, gerencias)]))
+
+/**
+ * El texto en el que busca cada documento: el transcrito de su PDF o, si no tiene, el de ejemplo. La transcripción es tan
+ * reservada como la imagen: sin «Ver imagen» en su gerencia no se busca en ella ni se muestra. `null`: puede ver todas.
+ */
+export function contenidosVisibles(
+  contenidos: Readonly<Record<Id, string>>,
+  documentos: readonly Pick<Documento, 'id' | 'gerenciaId' | 'pdf'>[],
+  verImagen: ReadonlySet<Id> | null,
+): Record<Id, string> {
+  const resultado: Record<Id, string> = { ...contenidos }
+  for (const d of documentos) {
+    if (!d.pdf?.transcripcion) continue
+    if (verImagen && !verImagen.has(d.gerenciaId)) delete resultado[d.id]
+    else resultado[d.id] = d.pdf.transcripcion.paginas.join('\n')
+  }
+  return resultado
+}

@@ -56,6 +56,16 @@ export interface DespachoExterno {
   responsableId?: Id
 }
 
+export interface TranscripcionDelPdf {
+  /** Un texto por página, en orden. */
+  paginas: string[]
+  /** `pdf`: el archivo ya traía su texto. `ocr`: se leyó de la imagen y puede tener errores. */
+  origen: 'pdf' | 'ocr'
+}
+
+/** La acción del historial; no cuenta como un cambio del documento para los tiempos. */
+export const ACCION_TRANSCRIBIR = 'Transcribió el PDF'
+
 /** El PDF que se carga en Digitalización: solo PDF. */
 export interface PdfDelDocumento {
   nombre: string
@@ -65,6 +75,8 @@ export interface PdfDelDocumento {
   paginas: number | null
   subidoPorId: Id
   fecha: FechaHoraISO
+  /** El texto que se leyó del PDF, para buscarlo. Al reemplazar o quitar el PDF se va con él. */
+  transcripcion?: TranscripcionDelPdf
 }
 
 export const CLASES_DOCUMENTO = ['fiscalizacion', 'contrato'] as const
