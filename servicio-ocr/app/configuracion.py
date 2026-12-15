@@ -3,11 +3,11 @@
 import os
 from pathlib import Path
 
-# Solo esta máquina: el servicio no queda expuesto a la red.
-HOST = "127.0.0.1"
-PUERTO = int(os.environ.get("OCR_PUERTO", "8765"))
+# Por defecto solo esta máquina. En un servidor (Render) se pone OCR_HOST=0.0.0.0 y el puerto lo da PORT.
+HOST = os.environ.get("OCR_HOST", "127.0.0.1")
+PUERTO = int(os.environ.get("PORT") or os.environ.get("OCR_PUERTO", "8765"))
 
-# Únicos orígenes que pueden llamarlo desde un navegador: el frontend local.
+# Únicos orígenes que pueden llamarlo desde un navegador: el frontend local y, si se aloja, el de Vercel.
 ORIGENES_PERMITIDOS = os.environ.get(
     "OCR_ORIGENES", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")

@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: sga-ocr
+    runtime: docker
+    rootDir: servicio-ocr
+    plan: starter   # el gratis (512 MB) suele quedarse corto para el modelo
+    healthCheckPath: /salud
+    envVars:
+      - key: OCR_ORIGENES
+        value: https://REEMPLAZAR-por-tu-dominio.vercel.app

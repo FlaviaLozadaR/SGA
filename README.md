@@ -49,14 +49,14 @@ Las pantallas pendientes ya tienen ruta y menú, muestran en qué parte se const
 Las pantallas solo conocen la interfaz `OcrService` ([contrato.ts](src/servicios/ocr/contrato.ts)): recibe un archivo y devuelve los campos propuestos con su confianza, si requieren revisión y su posición en la página, más el código de barras y el texto leído.
 
 - **Parte 1:** `OcrSimulado`, con datos de ejemplo. No lee el archivo.
-- **Parte 4A (hecha):** servicio real en [servicio-ocr/](servicio-ocr/README.md) (FastAPI + RapidOCR), que corre solo en este computador. Lo usa `OcrReal`.
+- **Parte 4A (hecha):** servicio real en [servicio-ocr/](servicio-ocr/README.md) (FastAPI + RapidOCR), que corre en este computador o alojado (Render, ver `render.yaml`). Lo usa `OcrReal`.
 - **Parte 4B (hecha):** la pantalla de Registro ([src/modulos/documentos](src/modulos/documentos)) muestra estos campos como sugerencias con su confianza y se validan ahí. El servicio usa el modelo latino de PP-OCRv5 y corrige los proveedores con el catálogo; las cifras comparadas están en su README.
 
 **Cómo se elige.** La variable `VITE_OCR` (ver [.env.example](.env.example)) decide en un solo lugar, [src/servicios/ocr/index.ts](src/servicios/ocr/index.ts): `real` usa el servicio y `simulado` (o vacío) usa los datos de ejemplo. `npm run dev:todo` ya usa `real`.
 
 **Si el servicio no está activo**, con `VITE_OCR=real` el frontend cae solo al simulado y muestra un aviso discreto. La demo nunca se rompe, y el resultado dice que es simulado (`simulado: true`) para no presentar datos de ejemplo como leídos. Un archivo ilegible o un tipo desconocido **no** caen al simulado: se informan, porque no son una caída del servicio.
 
-**Ningún documento sale del computador:** el servicio escucha solo en `127.0.0.1`, no usa la nube y no guarda los archivos. Para cambiar el motor de OCR o las plantillas por tipo documental, ver el [README del servicio](servicio-ocr/README.md).
+**Dónde corre:** por defecto escucha solo en `127.0.0.1` y los documentos no salen del computador. Alojado en Render (`OCR_HOST=0.0.0.0`, `OCR_ORIGENES` con la dirección de Vercel) los documentos viajan a ese servidor: usar solo documentos de ejemplo. Para cambiar el motor de OCR o las plantillas por tipo documental, ver el [README del servicio](servicio-ocr/README.md).
 
 Para verificar una lectura hay una página de desarrollo, `/dev/ocr`, que existe solo con `npm run dev` y no entra al build de producción.
 

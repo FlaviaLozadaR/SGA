@@ -8,7 +8,7 @@ Otros documentos: `README.md` (cómo ejecutar y supuestos por parte; partes de �
 Mockup navegable que simplifica la gestión de archivos del SGA actual: lleva un documento desde que se entrega hasta quedar digitalizado, archivado y buscable. Más adelante TIC podría tomar este frontend como base. El cliente revisa pantalla por pantalla (Juan Carlos y Mariela) y los cambios llegan como capturas y comentarios.
 
 ## Reglas que no se rompen
-- Sin backend real: datos de ejemplo en JSON. Única excepción: el servicio local de OCR y limpieza. Ningún documento sale del computador: sin APIs en la nube.
+- Sin backend real: datos de ejemplo en JSON. Única excepción: el servicio de OCR y limpieza (`servicio-ocr/`), que corre en el computador o alojado (Render, ver `render.yaml`). Con él alojado, los documentos leídos con OCR viajan a ese servidor: en la demo usar solo documentos de ejemplo.
 - Lo marcado como "lectura mía", "inferencia" o sin confirmar es dato de ejemplo editable, nunca regla fija.
 - No usar el logo ni la marca de Petrobras. Única excepción: las etiquetas (documento, caja y cosido) llevan solo el texto «PETROBRAS» arriba, sin logo, el código de barras y su número; nada más (así las rotula el cliente).
 - El código de barras (9 dígitos) lo asigna el sistema, nunca se escribe a mano y es la clave del documento. Códigos de caja de 9 dígitos.
@@ -110,7 +110,7 @@ Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalizació
 
 ## Stack
 - React 19 + TypeScript + Vite (SPA, no Next.js); Tailwind v4 y shadcn/ui; React Router; TanStack Table, Recharts, pdf.js; Vitest.
-- **OCR:** las pantallas solo usan `OcrService` (`servicios/ocr/contrato.ts`). Servicio local en `servicio-ocr/` (FastAPI + RapidOCR, modelo latino, puerto 8765), elegido con `VITE_OCR=real|simulado`; si no responde, cae al simulado. La demo en Vercel usa el simulado.
+- **OCR:** las pantallas solo usan `OcrService` (`servicios/ocr/contrato.ts`). Servicio local en `servicio-ocr/` (FastAPI + RapidOCR, modelo latino, puerto 8765), elegido con `VITE_OCR=real|simulado`; si no responde, cae al simulado. La demo en Vercel usa el simulado, salvo que se definan `VITE_OCR=real` y `VITE_OCR_URL` (dirección https del servicio en Render).
 - Backend y base de datos futuros sin decidir: el modelo debe ser compatible con SQL Server.
 
 | Comando | Para qué |
