@@ -38,6 +38,9 @@ interface Props {
   /** Los pedidos de préstamo, para el botón «Solicitar préstamo» y su estado; al pedir se vuelve a consultar. */
   prestamos: readonly Prestamo[]
   alCambiarPrestamos: () => void
+  /** Si se pasan, el botón de préstamo arma el pedido de la lista en lugar de enviarlo solo. */
+  marcadoParaPrestamo?: boolean
+  alAlternarPrestamo?: () => void
   alCerrar: () => void
 }
 
@@ -65,7 +68,7 @@ function Dato({ etiqueta, children, mono = false }: { etiqueta: string; children
 }
 
 /** El detalle de un documento: quién es, cómo se clasifica, de qué contrato, dónde está y con qué se relaciona. */
-export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, contenido, relacionados, palabras, tipo, codigo, alAbrirRelacionado, delContrato, alVerContrato, alVerDocumento, prestamos, alCambiarPrestamos, alCerrar }: Props) {
+export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, contenido, relacionados, palabras, tipo, codigo, alAbrirRelacionado, delContrato, alVerContrato, alVerDocumento, prestamos, alCambiarPrestamos, marcadoParaPrestamo, alAlternarPrestamo, alCerrar }: Props) {
   const { gerencias, proveedores, usuarios } = useDatosComunes()
   const nombre = (id: Id | null | undefined) => (id ? usuarios.find((u) => u.id === id)?.nombre : undefined)
   const responsableId = solicitud?.estado === 'en_calidad' ? solicitud.responsableId : (solicitud?.responsableId ?? documento.gestorId)
@@ -183,7 +186,7 @@ export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, conten
               {documento.formato === 'digital' ? 'Está en el repositorio digital: no tiene original en papel.' : 'Todavía no tiene caja asignada.'}
             </p>
           )}
-          <PrestamoDelDocumento documento={documento} prestamos={prestamos} alCambiar={alCambiarPrestamos} codigo={codigo(documento)} />
+          <PrestamoDelDocumento documento={documento} prestamos={prestamos} alCambiar={alCambiarPrestamos} codigo={codigo(documento)} marcado={marcadoParaPrestamo} alAlternar={alAlternarPrestamo} />
         </Seccion>
 
         <Seccion icono={UserRound} titulo="Personas">

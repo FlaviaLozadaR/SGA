@@ -1,6 +1,7 @@
-import { Eye, HandHelping, PackageSearch } from 'lucide-react'
+import { Check, Eye, HandHelping, PackageSearch, Route } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
+import { useConsulta } from '@/hooks/useConsulta'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -9,7 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { formatearFechaHora } from '@/lib/fechas'
 import { ETIQUETAS_ESTADO_ITEM_PRESTAMO, ETIQUETAS_ESTADO_PRESTAMO, type Caja, type Documento, type Id, type ItemDePrestamo, type Prestamo } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
-import { servicios } from '@/servicios'
+import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
@@ -34,6 +35,8 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
   const [destino, setDestino] = useState('')
   const [recibe, setRecibe] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  // Todo el recorrido del pedido, de quien lo pidió a quien lo recibe de vuelta (lo que cada paso anotó en el historial).
+  const recorrido = useConsulta(() => listarTodo(servicios.historial, { filtros: { entidad: 'prestamo', entidadId: prestamo.id } }), `recorrido-prestamo:${prestamo.id}:${prestamo.estado}:${prestamo.items.map((i) => i.estado).join('')}`)
   const [retirando, setRetirando] = useState(false)
 
   const hacer = async (accion: () => Promise<unknown>, exito: string | null, falla: string) => {
@@ -157,6 +160,40 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
                 <p className="text-xs text-muted-foreground">
                   {faltan > 0 ? `Faltan ${faltan} de ${prestamo.items.length} por marcar como completos: solo se entrega cuando están todos.` : 'Todos completos: ya se puede entregar.'}
                 </p>
+              )}
+            </section>
+
+            <section className="space-y-2">
+              <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                <Route className="size-3.5 text-primary" aria-hidden />
+                Recorrido del pedido
+              </h3>
+              {(recorrido.datos ?? []).length === 0 ? (
+                <p className="text-xs text-muted-foreground">{recorrido.cargando ? 'Cargando…' : 'Todavía no hay movimientos.'}</p>
+              ) : (
+                <ol className="space-y-0">
+                  {[...(recorrido.datos ?? [])]
+                    // Lo que se guardó antes de que la revisión de cada documento dejara de anotarse no se muestra.
+                    .filter((e) => !/^(Reunió el documento|Marcó el documento|Volvió a poner el documento)/.test(e.accion))
+                    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id))
+                    .map((e, i, todos) => (
+                      <li key={e.id} className="relative flex gap-2.5 pb-2 last:pb-0">
+                        {i < todos.length - 1 && <span className="absolute top-5 left-[9px] h-[calc(100%-1rem)] w-0.5 bg-primary/30" aria-hidden />}
+                        <span className="z-10 grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                          <Check className="size-3" aria-hidden />
+                        </span>
+                        <div className="min-w-0 text-sm">
+                          <p className="leading-5 font-medium">
+                            {e.accion}
+                            {e.detalle && <span className="font-normal text-muted-foreground"> · {e.detalle}</span>}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatearFechaHora(e.fecha)} · {nombre(e.usuarioId)}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                </ol>
               )}
             </section>
           </div>

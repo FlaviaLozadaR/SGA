@@ -63,15 +63,16 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
     <div className="space-y-5">
       <div>
         <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-          {soloMios ? 'Mis préstamos' : 'Préstamos'}
+          {soloMios ? 'Mis préstamos' : 'Solicitudes'}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {soloMios ? 'Los documentos físicos que pediste desde Búsqueda. Si te equivocaste, puedes retirar el pedido mientras no se haya entregado.' : 'Pedidos de documentos físicos que se hacen desde Búsqueda: se reúnen, se entregan y se recibe su devolución.'}
+          {soloMios ? 'Los documentos físicos que pediste desde Búsqueda. Si te equivocaste, puedes retirar el pedido mientras no se haya entregado.' : 'Solicitudes de préstamo de documentos físicos que se hacen desde Búsqueda: se reúnen, se entregan y se recibe su devolución.'}
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Estado del pedido">
-        {([...ESTADOS_PRESTAMO.filter((e) => e !== 'cancelado'), ''] as (EstadoPrestamo | '')[]).map((e) => {
+        {/* Quien pide (Gestor, Usuario) ve solo sus pedidos, todos juntos: sin pestañas por estado. */}
+        {(soloMios ? [] : ([...ESTADOS_PRESTAMO.filter((e) => e !== 'cancelado'), ''] as (EstadoPrestamo | '')[])).map((e) => {
           const activo = estado === e
           return (
             <button
@@ -87,7 +88,7 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
             </button>
           )
         })}
-        <div className="relative ml-auto w-full sm:w-80">
+        <div className={`relative w-full sm:w-80 ${soloMios ? '' : 'ml-auto'}`}>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input type="search" aria-label="Buscar pedidos" placeholder="Buscar por pedido, persona, destino o documento…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </div>

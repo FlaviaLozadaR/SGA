@@ -93,6 +93,13 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
   const enMasFiltros = activos.filter((k) => k !== 'gerenciaId' && k !== 'tipo' && k !== 'origen')
   const hayAlgo = filtros.texto.trim() !== '' || activos.length > 0
   const hallazgos = datos ? buscar(filtros, { ...datos, gerencias, tiposDocumentales, proveedores, usuarios }, 'relevancia', { conContenido }) : []
+  const alternarMarca = (id: Id) =>
+    setMarcados((antes) => {
+      const nuevo = new Set(antes)
+      if (nuevo.has(id)) nuevo.delete(id)
+      else nuevo.add(id)
+      return nuevo
+    })
   const paginas = usePaginas(hallazgos, JSON.stringify({ ...filtros, conContenido }))
   // Solo se puede buscar por dentro en los documentos de los que se leyó el texto.
   const conTexto = (datos?.documentos ?? []).filter((d) => datos?.contenidos[d.id]).length
@@ -278,7 +285,8 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
             <BarraDePrestamo
               documentos={(datos?.documentos ?? []).filter((d) => marcados.has(d.id) && motivoNoSePuedePedir(d, datos?.prestamos ?? []) === null)}
               codigo={codigoDe}
-              alLimpiar={() => setMarcados(new Set())}
+              alQuitar={alternarMarca}
+              alVaciar={() => setMarcados(new Set())}
               alEnviar={() => {
                 setMarcados(new Set())
                 consulta.reintentar()
@@ -302,14 +310,6 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                     <li key={d.id} className="px-4 py-3 hover:bg-muted/30">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-                          {motivoNoSePuedePedir(d, datos?.prestamos ?? []) === null && (
-                            <Checkbox
-                              aria-label={`Marcar ${codigo} para pedirlo prestado`}
-                              title="Marcar para pedirlo prestado junto con otros"
-                              checked={marcados.has(d.id)}
-                              onCheckedChange={(valor) => setMarcados((antes) => { const nuevo = new Set(antes); if (valor === true) nuevo.add(d.id); else nuevo.delete(d.id); return nuevo })}
-                            />
-                          )}
                           <button type="button" onClick={() => setFicha(d.id)} className="text-left text-[15px] font-semibold text-primary hover:underline">
                             <Resaltado texto={d.titulo} palabras={palabras} />
                           </button>
@@ -319,7 +319,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                           </span>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
-                          <PrestamoDelDocumento compacto documento={d} prestamos={datos?.prestamos ?? []} alCambiar={consulta.reintentar} codigo={codigo} />
+                          <PrestamoDelDocumento compacto documento={d} prestamos={datos?.prestamos ?? []} alCambiar={consulta.reintentar} codigo={codigo} marcado={marcados.has(d.id)} alAlternar={() => alternarMarca(d.id)} />
                           <Button type="button" variant="ghost" size="icon-sm" title="Ver detalle" aria-label={`Ver detalle de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setFicha(d.id)}>
                             <Eye aria-hidden />
                           </Button>
@@ -422,6 +422,8 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
               alVerDocumento={puedeVer(elegido) ? () => setImagenDe(elegido) : undefined}
               prestamos={datos.prestamos}
               alCambiarPrestamos={consulta.reintentar}
+              marcadoParaPrestamo={marcados.has(elegido.id)}
+              alAlternarPrestamo={() => alternarMarca(elegido.id)}
               alCerrar={() => setFicha(null)}
             />
           )}

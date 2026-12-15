@@ -172,7 +172,7 @@
           "id": "administracion-tributaria-sociedad",
           "control": "lista",
           "opciones": [
-            "PEB — Petrobras Bolivia S.A.",
+            "PEB",
             "PEB Operaciones",
             "Consorcio San Alberto",
             "Consorcio Sábalo"
@@ -220,7 +220,7 @@
           "id": "administracion-tributaria-sociedad",
           "control": "lista",
           "opciones": [
-            "PEB — Petrobras Bolivia S.A.",
+            "PEB",
             "PEB Operaciones",
             "Consorcio San Alberto",
             "Consorcio Sábalo"
@@ -262,7 +262,7 @@
           "id": "administracion-tributaria-sociedad",
           "control": "lista",
           "opciones": [
-            "PEB — Petrobras Bolivia S.A.",
+            "PEB",
             "PEB Operaciones",
             "Consorcio San Alberto",
             "Consorcio Sábalo"
@@ -567,7 +567,7 @@
           "etiqueta": "Sociedad",
           "control": "lista",
           "opciones": [
-            "PEB — Petrobras Bolivia S.A.",
+            "PEB",
             "PEB Operaciones",
             "Consorcio San Alberto",
             "Consorcio Sábalo"
@@ -1264,7 +1264,7 @@
           "etiqueta": "Sociedad",
           "control": "lista",
           "opciones": [
-            "PEB — Petrobras Bolivia S.A.",
+            "PEB",
             "PEB Operaciones",
             "Consorcio San Alberto",
             "Consorcio Sábalo"

@@ -33,10 +33,6 @@ export function crearRepositorioPrestamos(almacen: Almacen, ahora: () => string)
     almacen.datos.prestamos = almacen.datos.prestamos.map((p) => (p.id === nuevo.id ? nuevo : p))
     return structuredClone(nuevo)
   }
-  const codigoDe = (documentoId: Id) => {
-    const d = almacen.datos.documentos.find((x) => x.id === documentoId)
-    return d ? (d.codigoDocumento ?? d.codigoBarras) : documentoId
-  }
   /** Anota el paso en el pedido y en cada uno de sus documentos. */
   const anotar = (prestamo: Prestamo, actor: Actor, accion: string, detalle?: string, ids: readonly Id[] = prestamo.items.map((i) => i.documentoId)) => {
     auditor('prestamo', prestamo.id, actor, { accion, valorAnterior: null, valorNuevo: prestamo.codigo, ...(detalle ? { detalle } : {}) })
@@ -124,9 +120,7 @@ export function crearRepositorioPrestamos(almacen: Almacen, ahora: () => string)
             ...prestamo,
             items: prestamo.items.map((i) => (i.documentoId === documentoId ? { ...i, estado, motivo: estado === 'no_disponible' ? razon : null } : i)),
           }
-          const accion = estado === 'listo' ? 'Reunió el documento del préstamo' : estado === 'no_disponible' ? 'Marcó el documento del préstamo como incompleto o no hallado' : 'Volvió a poner el documento por buscar'
-          auditor('prestamo', id, actor, { accion, valorAnterior: null, valorNuevo: codigoDe(documentoId), ...(razon && estado === 'no_disponible' ? { detalle: razon } : {}) })
-          auditor('documento', documentoId, actor, { accion, valorAnterior: null, valorNuevo: prestamo.codigo, ...(razon && estado === 'no_disponible' ? { detalle: razon } : {}) })
+          // Marcar un documento como completo o incompleto es una revisión de trabajo, reversible: no deja línea en el historial.
           return guardar(nuevo)
         }),
       )
@@ -146,7 +140,7 @@ export function crearRepositorioPrestamos(almacen: Almacen, ahora: () => string)
           if (destino === '') throw datosInvalidos('Indica adónde se presta el documento (oficina, gerencia o piso).')
           if (recibidoPor === '') throw datosInvalidos('Indica quién lo recibe.')
           const nuevo: Prestamo = { ...prestamo, estado: 'entregado', destino, recibidoPor, fechaEntrega: ahora().slice(0, 19) }
-          anotar(nuevo, actor, 'Entregó el préstamo', `A ${destino} · recibió ${recibidoPor}.`, listos.map((i) => i.documentoId))
+          anotar(nuevo, actor, 'Entregó el préstamo', `Revisó ${listos.length} de ${prestamo.items.length} ${prestamo.items.length === 1 ? 'documento' : 'documentos'}. A ${destino} · recibió ${recibidoPor}.`, listos.map((i) => i.documentoId))
           return guardar(nuevo)
         }),
       )

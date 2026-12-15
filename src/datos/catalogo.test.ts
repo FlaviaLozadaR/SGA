@@ -163,7 +163,7 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
     expect(campo('Sociedad')).toMatchObject({
       id: 'administracion-tributaria-sociedad',
       control: 'lista',
-      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+      opciones: ['PEB', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
     })
     expect(tipoPor('td-estados-financieros').campos.find((c) => c.etiqueta === 'Nivel PTD')).toMatchObject({
       id: 'administracion-tributaria-nivel-ptd',
@@ -173,7 +173,7 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
     expect(tipoPor('td-estados-financieros').campos.find((c) => c.etiqueta === 'Sociedad')).toMatchObject({
       id: 'administracion-tributaria-sociedad',
       control: 'lista',
-      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+      opciones: ['PEB', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
     })
     expect(tipoPor('td-libro-contable').campos.find((c) => c.etiqueta === 'Libro Contable')).toMatchObject({
       control: 'lista',
@@ -182,7 +182,7 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
     expect(tipoPor('td-libro-contable').campos.find((c) => c.etiqueta === 'Sociedad')).toMatchObject({
       id: 'administracion-tributaria-sociedad',
       control: 'lista',
-      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+      opciones: ['PEB', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
     })
 
     const otroTipo = { id: 'td-prueba-bloque', nombre: 'Otro tipo', campos: [{ etiqueta: 'Bloque', control: 'texto' as const }] }
@@ -218,7 +218,7 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
     expect(estados.find((d) => d.etiqueta === 'Sociedad')).toMatchObject({
       clave: 'valoresCampos.c-administracion-tributaria-sociedad',
       control: 'lista',
-      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+      opciones: ['PEB', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
     })
     const libro = descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === 'td-libro-contable'), datos.campos)
     expect(libro.find((d) => d.etiqueta === 'Libro Contable')).toMatchObject({

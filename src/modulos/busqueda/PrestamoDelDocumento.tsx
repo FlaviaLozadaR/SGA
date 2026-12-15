@@ -1,4 +1,4 @@
-import { HandHelping } from 'lucide-react'
+import { Check, HandHelping } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -17,13 +17,16 @@ interface Props {
   codigo: string
   /** En la fila de la lista: un botón pequeño en todo documento físico; apagado, con el motivo al pasar el cursor, mientras todavía no se puede pedir (por ejemplo, si no llegó al Archivo Intermedio). */
   compacto?: boolean
+  /** Si se pasa, el botón no envía el pedido: agrega o quita el documento del pedido que se arma en la lista (así varios llegan como uno solo). */
+  alAlternar?: () => void
+  marcado?: boolean
 }
 
 /**
  * En el detalle de un documento físico del Archivo Intermedio: el botón «Solicitar préstamo» o, si ya está pedido o prestado, cómo va.
  * Lo que sigue (reunir, entregar, recibir la devolución) lo hace el equipo de archivo en Operaciones › Préstamos.
  */
-export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, compacto = false }: Props) {
+export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, compacto = false, alAlternar, marcado = false }: Props) {
   const actor = useActor()
   const [abierto, setAbierto] = useState(false)
   const [motivo, setMotivo] = useState('')
@@ -57,6 +60,17 @@ export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, 
             <HandHelping className="size-3.5" aria-hidden />
             {activo.estado === 'entregado' ? 'Prestado' : 'Préstamo pedido'}
           </span>
+        ) : alAlternar && noSePuede === null ? (
+          <Button type="button" variant={marcado ? 'default' : 'outline'} size={marcado ? 'icon-sm' : 'sm'} aria-pressed={marcado} title={marcado ? 'Agregado: tocar para quitar' : 'Agregar al pedido de préstamo'} aria-label={`${marcado ? 'Quitar del pedido' : 'Agregar al pedido de préstamo'}: ${codigo}`} className={marcado ? '' : 'text-primary'} onClick={alAlternar}>
+            {marcado ? (
+              <Check aria-hidden />
+            ) : (
+              <>
+                <HandHelping aria-hidden />
+                Solicitar préstamo
+              </>
+            )}
+          </Button>
         ) : (
           <Button type="button" variant="outline" size="sm" disabled={noSePuede !== null} title={noSePuede ?? 'Solicitar préstamo'} aria-label={`Solicitar préstamo de ${codigo}`} className="text-primary" onClick={() => setAbierto(true)}>
             <HandHelping aria-hidden />
@@ -74,6 +88,11 @@ export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, 
             {activo.estado === 'entregado' && activo.destino ? ` Está en ${activo.destino}, lo recibió ${activo.recibidoPor}.` : ' Archivo lo está atendiendo.'}
           </p>
         </div>
+      ) : alAlternar ? (
+        <Button type="button" variant={marcado ? 'default' : 'outline'} aria-pressed={marcado} className="h-auto w-full justify-start gap-2 py-2.5" onClick={alAlternar}>
+          {marcado ? <Check className="size-4 shrink-0" aria-hidden /> : <HandHelping className="size-4 shrink-0 text-primary" aria-hidden />}
+          {marcado ? 'Agregado (tocar para quitar)' : 'Agregar al pedido de préstamo'}
+        </Button>
       ) : (
         <Button type="button" variant="outline" className="h-auto w-full justify-start gap-2 py-2.5" onClick={() => setAbierto(true)}>
           <HandHelping className="size-4 shrink-0 text-primary" aria-hidden />
