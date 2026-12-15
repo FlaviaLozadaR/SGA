@@ -6,6 +6,7 @@ import {
   Building2,
   Eye,
   FolderOpen,
+  HandHelping,
   BarChart3,
   FilePlus2,
   FileSearch,
@@ -309,6 +310,30 @@ export const PANTALLAS: readonly Pantalla[] = [
     parte: 9,
   },
   {
+    id: 'prestamos',
+    numero: 32,
+    ruta: '/prestamos',
+    titulo: 'Préstamos',
+    descripcion: 'Pedidos de documentos físicos: se reúnen, se entregan y se recibe su devolución.',
+    roles: ['administrador', 'colaborador', 'auxiliar'],
+    seccion: 'Vista general',
+    icono: HandHelping,
+    anchoCompleto: true,
+    parte: 9,
+  },
+  {
+    id: 'mis-prestamos',
+    numero: 33,
+    ruta: '/mis-prestamos',
+    titulo: 'Mis préstamos',
+    descripcion: 'Los documentos físicos que pediste prestados: cómo va cada pedido y, si te equivocaste, retirarlo.',
+    roles: ['gestor', 'usuario'],
+    seccion: 'Vista general',
+    icono: HandHelping,
+    anchoCompleto: true,
+    parte: 9,
+  },
+  {
     id: 'archivo-final',
     numero: 25,
     ruta: '/vista-general/archivo-final',
@@ -424,28 +449,29 @@ const MENU_DEL_FLUJO: EntradaMenu[] = [
   { id: 'inicio' },
   { id: 'entrega-documental' },
   { id: 'busqueda-repositorio' },
-  { id: 'carpetas' },
   { id: 'nuevo-documento', paso: 2 },
-  // Las tres van dentro del desplegable «Operaciones».
+  // Las cuatro van dentro del desplegable «Operaciones».
   { id: 'operaciones', enOperaciones: 'Seguimiento', icono: Activity },
   { id: 'etiqueta', paso: 2, enOperaciones: 'Etiquetas', icono: Printer },
   { id: 'cajas', enOperaciones: 'Cajas', icono: Box },
+  { id: 'carpetas', enOperaciones: 'Carpetas', icono: FolderOpen },
+  { id: 'prestamos', enOperaciones: 'Préstamos', icono: HandHelping },
   { id: 'archivo-final' },
   { id: 'indicadores' },
 ]
 
-/** Lo que se despliega bajo «Configuración», en el orden del menú: Roles y Usuarios, Documentos (con su grupo), Gerencias. */
+/** Lo que se despliega bajo «Configuración», en el orden del menú: Roles y Usuarios, Gerencias y Documentos (con su grupo). */
 const MENU_DE_CONFIGURACION: EntradaMenu[] = [
   { id: 'seguridad', enConfiguracion: true },
+  { id: 'gerencias', enConfiguracion: true },
   { id: 'categorias', enConfiguracion: true, subgrupo: 'Documentos' },
   { id: 'tipos-documentales', enConfiguracion: true, subgrupo: 'Documentos' },
   { id: 'carpetas-de-proceso', enConfiguracion: true, subgrupo: 'Documentos' },
-  { id: 'gerencias', enConfiguracion: true },
 ]
 
 const MENU_POR_ROL: Record<Rol, EntradaMenu[]> = {
-  gestor: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda-repositorio' }],
-  usuario: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda' }],
+  gestor: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda-repositorio' }, { id: 'mis-prestamos' }],
+  usuario: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda' }, { id: 'mis-prestamos' }],
   colaborador: MENU_DEL_FLUJO,
   auxiliar: MENU_DEL_FLUJO,
   administrador: [...MENU_DEL_FLUJO, ...MENU_DE_CONFIGURACION],

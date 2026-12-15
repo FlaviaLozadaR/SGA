@@ -22,9 +22,10 @@ export function PanelDetalleDeDocumento({ documento, alCerrar }: { documento: Do
 
   const consulta = useConsulta(async () => {
     if (!actualId) return null
-    const [documentos, solicitudes, cajas, contenidos] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.cajas), servicios.documentos.contenidos()])
+    const [documentos, solicitudes, cajas, contenidos, prestamos] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.cajas), servicios.documentos.contenidos(), listarTodo(servicios.prestamos)])
     const permisos = rol === 'administrador' ? null : await listarTodo(servicios.permisos, { filtros: { usuarioId: usuario.id } })
-    return { documentos, solicitudes, cajas, contenidos: contenidosVisibles(contenidos, documentos, permisos ? gerenciasConVerImagen(permisos, gerencias) : null) }
+    const verImagen = permisos ? gerenciasConVerImagen(permisos, gerencias) : null
+    return { documentos, solicitudes, cajas, prestamos, verImagen, contenidos: contenidosVisibles(contenidos, documentos, verImagen) }
   }, `detalle-de-documento:${actualId ?? 'cerrado'}:${usuario.id}:${rol}`)
 
   const datos = consulta.datos
@@ -54,6 +55,8 @@ export function PanelDetalleDeDocumento({ documento, alCerrar }: { documento: Do
             delContrato={0}
             alVerContrato={() => undefined}
             alVerDocumento={undefined}
+            prestamos={datos.prestamos}
+            alCambiarPrestamos={consulta.reintentar}
             alCerrar={alCerrar}
           />
         )}

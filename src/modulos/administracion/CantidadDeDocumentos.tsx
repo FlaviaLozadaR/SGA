@@ -39,7 +39,7 @@ export function CantidadDeDocumentos({ solicitud, registrados, alCambiar }: Prop
         <>
           <span className="font-semibold tabular-nums text-foreground">{total > 0 ? total : '—'}</span>
           {puedeEditar && (
-            <Button type="button" variant="ghost" size="icon-sm" title="Corregir la cantidad de documentos" aria-label="Corregir la cantidad de documentos" onClick={() => setEscrito(total > 0 ? String(total) : '')}>
+            <Button type="button" variant="ghost" size="icon-sm" className="text-primary hover:bg-primary/10 hover:text-primary" title="Corregir la cantidad de documentos" aria-label="Corregir la cantidad de documentos" onClick={() => setEscrito(total > 0 ? String(total) : '')}>
               <Pencil aria-hidden />
             </Button>
           )}

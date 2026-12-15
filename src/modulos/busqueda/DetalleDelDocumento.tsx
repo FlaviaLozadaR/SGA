@@ -6,13 +6,14 @@ import { SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
-import { ETIQUETAS_PROCESO_DE_CAJA, hesDelDocumento, textoSinResponsable, type Caja, type Documento, type Id, type Solicitud } from '@/modelo'
+import { ETIQUETAS_PROCESO_DE_CAJA, hesDelDocumento, textoSinResponsable, type Caja, type Documento, type Id, type Prestamo, type Solicitud } from '@/modelo'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { nombreDeEtapa } from './motorDeBusqueda'
 import type { Etapa } from '../inicio/etapas'
 import { anioDeGestion } from './busqueda'
 import { empresaDe } from './motorDeBusqueda'
+import { PrestamoDelDocumento } from './PrestamoDelDocumento'
 import { Resaltado } from './Resaltado'
 import { COLOR_ETAPA } from '../inicio/etapas'
 
@@ -34,6 +35,9 @@ interface Props {
   alVerContrato: (numero: string) => void
   /** Si la persona puede ver la imagen del documento. */
   alVerDocumento: (() => void) | undefined
+  /** Los pedidos de préstamo, para el botón «Solicitar préstamo» y su estado; al pedir se vuelve a consultar. */
+  prestamos: readonly Prestamo[]
+  alCambiarPrestamos: () => void
   alCerrar: () => void
 }
 
@@ -61,7 +65,7 @@ function Dato({ etiqueta, children, mono = false }: { etiqueta: string; children
 }
 
 /** El detalle de un documento: quién es, cómo se clasifica, de qué contrato, dónde está y con qué se relaciona. */
-export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, contenido, relacionados, palabras, tipo, codigo, alAbrirRelacionado, delContrato, alVerContrato, alVerDocumento, alCerrar }: Props) {
+export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, contenido, relacionados, palabras, tipo, codigo, alAbrirRelacionado, delContrato, alVerContrato, alVerDocumento, prestamos, alCambiarPrestamos, alCerrar }: Props) {
   const { gerencias, proveedores, usuarios } = useDatosComunes()
   const nombre = (id: Id | null | undefined) => (id ? usuarios.find((u) => u.id === id)?.nombre : undefined)
   const responsableId = solicitud?.estado === 'en_calidad' ? solicitud.responsableId : (solicitud?.responsableId ?? documento.gestorId)
@@ -179,6 +183,7 @@ export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, conten
               {documento.formato === 'digital' ? 'Está en el repositorio digital: no tiene original en papel.' : 'Todavía no tiene caja asignada.'}
             </p>
           )}
+          <PrestamoDelDocumento documento={documento} prestamos={prestamos} alCambiar={alCambiarPrestamos} codigo={codigo(documento)} />
         </Seccion>
 
         <Seccion icono={UserRound} titulo="Personas">

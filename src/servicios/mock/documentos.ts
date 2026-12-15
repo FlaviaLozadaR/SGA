@@ -38,6 +38,7 @@ import {
   type Solicitud,
   type TipoDocumental,
   esSupervisor,
+  prestamoActivoDe,
 } from '@/modelo'
 import type { RepositorioDocumentos } from '../contratos'
 import type { Almacen } from './almacen'
@@ -456,6 +457,8 @@ export function crearRepositorioDocumentos(almacen: Almacen, ahora: () => string
             const documento = almacen.datos.documentos.find((d) => d.id === id)
             if (!documento) throw noEncontrado('No se encontró el documento.')
             if (!esArchivoIntermedio(documento)) throw accionNoPermitida(`${documento.codigoDocumento ?? documento.codigoBarras}: solo se despachan documentos que están en Archivo Intermedio.`)
+            const prestado = prestamoActivoDe(documento.id, almacen.datos.prestamos)
+            if (prestado) throw accionNoPermitida(`${documento.codigoDocumento ?? documento.codigoBarras}: está prestado (${prestado.codigo}). Recibe su devolución antes de despacharlo.`)
             return documento
           })
           const destinos = new Map(

@@ -2,7 +2,6 @@ import { Menu } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { toast, Toaster } from 'sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
@@ -10,6 +9,7 @@ import { migasDeLaPantalla, NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { BarraLateral } from './BarraLateral'
 import { BotonRestablecer, tomarAvisoPendiente } from './BotonRestablecer'
+import { SelectorDeRol } from './SelectorDeRol'
 
 /** Las pantallas con el ancho del diseño de referencia, cada una con su margen de arriba y abajo. */
 const PANTALLAS_ANCHAS: Record<string, string> = {
@@ -82,9 +82,7 @@ export function AppShell() {
           </p>
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
-            <Badge variant="outline" className="hidden font-normal text-muted-foreground sm:inline-flex">
-              Mockup · datos de ejemplo
-            </Badge>
+            <SelectorDeRol />
             <BotonRestablecer />
           </div>
         </header>

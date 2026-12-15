@@ -16,8 +16,8 @@ describe('catálogo de pantallas', () => {
     expect(new Set(PANTALLAS.map((p) => p.ruta)).size).toBe(PANTALLAS.length)
   })
 
-  it('cada rol llega a Inicio, y las pantallas quitadas (Vínculos, Préstamos y solicitudes, Panel de productividad, Estado de cajas y Búsqueda operativa) ya no existen', () => {
-    for (const id of ['busqueda-operativa', 'vinculos', 'prestamos', 'panel', 'estado-cajas']) expect(PANTALLAS.some((p) => p.id === id), id).toBe(false)
+  it('cada rol llega a Inicio, y las pantallas quitadas (Vínculos, Panel de productividad, Estado de cajas y Búsqueda operativa) ya no existen', () => {
+    for (const id of ['busqueda-operativa', 'vinculos', 'panel', 'estado-cajas']) expect(PANTALLAS.some((p) => p.id === id), id).toBe(false)
     for (const rol of ROLES) {
       const ids = menuParaRol(rol).map((p) => p.id)
       expect(ids).toContain('inicio')
@@ -53,9 +53,9 @@ describe('catálogo de pantallas', () => {
     expect(menuParaRol('usuario').map((x) => x.id)).not.toContain('nuevo-documento')
   })
 
-  it('el Usuario ve solo tres pantallas: Inicio, Entrega documental y Búsqueda', () => {
+  it('el Usuario ve solo cuatro pantallas: Inicio, Entrega documental, Búsqueda y Mis préstamos', () => {
     const ids = menuParaRol('usuario').map((p) => p.id)
-    expect(ids.sort()).toEqual(['busqueda', 'entrega-documental', 'inicio'])
+    expect(ids.sort()).toEqual(['busqueda', 'entrega-documental', 'inicio', 'mis-prestamos'])
     // «Nueva solicitud» existe para él, pero se llega desde «Nueva entrega»: no sale en su menú.
     expect(PANTALLAS.find((p) => p.id === 'nueva-solicitud')!.roles).toContain('usuario')
     expect(idDelMenuActivo(PANTALLAS.find((p) => p.id === 'nueva-solicitud'), 'usuario')).toBe('entrega-documental')
@@ -73,7 +73,7 @@ describe('catálogo de pantallas', () => {
 
   it('el administrador solo administra', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).map((p) => p.id)
-    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'carpetas', 'etiqueta', 'cajas', 'indicadores', 'seguridad', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias'].sort())
+    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'carpetas', 'etiqueta', 'cajas', 'indicadores', 'seguridad', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias', 'prestamos'].sort())
   })
 
   it('el menú del Supervisor y Auxiliar respeta el orden del sidebar y deja las opciones restantes debajo de Reportes', () => {
@@ -81,23 +81,25 @@ describe('catálogo de pantallas', () => {
       'inicio',
       'entrega-documental',
       'busqueda-repositorio',
-      'carpetas',
       'nuevo-documento',
       'operaciones',
       'etiqueta',
       'cajas',
+      'carpetas',
+      'prestamos',
       'archivo-final',
       'indicadores',
     ])
-    expect(menuParaRol('colaborador').map((p) => p.tituloMenu ?? p.titulo)[9]).toBe('Reportes')
+    expect(menuParaRol('colaborador').map((p) => p.tituloMenu ?? p.titulo)[10]).toBe('Reportes')
     expect(menuParaRol('auxiliar').map((p) => p.id)).toEqual([
       'inicio',
       'entrega-documental',
       'busqueda-repositorio',
-      'carpetas',
       'nuevo-documento',
       'operaciones',
       'etiqueta',
+      'carpetas',
+      'prestamos',
       'archivo-final',
       'indicadores',
     ])
@@ -108,12 +110,12 @@ describe('catálogo de pantallas', () => {
   it('«Configuración» se despliega con las opciones de Mariela: Roles y Usuarios, Documentos (Categorías, Tipos Documentales, Carpetas de Proceso), Gerencias', () => {
     const delMenu = menuParaRol('administrador')
     expect(delMenu.map((p) => p.id)).toEqual([
-      'inicio', 'entrega-documental', 'busqueda-repositorio', 'carpetas', 'nuevo-documento', 'operaciones', 'etiqueta', 'cajas', 'archivo-final', 'indicadores',
-      'seguridad', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias',
+      'inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'etiqueta', 'cajas', 'carpetas', 'prestamos', 'archivo-final', 'indicadores',
+      'seguridad', 'gerencias', 'categorias', 'tipos-documentales', 'carpetas-de-proceso',
     ])
     const deConfiguracion = delMenu.filter((p) => p.enConfiguracion)
     expect(deConfiguracion.map((p) => [p.id, p.subgrupo ?? null])).toEqual([
-      ['seguridad', null], ['categorias', 'Documentos'], ['tipos-documentales', 'Documentos'], ['carpetas-de-proceso', 'Documentos'], ['gerencias', null],
+      ['seguridad', null], ['gerencias', null], ['categorias', 'Documentos'], ['tipos-documentales', 'Documentos'], ['carpetas-de-proceso', 'Documentos'],
     ])
     // Ninguna otra opción del menú cuelga de Configuración, y ningún otro rol la ve.
     expect(delMenu.filter((p) => !p.enConfiguracion && p.seccion === 'Sistema')).toEqual([])
@@ -122,7 +124,7 @@ describe('catálogo de pantallas', () => {
     expect(PANTALLAS.find((p) => p.id === 'configuracion-sistema')).toMatchObject({ ruta: '/vista-general/configuracion', fueraDelMenu: true, activaEn: 'seguridad' })
     expect(Settings).toBeDefined()
 
-    expect(menuParaRol('usuario').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda'])
+    expect(menuParaRol('usuario').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda', 'mis-prestamos'])
     expect(menuParaRol('auxiliar').map((p) => p.id)).toContain('indicadores')
     // Cada paso del proceso va en su orden.
     const pasos = menuParaRol('colaborador').flatMap((p) => (p.paso ? [p.paso] : []))

@@ -282,6 +282,7 @@ export const ENTIDADES_AUDITADAS = [
   'contenedor',
   'recuperacion',
   'carpeta',
+  'prestamo',
   'tipo_carpeta',
   'categoria',
 ] as const

@@ -1,17 +1,10 @@
 import { ChevronDown, FileText, Layers, Settings } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import { ETIQUETAS_ROL, type Rol } from '@/modelo'
-import { useDatosComunes } from '@/sesion/datos-comunes'
-import { useConsulta } from '@/hooks/useConsulta'
-import { rutaGerencia } from '@/lib/gerencias'
-import { servicios } from '@/servicios'
+import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { idDelMenuActivo, menuParaRol, type ItemMenu } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { useActor, useSesion } from '@/sesion/sesion'
-
-const ORDEN_ROLES_SELECTOR: readonly Rol[] = ['administrador', 'colaborador', 'auxiliar', 'gestor', 'usuario']
 
 interface Props {
   /** Se llama al elegir una opción; en móvil cierra el panel. */
@@ -19,11 +12,7 @@ interface Props {
 }
 
 export function BarraLateral({ alNavegar }: Props) {
-  const { rol, cambiarPerfil, usuario } = useSesion()
-  const { usuarios, gerencias } = useDatosComunes()
-  const ficha = useConsulta(() => servicios.usuariosAdministrados.obtener(usuario.id).catch(() => null), `barra-ficha:${usuario.id}`)
-  const gerenciaId = ficha.datos?.gerenciaPrincipalId ?? null
-  const navegar = useNavigate()
+  const { rol, usuario } = useSesion()
   const { esReemplazo } = useActor()
   // En una pantalla anidada (el detalle de una solicitud, por ejemplo) se marca la opción del menú a la que pertenece.
   const idActivo = idDelMenuActivo(usePantallaActual(), rol)
@@ -152,44 +141,8 @@ export function BarraLateral({ alNavegar }: Props) {
           })}
         </ul>
       </nav>
-
-      {/* Quién está usando la demo: se cambia de persona o de rol aquí, abajo. No existiría con un inicio de sesión real. */}
-      <div className="shrink-0 space-y-3 border-t bg-muted/30 p-3">
-        <div>
-          <p className="px-1 pb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">Cambiar de rol</p>
-          <div role="group" aria-label="Cambiar de rol" className="grid grid-cols-2 gap-1.5">
-            {ORDEN_ROLES_SELECTOR.map((opcion) => {
-              const actual = opcion === rol
-              return (
-                <button
-                  key={opcion}
-                  type="button"
-                  aria-pressed={actual}
-                  onClick={() => {
-                    if (actual) return
-                    // Se entra como la primera persona activa con ese rol.
-                    const persona = usuarios.find((u) => u.activo && u.roles.includes(opcion))
-                    if (!persona) return
-                    cambiarPerfil(persona.id, opcion)
-                    navegar('/')
-                    alNavegar?.()
-                  }}
-                  className={cn(
-                    'rounded-md border px-2 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                    opcion === 'usuario' && 'col-span-2',
-                    actual ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                >
-                  {ETIQUETAS_ROL[opcion]}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-        <div className="border-t pt-2.5">
-          <p className="truncate text-sm font-semibold">{usuario.nombre}</p>
-          <p className="truncate font-mono text-xs text-muted-foreground">{gerenciaId ? rutaGerencia(gerenciaId, gerencias) : 'Sin gerencia asignada'}</p>
-        </div>
+      <div className="border-t px-4 py-3">
+        <p className="truncate text-sm font-medium" title={usuario.nombre}>{usuario.nombre}</p>
       </div>
     </div>
   )

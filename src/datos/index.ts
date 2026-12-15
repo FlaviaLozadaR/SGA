@@ -2,6 +2,7 @@ import { CATALOGOS_DE_CAMPOS } from '@/modelo'
 import type {
   Caja,
   Carpeta,
+  Prestamo,
   CategoriaDocumental,
   TipoDeCarpeta,
   Campo,
@@ -51,6 +52,7 @@ import solicitudes from './solicitudes.json'
 import usuarios from './usuarios.json'
 import vinculos from './vinculos.json'
 import carpetas from './carpetas.json'
+import prestamos from './prestamos.json'
 import categorias from './categorias.json'
 import tiposDeCarpeta from './tiposDeCarpeta.json'
 
@@ -101,6 +103,8 @@ export const datos = {
   ordenesTransporte: ordenesTransporte as OrdenTransporte[],
   paginas: paginas as Pagina[],
   permisos: permisos as Permiso[],
+  /** Los préstamos de documentos físicos; empieza vacío: se crean desde Búsqueda. */
+  prestamos: prestamos as Prestamo[],
   proveedores: proveedores as Proveedor[],
   retencion: retencion as TablaRetencion[],
   solicitudes: solicitudes as Solicitud[],

@@ -12,6 +12,7 @@ import { PantallaIndicadores } from '@/modulos/administracion/PantallaIndicadore
 import { PantallaCajas } from '@/modulos/administracion/PantallaCajas'
 import { PantallaArchivoFinal } from '@/modulos/administracion/PantallaArchivoFinal'
 import { PantallaCarpetas } from '@/modulos/carpetas/PantallaCarpetas'
+import { PantallaMisPrestamos, PantallaPrestamos } from '@/modulos/prestamos/PantallaPrestamos'
 import { PantallaOperaciones } from '@/modulos/administracion/PantallaOperaciones'
 import { PantallaBusquedaRepositorio } from '@/modulos/administracion/PantallaBusquedaRepositorio'
 import { PantallaConfiguracionSistema } from '@/modulos/administracion/PantallaConfiguracionSistema'
@@ -68,6 +69,8 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   operaciones: PantallaOperaciones,
   'archivo-final': PantallaArchivoFinal,
   carpetas: PantallaCarpetas,
+  prestamos: PantallaPrestamos,
+  'mis-prestamos': PantallaMisPrestamos,
   cajas: PantallaCajas,
   indicadores: PantallaIndicadores,
   'configuracion-sistema': PantallaConfiguracionSistema,

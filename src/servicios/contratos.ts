@@ -1,5 +1,7 @@
 import type {
   Carpeta,
+  Prestamo,
+  EstadoItemDePrestamo,
   EstadoCarpeta,
   TipoDeCarpeta,
   AccesosDeUsuario,
@@ -478,6 +480,31 @@ export interface RepositorioCategorias extends Repositorio<CategoriaDocumental> 
   eliminar(id: Id, actor: Actor): Promise<void>
 }
 
+/** Lo que se escribe al pedir prestados uno o varios documentos. */
+export interface NuevoPrestamo {
+  documentoIds: Id[]
+  /** Para qué se necesitan; opcional. */
+  motivo?: string
+}
+
+/** Los préstamos de documentos físicos: se piden desde Búsqueda y Archivo los atiende en Operaciones. */
+export interface RepositorioPrestamos extends Repositorio<Prestamo> {
+  /** Cualquier persona pide; los documentos deben ser físicos y estar en Archivo Intermedio. */
+  solicitar(datos: NuevoPrestamo, actor: Actor): Promise<Prestamo>
+  /** El Supervisor (o el Administrador) decide quién del equipo atiende el pedido; `null` lo deja sin asignar. */
+  asignar(id: Id, responsableId: Id | null, actor: Actor): Promise<Prestamo>
+  /** Archivo toma el pedido y empieza a reunir los documentos. */
+  tomar(id: Id, actor: Actor): Promise<Prestamo>
+  /** Archivo anota cómo va cada documento: hallado y completo, o no (con el motivo). */
+  marcarDocumento(id: Id, documentoId: Id, estado: EstadoItemDePrestamo, motivo: string | undefined, actor: Actor): Promise<Prestamo>
+  /** Entrega los documentos listos; los no disponibles quedan fuera del préstamo. Exige indicar adónde van. */
+  entregar(id: Id, datos: { destino: string; recibidoPor: string }, actor: Actor): Promise<Prestamo>
+  /** Archivo recibe de vuelta lo prestado. */
+  registrarDevolucion(id: Id, actor: Actor): Promise<Prestamo>
+  /** Quien pidió (o Archivo) cancela un pedido que todavía no se entregó. */
+  cancelar(id: Id, actor: Actor): Promise<Prestamo>
+}
+
 /** Las carpetas de proceso: agrupan por asunto documentos de distintas solicitudes y cajas, sin moverlos. */
 export interface RepositorioCarpetas extends Repositorio<Carpeta> {
   /** El código `EXP-000000` lo asigna el sistema. */
@@ -567,6 +594,7 @@ export interface Servicios {
   cajas: RepositorioCajas
   contenedores: RepositorioContenedores
   carpetas: RepositorioCarpetas
+  prestamos: RepositorioPrestamos
   tiposDeCarpeta: RepositorioTiposDeCarpeta
   categorias: RepositorioCategorias
   recuperaciones: RepositorioRecuperaciones

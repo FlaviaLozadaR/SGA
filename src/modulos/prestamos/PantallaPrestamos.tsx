@@ -1,0 +1,166 @@
+import { HandHelping, Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { EstadoBloque } from '@/components/comunes/Bloque'
+import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useConsulta } from '@/hooks/useConsulta'
+import { formatearFechaHora } from '@/lib/fechas'
+import { toast } from 'sonner'
+import { ESTADOS_PRESTAMO, ETIQUETAS_ESTADO_PRESTAMO, esOperativo, esSupervisor, puedeAtenderPrestamos, type EstadoPrestamo } from '@/modelo'
+import { listarTodo, servicios } from '@/servicios'
+import { useDatosComunes } from '@/sesion/datos-comunes'
+import { useActor } from '@/sesion/sesion'
+import { DetalleDelPrestamo } from './DetalleDelPrestamo'
+import { COLOR_ESTADO_PRESTAMO, filtrarPrestamos } from './prestamos'
+
+/**
+ * «Mis préstamos» (`soloMios`, para Gestor y Usuario): solo lo que la persona pidió, con la opción de retirar un pedido que todavía no se entregó.
+ * «Préstamos»: Archivo atiende los pedidos de documentos físicos que se hacen desde Búsqueda. Reúne los documentos de sus cajas,
+ * marca los incompletos, los entrega (anotando adónde van) y recibe la devolución.
+ */
+export const PantallaMisPrestamos = () => <PantallaPrestamos soloMios />
+
+export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) {
+  const actor = useActor()
+  const { usuarios } = useDatosComunes()
+  const puedeAtender = puedeAtenderPrestamos(actor.rol)
+  // Al volver de ver un documento del pedido, el pedido se abre solo (`?prestamo=`).
+  const [parametros] = useSearchParams()
+  const pedido = parametros.get('prestamo')
+  const [estado, setEstado] = useState<EstadoPrestamo | ''>(soloMios || pedido ? '' : 'por_atender')
+  const [texto, setTexto] = useState('')
+  const [abiertoId, setAbiertoId] = useState<string | null>(pedido)
+
+  const consulta = useConsulta(async () => {
+    const [prestamos, documentos, cajas] = await Promise.all([listarTodo(servicios.prestamos), listarTodo(servicios.documentos), listarTodo(servicios.cajas)])
+    return { prestamos, documentos, cajas }
+  }, 'prestamos')
+
+  const decide = esSupervisor(actor.rol)
+  const equipo = usuarios.filter((u) => u.activo && u.roles.some((r) => esOperativo(r) || r === 'administrador'))
+  async function asignar(id: string, responsableId: string | null) {
+    try {
+      await servicios.prestamos.asignar(id, responsableId, actor)
+      toast.success(responsableId ? 'Pedido asignado.' : 'Pedido sin asignar.')
+      consulta.reintentar()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo asignar.')
+    }
+  }
+  const nombre = (id: string | null) => usuarios.find((u) => u.id === id)?.nombre ?? '—'
+  const todos = (consulta.datos?.prestamos ?? []).filter((p) => !soloMios || p.solicitanteId === actor.usuarioId)
+  const cuenta = (e: EstadoPrestamo) => todos.filter((p) => p.estado === e).length
+  const visibles = useMemo(
+    () => filtrarPrestamos(todos, { estado, texto }, consulta.datos?.documentos ?? [], usuarios).sort((a, b) => b.fechaPedido.localeCompare(a.fechaPedido)),
+    [todos, estado, texto, consulta.datos?.documentos, usuarios],
+  )
+  const paginas = usePaginas(visibles, `${estado}|${texto}`)
+  const abierto = todos.find((p) => p.id === abiertoId) ?? null
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
+          {soloMios ? 'Mis préstamos' : 'Préstamos'}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {soloMios ? 'Los documentos físicos que pediste desde Búsqueda. Si te equivocaste, puedes retirar el pedido mientras no se haya entregado.' : 'Pedidos de documentos físicos que se hacen desde Búsqueda: se reúnen, se entregan y se recibe su devolución.'}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Estado del pedido">
+        {([...ESTADOS_PRESTAMO.filter((e) => e !== 'cancelado'), ''] as (EstadoPrestamo | '')[]).map((e) => {
+          const activo = estado === e
+          return (
+            <button
+              key={e || 'todos'}
+              type="button"
+              role="tab"
+              aria-selected={activo}
+              onClick={() => setEstado(e)}
+              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${activo ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-accent'}`}
+            >
+              {e ? ETIQUETAS_ESTADO_PRESTAMO[e] : 'Todos'}
+              <span className={`rounded-full px-1.5 text-xs ${activo ? 'bg-white/20' : 'bg-muted text-muted-foreground'}`}>{e ? cuenta(e) : todos.length}</span>
+            </button>
+          )
+        })}
+        <div className="relative ml-auto w-full sm:w-80">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="Buscar pedidos" placeholder="Buscar por pedido, persona, destino o documento…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        </div>
+      </div>
+
+      <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-40 w-full rounded-xl" role="status" aria-label="Cargando" />}>
+        {() =>
+          visibles.length === 0 ? (
+            <p className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+              <HandHelping className="mx-auto mb-2 size-6" aria-hidden />
+              {todos.length === 0 ? (soloMios ? 'Todavía no pediste ningún préstamo. Se piden desde Búsqueda, con «Solicitar préstamo» en un documento físico.' : 'Todavía no hay pedidos de préstamo. Se piden desde Búsqueda, en el detalle de un documento físico.') : 'Ningún pedido coincide.'}
+            </p>
+          ) : (
+            <section className="overflow-x-auto rounded-xl border bg-card">
+              <table className="w-full min-w-[64rem] text-sm">
+                <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+                  <tr>
+                    {['Pedido', ...(soloMios ? [] : ['Solicitante']), 'Documentos', 'Estado', ...(soloMios ? [] : ['Atiende']), 'Dónde está / destino', 'Pedido el'].map((t) => (
+                      <th key={t} className="px-4 py-2.5 font-medium">
+                        {t}
+                      </th>
+                    ))}
+                    <th className="px-4 py-2.5 text-right font-medium">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {paginas.filas.map((p) => (
+                    <tr key={p.id} onClick={() => setAbiertoId(p.id)} className="cursor-pointer hover:bg-accent/30">
+                      <td className="px-4 py-3 font-mono text-xs font-semibold text-primary">{p.codigo}</td>
+                      {!soloMios && <td className="px-4 py-3">{nombre(p.solicitanteId)}</td>}
+                      <td className="px-4 py-3">{p.items.length}</td>
+                      <td className="px-4 py-3">
+                        <span className={`rounded px-2 py-0.5 text-xs font-medium ${COLOR_ESTADO_PRESTAMO[p.estado]}`}>{ETIQUETAS_ESTADO_PRESTAMO[p.estado]}</span>
+                      </td>
+                      {!soloMios && (
+                        <td className="px-4 py-2" onClick={(e) => e.stopPropagation()}>
+                          {decide && (p.estado === 'por_atender' || p.estado === 'preparando') ? (
+                            <select
+                              aria-label={`Quién atiende ${p.codigo}`}
+                              value={p.atendidoPorId ?? ''}
+                              onChange={(e) => void asignar(p.id, e.target.value || null)}
+                              className="h-9 w-full max-w-56 rounded-md border bg-background px-2 text-sm outline-none focus-visible:border-ring"
+                            >
+                              <option value="">Sin asignar</option>
+                              {equipo.map((u) => (
+                                <option key={u.id} value={u.id}>
+                                  {u.nombre}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className={p.atendidoPorId ? '' : 'text-muted-foreground'}>{p.atendidoPorId ? nombre(p.atendidoPorId) : 'Sin asignar'}</span>
+                          )}
+                        </td>
+                      )}
+                      <td className="px-4 py-3 text-muted-foreground">{p.estado === 'entregado' || p.estado === 'devuelto' ? p.destino : '—'}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{formatearFechaHora(p.fechaPedido)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button type="button" onClick={() => setAbiertoId(p.id)} className="text-sm font-medium text-primary hover:underline">
+                          {soloMios && (p.estado === 'por_atender' || p.estado === 'preparando') ? 'Ver o retirar' : puedeAtender && (p.estado === 'por_atender' || p.estado === 'preparando' || p.estado === 'entregado') ? 'Atender' : 'Ver'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Paginacion {...paginas} />
+            </section>
+          )
+        }
+      </EstadoBloque>
+
+      {abierto && consulta.datos && <DetalleDelPrestamo prestamo={abierto} datos={consulta.datos} puedeAtender={puedeAtender} alCambiar={consulta.reintentar} alCerrar={() => setAbiertoId(null)} />}
+    </div>
+  )
+}

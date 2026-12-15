@@ -17,7 +17,7 @@ import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
 import { idsConAncestros, idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { grupoDe, gruposVisiblesDeTipos, subtipoDe } from '@/lib/tiposDocumentales'
-import { ETIQUETAS_PROCESO_DE_CAJA, type Caja, type Documento, type Id } from '@/modelo'
+import { ETIQUETAS_PROCESO_DE_CAJA, motivoNoSePuedePedir, type Caja, type Documento, type Id } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
@@ -28,6 +28,8 @@ import { anioDeGestion } from './busqueda'
 import { buscar, delMismoContrato, empresaDe, fechaDe, numeroDeContrato, palabrasBuscadas, relacionados, SIN_FILTROS, type FiltrosDelBuscador } from './motorDeBusqueda'
 import { descargarDoc } from './descargarDocumento'
 import { DetalleDelDocumento } from './DetalleDelDocumento'
+import { BarraDePrestamo } from './BarraDePrestamo'
+import { PrestamoDelDocumento } from './PrestamoDelDocumento'
 import { Resaltado } from './Resaltado'
 import { etapaDelDocumento } from '../administracion/repositorio'
 import { VisorImagenesDelDocumento } from './VisorImagenesDelDocumento'
@@ -55,6 +57,8 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
   const [masFiltros, setMasFiltros] = useState(() => etapaPedida !== '')
   const [ficha, setFicha] = useState<Id | null>(null)
   const [imagenDe, setImagenDe] = useState<Documento | null>(null)
+  // Los documentos marcados para pedirlos prestados juntos, en un solo pedido.
+  const [marcados, setMarcados] = useState<ReadonlySet<Id>>(new Set())
   // Buscar también en lo que dice cada documento por dentro (el texto leído de su PDF).
   const [conContenido, setConContenido] = useState(true)
 
@@ -64,10 +68,10 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
     const permisos = rol === 'administrador' ? null : await listarTodo(servicios.permisos, { filtros: { usuarioId: usuario.id } })
     const verImagen = permisos ? gerenciasConVerImagen(permisos, gerencias) : null
     const visibles = gerenciasVisibles(rol, permisos ?? [], gerencias)
-    const [todos, solicitudes] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes)])
+    const [todos, solicitudes, prestamos] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.prestamos)])
     const documentos = todos.filter((d) => (!soloPublicados || d.estado === 'publicado') && (!visibles || visibles.has(d.gerenciaId)))
     const gerenciaId = permisos?.find((p) => p.principal)?.gerenciaId ?? null
-    return { cajas, contenidos: contenidosVisibles(contenidos, documentos, verImagen), documentos, solicitudes, gerenciaId, visibles, verImagen }
+    return { cajas, contenidos: contenidosVisibles(contenidos, documentos, verImagen), documentos, solicitudes, prestamos, gerenciaId, visibles, verImagen }
   }, `buscador:${soloPublicados ? 'publicados' : esGestor ? 'gestor' : rol}:${usuario.id}`)
 
   const datos = consulta.datos
@@ -271,6 +275,15 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                 ))}
               </div>
             </div>
+            <BarraDePrestamo
+              documentos={(datos?.documentos ?? []).filter((d) => marcados.has(d.id) && motivoNoSePuedePedir(d, datos?.prestamos ?? []) === null)}
+              codigo={codigoDe}
+              alLimpiar={() => setMarcados(new Set())}
+              alEnviar={() => {
+                setMarcados(new Set())
+                consulta.reintentar()
+              }}
+            />
             {hallazgos.length === 0 ? (
               <div className="border-t px-4 py-10 text-center">
                 <p className="text-sm font-medium">No encontramos documentos con eso.</p>
@@ -289,6 +302,14 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                     <li key={d.id} className="px-4 py-3 hover:bg-muted/30">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+                          {motivoNoSePuedePedir(d, datos?.prestamos ?? []) === null && (
+                            <Checkbox
+                              aria-label={`Marcar ${codigo} para pedirlo prestado`}
+                              title="Marcar para pedirlo prestado junto con otros"
+                              checked={marcados.has(d.id)}
+                              onCheckedChange={(valor) => setMarcados((antes) => { const nuevo = new Set(antes); if (valor === true) nuevo.add(d.id); else nuevo.delete(d.id); return nuevo })}
+                            />
+                          )}
                           <button type="button" onClick={() => setFicha(d.id)} className="text-left text-[15px] font-semibold text-primary hover:underline">
                             <Resaltado texto={d.titulo} palabras={palabras} />
                           </button>
@@ -298,6 +319,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                           </span>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
+                          <PrestamoDelDocumento compacto documento={d} prestamos={datos?.prestamos ?? []} alCambiar={consulta.reintentar} codigo={codigo} />
                           <Button type="button" variant="ghost" size="icon-sm" title="Ver detalle" aria-label={`Ver detalle de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setFicha(d.id)}>
                             <Eye aria-hidden />
                           </Button>
@@ -398,6 +420,8 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                 setFicha(null)
               }}
               alVerDocumento={puedeVer(elegido) ? () => setImagenDe(elegido) : undefined}
+              prestamos={datos.prestamos}
+              alCambiarPrestamos={consulta.reintentar}
               alCerrar={() => setFicha(null)}
             />
           )}

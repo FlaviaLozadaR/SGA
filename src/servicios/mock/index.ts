@@ -10,6 +10,7 @@ import { crearRepositorioCajas } from './cajas'
 import { crearRepositorioCalidad } from './calidad'
 import { crearRepositorioCategorias } from './categorias'
 import { crearRepositorioCarpetas, crearRepositorioTiposDeCarpeta } from './carpetas'
+import { crearRepositorioPrestamos } from './prestamos'
 import { crearRepositorioContenedores } from './contenedores'
 import { crearRepositorioCamposAdministrados } from './camposAdministrados'
 import { crearRepositorioDigitalizacion } from './digitalizacion'
@@ -64,6 +65,7 @@ export function crearServiciosMock(
     cajas: crearRepositorioCajas(almacen, ahora),
     contenedores: crearRepositorioContenedores(almacen, ahora),
     carpetas: crearRepositorioCarpetas(almacen, ahora),
+    prestamos: crearRepositorioPrestamos(almacen, ahora),
     tiposDeCarpeta: crearRepositorioTiposDeCarpeta(almacen, ahora),
     categorias: crearRepositorioCategorias(almacen, ahora),
     recuperaciones: crearRepositorioRecuperaciones(almacen, ahora),
