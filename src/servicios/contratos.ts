@@ -89,7 +89,11 @@ export interface RepositorioCamposAdministrados extends Repositorio<CampoAdminis
 
 export interface RepositorioGerencias extends Repositorio<Gerencia> {
   /** Solo el administrador. La sigla no se repite dentro de su dependencia superior. */
-  crear(datos: { padreId: Id; sigla: string; nombre: string }, actor: Actor): Promise<Gerencia>
+  crear(datos: { padreId: Id; sigla: string; nombre?: string }, actor: Actor): Promise<Gerencia>
+  /** Cambia la sigla y el nombre; la dependencia superior no cambia. Los documentos, usuarios y tipos la siguen por su id. */
+  editar(id: Id, datos: { sigla: string; nombre?: string }, actor: Actor): Promise<Gerencia>
+  /** Solo si nada cuelga de ella (subáreas, documentos, solicitudes, cajas, permisos o tipos). La raíz no se elimina. */
+  eliminar(id: Id, actor: Actor): Promise<void>
 }
 
 /** Lo que se escribe para agregar un tipo documental. Empieza sin campos propios. */

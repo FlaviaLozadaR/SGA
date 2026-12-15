@@ -1,12 +1,7 @@
-import { SeccionVisualizacion } from './SeccionVisualizacion'
-import { VistaDeConfiguracion } from './VistaDeConfiguracion'
+import { Navigate } from 'react-router-dom'
 
-/** Configuración › Permisos: qué gerencias, además de la suya, puede consultar cada persona. */
-export const PantallaPermisos = () => (
-  <VistaDeConfiguracion
-    titulo="Permisos"
-    descripcion="El Usuario y el Gestor ven los documentos de su gerencia principal y de las adicionales que marques aquí, con sus subáreas. Administrador, Supervisor y Auxiliar ven todo."
-  >
-    <SeccionVisualizacion />
-  </VistaDeConfiguracion>
-)
+/**
+ * La dirección `/configuracion/permisos` ya no es una pantalla: las gerencias que cada persona puede consultar («Buscar Doc.») se
+ * marcan al editar el usuario, en Roles y Usuarios.
+ */
+export const PantallaPermisos = () => <Navigate to="/configuracion/seguridad" replace />

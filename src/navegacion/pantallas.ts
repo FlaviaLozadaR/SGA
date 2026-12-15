@@ -354,8 +354,10 @@ export const PANTALLAS: readonly Pantalla[] = [
     numero: 28,
     ruta: '/configuracion/permisos',
     titulo: 'Permisos',
-    descripcion: 'Qué gerencias, además de la suya, puede consultar cada persona.',
+    descripcion: 'La dirección de antes: las gerencias que cada persona puede consultar se marcan al editar el usuario, en Roles y Usuarios.',
     roles: ['administrador'],
+    fueraDelMenu: true,
+    activaEn: 'seguridad',
     seccion: 'Sistema',
     icono: Eye,
     anchoCompleto: true,
@@ -432,14 +434,13 @@ const MENU_DEL_FLUJO: EntradaMenu[] = [
   { id: 'indicadores' },
 ]
 
-/** Lo que se despliega bajo «Configuración», en el orden del menú: Roles y Usuarios, Documentos (con su grupo), Gerencias y Permisos. */
+/** Lo que se despliega bajo «Configuración», en el orden del menú: Roles y Usuarios, Documentos (con su grupo), Gerencias. */
 const MENU_DE_CONFIGURACION: EntradaMenu[] = [
   { id: 'seguridad', enConfiguracion: true },
   { id: 'categorias', enConfiguracion: true, subgrupo: 'Documentos' },
   { id: 'tipos-documentales', enConfiguracion: true, subgrupo: 'Documentos' },
   { id: 'carpetas-de-proceso', enConfiguracion: true, subgrupo: 'Documentos' },
   { id: 'gerencias', enConfiguracion: true },
-  { id: 'permisos', enConfiguracion: true },
 ]
 
 const MENU_POR_ROL: Record<Rol, EntradaMenu[]> = {

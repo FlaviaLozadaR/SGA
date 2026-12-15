@@ -73,7 +73,7 @@ describe('catálogo de pantallas', () => {
 
   it('el administrador solo administra', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).map((p) => p.id)
-    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'carpetas', 'etiqueta', 'cajas', 'indicadores', 'seguridad', 'permisos', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias'].sort())
+    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'carpetas', 'etiqueta', 'cajas', 'indicadores', 'seguridad', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias'].sort())
   })
 
   it('el menú del Supervisor y Auxiliar respeta el orden del sidebar y deja las opciones restantes debajo de Reportes', () => {
@@ -105,15 +105,15 @@ describe('catálogo de pantallas', () => {
     expect(menuParaRol('auxiliar', true).map((p) => p.id)).toContain('cajas')
   })
 
-  it('«Configuración» se despliega con las opciones de Mariela: Roles y Usuarios, Documentos (Categorías, Tipos Documentales, Carpetas de Proceso), Gerencias y Permisos', () => {
+  it('«Configuración» se despliega con las opciones de Mariela: Roles y Usuarios, Documentos (Categorías, Tipos Documentales, Carpetas de Proceso), Gerencias', () => {
     const delMenu = menuParaRol('administrador')
     expect(delMenu.map((p) => p.id)).toEqual([
       'inicio', 'entrega-documental', 'busqueda-repositorio', 'carpetas', 'nuevo-documento', 'operaciones', 'etiqueta', 'cajas', 'archivo-final', 'indicadores',
-      'seguridad', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias', 'permisos',
+      'seguridad', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias',
     ])
     const deConfiguracion = delMenu.filter((p) => p.enConfiguracion)
     expect(deConfiguracion.map((p) => [p.id, p.subgrupo ?? null])).toEqual([
-      ['seguridad', null], ['categorias', 'Documentos'], ['tipos-documentales', 'Documentos'], ['carpetas-de-proceso', 'Documentos'], ['gerencias', null], ['permisos', null],
+      ['seguridad', null], ['categorias', 'Documentos'], ['tipos-documentales', 'Documentos'], ['carpetas-de-proceso', 'Documentos'], ['gerencias', null],
     ])
     // Ninguna otra opción del menú cuelga de Configuración, y ningún otro rol la ve.
     expect(delMenu.filter((p) => !p.enConfiguracion && p.seccion === 'Sistema')).toEqual([])

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Plus, Search, UserCheck, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Info, Network, Pencil, Plus, Search, Settings2, UserCheck, UserX, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
@@ -22,7 +23,6 @@ import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import {
   ACCESOS_NUEVOS,
-  AVISO_GERENCIA_RRHH,
   conPermiso,
   confirmacionDeEstado,
   consultarUsuarios,
@@ -32,6 +32,7 @@ import {
   GRUPOS_DE_ROL,
   type GrupoDeRol,
   motivoNoSePuedeInhabilitar,
+  GERENCIAS_SOLO_DE_RRHH,
   permisoNuevo,
   PERMISOS_POR_GERENCIA,
   problemaDeLaLlave,
@@ -255,7 +256,7 @@ export function SeccionSeguridad() {
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="relative w-72 max-w-full">
+        <div className="relative min-w-60 flex-1">
           <Label htmlFor="buscar-usuario" className="sr-only">
             Buscar usuario
           </Label>
@@ -271,7 +272,7 @@ export function SeccionSeguridad() {
             }}
           />
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="w-72 max-w-full">
             <Label htmlFor="filtro-gerencia-usuarios" className="sr-only">
               Seleccione una gerencia
@@ -323,7 +324,12 @@ export function SeccionSeguridad() {
                     </TableHead>
                   )
                 })}
-                <TableHead className="w-[12%] text-right">Opciones</TableHead>
+                <TableHead className="w-[12%] text-right">
+                  <span className="inline-flex items-center justify-end gap-1.5 font-medium">
+                    <Settings2 className="size-3.5 text-primary" aria-hidden />
+                    Opciones
+                  </span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -459,37 +465,40 @@ interface PropsDialogoUsuario {
 
 /**
  * La ventana para agregar un usuario o para editarlo. Al editar se puede cambiar todo: llave, nombres, gerencia principal, rol y
- * estado. Las demás gerencias y sus permisos tienen su propia ventana.
+ * estado, y también sus gerencias y permisos (incluido «Buscar Doc.», las gerencias que puede consultar). Se abre como un panel por la derecha.
  */
 function DialogoUsuario({ alta, edicion, usuario, usuarios, gerencias, misGerencias, enviando, error, problemas, alCambiarAlta, alCambiarEdicion, alGuardar, alCancelar }: PropsDialogoUsuario) {
   const agregando = alta !== null
   return (
-    <Dialog open onOpenChange={(abierto) => !abierto && !enviando && alCancelar()}>
-      <DialogContent className={edicion ? 'max-h-[92vh] overflow-y-auto sm:max-w-3xl' : undefined}>
+    <Sheet open onOpenChange={(abierto) => !abierto && !enviando && alCancelar()}>
+      <SheetContent side="right" className={`flex w-full flex-col gap-0 overflow-hidden bg-white p-0 ${edicion ? 'sm:max-w-3xl' : 'sm:max-w-md'}`}>
         <form
           noValidate
-          className="space-y-4"
+          className="flex min-h-0 flex-1 flex-col"
           onSubmit={(e) => {
             e.preventDefault()
             alGuardar()
           }}
         >
-          <DialogHeader>
-            <DialogTitle>{agregando ? 'Agregar usuario' : 'Editar usuario'}</DialogTitle>
-            <DialogDescription>
-              {agregando ? 'Se crea activo.' : `Cambia los datos de ${usuario?.nombre ?? 'la persona'}. Todo queda en el Historial.`}
-            </DialogDescription>
-          </DialogHeader>
+          <SheetHeader className="border-b px-6 py-4 pr-12">
+            <SheetTitle className="text-lg">{agregando ? 'Agregar usuario' : 'Editar usuario'}</SheetTitle>
+            <SheetDescription>
+              {agregando ? 'Se crea activo.' : `Cambia los datos de ${usuario?.nombre ?? 'la persona'}, sus gerencias y permisos. Todo queda en el Historial.`}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
 
           {alta && (
             <>
-              <div className="space-y-1.5">
-                <Label htmlFor="usuario-llave">Llave</Label>
-                <Input id="usuario-llave" className="uppercase" maxLength={20} value={alta.llave} onChange={(e) => alCambiarAlta({ ...alta, llave: e.target.value })} onKeyDown={irAlSiguiente('usuario-nombres')} autoFocus />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="usuario-nombres">Nombres</Label>
-                <Input id="usuario-nombres" maxLength={80} value={alta.nombre} onChange={(e) => alCambiarAlta({ ...alta, nombre: e.target.value })} onKeyDown={irAlSiguiente('usuario-gerencia')} />
+              <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
+                <div className="space-y-1.5">
+                  <Label htmlFor="usuario-llave">Llave</Label>
+                  <Input id="usuario-llave" className="uppercase" maxLength={20} value={alta.llave} onChange={(e) => alCambiarAlta({ ...alta, llave: e.target.value })} onKeyDown={irAlSiguiente('usuario-nombres')} autoFocus />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="usuario-nombres">Nombres</Label>
+                  <Input id="usuario-nombres" maxLength={80} value={alta.nombre} onChange={(e) => alCambiarAlta({ ...alta, nombre: e.target.value })} onKeyDown={irAlSiguiente('usuario-gerencia')} />
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="usuario-gerencia">Gerencia principal</Label>
@@ -511,13 +520,15 @@ function DialogoUsuario({ alta, edicion, usuario, usuarios, gerencias, misGerenc
 
           {edicion && (
             <>
-              <div className="space-y-1.5">
-                <Label htmlFor="usuario-llave">Llave</Label>
-                <Input id="usuario-llave" className="uppercase" maxLength={20} value={edicion.llave} onChange={(e) => alCambiarEdicion({ ...edicion, llave: e.target.value })} onKeyDown={irAlSiguiente('usuario-nombres')} autoFocus />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="usuario-nombres">Nombres</Label>
-                <Input id="usuario-nombres" maxLength={80} value={edicion.nombre} onChange={(e) => alCambiarEdicion({ ...edicion, nombre: e.target.value })} onKeyDown={irAlSiguiente('usuario-gerencia')} />
+              <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
+                <div className="space-y-1.5">
+                  <Label htmlFor="usuario-llave">Llave</Label>
+                  <Input id="usuario-llave" className="uppercase" maxLength={20} value={edicion.llave} onChange={(e) => alCambiarEdicion({ ...edicion, llave: e.target.value })} onKeyDown={irAlSiguiente('usuario-nombres')} autoFocus />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="usuario-nombres">Nombres</Label>
+                  <Input id="usuario-nombres" maxLength={80} value={edicion.nombre} onChange={(e) => alCambiarEdicion({ ...edicion, nombre: e.target.value })} onKeyDown={irAlSiguiente('usuario-gerencia')} />
+                </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -538,8 +549,8 @@ function DialogoUsuario({ alta, edicion, usuario, usuarios, gerencias, misGerenc
                 </div>
               </div>
               {edicion.rol === 'colaborador' && (
-                <fieldset className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
-                  <legend className="px-1 font-medium">Auxiliares que lo ayudan</legend>
+                <fieldset className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm">
+                  <legend className="px-1 font-medium text-primary">Auxiliares que lo ayudan</legend>
                   <p className="text-muted-foreground">Entre ellos, el Supervisor elige desde su Inicio quién lo reemplaza mientras no esté: esa persona podrá asignar solicitudes y manejar las cajas.</p>
                   <SelectorDePersonas
                     personas={usuarios.filter((u) => u.rol === 'auxiliar' && (u.activo || edicion.auxiliaresIds.includes(u.id))).map((u) => ({ id: u.id, nombre: u.activo ? u.nombre : `${u.nombre} (inhabilitado)`, detalle: u.llave }))}
@@ -573,18 +584,19 @@ function DialogoUsuario({ alta, edicion, usuario, usuarios, gerencias, misGerenc
             </div>
           )}
           {error != null && <MensajeError error={error} />}
+          </div>
 
-          <DialogFooter>
+          <SheetFooter className="mt-0 flex-row justify-end gap-2 border-t px-6 py-4">
             <Button type="button" variant="outline" onClick={alCancelar} disabled={enviando}>
               Cancelar
             </Button>
             <Button type="submit" disabled={enviando}>
               {agregando ? 'Agregar usuario' : 'Guardar cambios'}
             </Button>
-          </DialogFooter>
+          </SheetFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -636,7 +648,7 @@ function FilaDeUsuario({ usuario, codigosDeGerencias, nombresDeAuxiliares, motiv
               disabled={!!motivoInhabilitar}
               onClick={alCambiarEstado}
             >
-              <X className="text-destructive" aria-hidden />
+              <UserX className="text-destructive" aria-hidden />
             </Button>
           ) : (
             <Button size="icon" variant="ghost" aria-label={`Habilitar usuario ${etiqueta}`} title="Habilitar usuario" onClick={alCambiarEstado}>
@@ -658,7 +670,7 @@ function Leyenda() {
       </span>
       <span aria-hidden>|</span>
       <span className="inline-flex items-center gap-1">
-        <X className="size-3.5 text-destructive" aria-hidden /> Inhabilitar usuario
+        <UserX className="size-3.5 text-destructive" aria-hidden /> Inhabilitar usuario
       </span>
       <span aria-hidden>|</span>
       <span className="inline-flex items-center gap-1">
@@ -686,6 +698,18 @@ function TablaDeGerencias({ filas, gerencias, misGerencias, yaTenia, deshabilita
   const gerenciaDe = (id: Id) => gerencias.find((g) => g.id === id)
   const disponibles = gerencias.filter((g) => !filas.some((f) => f.gerenciaId === g.id))
 
+  /** «Todas»: las gerencias de más arriba alcanzan para ver todas las demás (con sus subáreas). Las restringidas de RR. HH. se dejan si no se puede. */
+  const paraTodas = [...gerencias.filter((g) => !g.padreId).map((g) => g.id), ...GERENCIAS_SOLO_DE_RRHH].filter(
+    (id, i, lista) => lista.indexOf(id) === i && gerencias.some((g) => g.id === id) && !filas.some((f) => f.gerenciaId === id) && (yaTenia.includes(id) || puedeAgregarLaGerencia(id, misGerencias)),
+  )
+  function agregarTodas() {
+    if (paraTodas.length === 0) return
+    let siguiente = filas
+    for (const id of paraTodas) siguiente = [...siguiente, permisoNuevo(id, siguiente.length === 0)]
+    alCambiar(siguiente)
+    toast.success('Se agregaron todas las gerencias. Con una de las de más arriba se ven también sus subáreas.')
+  }
+
   function agregar() {
     if (elegida === '') return
     alCambiar([...filas, permisoNuevo(elegida, filas.length === 0)])
@@ -694,23 +718,35 @@ function TablaDeGerencias({ filas, gerencias, misGerencias, yaTenia, deshabilita
 
   return (
     <div className="space-y-3">
-      <p className="rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm text-muted-foreground">{AVISO_GERENCIA_RRHH}</p>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="w-72 max-w-full">
-          <SelectorGerencia
-            aria-label="Agregar gerencia"
-            gerencias={disponibles}
-            valor={elegida || null}
-            alCambiar={(id) => setElegida(id ?? '')}
-            noElegible={(id) => (yaTenia.includes(id) || puedeAgregarLaGerencia(id, misGerencias) ? null : 'solo admin. de RH')}
-            deshabilitado={deshabilitado}
-            textoVacio="Agregar gerencia"
-          />
+      <div className="space-y-3 rounded-xl border bg-muted/30 p-3">
+        <p className="text-sm font-medium">Agregar gerencias</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-60 flex-1">
+            <SelectorGerencia
+              aria-label="Agregar gerencia"
+              gerencias={disponibles}
+              valor={elegida || null}
+              alCambiar={(id) => setElegida(id ?? '')}
+              noElegible={(id) => (yaTenia.includes(id) || puedeAgregarLaGerencia(id, misGerencias) ? null : 'solo admin. de RH')}
+              deshabilitado={deshabilitado}
+              textoVacio="Elige una gerencia"
+            />
+          </div>
+          <Button type="button" variant="outline" aria-label="Agregar la gerencia al usuario" disabled={elegida === '' || deshabilitado} onClick={agregar}>
+            <Plus aria-hidden />
+            Agregar
+          </Button>
+          <Button
+            type="button"
+            aria-label="Agregar todas las gerencias"
+            title={paraTodas.length === 0 ? 'Ya tiene todas las gerencias que puedes darle' : 'Agrega de una vez las gerencias de más arriba: con ellas ve todas las demás'}
+            disabled={paraTodas.length === 0 || deshabilitado}
+            onClick={agregarTodas}
+          >
+            <Network aria-hidden />
+            Todas las gerencias
+          </Button>
         </div>
-        <Button type="button" size="icon" variant="outline" aria-label="Agregar la gerencia al usuario" title="Agregar gerencia" disabled={elegida === '' || deshabilitado} onClick={agregar}>
-          <Plus aria-hidden />
-        </Button>
       </div>
 
       <div className="max-h-[32vh] overflow-auto rounded-md border">
@@ -773,13 +809,21 @@ function TablaDeGerencias({ filas, gerencias, misGerencias, yaTenia, deshabilita
         </table>
       </div>
 
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Significado de los permisos">
-        {PERMISOS_POR_GERENCIA.map((p) => (
-          <li key={p.clave}>
-            <strong className="font-medium text-foreground">{p.titulo}:</strong> {p.descripcion}
-          </li>
-        ))}
-      </ul>
+      <details className="group rounded-xl border border-amber-200 bg-amber-50 text-sm text-amber-950" aria-label="Significado de los permisos">
+        <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 font-semibold select-none [&::-webkit-details-marker]:hidden">
+          <Info className="size-5 shrink-0 text-amber-600" aria-hidden />
+          <span className="flex-1">¿Qué significa cada permiso?</span>
+          <ChevronDown className="size-4 text-amber-700 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-amber-200 px-4 py-3 text-[13px] leading-5">
+          {PERMISOS_POR_GERENCIA.map((p) => (
+            <div key={p.clave} className="contents">
+              <dt className="font-semibold">{p.titulo}</dt>
+              <dd className="text-amber-900/80">{p.descripcion}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
     </div>
   )
 }
