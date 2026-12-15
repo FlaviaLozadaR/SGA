@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, FilePlus2, Image, ImageOff, ListChecks, Network, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, FilePlus2, Image, ImageOff, ListChecks, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { Fragment, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -10,6 +10,7 @@ import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,7 +21,6 @@ import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
 import { DialogoCatalogoDeCampos } from './DialogoCatalogoDeCampos'
-import { DialogoGerenciaYTemporalidad } from './DialogoGerenciaYTemporalidad'
 import {
   agruparTipos,
   aniosDeRetencion,
@@ -84,7 +84,6 @@ export function SeccionTiposDocumentales() {
 
   const [agregando, setAgregando] = useState(false)
   const [editandoCampos, setEditandoCampos] = useState<TipoAdministrado | null>(null)
-  const [editandoGerencias, setEditandoGerencias] = useState<TipoAdministrado | null>(null)
   const [editandoTipo, setEditandoTipo] = useState<TipoAdministrado | null>(null)
   const [eliminando, setEliminando] = useState<TipoAdministrado | null>(null)
 
@@ -262,9 +261,6 @@ export function SeccionTiposDocumentales() {
                               <Button size="icon" variant="ghost" aria-label={`Editar campos de ${tipo.nombre}`} title="Editar campos" onClick={() => setEditandoCampos(tipo)}>
                                 <ListChecks aria-hidden />
                               </Button>
-                              <Button size="icon" variant="ghost" className="text-azul-oscuro" aria-label={`Gerencia y temporalidad de ${tipo.nombre}`} title="Gerencia responsable y temporalidad" onClick={() => setEditandoGerencias(tipo)}>
-                                <Network aria-hidden />
-                              </Button>
                               <Button size="icon" variant="ghost" aria-label={`Editar tipo ${tipo.nombre}`} title="Editar tipo" onClick={() => setEditandoTipo(tipo)}>
                                 <Pencil aria-hidden />
                               </Button>
@@ -302,11 +298,7 @@ export function SeccionTiposDocumentales() {
             </span>
             <span aria-hidden>|</span>
             <span className="inline-flex items-center gap-1">
-              <Network className="size-3.5" aria-hidden /> Gerencia y temporalidad
-            </span>
-            <span aria-hidden>|</span>
-            <span className="inline-flex items-center gap-1">
-              <Pencil className="size-3.5" aria-hidden /> Editar tipo
+              <Pencil className="size-3.5" aria-hidden /> Editar tipo (datos, gerencia y retención)
             </span>
             <span aria-hidden>|</span>
             <span className="inline-flex items-center gap-1">
@@ -329,7 +321,6 @@ export function SeccionTiposDocumentales() {
       )}
       {agregando && <DialogoTipo tipos={tipos} gerencias={gerencias} categorias={categorias} alCerrar={() => setAgregando(false)} alTerminar={() => { setAgregando(false); refrescar() }} />}
       {editandoTipo && <DialogoTipo tipo={editandoTipo} tipos={tipos} gerencias={gerencias} categorias={categorias} alCerrar={cerrar(setEditandoTipo)} alTerminar={terminar(setEditandoTipo)} />}
-      {editandoGerencias && <DialogoGerenciaYTemporalidad tipo={editandoGerencias} gerencias={gerencias} alCerrar={cerrar(setEditandoGerencias)} alTerminar={terminar(setEditandoGerencias)} />}
       {editandoCampos && <DialogoCampos tipo={editandoCampos} campos={campos} alCerrar={cerrar(setEditandoCampos)} alTerminar={terminar(setEditandoCampos)} alGuardar={refrescar} />}
       {eliminando && <DialogoEliminar tipo={eliminando} alCerrar={cerrar(setEliminando)} alTerminar={terminar(setEliminando)} />}
     </section>
@@ -410,12 +401,14 @@ function DialogoTipo({ tipo, tipos, gerencias, categorias, alCerrar, alTerminar 
   )
 
   return (
-    <Dialog open onOpenChange={(abierto) => !abierto && alCerrar()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
-        <form onSubmit={enviar} noValidate className="space-y-4">
-          <DialogHeader>
-            <DialogTitle>{tipo ? 'Editar tipo documental' : 'Nuevo tipo documental'}</DialogTitle>
-          </DialogHeader>
+    <Sheet open onOpenChange={(abierto) => !abierto && alCerrar()}>
+      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden bg-white p-0 sm:max-w-xl">
+        <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
+          <SheetHeader className="border-b px-6 py-4 pr-12">
+            <SheetTitle className="text-lg">{tipo ? 'Editar tipo documental' : 'Nuevo tipo documental'}</SheetTitle>
+            <SheetDescription>{tipo ? tipo.nombre : 'Define su categoría, gerencia y tiempos de retención.'}</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
           <div className="space-y-1.5">
             <Label htmlFor="tipo-nombre">Nombre del Tipo Documental *</Label>
             <Input id="tipo-nombre" className="h-10" placeholder="Ej. Contrato Jurídico" value={nombre} aria-invalid={intentado && Boolean(problemaNombre)} onChange={(e) => setNombre(e.target.value)} />
@@ -491,17 +484,18 @@ function DialogoTipo({ tipo, tipos, gerencias, categorias, alCerrar, alTerminar 
             <p className="text-xs text-muted-foreground">{digitaliza ? 'Sus documentos físicos exigen cargar el PDF en Digitalización.' : 'Sus documentos físicos no exigen PDF.'}</p>
           </fieldset>
           {error != null && <MensajeError error={error} />}
-          <DialogFooter>
+          </div>
+          <SheetFooter className="mt-0 flex-row justify-end gap-2 border-t px-6 py-4">
             <Button type="button" variant="outline" onClick={alCerrar}>
               Cancelar
             </Button>
             <Button type="submit" disabled={enviando}>
               Guardar Tipo Documental
             </Button>
-          </DialogFooter>
+          </SheetFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -556,16 +550,17 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar, alGuardar }: PropsD
   }
 
   return (
-    <Dialog open onOpenChange={(abierto) => !abierto && alCerrar()}>
-      <DialogContent className="sm:max-w-4xl">
-        <DialogHeader>
-          <DialogTitle>Campos de «{tipo.nombre}»</DialogTitle>
-          <DialogDescription>
+    <Sheet open onOpenChange={(abierto) => !abierto && alCerrar()}>
+      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden bg-white p-0 sm:max-w-5xl">
+        <SheetHeader className="border-b px-6 py-4 pr-12">
+          <SheetTitle className="text-lg">Campos de «{tipo.nombre}»</SheetTitle>
+          <SheetDescription>
             G = sirve para carga masiva (dato sin confirmar). O = obligatorio. Los datos fijos del documento (pedido, proveedor, fechas…) se pueden mover, pero no
             quitar. Quitar un campo del tipo no borra lo que los documentos ya guardaron.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="agregar-catalogo">Catálogo</Label>
@@ -621,7 +616,7 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar, alGuardar }: PropsD
           <Input className="pl-8" type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar un campo de la lista por nombre o catálogo" aria-label="Buscar en los campos del tipo" autoComplete="off" />
         </div>
 
-        <div className="max-h-[50vh] overflow-auto rounded-md border">
+        <div className="rounded-md border">
           {/* Tabla simple (sin el contenedor con desplazamiento propio) para que el encabezado quede fijo. */}
           <table className="w-full caption-bottom text-sm">
             <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
@@ -712,7 +707,8 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar, alGuardar }: PropsD
         </div>
         {problema && <p className="text-sm text-destructive">{problema}</p>}
         {error != null && <MensajeError error={error} />}
-        <DialogFooter>
+        </div>
+        <SheetFooter className="mt-0 flex-row justify-end gap-2 border-t px-6 py-4">
           <Button variant="outline" onClick={alCerrar}>
             Cancelar
           </Button>
@@ -722,9 +718,9 @@ function DialogoCampos({ tipo, campos, alCerrar, alTerminar, alGuardar }: PropsD
           <Button disabled={enviando || !!problema} onClick={() => void guardar(true)}>
             Guardar y Salir
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   )
 }
 
