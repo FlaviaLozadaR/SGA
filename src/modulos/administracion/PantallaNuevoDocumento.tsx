@@ -1119,7 +1119,7 @@ export function PantallaNuevoDocumento() {
   return (
     <div className="space-y-6">
       {desde === 'operaciones' && <BotonVolver a={rutaDe({ pantallaId: 'operaciones', filtros: pestanaDeOrigen ? { etapa: pestanaDeOrigen } : {} })}>Volver a Operaciones</BotonVolver>}
-      {desde === 'prestamos' && <BotonVolver a={rutaDe({ pantallaId: 'prestamos', filtros: prestamoDeOrigen ? { prestamo: prestamoDeOrigen } : {} })}>Volver a Solicitudes</BotonVolver>}
+      {desde === 'prestamos' && <BotonVolver a={rutaDe({ pantallaId: 'prestamos', filtros: prestamoDeOrigen ? { prestamo: prestamoDeOrigen } : {} })}>Volver a Préstamos</BotonVolver>}
       {desde === 'archivo' && <BotonVolver a={rutaDe({ pantallaId: 'archivo-final' })}>Volver a Archivo Final</BotonVolver>}
       {desde === 'entrega' && <BotonVolver a={rutaDe({ pantallaId: 'entrega-documental' })}>Volver a Entrega documental</BotonVolver>}
       <div>

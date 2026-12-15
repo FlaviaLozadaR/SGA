@@ -63,7 +63,7 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
     <div className="space-y-5">
       <div>
         <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-          {soloMios ? 'Mis préstamos' : 'Solicitudes'}
+          {soloMios ? 'Mis préstamos' : 'Préstamos'}
         </h1>
         <p className="text-sm text-muted-foreground">
           {soloMios ? 'Los documentos físicos que pediste desde Búsqueda. Si te equivocaste, puedes retirar el pedido mientras no se haya entregado.' : 'Solicitudes de préstamo de documentos físicos que se hacen desde Búsqueda: se reúnen, se entregan y se recibe su devolución.'}

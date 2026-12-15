@@ -313,7 +313,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'prestamos',
     numero: 32,
     ruta: '/prestamos',
-    titulo: 'Solicitudes',
+    titulo: 'Préstamos',
     descripcion: 'Solicitudes de préstamo de documentos físicos: se reúnen, se entregan y se recibe su devolución.',
     roles: ['administrador', 'colaborador', 'auxiliar'],
     seccion: 'Vista general',
@@ -455,7 +455,7 @@ const MENU_DEL_FLUJO: EntradaMenu[] = [
   { id: 'etiqueta', paso: 2, enOperaciones: 'Etiquetas', icono: Printer },
   { id: 'cajas', enOperaciones: 'Cajas', icono: Box },
   { id: 'carpetas', enOperaciones: 'Carpetas', icono: FolderOpen },
-  { id: 'prestamos', enOperaciones: 'Solicitudes', icono: HandHelping },
+  { id: 'prestamos', enOperaciones: 'Préstamos', icono: HandHelping },
   { id: 'archivo-final' },
   { id: 'indicadores' },
 ]
