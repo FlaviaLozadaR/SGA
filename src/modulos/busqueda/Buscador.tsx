@@ -7,6 +7,7 @@ import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
 import { SelectorFiltrable } from '@/components/comunes/SelectorFiltrable'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
@@ -24,7 +25,7 @@ import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { COLOR_ETAPA, ETAPAS, type Etapa } from '../inicio/etapas'
 import { contenidosVisibles, gerenciasConVerImagen, gerenciasVisibles, veTodo } from '@/modelo/reglas/visualizacion'
 import { anioDeGestion } from './busqueda'
-import { buscar, delMismoContrato, empresaDe, numeroDeContrato, palabrasBuscadas, relacionados, SIN_FILTROS, type FiltrosDelBuscador } from './motorDeBusqueda'
+import { buscar, delMismoContrato, empresaDe, fechaDe, numeroDeContrato, palabrasBuscadas, relacionados, SIN_FILTROS, type FiltrosDelBuscador } from './motorDeBusqueda'
 import { descargarDoc } from './descargarDocumento'
 import { DetalleDelDocumento } from './DetalleDelDocumento'
 import { Resaltado } from './Resaltado'
@@ -54,6 +55,8 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
   const [masFiltros, setMasFiltros] = useState(() => etapaPedida !== '')
   const [ficha, setFicha] = useState<Id | null>(null)
   const [imagenDe, setImagenDe] = useState<Documento | null>(null)
+  // Buscar también en lo que dice cada documento por dentro (el texto leído de su PDF).
+  const [conContenido, setConContenido] = useState(true)
 
   const consulta = useConsulta(async () => {
     const [cajas, contenidos] = await Promise.all([listarTodo(servicios.cajas), servicios.documentos.contenidos()])
@@ -85,8 +88,10 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
   // Los que están a la vista en la fila de arriba no se repiten como etiqueta.
   const enMasFiltros = activos.filter((k) => k !== 'gerenciaId' && k !== 'tipo' && k !== 'origen')
   const hayAlgo = filtros.texto.trim() !== '' || activos.length > 0
-  const hallazgos = datos ? buscar(filtros, { ...datos, gerencias, tiposDocumentales, proveedores, usuarios }) : []
-  const paginas = usePaginas(hallazgos, JSON.stringify(filtros))
+  const hallazgos = datos ? buscar(filtros, { ...datos, gerencias, tiposDocumentales, proveedores, usuarios }, 'relevancia', { conContenido }) : []
+  const paginas = usePaginas(hallazgos, JSON.stringify({ ...filtros, conContenido }))
+  // Solo se puede buscar por dentro en los documentos de los que se leyó el texto.
+  const conTexto = (datos?.documentos ?? []).filter((d) => datos?.contenidos[d.id]).length
   const palabras = palabrasBuscadas(filtros.texto)
   const cambiar = (cambio: Partial<FiltrosDelBuscador>) => setFiltros((f) => ({ ...f, ...cambio }))
   const limpiar = () => setFiltros(SIN_FILTROS)
@@ -179,6 +184,16 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
           </button>
         </div>
 
+        <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-xs">
+          <Checkbox aria-label="Incluir búsqueda en contenido OCR" checked={conContenido} onCheckedChange={(valor) => setConContenido(valor === true)} />
+          <span className="font-medium">Incluir búsqueda en contenido OCR</span>
+          {datos && (
+            <span className="text-muted-foreground">
+              · {conTexto} de {datos.documentos.length} documentos con texto leído
+            </span>
+          )}
+        </label>
+
         {masFiltros && (
           <div className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-5">
             <Filtro titulo="Fecha documental desde">
@@ -256,112 +271,114 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                 ))}
               </div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[960px] text-sm leading-snug">
-                <thead>
-                  <tr className="border-y bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
-                    {['Cód. Documento', 'Cód. Solicitud', 'Título / Tipo', 'Gerencia Propietaria', 'Origen', 'Estado', 'Detalle'].map((t) => (
-                      <th key={t} scope="col" className="px-3 py-2 whitespace-nowrap">
-                        {t}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginas.filas.map((h) => {
-                    const d = h.documento
-                    const codigo = codigoDe(d)
-                    const verDocumento = puedeVer(d)
-                    return (
-                      <tr key={d.id} className="border-b align-top last:border-0 hover:bg-muted/30">
-                        <td className="px-3 py-3 font-mono font-semibold whitespace-nowrap">
-                          <Resaltado texto={d.codigoDocumento ?? (d.estado === 'borrador' ? 'En catalogación' : d.codigoBarras)} palabras={palabras} />
-                        </td>
-                        <td className="px-3 py-3 font-mono font-medium whitespace-nowrap text-primary">{h.solicitud ? h.solicitud.codigoGenerico.replace(/^SOL-/, '') : '—'}</td>
-                        <td className="min-w-72 px-3 py-3">
-                          <button type="button" onClick={() => setFicha(d.id)} className="block text-left font-medium hover:text-primary hover:underline">
+            {hallazgos.length === 0 ? (
+              <div className="border-t px-4 py-10 text-center">
+                <p className="text-sm font-medium">No encontramos documentos con eso.</p>
+                <p className="text-sm text-muted-foreground">Prueba con menos palabras o quita algún filtro.</p>
+              </div>
+            ) : (
+              <ul className="divide-y border-t">
+                {paginas.filas.map((h) => {
+                  const d = h.documento
+                  const codigo = codigoDe(d)
+                  const verDocumento = puedeVer(d)
+                  const empresa = empresaDe(d, proveedores)
+                  const contrato = numeroDeContrato(d)
+                  const gestor = limitado ? '' : (usuarios.find((u) => u.id === d.gestorId)?.nombre ?? '')
+                  return (
+                    <li key={d.id} className="px-4 py-3 hover:bg-muted/30">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+                          <button type="button" onClick={() => setFicha(d.id)} className="text-left text-[15px] font-semibold text-primary hover:underline">
                             <Resaltado texto={d.titulo} palabras={palabras} />
                           </button>
-                          <span className="block text-xs text-muted-foreground">{tipoDe(d.tipoDocumentalId)}</span>
-                          <span className="mt-0.5 flex items-start gap-1 text-xs text-muted-foreground">
-                            <MapPin className="mt-0.5 size-3 shrink-0 text-primary" aria-hidden />
-                            {ubicacionDe(d, datos?.cajas ?? [])}
-                          </span>
-                          {(empresaDe(d, proveedores) || numeroDeContrato(d)) && (
-                            <span className="mt-0.5 block text-xs text-muted-foreground">
-                              {empresaDe(d, proveedores) && (
-                                <>
-                                  Empresa: <Resaltado texto={empresaDe(d, proveedores)} palabras={palabras} />
-                                </>
-                              )}
-                              {empresaDe(d, proveedores) && numeroDeContrato(d) && ' · '}
-                              {numeroDeContrato(d) && (
-                                <>
-                                  Contrato: <Resaltado texto={numeroDeContrato(d)} palabras={palabras} />
-                                </>
-                              )}
-                            </span>
-                          )}
-                          {h.coincideEn.length > 0 && (
-                            <span className="mt-1 block text-xs text-muted-foreground">
-                              Coincide en: <span className="font-medium text-foreground">{h.coincideEn.join(', ')}</span>
-                            </span>
-                          )}
-                          {h.fragmento && (
-                            <span className="mt-1.5 block rounded-md bg-muted/60 px-2.5 py-1.5 text-xs leading-relaxed">
-                              <span className="font-semibold">En el contenido: </span>
-                              <Resaltado texto={h.fragmento} palabras={palabras} />
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 font-mono text-xs whitespace-nowrap">{rutaGerencia(d.gerenciaId, gerencias)}</td>
-                        <td className="px-3 py-3 whitespace-nowrap">
                           <span className={`inline-flex items-center gap-1 text-xs font-semibold ${d.formato === 'digital' ? 'text-sky-700' : 'text-muted-foreground'}`}>
                             <FileText className="size-3" aria-hidden />
                             {ETIQUETAS_FORMATO_SOLICITUD[d.formato]}
                           </span>
-                        </td>
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          <span className={`text-xs font-semibold ${COLOR_ETAPA[h.etapa]}`}>{nombreDeEtapa(h.etapa)}</span>
-                        </td>
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          <div className="flex items-center gap-1">
-                            <Button type="button" variant="ghost" size="icon-sm" title="Ver detalle" aria-label={`Ver detalle de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setFicha(d.id)}>
-                              <Eye aria-hidden />
-                            </Button>
-                            {verDocumento && (
-                              <>
-                                <Button type="button" variant="ghost" size="icon-sm" title="Ver documento" aria-label={`Ver documento ${codigo}`} onClick={() => setImagenDe(d)}>
-                                  <FileSearch aria-hidden />
-                                </Button>
-                                <Button type="button" variant="ghost" size="icon-sm" title="Descargar" aria-label={`Descargar ${codigo}`} onClick={() => void descargarDoc(d, tiposDocumentales)}>
-                                  <Download aria-hidden />
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                  {hallazgos.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="px-4 py-10 text-center">
-                        <p className="text-sm font-medium">No encontramos documentos con eso.</p>
-                        <p className="text-sm text-muted-foreground">Prueba con menos palabras o quita algún filtro.</p>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Button type="button" variant="ghost" size="icon-sm" title="Ver detalle" aria-label={`Ver detalle de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setFicha(d.id)}>
+                            <Eye aria-hidden />
+                          </Button>
+                          {verDocumento && (
+                            <>
+                              <Button type="button" variant="ghost" size="icon-sm" title="Ver documento" aria-label={`Ver documento ${codigo}`} onClick={() => setImagenDe(d)}>
+                                <FileSearch aria-hidden />
+                              </Button>
+                              <Button type="button" variant="ghost" size="icon-sm" title="Descargar" aria-label={`Descargar ${codigo}`} onClick={() => void descargarDoc(d, tiposDocumentales)}>
+                                <Download aria-hidden />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <p className="mt-0.5 text-sm">
+                        <Dato etiqueta="Fecha">{formatearFecha(fechaDe(d))}</Dato>
+                        <span className="mx-2 text-muted-foreground/50" aria-hidden>
+                          ·
+                        </span>
+                        <Dato etiqueta="Tema">{tipoDe(d.tipoDocumentalId)}</Dato>
+                      </p>
+
+                      <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                        <Dato etiqueta="Estado">
+                          <span className={`font-semibold ${COLOR_ETAPA[h.etapa]}`}>{nombreDeEtapa(h.etapa)}</span>
+                        </Dato>
+                        <Dato etiqueta="Cód. documento">
+                          <span className="font-mono font-semibold">
+                            <Resaltado texto={d.codigoDocumento ?? (d.estado === 'borrador' ? 'En catalogación' : d.codigoBarras)} palabras={palabras} />
+                          </span>
+                        </Dato>
+                        <Dato etiqueta="Cód. solicitud">
+                          <span className="font-mono font-medium text-primary">{h.solicitud ? h.solicitud.codigoGenerico.replace(/^SOL-/, '') : '—'}</span>
+                        </Dato>
+                        <Dato etiqueta="Gerencia">
+                          <span className="font-mono">{rutaGerencia(d.gerenciaId, gerencias)}</span>
+                        </Dato>
+                        <Dato etiqueta="Ubicación">
+                          <span className="inline-flex items-start gap-1">
+                            <MapPin className="mt-0.5 size-3 shrink-0 text-primary" aria-hidden />
+                            {ubicacionDe(d, datos?.cajas ?? [])}
+                          </span>
+                        </Dato>
+                        {empresa && (
+                          <Dato etiqueta="Empresa">
+                            <Resaltado texto={empresa} palabras={palabras} />
+                          </Dato>
+                        )}
+                        {contrato && (
+                          <Dato etiqueta="Contrato">
+                            <Resaltado texto={contrato} palabras={palabras} />
+                          </Dato>
+                        )}
+                        {gestor && <Dato etiqueta="Gestor">{gestor}</Dato>}
+                      </div>
+
+                      {h.coincideEn.length > 0 && (
+                        <p className="mt-1.5 text-xs text-muted-foreground">
+                          Coincide en: <span className="font-medium text-foreground">{h.coincideEn.join(', ')}</span>
+                        </p>
+                      )}
+                      {h.fragmento && (
+                        <p className="mt-1.5 rounded-md bg-muted/60 px-2.5 py-1.5 text-xs leading-relaxed">
+                          <span className="font-semibold">En el contenido: </span>
+                          <Resaltado texto={h.fragmento} palabras={palabras} />
+                        </p>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
             <Paginacion {...paginas} />
           </section>
         )}
       </EstadoBloque>
 
       <Sheet open={elegido !== undefined} onOpenChange={(abierto) => !abierto && setFicha(null)}>
-        <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+        <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden bg-white p-0 sm:max-w-md">
           {elegido && datos && (
             <DetalleDelDocumento
               key={elegido.id}
@@ -405,6 +422,16 @@ function ubicacionDe(documento: Documento, cajas: readonly Caja[]): string {
   const actual = cajaActualDe(documento, cajas)
   if (!actual) return documento.formato === 'digital' ? 'Repositorio digital' : 'Sin caja todavía'
   return [ETIQUETAS_PROCESO_DE_CAJA[actual.caja.proceso], `Caja ${actual.caja.numero}`, actual.contenedor, actual.caja.ubicacion].filter(Boolean).join(' · ')
+}
+
+/** «Etiqueta: valor»: la etiqueta en gris y el dato en el color normal. */
+function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+  return (
+    <span>
+      <span className="text-muted-foreground">{etiqueta}: </span>
+      {children}
+    </span>
+  )
 }
 
 function Filtro({ titulo, children }: { titulo: string; children: ReactNode }) {

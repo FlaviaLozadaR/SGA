@@ -141,7 +141,32 @@ export function vistaDeUsuarios(usuarios: readonly Usuario[], permisos: readonly
 export const COLUMNAS_ORDENABLES_USUARIOS = ['llave', 'nombre', 'gerenciaPrincipal', 'estado', 'rol', 'ac', 'ai', 'ce', 'di', 'dii'] as const
 export type ColumnaUsuarios = (typeof COLUMNAS_ORDENABLES_USUARIOS)[number]
 
+/** Los grupos de rol de arriba de la lista: el equipo de archivo (Administrador, Supervisor y Auxiliar), cada rol, y todos. */
+export const GRUPOS_DE_ROL = [
+  { id: 'equipo', etiqueta: 'Equipo Archivo', roles: ['administrador', 'colaborador', 'auxiliar'] },
+  { id: 'administrador', etiqueta: 'Administrador', roles: ['administrador'] },
+  { id: 'colaborador', etiqueta: 'Supervisor', roles: ['colaborador'] },
+  { id: 'auxiliar', etiqueta: 'Auxiliar', roles: ['auxiliar'] },
+  { id: 'gestor', etiqueta: 'Gestor', roles: ['gestor'] },
+  { id: 'usuario', etiqueta: 'Usuario', roles: ['usuario'] },
+  { id: 'todos', etiqueta: 'Todos', roles: null },
+] as const
+export type GrupoDeRol = (typeof GRUPOS_DE_ROL)[number]['id']
+
+/** ¿La persona tiene alguno de los roles del grupo (el principal o uno adicional)? */
+export function estaEnElGrupoDeRol(usuario: Pick<UsuarioAdministrado, 'rol' | 'otrosRoles'>, grupo: GrupoDeRol): boolean {
+  const roles = GRUPOS_DE_ROL.find((g) => g.id === grupo)?.roles
+  return roles === null || roles === undefined ? true : [usuario.rol, ...usuario.otrosRoles].some((r) => (roles as readonly string[]).includes(r))
+}
+
+/** Cuántas personas hay en cada grupo de rol. Una persona con dos roles cuenta en cada uno, y una sola vez en el equipo. */
+export function contarPorGrupoDeRol(usuarios: readonly UsuarioAdministrado[]): Record<GrupoDeRol, number> {
+  return Object.fromEntries(GRUPOS_DE_ROL.map((g) => [g.id, usuarios.filter((u) => estaEnElGrupoDeRol(u, g.id)).length])) as Record<GrupoDeRol, number>
+}
+
 export interface ConsultaDeUsuarios {
+  /** Solo las personas de este grupo de rol; sin él, todas. */
+  grupoDeRol?: GrupoDeRol
   /** Se busca en la llave y en los nombres, sin tildes ni mayúsculas. */
   texto?: string
   /** Una gerencia (cualquiera de las del usuario), o vacío para todas. */
@@ -190,6 +215,7 @@ export function consultarUsuarios(usuarios: readonly UsuarioAdministrado[], cons
   const texto = normalizarTexto(consulta.texto ?? '')
   const filtrados = usuarios.filter(
     (u) =>
+      (!consulta.grupoDeRol || estaEnElGrupoDeRol(u, consulta.grupoDeRol)) &&
       (!consulta.gerenciaId || u.gerenciaIds.includes(consulta.gerenciaId)) &&
       (texto === '' || normalizarTexto(u.llave).includes(texto) || normalizarTexto(u.nombre).includes(texto)),
   )

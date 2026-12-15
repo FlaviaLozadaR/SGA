@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Settings } from 'lucide-react'
 import { ROLES } from '@/modelo'
-import { idDelMenuActivo, menuParaRol, PANTALLAS } from './pantallas'
+import { idDelMenuActivo, menuParaRol, migasDeLaPantalla, PANTALLAS } from './pantallas'
 
 describe('catálogo de pantallas', () => {
   it('cubre las 18 pantallas del contexto, el catálogo de campos, los tipos documentales, la seguridad, la entrega de documentos, y las dos vistas del administrador', () => {
@@ -73,7 +73,7 @@ describe('catálogo de pantallas', () => {
 
   it('el administrador solo administra', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).map((p) => p.id)
-    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'etiqueta', 'cajas', 'indicadores', 'configuracion-sistema'].sort())
+    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'carpetas', 'etiqueta', 'cajas', 'indicadores', 'seguridad', 'permisos', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias'].sort())
   })
 
   it('el menú del Supervisor y Auxiliar respeta el orden del sidebar y deja las opciones restantes debajo de Reportes', () => {
@@ -81,6 +81,7 @@ describe('catálogo de pantallas', () => {
       'inicio',
       'entrega-documental',
       'busqueda-repositorio',
+      'carpetas',
       'nuevo-documento',
       'operaciones',
       'etiqueta',
@@ -88,11 +89,12 @@ describe('catálogo de pantallas', () => {
       'archivo-final',
       'indicadores',
     ])
-    expect(menuParaRol('colaborador').map((p) => p.tituloMenu ?? p.titulo)[8]).toBe('Reportes')
+    expect(menuParaRol('colaborador').map((p) => p.tituloMenu ?? p.titulo)[9]).toBe('Reportes')
     expect(menuParaRol('auxiliar').map((p) => p.id)).toEqual([
       'inicio',
       'entrega-documental',
       'busqueda-repositorio',
+      'carpetas',
       'nuevo-documento',
       'operaciones',
       'etiqueta',
@@ -103,16 +105,23 @@ describe('catálogo de pantallas', () => {
     expect(menuParaRol('auxiliar', true).map((p) => p.id)).toContain('cajas')
   })
 
-  it('«Configuración» usa el icono de engranaje y no lleva una separación en el menú', () => {
-    expect(menuParaRol('administrador').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'etiqueta', 'cajas', 'archivo-final', 'indicadores', 'configuracion-sistema'])
-    const configuracion = menuParaRol('administrador').at(-1)!
-    expect(configuracion).toMatchObject({
-      id: 'configuracion-sistema',
-      titulo: 'Configuración del sistema',
-      tituloMenu: 'Configuración',
-      icono: Settings,
-    })
-    expect(configuracion.separada).toBeUndefined()
+  it('«Configuración» se despliega con las opciones de Mariela: Roles y Usuarios, Documentos (Categorías, Tipos Documentales, Carpetas de Proceso), Gerencias y Permisos', () => {
+    const delMenu = menuParaRol('administrador')
+    expect(delMenu.map((p) => p.id)).toEqual([
+      'inicio', 'entrega-documental', 'busqueda-repositorio', 'carpetas', 'nuevo-documento', 'operaciones', 'etiqueta', 'cajas', 'archivo-final', 'indicadores',
+      'seguridad', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias', 'permisos',
+    ])
+    const deConfiguracion = delMenu.filter((p) => p.enConfiguracion)
+    expect(deConfiguracion.map((p) => [p.id, p.subgrupo ?? null])).toEqual([
+      ['seguridad', null], ['categorias', 'Documentos'], ['tipos-documentales', 'Documentos'], ['carpetas-de-proceso', 'Documentos'], ['gerencias', null], ['permisos', null],
+    ])
+    // Ninguna otra opción del menú cuelga de Configuración, y ningún otro rol la ve.
+    expect(delMenu.filter((p) => !p.enConfiguracion && p.seccion === 'Sistema')).toEqual([])
+    for (const rol of ROLES.filter((x) => x !== 'administrador')) expect(menuParaRol(rol).some((p) => p.enConfiguracion), rol).toBe(false)
+    // La dirección de antes sigue, no sale en el menú y lleva a Roles y Usuarios.
+    expect(PANTALLAS.find((p) => p.id === 'configuracion-sistema')).toMatchObject({ ruta: '/vista-general/configuracion', fueraDelMenu: true, activaEn: 'seguridad' })
+    expect(Settings).toBeDefined()
+
     expect(menuParaRol('usuario').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda'])
     expect(menuParaRol('auxiliar').map((p) => p.id)).toContain('indicadores')
     // Cada paso del proceso va en su orden.
@@ -120,18 +129,14 @@ describe('catálogo de pantallas', () => {
     expect(pasos).toEqual([...pasos].sort())
   })
 
-  it('Seguridad, Catálogo de campos y Tipos documentales son pestañas de «Configuración del sistema»: sus direcciones siguen, solo para el administrador, y marcan esa opción del menú', () => {
-    const esperadas = [
-      ['seguridad', '/configuracion/seguridad', 'Roles y usuarios'],
-      ['catalogo-campos', '/configuracion/catalogo-campos', 'Catálogo de campos'],
-      ['tipos-documentales', '/configuracion/tipos-documentales', 'Tipos documentales'],
-    ] as const
-    for (const [id, ruta, titulo] of esperadas) {
-      const p = PANTALLAS.find((x) => x.id === id)!
-      expect(p, id).toMatchObject({ ruta, titulo, roles: ['administrador'], fueraDelMenu: true })
-      expect(idDelMenuActivo(p, 'administrador'), id).toBe('configuracion-sistema')
-      for (const rol of ROLES.filter((x) => x !== 'administrador')) expect(menuParaRol(rol).map((x) => x.id)).not.toContain(id)
-    }
+  it('Catálogo de campos se abre desde Tipos Documentales: su dirección sigue, solo para el administrador, y marca esa opción del menú', () => {
+    const p = PANTALLAS.find((x) => x.id === 'catalogo-campos')!
+    expect(p).toMatchObject({ ruta: '/configuracion/catalogo-campos', titulo: 'Catálogo de campos', roles: ['administrador'], fueraDelMenu: true })
+    expect(idDelMenuActivo(p, 'administrador')).toBe('tipos-documentales')
+    for (const rol of ROLES.filter((x) => x !== 'administrador')) expect(menuParaRol(rol).map((x) => x.id)).not.toContain('catalogo-campos')
+    expect(migasDeLaPantalla(p)).toEqual(['Configuración', 'Catálogo de campos'])
+    expect(migasDeLaPantalla(PANTALLAS.find((x) => x.id === 'seguridad')!)).toEqual(['Configuración', 'Roles y Usuarios'])
+    expect(migasDeLaPantalla(PANTALLAS.find((x) => x.id === 'cajas')!)).toEqual(['Cajas'])
   })
 
   it('«Administración de reportes» ya no existe', () => {

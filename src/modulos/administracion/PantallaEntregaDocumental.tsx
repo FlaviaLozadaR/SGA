@@ -1,5 +1,5 @@
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
-import { CalendarDays, ArrowRight, ChevronDown, Eye, FileText, ScrollText, Plus, Printer, Search } from 'lucide-react'
+import { CalendarDays, ArrowRight, ChevronDown, FileText, ScrollText, Plus, Printer, Search } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -112,7 +112,7 @@ export function PantallaEntregaDocumental() {
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consulta.datos, texto, origen, gerencias, tiposDocumentales, usuarios, parametros, etapaSolicitada])
-  const columnas = ['Código Solicitud', 'Descripción de Entrega', 'Origen', 'Gerencia Propietaria', 'Etapa Actual', 'Fecha de Registro', 'Documentos', 'Detalle']
+  const columnas = ['Código Solicitud', 'Descripción de Entrega', 'Origen', 'Gerencia Propietaria', 'Etapa Actual', 'Fecha de Registro', 'Documentos']
   const paginas = usePaginas(visibles, `${texto}|${origen}|${etapaSolicitada}|${estados.join()}`)
 
   return (
@@ -239,22 +239,6 @@ export function PantallaEntregaDocumental() {
                               <FileText className="size-3.5" aria-hidden />
                               {documentos.length}{s.cantidadDocumentos > 0 ? ` de ${s.cantidadDocumentos}` : ''}
                               <ChevronDown className={`size-3 transition-transform ${expandida ? 'rotate-180' : ''}`} aria-hidden />
-                            </Button>
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-3 text-center">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-sm"
-                              title="Ver detalle"
-                              aria-label={`Ver detalle de ${codigoVisible(s.codigoGenerico)}`}
-                              className="text-primary hover:text-primary"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setAbierta(s)
-                              }}
-                            >
-                              <Eye aria-hidden />
                             </Button>
                           </td>
                         </tr>

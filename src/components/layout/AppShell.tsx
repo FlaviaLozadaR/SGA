@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import { NOMBRE_PRODUCTO, nombreEnElMenu } from '@/navegacion/pantallas'
+import { migasDeLaPantalla, NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { BarraLateral } from './BarraLateral'
 import { BotonRestablecer, tomarAvisoPendiente } from './BotonRestablecer'
@@ -21,6 +21,14 @@ const PANTALLAS_ANCHAS: Record<string, string> = {
   etiqueta: 'lg:py-6',
   indicadores: 'lg:py-8',
   cajas: 'lg:py-8',
+  // Las opciones de «Configuración» tienen el mismo ancho que Cajas y Etiquetas.
+  seguridad: 'lg:py-8',
+  'tipos-documentales': 'lg:py-8',
+  'catalogo-campos': 'lg:py-8',
+  permisos: 'lg:py-8',
+  categorias: 'lg:py-8',
+  'carpetas-de-proceso': 'lg:py-8',
+  gerencias: 'lg:py-8',
 }
 
 export function AppShell() {
@@ -61,12 +69,14 @@ export function AppShell() {
             {pantalla && (
               <>
                 SGA
-                <span className="mx-1.5" aria-hidden>
-                  /
-                </span>
-                <span className="font-medium text-foreground">
-                  {pantalla.id === 'detalle-documento-entrega' ? 'Entrega documental' : nombreEnElMenu(pantalla)}
-                </span>
+                {(pantalla.id === 'detalle-documento-entrega' ? ['Entrega documental'] : migasDeLaPantalla(pantalla)).map((miga, i, todas) => (
+                  <span key={miga}>
+                    <span className="mx-1.5" aria-hidden>
+                      /
+                    </span>
+                    <span className={i === todas.length - 1 ? 'font-medium text-foreground' : undefined}>{miga}</span>
+                  </span>
+                ))}
               </>
             )}
           </p>

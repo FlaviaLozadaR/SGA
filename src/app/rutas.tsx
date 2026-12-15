@@ -11,12 +11,17 @@ import { PantallaCatalogoCampos } from '@/modulos/administracion/PantallaCatalog
 import { PantallaIndicadores } from '@/modulos/administracion/PantallaIndicadores'
 import { PantallaCajas } from '@/modulos/administracion/PantallaCajas'
 import { PantallaArchivoFinal } from '@/modulos/administracion/PantallaArchivoFinal'
+import { PantallaCarpetas } from '@/modulos/carpetas/PantallaCarpetas'
 import { PantallaOperaciones } from '@/modulos/administracion/PantallaOperaciones'
 import { PantallaBusquedaRepositorio } from '@/modulos/administracion/PantallaBusquedaRepositorio'
 import { PantallaConfiguracionSistema } from '@/modulos/administracion/PantallaConfiguracionSistema'
 import { PantallaEntregaDocumental } from '@/modulos/administracion/PantallaEntregaDocumental'
 import { PantallaDocumentoEntrega } from '@/modulos/administracion/PantallaDocumentoEntrega'
+import { PantallaCategorias } from '@/modulos/administracion/PantallaCategorias'
+import { PantallaGerencias } from '@/modulos/administracion/PantallaGerencias'
+import { PantallaPermisos } from '@/modulos/administracion/PantallaPermisos'
 import { PantallaSeguridad } from '@/modulos/administracion/PantallaSeguridad'
+import { PantallaTiposDeCarpeta } from '@/modulos/administracion/PantallaTiposDeCarpeta'
 import { PantallaTiposDocumentales } from '@/modulos/administracion/PantallaTiposDocumentales'
 import { PantallaEtiqueta } from '@/modulos/cajas/PantallaEtiqueta'
 import { PantallaCola } from '@/modulos/digitalizacion/PantallaCola'
@@ -52,12 +57,17 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'catalogo-campos': PantallaCatalogoCampos,
   'tipos-documentales': PantallaTiposDocumentales,
   seguridad: PantallaSeguridad,
+  permisos: PantallaPermisos,
+  categorias: PantallaCategorias,
+  'carpetas-de-proceso': PantallaTiposDeCarpeta,
+  gerencias: PantallaGerencias,
   'entrega-documental': PantallaEntregaDocumental,
   'detalle-documento-entrega': PantallaDocumentoEntrega,
   'busqueda-repositorio': PantallaBusquedaRepositorio,
   'nuevo-documento': PantallaNuevoDocumento,
   operaciones: PantallaOperaciones,
   'archivo-final': PantallaArchivoFinal,
+  carpetas: PantallaCarpetas,
   cajas: PantallaCajas,
   indicadores: PantallaIndicadores,
   'configuracion-sistema': PantallaConfiguracionSistema,

@@ -112,6 +112,8 @@ export interface Documento {
   estado: EstadoDocumento
   nivelSeguridad: NivelSeguridad
   cajaId: Id | null
+  /** La carpeta de proceso a la que se agregó; solo agrupa, no cambia nada más. */
+  carpetaId?: Id | null
   /** Referencia dentro de la caja, de formato libre: su definición está por confirmar. */
   contenedor: string | null
   loteId: Id | null

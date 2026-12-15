@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -13,28 +14,32 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { useConsulta } from '@/hooks/useConsulta'
-import { CATALOGOS_DE_CAMPOS, type CampoAdministrado, type Gerencia, type Id, type TipoAdministrado } from '@/modelo'
+import { CATALOGOS_DE_CAMPOS, DISPOSICIONES_FINALES, type CampoAdministrado, type CategoriaDocumental, type DisposicionFinal, type Gerencia, type Id, type TipoAdministrado } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { OPCIONES_POR_PAGINA, textoDeRango } from '@/modelo/reglas/catalogosCampos'
+import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
 import { DialogoCatalogoDeCampos } from './DialogoCatalogoDeCampos'
 import { DialogoGerenciaYTemporalidad } from './DialogoGerenciaYTemporalidad'
 import {
   agruparTipos,
+  aniosDeRetencion,
+  problemaDelNombreDelTipo,
+  problemaDeLosAnios,
   consultarTipos,
   filasDelTipo,
   moverFila,
   motivoNoSePuedeEliminarElTipo,
-  problemaDeLasGerencias,
   problemaDeLosCampos,
-  problemasDelTipo,
-  resumenDeRetencion,
   type ColumnaTipos,
   type FilaDeCampos,
 } from '@/modelo/reglas/tiposDocumentales'
 
 const TODAS = '__todas'
+
+/** Las gerencias como se escriben en todo el sistema (PEB/CORP/CAS), en orden. */
+const rutasDeGerencia = (gerencias: readonly Gerencia[]) =>
+  gerencias.map((g) => ({ id: g.id, ruta: rutaGerencia(g.id, gerencias).replace(/\s*\/\s*/g, '/') })).sort((a, b) => a.ruta.localeCompare(b.ruta, 'es'))
 const COLUMNAS: { id: ColumnaTipos; titulo: string; derecha?: boolean }[] = [
   { id: 'nombre', titulo: 'Tipo documental' },
   { id: 'ingreso', titulo: 'Ingreso', derecha: true },
@@ -49,16 +54,18 @@ interface Cargados {
   tipos: TipoAdministrado[]
   campos: CampoAdministrado[]
   gerencias: Gerencia[]
+  categorias: CategoriaDocumental[]
 }
 
 export function SeccionTiposDocumentales() {
   const consulta = useConsulta<Cargados>(async () => {
-    const [tipos, campos, gerencias] = await Promise.all([
+    const [tipos, campos, gerencias, categorias] = await Promise.all([
       listarTodo(servicios.tiposAdministrados),
       listarTodo(servicios.camposAdministrados),
       listarTodo(servicios.gerencias),
+      listarTodo(servicios.categorias),
     ])
-    return { tipos, campos, gerencias }
+    return { tipos, campos, gerencias, categorias }
   }, 'admin:tipos')
   const recargarComunes = useRecargarDatosComunes()
   // Cada cambio llega también a las demás pantallas (los formularios leen los tipos y campos de los catálogos comunes).
@@ -69,12 +76,11 @@ export function SeccionTiposDocumentales() {
   const tipos = useMemo(() => consulta.datos?.tipos ?? [], [consulta.datos])
   const campos = useMemo(() => consulta.datos?.campos ?? [], [consulta.datos])
   const gerencias = useMemo(() => consulta.datos?.gerencias ?? [], [consulta.datos])
+  const categorias = useMemo(() => consulta.datos?.categorias ?? [], [consulta.datos])
 
   const [texto, setTexto] = useState('')
   const [gerencia, setGerencia] = useState(TODAS)
   const [orden, setOrden] = useState<{ columna: ColumnaTipos; direccion: 'asc' | 'desc' }>({ columna: 'nombre', direccion: 'asc' })
-  const [pagina, setPagina] = useState(1)
-  const [porPagina, setPorPagina] = useState<number>(OPCIONES_POR_PAGINA[0])
 
   const [agregando, setAgregando] = useState(false)
   const [editandoCampos, setEditandoCampos] = useState<TipoAdministrado | null>(null)
@@ -87,17 +93,13 @@ export function SeccionTiposDocumentales() {
   // Se pagina por tipo, con sus subtipos adentro.
   const filtrados = consultarTipos(tipos, { texto, gerenciaId: gerencia === TODAS ? '' : gerencia, orden, porPagina: Math.max(1, tipos.length) }).filas
   const grupos = agruparTipos(filtrados)
-  const totalPaginas = Math.max(1, Math.ceil(grupos.length / porPagina))
-  const actual = Math.min(pagina, totalPaginas)
-  const inicio = (actual - 1) * porPagina
-  const deLaPagina = grupos.slice(inicio, inicio + porPagina)
-  const resultado = { total: grupos.length, pagina: actual, totalPaginas, desde: deLaPagina.length === 0 ? 0 : inicio + 1, hasta: inicio + deLaPagina.length }
+  const paginas = usePaginas(grupos, `${texto}|${gerencia}|${orden.columna}|${orden.direccion}`)
+  const deLaPagina = paginas.filas
   const hayFiltros = texto.trim() !== '' || gerencia !== TODAS
   const codigoDe = (id: Id) => gerencias.find((g) => g.id === id)?.codigo ?? id
 
   function ordenarPor(columna: ColumnaTipos) {
     setOrden((actual) => ({ columna, direccion: actual.columna === columna && actual.direccion === 'asc' ? 'desc' : 'asc' }))
-    setPagina(1)
   }
 
   const cerrar = (poner: (valor: null) => void) => () => poner(null)
@@ -119,77 +121,38 @@ export function SeccionTiposDocumentales() {
   return (
     <section className="space-y-4" aria-label="Tipos documentales">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="w-72 max-w-full">
-          <Label htmlFor="filtro-gerencia" className="sr-only">
-            Filtrar por gerencia
+        <div className="relative min-w-60 flex-1">
+          <Label htmlFor="buscar-tipo" className="sr-only">
+            Buscar tipo documental
           </Label>
-          <Select
-            value={gerencia}
-            onValueChange={(valor) => {
-              setGerencia(valor)
-              setPagina(1)
-            }}
-          >
-            <SelectTrigger id="filtro-gerencia" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={TODAS}>Todas las gerencias</SelectItem>
-              {gerencias.map((g) => (
-                <SelectItem key={g.id} value={g.id}>
-                  {g.codigo} · {g.nombre}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden />
+          <Input id="buscar-tipo" className="pl-8" placeholder="Buscar por nombre" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </div>
-        <Button variant="outline" onClick={() => setEnCatalogo(true)}>
-          <FilePlus2 aria-hidden /> Agregar campo
-        </Button>
-        <Button onClick={() => setAgregando(true)}>
-          <Plus aria-hidden /> Agregar tipo documental
-        </Button>
-        <div className="ml-auto flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2 text-sm">
-            <Label htmlFor="por-pagina-tipos" className="font-normal text-muted-foreground">
-              Mostrar
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-64 max-w-full">
+            <Label htmlFor="filtro-gerencia" className="sr-only">
+              Filtrar por gerencia
             </Label>
-            <Select
-              value={String(porPagina)}
-              onValueChange={(valor) => {
-                setPorPagina(Number(valor))
-                setPagina(1)
-              }}
-            >
-              <SelectTrigger id="por-pagina-tipos" className="w-20">
+            <Select value={gerencia} onValueChange={setGerencia}>
+              <SelectTrigger id="filtro-gerencia" className="w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                {OPCIONES_POR_PAGINA.map((n) => (
-                  <SelectItem key={n} value={String(n)}>
-                    {n}
+              <SelectContent className="max-h-72">
+                <SelectItem value={TODAS}>Todas las gerencias</SelectItem>
+                {rutasDeGerencia(gerencias).map((o) => (
+                  <SelectItem key={o.id} value={o.id} className="py-1 text-[13px]" style={{ paddingLeft: `${0.5 + o.ruta.split('/').length * 0.5}rem` }}>
+                    <span className="font-mono text-xs">{o.ruta}</span>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <span className="text-muted-foreground">registros por página</span>
           </div>
-          <div className="relative w-64 max-w-full">
-            <Label htmlFor="buscar-tipo" className="sr-only">
-              Buscar tipo documental
-            </Label>
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden />
-            <Input
-              id="buscar-tipo"
-              className="pl-8"
-              placeholder="Buscar por nombre"
-              value={texto}
-              onChange={(e) => {
-                setTexto(e.target.value)
-                setPagina(1)
-              }}
-            />
-          </div>
+          <Button variant="outline" onClick={() => setEnCatalogo(true)}>
+            <FilePlus2 aria-hidden /> Agregar campo
+          </Button>
+          <Button onClick={() => setAgregando(true)}>
+            <Plus aria-hidden /> Agregar tipo documental
+          </Button>
         </div>
       </div>
 
@@ -237,7 +200,6 @@ export function SeccionTiposDocumentales() {
                           onClick={() => {
                             setTexto('')
                             setGerencia(TODAS)
-                            setPagina(1)
                           }}
                         >
                           Quitar búsqueda y filtro
@@ -354,22 +316,7 @@ export function SeccionTiposDocumentales() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p aria-live="polite" className="text-muted-foreground">
-          {textoDeRango(resultado)}
-        </p>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" disabled={resultado.pagina <= 1} onClick={() => setPagina(resultado.pagina - 1)}>
-            Anterior
-          </Button>
-          <span className="tabular-nums text-muted-foreground">
-            Página {resultado.pagina} de {resultado.totalPaginas}
-          </span>
-          <Button variant="outline" size="sm" disabled={resultado.pagina >= resultado.totalPaginas} onClick={() => setPagina(resultado.pagina + 1)}>
-            Siguiente
-          </Button>
-        </div>
-      </div>
+      <Paginacion pagina={paginas.pagina} totalPaginas={paginas.totalPaginas} total={paginas.total} irA={paginas.irA} className="px-1" />
 
       {enCatalogo && (
         <DialogoCatalogoDeCampos
@@ -380,8 +327,8 @@ export function SeccionTiposDocumentales() {
           }}
         />
       )}
-      {agregando && <DialogoTipo tipos={tipos} gerencias={gerencias} alCerrar={() => setAgregando(false)} alTerminar={() => { setAgregando(false); refrescar() }} />}
-      {editandoTipo && <DialogoTipo tipo={editandoTipo} tipos={tipos} gerencias={gerencias} alCerrar={cerrar(setEditandoTipo)} alTerminar={terminar(setEditandoTipo)} />}
+      {agregando && <DialogoTipo tipos={tipos} gerencias={gerencias} categorias={categorias} alCerrar={() => setAgregando(false)} alTerminar={() => { setAgregando(false); refrescar() }} />}
+      {editandoTipo && <DialogoTipo tipo={editandoTipo} tipos={tipos} gerencias={gerencias} categorias={categorias} alCerrar={cerrar(setEditandoTipo)} alTerminar={terminar(setEditandoTipo)} />}
       {editandoGerencias && <DialogoGerenciaYTemporalidad tipo={editandoGerencias} gerencias={gerencias} alCerrar={cerrar(setEditandoGerencias)} alTerminar={terminar(setEditandoGerencias)} />}
       {editandoCampos && <DialogoCampos tipo={editandoCampos} campos={campos} alCerrar={cerrar(setEditandoCampos)} alTerminar={terminar(setEditandoCampos)} alGuardar={refrescar} />}
       {eliminando && <DialogoEliminar tipo={eliminando} alCerrar={cerrar(setEliminando)} alTerminar={terminar(setEliminando)} />}
@@ -394,44 +341,58 @@ interface PropsDialogo {
   alTerminar: () => void
 }
 
-/** Agregar un tipo (con nombre, gerencias y tiempos) o, con `tipo`, editar su nombre y sus tiempos. */
-const ETAPAS_DE_RETENCION = [
-  { clave: 'tiempoAI', siglas: 'AI', nombre: 'Archivo Intermedio', ayuda: 'Donde empieza el documento.' },
-  { clave: 'tiempoAC', siglas: 'AC', nombre: 'Archivo Central', ayuda: 'Adonde pasa después del Archivo Intermedio.' },
-  { clave: 'tiempoCE', siglas: 'CE', nombre: 'Custodia Externa', ayuda: 'Pon 0 si este tipo no llega a Custodia Externa.' },
-] as const
+const LISTA = 'h-10 w-full rounded-md border bg-background px-3 text-sm'
+const SEPARADOR_DE_SUBTIPO = ' › '
 
-function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDialogo & { tipo?: TipoAdministrado; tipos: readonly TipoAdministrado[]; gerencias: readonly Gerencia[] }) {
+/** Agregar un tipo documental o, con `tipo`, editarlo: nombre, categoría, descripción, gerencia responsable y años de retención. */
+function DialogoTipo({ tipo, tipos, gerencias, categorias, alCerrar, alTerminar }: PropsDialogo & { tipo?: TipoAdministrado; tipos: readonly TipoAdministrado[]; gerencias: readonly Gerencia[]; categorias: readonly CategoriaDocumental[] }) {
   const actor = useActor()
-  const [nombre, setNombre] = useState(tipo?.nombre ?? '')
-  const [tiempos, setTiempos] = useState({ tiempoAI: String(tipo?.tiempoAI ?? 24), tiempoAC: String(tipo?.tiempoAC ?? 60), tiempoCE: String(tipo?.tiempoCE ?? 0) })
-  const [gerenciaIds, setGerenciaIds] = useState<Id[]>(tipo?.gerenciaIds ?? [])
+  const unidad = tipo?.unidad ?? 'meses'
+  const aAnios = (valor: number) => String(aniosDeRetencion(valor, unidad))
+  const enSuUnidad = (anios: string) => (unidad === 'meses' ? Math.round(Number(anios) * 12) : Number(anios))
+  const [partes] = useState(() => (tipo ? tipo.nombre.split(SEPARADOR_DE_SUBTIPO) : []))
+  const [nombre, setNombre] = useState(tipo ? (partes.length > 1 ? partes.slice(1).join(SEPARADOR_DE_SUBTIPO) : tipo.nombre) : '')
+  const [categoria, setCategoria] = useState(tipo ? (partes[0] ?? '') : (categorias[0]?.nombre ?? ''))
+  const [anios, setAnios] = useState({ activo: aAnios(tipo?.tiempoAI ?? 24), archivo: aAnios(tipo?.tiempoAC ?? 60), externa: aAnios(tipo?.tiempoCE ?? 0) })
+  const [gerenciaId, setGerenciaId] = useState<Id>(tipo?.gerenciaIds[0] ?? '')
   const [descripcion, setDescripcion] = useState(tipo?.descripcion ?? '')
   const [digitaliza, setDigitaliza] = useState(tipo?.requiereDigitalizacion ?? true)
+  const [disposicion, setDisposicion] = useState<DisposicionFinal>(tipo?.disposicionFinal ?? 'Conservación Permanente')
   const [intentado, setIntentado] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const problemaDescripcion = !tipo && descripcion.trim() === '' ? 'Escribe la descripción.' : null
 
-  const problemas = problemasDelTipo({ nombre, ...tiempos }, tipos, tipo?.id)
-  const problemaGerencias = tipo ? null : problemaDeLasGerencias(gerenciaIds)
-  const ver = (clave: keyof typeof problemas) => (intentado ? problemas[clave] : undefined)
-  const unidad = tipo?.unidad ?? 'meses'
+  const subtipo = nombre.trim()
+  // El tipo que se llama como su categoría no repite el nombre: «Correspondencia», no «Correspondencia › Correspondencia».
+  const nombreCompleto = subtipo === categoria ? subtipo : `${categoria}${SEPARADOR_DE_SUBTIPO}${subtipo}`
+  const problemaNombre = problemaDelNombreDelTipo(subtipo === '' ? '' : nombreCompleto, tipos, tipo?.id)
+  const problemaCategoria = categoria === '' ? 'Elige la categoría.' : null
+  const problemaDescripcion = !tipo && descripcion.trim() === '' ? 'Escribe la descripción.' : null
+  const problemaGerencia = gerenciaId === '' ? 'Elige la gerencia responsable.' : null
+  const problemasDeAnios = { activo: problemaDeLosAnios(anios.activo), archivo: problemaDeLosAnios(anios.archivo), externa: problemaDeLosAnios(anios.externa) }
+  const hayProblemas = Boolean(problemaNombre || problemaCategoria || problemaDescripcion || problemaGerencia || problemasDeAnios.activo || problemasDeAnios.archivo || problemasDeAnios.externa)
+  const opcionesDeGerencia = rutasDeGerencia(gerencias)
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setIntentado(true)
-    if (Object.keys(problemas).length > 0 || problemaGerencias || problemaDescripcion) return
+    if (hayProblemas) return
     setEnviando(true)
     setError(null)
-    const numeros = { tiempoAI: Number(tiempos.tiempoAI), tiempoAC: Number(tiempos.tiempoAC), tiempoCE: Number(tiempos.tiempoCE) }
+    const tiempos = { tiempoAI: enSuUnidad(anios.activo), tiempoAC: enSuUnidad(anios.archivo), tiempoCE: enSuUnidad(anios.externa) }
     try {
       if (tipo) {
-        await servicios.tiposAdministrados.actualizarTipo(tipo.id, { nombre, ...numeros, descripcion, requiereDigitalizacion: digitaliza }, actor)
-        toast.success(`Tipo «${nombre.trim()}» actualizado.`)
+        await servicios.tiposAdministrados.actualizarTipo(tipo.id, { nombre: nombreCompleto, categoria, subtipo, ...tiempos, descripcion, requiereDigitalizacion: digitaliza }, actor)
+        if (gerenciaId !== tipo.gerenciaIds[0] || disposicion !== tipo.disposicionFinal) {
+          await servicios.tiposAdministrados.actualizarResponsableYTemporalidad(tipo.id, { gerenciaId, aniosActivo: Number(anios.activo), aniosCentral: Number(anios.archivo), disposicionFinal: disposicion }, actor)
+        }
+        toast.success(`Tipo «${nombreCompleto}» actualizado.`)
       } else {
-        await servicios.tiposAdministrados.crear({ nombre, gerenciaIds, ...numeros, descripcion, requiereDigitalizacion: digitaliza }, actor)
-        toast.success(`Tipo «${nombre.trim()}» agregado. Aún no tiene campos: usa «Editar campos».`)
+        const creado = await servicios.tiposAdministrados.crear({ nombre: nombreCompleto, categoria, subtipo, gerenciaIds: [gerenciaId], ...tiempos, descripcion, requiereDigitalizacion: digitaliza }, actor)
+        if (disposicion !== creado.disposicionFinal) {
+          await servicios.tiposAdministrados.actualizarResponsableYTemporalidad(creado.id, { gerenciaId, aniosActivo: Number(anios.activo), aniosCentral: Number(anios.archivo), disposicionFinal: disposicion }, actor)
+        }
+        toast.success(`Tipo «${nombreCompleto}» agregado. Aún no tiene campos: usa «Editar campos».`)
       }
       alTerminar()
     } catch (e) {
@@ -440,40 +401,78 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
     }
   }
 
+  const campoDeAnios = (clave: keyof typeof anios, titulo: string) => (
+    <div className="space-y-1.5">
+      <Label htmlFor={`tipo-anios-${clave}`}>{titulo}</Label>
+      <Input id={`tipo-anios-${clave}`} type="number" min={0} max={99} step="any" className="h-10 font-mono" value={anios[clave]} aria-invalid={intentado && Boolean(problemasDeAnios[clave])} onChange={(e) => setAnios({ ...anios, [clave]: e.target.value })} />
+      {intentado && problemasDeAnios[clave] && <p className="text-xs text-destructive">{problemasDeAnios[clave]}</p>}
+    </div>
+  )
+
   return (
     <Dialog open onOpenChange={(abierto) => !abierto && alCerrar()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <form onSubmit={enviar} noValidate className="space-y-4">
           <DialogHeader>
             <DialogTitle>{tipo ? 'Editar tipo documental' : 'Nuevo tipo documental'}</DialogTitle>
-            <DialogDescription>
-              {tipo ? 'Cambia sus datos y los tiempos de retención.' : 'Define el nombre, la descripción y la gerencia propietaria.'}
-            </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="tipo-nombre">Tipo documental</Label>
-            <Input id="tipo-nombre" value={nombre} aria-invalid={!!ver('nombre')} onChange={(e) => setNombre(e.target.value)} />
-            {ver('nombre') && <p className="text-sm text-destructive">{ver('nombre')}</p>}
+            <Label htmlFor="tipo-nombre">Nombre del Tipo Documental *</Label>
+            <Input id="tipo-nombre" className="h-10" placeholder="Ej. Contrato Jurídico" value={nombre} aria-invalid={intentado && Boolean(problemaNombre)} onChange={(e) => setNombre(e.target.value)} />
+            {intentado && problemaNombre && <p className="text-sm text-destructive">{problemaNombre}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tipo-descripcion">Descripción</Label>
-            <Textarea id="tipo-descripcion" rows={3} maxLength={300} placeholder="Alcance y uso de este tipo documental…" value={descripcion} aria-invalid={intentado && !!problemaDescripcion} onChange={(e) => setDescripcion(e.target.value)} />
+            <Label htmlFor="tipo-categoria">Categoría Asociada *</Label>
+            <select id="tipo-categoria" className={LISTA} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+              {categoria === '' && <option value="">Elige la categoría…</option>}
+              {categorias.map((c) => (
+                <option key={c.id} value={c.nombre}>
+                  {c.nombre}
+                </option>
+              ))}
+              {categoria !== '' && !categorias.some((c) => c.nombre === categoria) && <option value={categoria}>{categoria}</option>}
+            </select>
+            {intentado && problemaCategoria && <p className="text-sm text-destructive">{problemaCategoria}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tipo-descripcion">Descripción{tipo ? '' : ' *'}</Label>
+            <Textarea id="tipo-descripcion" rows={3} maxLength={300} placeholder="Describa el subtipo o tipo documental…" value={descripcion} aria-invalid={intentado && Boolean(problemaDescripcion)} onChange={(e) => setDescripcion(e.target.value)} />
             {intentado && problemaDescripcion && <p className="text-sm text-destructive">{problemaDescripcion}</p>}
           </div>
-          {!tipo && (
-            <div className="space-y-1.5">
-              <Label htmlFor="tipo-gerencia">Gerencia propietaria</Label>
-              <select id="tipo-gerencia" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={gerenciaIds[0] ?? ''} onChange={(e) => setGerenciaIds(e.target.value ? [e.target.value] : [])}>
-                <option value="">Elige la gerencia…</option>
-                {gerencias.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.codigo} · {g.nombre}
-                  </option>
-                ))}
-              </select>
-              {intentado && problemaGerencias && <p className="text-sm text-destructive">{problemaGerencias}</p>}
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <Label htmlFor="tipo-gerencia">Gerencia Responsable *</Label>
+            <select id="tipo-gerencia" className={`${LISTA} font-mono`} value={gerenciaId} onChange={(e) => setGerenciaId(e.target.value)}>
+              {gerenciaId === '' && <option value="">Elige la gerencia…</option>}
+              {opcionesDeGerencia.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.ruta}
+                </option>
+              ))}
+            </select>
+            {intentado && problemaGerencia && <p className="text-sm text-destructive">{problemaGerencia}</p>}
+            {tipo && tipo.gerenciaIds.length > 1 && <p className="text-xs text-amber-800">Hoy aplica a {tipo.gerenciaIds.length} gerencias. Si eliges otra, queda solo la elegida.</p>}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {campoDeAnios('activo', 'Retención Activa (Años) *')}
+            {campoDeAnios('archivo', 'Retención Archivo (Años) *')}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tipo-disposicion">Disposición Final</Label>
+            <select id="tipo-disposicion" className={LISTA} value={disposicion} onChange={(e) => setDisposicion(e.target.value as DisposicionFinal)}>
+              {DISPOSICIONES_FINALES.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tipo-anios-externa">
+              Custodia Externa (años) <span className="font-normal text-muted-foreground">· 0 si el tipo no llega a Custodia Externa</span>
+            </Label>
+            <Input id="tipo-anios-externa" type="number" min={0} max={99} step="any" className="h-10 w-32 font-mono" value={anios.externa} aria-invalid={intentado && Boolean(problemasDeAnios.externa)} onChange={(e) => setAnios({ ...anios, externa: e.target.value })} />
+            {intentado && problemasDeAnios.externa && <p className="text-xs text-destructive">{problemasDeAnios.externa}</p>}
+          </div>
           <fieldset className="space-y-1.5">
             <legend className="text-sm font-medium">¿Requiere digitalizarse / guardar imagen PDF?</legend>
             <div className="grid grid-cols-2 gap-2">
@@ -491,49 +490,13 @@ function DialogoTipo({ tipo, tipos, gerencias, alCerrar, alTerminar }: PropsDial
             </div>
             <p className="text-xs text-muted-foreground">{digitaliza ? 'Sus documentos físicos exigen cargar el PDF en Digitalización.' : 'Sus documentos físicos no exigen PDF.'}</p>
           </fieldset>
-          {tipo && (
-          <fieldset className="space-y-3 rounded-lg border bg-muted/30 p-4">
-            <legend className="px-1 text-sm font-medium">¿Cuánto tiempo se guarda un documento de este tipo?</legend>
-            <p className="text-sm text-muted-foreground">
-              Un documento pasa por tres archivos, uno después del otro. Escribe cuántos {unidad} se queda en cada uno. Esos plazos sirven para saber cuándo hay que trasladarlo.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {ETAPAS_DE_RETENCION.map(({ clave, siglas, nombre: etapa, ayuda }) => (
-                <div key={clave} className="space-y-1.5">
-                  <Label htmlFor={`tipo-${clave}`}>
-                    {etapa} <span className="font-normal text-muted-foreground">({siglas})</span>
-                  </Label>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id={`tipo-${clave}`}
-                      inputMode="numeric"
-                      className="w-24"
-                      value={tiempos[clave]}
-                      aria-invalid={!!ver(clave)}
-                      onChange={(e) => setTiempos({ ...tiempos, [clave]: e.target.value })}
-                    />
-                    <span className="text-sm text-muted-foreground">{unidad}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{ayuda}</p>
-                  {ver(clave) && <p className="text-xs text-destructive">{ver(clave)}</p>}
-                </div>
-              ))}
-            </div>
-            {unidad === 'meses' && Object.keys(problemas).every((k) => !k.startsWith('tiempo')) && (
-              <p className="rounded-md border bg-background px-3 py-2 text-sm" aria-live="polite">
-                <span className="font-medium">Recorrido: </span>
-                {resumenDeRetencion({ tiempoAI: Number(tiempos.tiempoAI), tiempoAC: Number(tiempos.tiempoAC), tiempoCE: Number(tiempos.tiempoCE) })}
-              </p>
-            )}
-          </fieldset>
-          )}
           {error != null && <MensajeError error={error} />}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={alCerrar}>
               Cancelar
             </Button>
             <Button type="submit" disabled={enviando}>
-              Guardar
+              Guardar Tipo Documental
             </Button>
           </DialogFooter>
         </form>

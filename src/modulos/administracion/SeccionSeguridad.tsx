@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Plus, Search, UserCheck, X } f
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { MensajeError } from '@/components/comunes/MensajeError'
+import { Paginacion, POR_PAGINA } from '@/components/comunes/Paginacion'
 import { SelectorDePersonas } from '@/components/comunes/SelectorDePersonas'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,15 +20,17 @@ import { ETIQUETAS_ROL, ROLES, type AccesosDeUsuario, type Gerencia, type Id, ty
 import { listarTodo, servicios } from '@/servicios'
 import { useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
-import { OPCIONES_POR_PAGINA } from '@/modelo/reglas/catalogosCampos'
 import {
   ACCESOS_NUEVOS,
   AVISO_GERENCIA_RRHH,
   conPermiso,
   confirmacionDeEstado,
   consultarUsuarios,
+  contarPorGrupoDeRol,
   etiquetaDeEstado,
   gerenciasDe,
+  GRUPOS_DE_ROL,
+  type GrupoDeRol,
   motivoNoSePuedeInhabilitar,
   permisoNuevo,
   PERMISOS_POR_GERENCIA,
@@ -52,9 +55,6 @@ const COLUMNAS: { id: ColumnaUsuarios; titulo: string; ayuda?: string; centrada?
 const ANCHOS: Partial<Record<ColumnaUsuarios, string>> = { llave: 'w-[11%]', nombre: 'w-[22%]', gerenciaPrincipal: 'w-[17%]', estado: 'w-[13%]', rol: 'w-[27%]' }
 
 const TOTAL_COLUMNAS = COLUMNAS.length + 1
-
-const textoDeRangoUsuarios = ({ desde, hasta, total }: { desde: number; hasta: number; total: number }) =>
-  total === 0 ? 'Mostrando 0 registros' : `Mostrando del ${desde} al ${hasta} de ${total} ${total === 1 ? 'registro' : 'registros'}`
 
 interface Cargados {
   usuarios: UsuarioAdministrado[]
@@ -102,9 +102,9 @@ export function SeccionSeguridad() {
 
   const [texto, setTexto] = useState('')
   const [gerencia, setGerencia] = useState(TODAS)
+  const [grupoDeRol, setGrupoDeRol] = useState<GrupoDeRol>('equipo')
   const [orden, setOrden] = useState<{ columna: ColumnaUsuarios; direccion: 'asc' | 'desc' }>({ columna: 'llave', direccion: 'asc' })
   const [pagina, setPagina] = useState(1)
-  const [porPagina, setPorPagina] = useState<number>(OPCIONES_POR_PAGINA[0])
 
   const [alta, setAlta] = useState<Alta | null>(null)
   const [edicion, setEdicion] = useState<Edicion | null>(null)
@@ -113,8 +113,9 @@ export function SeccionSeguridad() {
   const [mostrarProblemas, setMostrarProblemas] = useState(false)
   const [cambiandoEstado, setCambiandoEstado] = useState<UsuarioAdministrado | null>(null)
 
-  const resultado = consultarUsuarios(usuarios, { texto, gerenciaId: gerencia === TODAS ? '' : gerencia, orden, pagina, porPagina })
+  const resultado = consultarUsuarios(usuarios, { grupoDeRol, texto, gerenciaId: gerencia === TODAS ? '' : gerencia, orden, pagina, porPagina: POR_PAGINA })
   const hayFiltros = texto.trim() !== '' || gerencia !== TODAS
+  const porGrupo = useMemo(() => contarPorGrupoDeRol(usuarios), [usuarios])
   const codigoDe = (id: Id) => gerencias.find((g) => g.id === id)?.codigo ?? id
 
   const refrescar = () => {
@@ -165,6 +166,9 @@ export function SeccionSeguridad() {
         actor,
       )
       toast.success(`Usuario ${creado.llave} agregado.`)
+      // Para que se vea de inmediato, sea cual sea su rol.
+      setGrupoDeRol('todos')
+      setPagina(1)
       cerrarFila()
       setTexto('')
       setGerencia(TODAS)
@@ -217,65 +221,76 @@ export function SeccionSeguridad() {
 
   return (
     <section className="space-y-4" aria-label="Roles y usuarios">
+      <div className="space-y-4 rounded-xl border bg-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+          <div className="min-w-0 max-w-3xl">
+            <h2 className="text-base font-semibold">Directorio Corporativo y Asignación de Roles</h2>
+            <p className="text-sm text-muted-foreground">
+              Sincronizado con Microsoft 365 · <strong className="font-semibold text-foreground">Gestor</strong> visualiza todas las entregas de su gerencia asignada;{' '}
+              {porGrupo.usuario === 1 ? 'el único colaborador con rol ' : `los ${porGrupo.usuario} colaboradores con rol `}
+              <strong className="font-semibold text-foreground">Usuario</strong> {porGrupo.usuario === 1 ? 'visualiza' : 'visualizan'} únicamente sus propias entregas.
+            </p>
+          </div>
+          <p className="font-mono text-xs text-muted-foreground">
+            Total directorio: <strong className="text-sm font-semibold text-foreground tabular-nums">{usuarios.length}</strong> {usuarios.length === 1 ? 'cuenta' : 'cuentas'}
+          </p>
+        </div>
+        <div role="tablist" aria-label="Filtrar por rol" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1 text-sm">
+          {GRUPOS_DE_ROL.map(({ id, etiqueta }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={grupoDeRol === id}
+              onClick={() => {
+                setGrupoDeRol(id)
+                setPagina(1)
+              }}
+              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 font-medium ${grupoDeRol === id ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              {etiqueta}
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">{porGrupo[id]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-72 max-w-full space-y-1.5">
-          <Label htmlFor="filtro-gerencia-usuarios">Seleccione una gerencia</Label>
-          <SelectorGerencia
-            id="filtro-gerencia-usuarios"
-            gerencias={gerencias}
-            valor={gerencia === TODAS ? null : gerencia}
-            alCambiar={(id) => {
-              setGerencia(id ?? TODAS)
+        <div className="relative w-72 max-w-full">
+          <Label htmlFor="buscar-usuario" className="sr-only">
+            Buscar usuario
+          </Label>
+          <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
+          <Input
+            id="buscar-usuario"
+            className="pl-8"
+            placeholder="Buscar por llave o nombre"
+            value={texto}
+            onChange={(e) => {
+              setTexto(e.target.value)
               setPagina(1)
             }}
-            permiteVaciar
-            textoVacio="TODAS"
           />
         </div>
-        <Button onClick={empezarAlta}>
-          <Plus aria-hidden /> Agregar usuario
-        </Button>
-        <div className="ml-auto flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2 text-sm">
-            <Label htmlFor="por-pagina-usuarios" className="font-normal text-muted-foreground">
-              Mostrar
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <div className="w-72 max-w-full">
+            <Label htmlFor="filtro-gerencia-usuarios" className="sr-only">
+              Seleccione una gerencia
             </Label>
-            <Select
-              value={String(porPagina)}
-              onValueChange={(valor) => {
-                setPorPagina(Number(valor))
+            <SelectorGerencia
+              id="filtro-gerencia-usuarios"
+              gerencias={gerencias}
+              valor={gerencia === TODAS ? null : gerencia}
+              alCambiar={(id) => {
+                setGerencia(id ?? TODAS)
                 setPagina(1)
               }}
-            >
-              <SelectTrigger id="por-pagina-usuarios" className="w-20">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {OPCIONES_POR_PAGINA.map((n) => (
-                  <SelectItem key={n} value={String(n)}>
-                    {n}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span className="text-muted-foreground">registros por página</span>
-          </div>
-          <div className="relative w-64 max-w-full">
-            <Label htmlFor="buscar-usuario" className="sr-only">
-              Buscar usuario
-            </Label>
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden />
-            <Input
-              id="buscar-usuario"
-              className="pl-8"
-              placeholder="Buscar por llave o nombre"
-              value={texto}
-              onChange={(e) => {
-                setTexto(e.target.value)
-                setPagina(1)
-              }}
+              permiteVaciar
+              textoVacio="TODAS"
             />
           </div>
+          <Button onClick={empezarAlta}>
+            <Plus aria-hidden /> Agregar usuario
+          </Button>
         </div>
       </div>
 
@@ -359,22 +374,7 @@ export function SeccionSeguridad() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p aria-live="polite" className="text-muted-foreground">
-          {textoDeRangoUsuarios(resultado)}
-        </p>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" disabled={resultado.pagina <= 1} onClick={() => setPagina(resultado.pagina - 1)}>
-            Anterior
-          </Button>
-          <span className="tabular-nums text-muted-foreground">
-            Página {resultado.pagina} de {resultado.totalPaginas}
-          </span>
-          <Button variant="outline" size="sm" disabled={resultado.pagina >= resultado.totalPaginas} onClick={() => setPagina(resultado.pagina + 1)}>
-            Siguiente
-          </Button>
-        </div>
-      </div>
+      <Paginacion pagina={resultado.pagina} totalPaginas={resultado.totalPaginas} total={resultado.total} irA={setPagina} className="px-1" />
 
       {(alta !== null || edicion !== null) && (
         <DialogoUsuario

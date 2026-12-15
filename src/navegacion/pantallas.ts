@@ -3,6 +3,9 @@ import {
   Archive,
   Box,
   Boxes,
+  Building2,
+  Eye,
+  FolderOpen,
   BarChart3,
   FilePlus2,
   FileSearch,
@@ -187,39 +190,36 @@ export const PANTALLAS: readonly Pantalla[] = [
     titulo: 'Catálogo de campos',
     descripcion: 'Catálogos y sus campos: tipo de dato, listas de opciones y cuánto se usa cada campo.',
     roles: ['administrador'],
-    // Ahora vive dentro de «Configuración del sistema», como una pestaña: ya no sale suelta en el menú.
+    // Se abre desde «Tipos Documentales»; no sale suelta en el menú.
     fueraDelMenu: true,
-    activaEn: 'configuracion-sistema',
+    activaEn: 'tipos-documentales',
     seccion: 'Sistema',
     icono: ListTree,
+    anchoCompleto: true,
     parte: 9,
   },
   {
     id: 'tipos-documentales',
     numero: 20,
     ruta: '/configuracion/tipos-documentales',
-    titulo: 'Tipos documentales',
+    titulo: 'Tipos Documentales',
     descripcion: 'Tiempos de retención (AI / AC / CE), gerencias y campos de cada tipo documental.',
     roles: ['administrador'],
-    // Ahora vive dentro de «Configuración del sistema», como una pestaña: ya no sale suelta en el menú.
-    fueraDelMenu: true,
-    activaEn: 'configuracion-sistema',
     seccion: 'Sistema',
     icono: Files,
+    anchoCompleto: true,
     parte: 9,
   },
   {
     id: 'seguridad',
     numero: 21,
     ruta: '/configuracion/seguridad',
-    titulo: 'Roles y usuarios',
+    titulo: 'Roles y Usuarios',
     descripcion: 'Usuarios: estado, rol, accesos (AC, AI, CE, DI, DII) y permisos por gerencia.',
     roles: ['administrador'],
-    // Ahora vive dentro de «Configuración del sistema», como una pestaña: ya no sale suelta en el menú.
-    fueraDelMenu: true,
-    activaEn: 'configuracion-sistema',
     seccion: 'Sistema',
     icono: ShieldCheck,
+    anchoCompleto: true,
     parte: 9,
   },
   {
@@ -296,6 +296,19 @@ export const PANTALLAS: readonly Pantalla[] = [
     parte: 5,
   },
   {
+    id: 'carpetas',
+    numero: 27,
+    ruta: '/vista-general/carpetas',
+    titulo: 'Carpetas de proceso',
+    tituloMenu: 'Carpetas',
+    descripcion: 'Agrupan por asunto (contrato, obra, auditoría) los documentos de distintas solicitudes y cajas.',
+    roles: ['administrador', 'colaborador', 'auxiliar'],
+    seccion: 'Vista general',
+    icono: FolderOpen,
+    anchoCompleto: true,
+    parte: 9,
+  },
+  {
     id: 'archivo-final',
     numero: 25,
     ruta: '/vista-general/archivo-final',
@@ -326,10 +339,61 @@ export const PANTALLAS: readonly Pantalla[] = [
     ruta: '/vista-general/configuracion',
     titulo: 'Configuración del sistema',
     tituloMenu: 'Configuración',
-    descripcion: 'Seguridad, catálogo de campos y tipos documentales, en pestañas.',
+    descripcion: 'La dirección de antes: lleva a la opción que corresponda dentro de Configuración.',
     roles: ['administrador'],
+    // Ya no es una pantalla: «Configuración» se despliega en el menú y cada opción tiene la suya.
+    fueraDelMenu: true,
+    activaEn: 'seguridad',
     seccion: 'Sistema',
     icono: Settings,
+    anchoCompleto: true,
+    parte: 9,
+  },
+  {
+    id: 'permisos',
+    numero: 28,
+    ruta: '/configuracion/permisos',
+    titulo: 'Permisos',
+    descripcion: 'Qué gerencias, además de la suya, puede consultar cada persona.',
+    roles: ['administrador'],
+    seccion: 'Sistema',
+    icono: Eye,
+    anchoCompleto: true,
+    parte: 9,
+  },
+  {
+    id: 'categorias',
+    numero: 29,
+    ruta: '/configuracion/categorias',
+    titulo: 'Categorías',
+    descripcion: 'Las categorías documentales con los tipos documentales que agrupan.',
+    roles: ['administrador'],
+    seccion: 'Sistema',
+    icono: Layers,
+    anchoCompleto: true,
+    parte: 9,
+  },
+  {
+    id: 'carpetas-de-proceso',
+    numero: 30,
+    ruta: '/configuracion/carpetas-de-proceso',
+    titulo: 'Carpetas de Proceso',
+    descripcion: 'Los tipos de carpeta de proceso: su nombre, su prefijo y cuántas carpetas tiene cada uno.',
+    roles: ['administrador'],
+    seccion: 'Sistema',
+    icono: FolderOpen,
+    anchoCompleto: true,
+    parte: 9,
+  },
+  {
+    id: 'gerencias',
+    numero: 31,
+    ruta: '/configuracion/gerencias',
+    titulo: 'Gerencias',
+    descripcion: 'La estructura de siglas propietarias de documentación.',
+    roles: ['administrador'],
+    seccion: 'Sistema',
+    icono: Building2,
     anchoCompleto: true,
     parte: 9,
   },
@@ -342,9 +406,13 @@ export interface ItemMenu extends Pantalla {
   separada?: boolean
   /** Va dentro del desplegable «Operaciones», con este nombre. */
   enOperaciones?: string
+  /** Va dentro del desplegable «Configuración» (solo el administrador). */
+  enConfiguracion?: boolean
+  /** Dentro de «Configuración», el grupo en que va (por ejemplo «Documentos»); sin él, va directo. */
+  subgrupo?: string
 }
 
-type EntradaMenu = { id: string; paso?: ItemMenu['paso']; separada?: boolean; enOperaciones?: string; icono?: LucideIcon }
+type EntradaMenu = { id: string; paso?: ItemMenu['paso']; separada?: boolean; enOperaciones?: string; enConfiguracion?: boolean; subgrupo?: string; icono?: LucideIcon }
 
 /**
  * El menú de cada rol, en una sola lista y en el orden acordado para el sidebar. Lo que no está aquí no sale en el menú de
@@ -354,6 +422,7 @@ const MENU_DEL_FLUJO: EntradaMenu[] = [
   { id: 'inicio' },
   { id: 'entrega-documental' },
   { id: 'busqueda-repositorio' },
+  { id: 'carpetas' },
   { id: 'nuevo-documento', paso: 2 },
   // Las tres van dentro del desplegable «Operaciones».
   { id: 'operaciones', enOperaciones: 'Seguimiento', icono: Activity },
@@ -363,12 +432,22 @@ const MENU_DEL_FLUJO: EntradaMenu[] = [
   { id: 'indicadores' },
 ]
 
+/** Lo que se despliega bajo «Configuración», en el orden del menú: Roles y Usuarios, Documentos (con su grupo), Gerencias y Permisos. */
+const MENU_DE_CONFIGURACION: EntradaMenu[] = [
+  { id: 'seguridad', enConfiguracion: true },
+  { id: 'categorias', enConfiguracion: true, subgrupo: 'Documentos' },
+  { id: 'tipos-documentales', enConfiguracion: true, subgrupo: 'Documentos' },
+  { id: 'carpetas-de-proceso', enConfiguracion: true, subgrupo: 'Documentos' },
+  { id: 'gerencias', enConfiguracion: true },
+  { id: 'permisos', enConfiguracion: true },
+]
+
 const MENU_POR_ROL: Record<Rol, EntradaMenu[]> = {
   gestor: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda-repositorio' }],
   usuario: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda' }],
   colaborador: MENU_DEL_FLUJO,
   auxiliar: MENU_DEL_FLUJO,
-  administrador: [...MENU_DEL_FLUJO, { id: 'configuracion-sistema' }],
+  administrador: [...MENU_DEL_FLUJO, ...MENU_DE_CONFIGURACION],
 }
 
 /** El id de la opción del menú que se marca como activa en esta pantalla, para este rol. */
@@ -381,17 +460,23 @@ export function idDelMenuActivo(pantalla: Pantalla | undefined, rol: Rol): strin
 }
 
 export function menuParaRol(rol: Rol, esReemplazo = false): ItemMenu[] {
-  return MENU_POR_ROL[rol].flatMap(({ id, paso, separada, enOperaciones, icono }): ItemMenu[] => {
+  return MENU_POR_ROL[rol].flatMap(({ id, paso, separada, enOperaciones, enConfiguracion, subgrupo, icono }): ItemMenu[] => {
     const pantalla = PANTALLAS.find((p) => p.id === id)
     if (!pantalla || pantalla.fueraDelMenu || pantalla.ocultaEnMenu?.includes(rol) || !pantalla.roles.includes(rol)) return []
     if (pantalla.conReemplazo && rol === 'auxiliar' && !esReemplazo) return []
-    return [{ ...pantalla, paso, separada, enOperaciones, icono: icono ?? pantalla.icono }]
+    return [{ ...pantalla, paso, separada, enOperaciones, enConfiguracion, subgrupo, icono: icono ?? pantalla.icono }]
   })
 }
 
 /** El nombre con el que la pantalla sale en el menú: es el que se escribe arriba, después de «SGA». */
 export function nombreEnElMenu(pantalla: Pantalla): string {
   return MENU_DEL_FLUJO.find((e) => e.id === pantalla.id)?.enOperaciones ?? pantalla.tituloMenu ?? pantalla.titulo
+}
+
+/** Lo que va arriba, después de «SGA»: la opción, y antes «Configuración» si cuelga de ese desplegable. */
+export function migasDeLaPantalla(pantalla: Pantalla): string[] {
+  const enConfiguracion = pantalla.id === 'catalogo-campos' || MENU_DE_CONFIGURACION.some((e) => e.id === pantalla.id)
+  return enConfiguracion ? ['Configuración', pantalla.titulo] : [nombreEnElMenu(pantalla)]
 }
 
 export const ICONO_MARCA = Archive

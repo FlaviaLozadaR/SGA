@@ -1,4 +1,7 @@
 import type {
+  Carpeta,
+  EstadoCarpeta,
+  TipoDeCarpeta,
   AccesosDeUsuario,
   Actor,
   Caja,
@@ -33,6 +36,7 @@ import type {
   TipoAdministrado,
   TipoDeDato,
   TipoDocumental,
+  CategoriaDocumental,
   Rol,
   Usuario,
   UsuarioAdministrado,
@@ -91,6 +95,9 @@ export interface RepositorioGerencias extends Repositorio<Gerencia> {
 /** Lo que se escribe para agregar un tipo documental. Empieza sin campos propios. */
 export interface DatosDeTipoNuevo {
   nombre: string
+  /** La categoría documental del tipo y su nombre dentro de ella (el nombre completo es «Categoría › Subtipo»). */
+  categoria?: string
+  subtipo?: string
   descripcion?: string
   requiereDigitalizacion?: boolean
   gerenciaIds: Id[]
@@ -108,7 +115,7 @@ export type FilaDeCamposDeTipo = { campo: CampoBase } | { campoId: Id; obligator
  */
 export interface RepositorioTiposAdministrados extends Repositorio<TipoAdministrado> {
   crear(datos: DatosDeTipoNuevo, actor: Actor): Promise<TipoAdministrado>
-  actualizarTipo(id: Id, cambios: { nombre: string; tiempoAI: number; tiempoAC: number; tiempoCE: number; descripcion?: string; requiereDigitalizacion?: boolean }, actor: Actor): Promise<TipoAdministrado>
+  actualizarTipo(id: Id, cambios: { nombre: string; categoria?: string; subtipo?: string; tiempoAI: number; tiempoAC: number; tiempoCE: number; descripcion?: string; requiereDigitalizacion?: boolean }, actor: Actor): Promise<TipoAdministrado>
   actualizarGerencias(id: Id, gerenciaIds: readonly Id[], actor: Actor): Promise<TipoAdministrado>
   /** Deja una sola gerencia responsable y fija los años en Archivo Activo y Central y la disposición final. */
   actualizarResponsableYTemporalidad(id: Id, datos: { gerenciaId: Id; aniosActivo: number; aniosCentral: number; disposicionFinal: DisposicionFinal }, actor: Actor): Promise<TipoAdministrado>
@@ -439,6 +446,53 @@ export interface CocidoPedido {
   texto: string
 }
 
+/** Lo que se escribe al crear una carpeta de proceso. */
+export interface NuevaCarpeta {
+  /** El `id` del tipo de carpeta. */
+  tipo: Id
+  numeroProceso: string
+  nombre: string
+  descripcion: string
+}
+
+/** Lo que se escribe al crear o editar un tipo de carpeta. */
+export type DatosDeTipoDeCarpeta = Pick<TipoDeCarpeta, 'nombre' | 'prefijo' | 'descripcion'>
+
+/** Los tipos de carpeta de proceso (plantillas): los administra el administrador. */
+export interface RepositorioTiposDeCarpeta extends Repositorio<TipoDeCarpeta> {
+  crear(datos: DatosDeTipoDeCarpeta, actor: Actor): Promise<TipoDeCarpeta>
+  editar(id: Id, datos: DatosDeTipoDeCarpeta, actor: Actor): Promise<TipoDeCarpeta>
+  /** Solo se elimina un tipo que ninguna carpeta usa. */
+  eliminar(id: Id, actor: Actor): Promise<void>
+}
+
+/** Las categorías documentales: se crean, se editan y se eliminan solo si ningún tipo documental las usa. Solo el administrador. */
+export interface RepositorioCategorias extends Repositorio<CategoriaDocumental> {
+  crear(datos: Pick<CategoriaDocumental, 'nombre' | 'descripcion'>, actor: Actor): Promise<CategoriaDocumental>
+  /** Si cambia el nombre, los tipos de la categoría pasan a llamarse con el nombre nuevo. Los documentos no se tocan. */
+  editar(id: Id, datos: Pick<CategoriaDocumental, 'nombre' | 'descripcion'>, actor: Actor): Promise<CategoriaDocumental>
+  eliminar(id: Id, actor: Actor): Promise<void>
+}
+
+/** Las carpetas de proceso: agrupan por asunto documentos de distintas solicitudes y cajas, sin moverlos. */
+export interface RepositorioCarpetas extends Repositorio<Carpeta> {
+  /** El código `EXP-000000` lo asigna el sistema. */
+  crear(datos: NuevaCarpeta, actor: Actor): Promise<Carpeta>
+  /** Activa, en auditoría o cerrada. */
+  cambiarEstado(id: Id, estado: EstadoCarpeta, actor: Actor): Promise<Carpeta>
+  /** Corrige el tipo, el número de proceso, el nombre o la descripción. El código EXP- no cambia. */
+  editar(id: Id, datos: NuevaCarpeta, actor: Actor): Promise<Carpeta>
+  /** Elimina la carpeta. Sus documentos no se borran: quedan sin carpeta. Queda constancia en el historial. */
+  eliminar(id: Id, actor: Actor): Promise<void>
+  /**
+   * Agrega documentos a la carpeta. Un documento está en una sola carpeta: si ya está en otra, solo pasa con `mover`.
+   * Devuelve cuántos se agregaron.
+   */
+  agregarDocumentos(id: Id, documentoIds: readonly Id[], actor: Actor, opciones?: { mover?: boolean }): Promise<number>
+  /** Saca el documento de la carpeta; el documento no se borra ni se mueve. */
+  quitarDocumento(id: Id, documentoId: Id, actor: Actor): Promise<void>
+}
+
 export interface RepositorioContenedores extends Repositorio<Contenedor> {
   /** El Supervisor crea un contenedor (cosido) dentro de una caja; el número lo escribe él. */
   crear(datos: { cajaId: Id; texto: string }, actor: Actor): Promise<Contenedor>
@@ -508,6 +562,9 @@ export interface Servicios {
   documentos: RepositorioDocumentos
   cajas: RepositorioCajas
   contenedores: RepositorioContenedores
+  carpetas: RepositorioCarpetas
+  tiposDeCarpeta: RepositorioTiposDeCarpeta
+  categorias: RepositorioCategorias
   recuperaciones: RepositorioRecuperaciones
   paginas: Repositorio<Pagina>
   escaneos: Repositorio<Escaneo>

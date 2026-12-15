@@ -1,6 +1,5 @@
-import { COLOR_ORIGEN } from '@/lib/etiquetas'
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
-import { Archive, CalendarDays, Clock, FileText, ScrollText, Search, Truck, User } from 'lucide-react'
+import { Archive, CalendarDays, Clock, ScrollText, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { CampoFechaTexto } from '@/components/comunes/CampoFecha'
@@ -9,11 +8,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
-import { formatearFecha, formatearFechaHora, interpretarFecha } from '@/lib/fechas'
+import { formatearFecha, interpretarFecha } from '@/lib/fechas'
 import { idsConSubareas, rutaGerencia } from '@/lib/gerencias'
-import { cajasDelDocumento } from '@/modelo'
+import { cajasDelDocumento, ETIQUETAS_PROCESO_DE_CAJA } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { PanelDetalleArchivoFinal } from './PanelDetalleArchivoFinal'
 import { filasDeArchivoFinal, filtrarArchivoFinal, formatearDuracion, type FilaDeArchivoFinal } from './archivoFinal'
 
@@ -41,12 +41,12 @@ export function PantallaArchivoFinal() {
 
   const consulta = useConsulta(async () => {
     const [documentos, solicitudes, historial] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.historial)])
-    return filasDeArchivoFinal(documentos, solicitudes, historial)
+    return { filas: filasDeArchivoFinal(documentos, solicitudes, historial), cajas: await listarTodo(servicios.cajas) }
   }, 'archivo-final')
 
-  const nombreDe = (id: string) => usuarios.find((u) => u.id === id)?.nombre ?? 'Usuario desconocido'
   const tipoDe = (id: string) => tiposDocumentales.find((t) => t.id === id)?.nombre ?? '—'
-  const todas = consulta.datos ?? []
+  const todas = useMemo(() => consulta.datos?.filas ?? [], [consulta.datos])
+  const cajas = consulta.datos?.cajas ?? []
   const visibles = useMemo(
     () =>
       filtrarArchivoFinal(
@@ -115,7 +115,7 @@ export function PantallaArchivoFinal() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
-                    {['Cód. ingreso', 'Caja / contenedor', 'Cód. documento', 'Documento / tipo', 'Origen', 'Gerencia', 'Cierre', 'Responsable cierre', 'Duración proceso', 'Detalle'].map((t) => (
+                    {['Cód. ingreso', 'Caja / contenedor', 'Cód. documento', 'Documento / tipo', 'Gerencia', 'Custodia / Ubicación', 'Duración proceso', 'Detalle'].map((t) => (
                       <th key={t} scope="col" className={`px-4 py-2.5 ${t === 'Duración proceso' ? 'text-right' : ''}`}>
                         {t}
                       </th>
@@ -127,6 +127,7 @@ export function PantallaArchivoFinal() {
                     const { documento, solicitud } = fila
                     const despacho = documento.despachoExterno!
                     const intermedio = cajasDelDocumento(documento).archivo_intermedio
+                    const custodia = solicitud.formato === 'digital' ? null : cajaActualDe(documento, cajas)
                     return (
                       <tr key={documento.id} className="border-b last:border-0">
                         <td className="px-4 py-3">
@@ -149,25 +150,25 @@ export function PantallaArchivoFinal() {
                           <span className="block font-medium">{documento.titulo}</span>
                           <span className="block text-xs text-muted-foreground">{tipoDe(documento.tipoDocumentalId)}</span>
                         </td>
-                        <td className="px-4 py-3">
-                          <span className={`inline-flex items-center gap-1.5 ${COLOR_ORIGEN[solicitud.formato]}`}>
-                            <FileText className="size-4" aria-hidden />
-                            {solicitud.formato === 'digital' ? 'Digital' : 'Físico'}
-                          </span>
-                        </td>
                         <td className="px-4 py-3 font-mono text-xs">{rutaGerencia(documento.gerenciaId, gerencias)}</td>
-                        <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-                            <Truck className="size-4" aria-hidden />
-                            Archivo Final
-                          </span>
-                          <span className="block font-mono text-xs text-muted-foreground">{formatearFechaHora(fila.cierre)}</span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1.5">
-                            <User className="size-4 text-primary" aria-hidden />
-                            {nombreDe(despacho.responsableId ?? despacho.porId)}
-                          </span>
+                        <td className="min-w-56 px-4 py-3 text-xs">
+                          {custodia ? (
+                            <>
+                              <span className="block">
+                                <span className="text-muted-foreground">Caja: </span>
+                                <span className="font-mono font-semibold">{custodia.caja.numero}</span>
+                              </span>
+                              {custodia.contenedor && (
+                                <span className="block">
+                                  <span className="text-muted-foreground">Contenedor: </span>
+                                  <span className="font-mono">{custodia.contenedor}</span>
+                                </span>
+                              )}
+                              <span className="block text-muted-foreground">{custodia.caja.ubicacion || ETIQUETAS_PROCESO_DE_CAJA[custodia.caja.proceso]}</span>
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground">{solicitud.formato === 'digital' ? 'Repositorio Digital' : '—'}</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5">
@@ -185,7 +186,7 @@ export function PantallaArchivoFinal() {
                   })}
                   {visibles.length === 0 && (
                     <tr>
-                      <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
+                      <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
                         <Archive className="mx-auto mb-2 size-6" aria-hidden />
                         {todas.length === 0 ? 'Todavía no hay documentos despachados a Archivo Final.' : 'Ningún documento coincide con los filtros.'}
                       </td>

@@ -13,6 +13,12 @@ describe('el buscador', () => {
     expect(hallados.find((h) => h.documento.id === 'd-0049')!.fragmento).toContain('boleta de garantía')
   })
 
+  it('sin «contenido» solo busca en los datos del documento', () => {
+    const texto = 'devolución de boleta de garantía'
+    expect(buscar({ ...SIN_FILTROS, texto }, base, 'relevancia', { conContenido: false }).map((h) => h.documento.id)).not.toContain('d-0049')
+    expect(buscar({ ...SIN_FILTROS, texto }, base).map((h) => h.documento.id)).toContain('d-0049')
+  })
+
   it('no distingue tildes, mayúsculas ni plurales', () => {
     expect(palabrasBuscadas('Las INSPECCIONES de instalaciones')).toEqual(['inspeccion', 'instalacion'])
     expect(con({ texto: 'inspecciones de instalaciones' }).map((h) => h.documento.id)).toContain('d-0050')

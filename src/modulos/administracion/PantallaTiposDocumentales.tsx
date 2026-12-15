@@ -1,4 +1,9 @@
-import { PantallaConfiguracionSistema } from './PantallaConfiguracionSistema'
+import { SeccionTiposDocumentales } from './SeccionTiposDocumentales'
+import { VistaDeConfiguracion } from './VistaDeConfiguracion'
 
-/** Su dirección de siempre abre «Configuración del sistema» en la pestaña Tipos documentales. */
-export const PantallaTiposDocumentales = () => <PantallaConfiguracionSistema pestanaInicial="tipos" />
+/** Configuración › Documentos › Tipos Documentales (el catálogo de campos se abre desde aquí). */
+export const PantallaTiposDocumentales = () => (
+  <VistaDeConfiguracion titulo="Tipos Documentales" descripcion="Tipos documentales, sus campos, gerencias y si se digitalizan. Solo el administrador puede cambiarlos.">
+    <SeccionTiposDocumentales />
+  </VistaDeConfiguracion>
+)

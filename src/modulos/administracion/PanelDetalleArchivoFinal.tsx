@@ -1,4 +1,4 @@
-import { CheckCircle2, FileText, HardDrive } from 'lucide-react'
+import { Check, CheckCircle2, FileText, HardDrive } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -24,7 +24,8 @@ export function PanelDetalleArchivoFinal({ fila, alCerrar }: { fila: FilaDeArchi
       listarTodo(servicios.historial, { filtros: { entidad: 'solicitud', entidadId: fila.solicitud.id } }),
       listarTodo(servicios.historial, { filtros: { entidad: 'documento', entidadId: fila.documento.id } }),
     ])
-    return [...deLaSolicitud, ...delDocumento].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id))
+    // Cada paso dice a qué pertenece: a la solicitud o al documento.
+    return [...deLaSolicitud.map((e) => ({ ...e, deLaSolicitud: true })), ...delDocumento.map((e) => ({ ...e, deLaSolicitud: false }))].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id))
   }, `archivo-final-detalle:${fila?.documento.id ?? 'cerrado'}`)
   const nombreDe = (id: string | null | undefined) => (id ? (usuarios.find((u) => u.id === id)?.nombre ?? 'Usuario desconocido') : '—')
 
@@ -61,6 +62,9 @@ export function PanelDetalleArchivoFinal({ fila, alCerrar }: { fila: FilaDeArchi
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
               <div className="divide-y rounded-xl border bg-muted/20 px-4 text-sm">
                 <dl className="space-y-2.5 py-3">
+                  <Dato etiqueta="Solicitud">
+                    <span className="font-mono text-primary">{solicitud.codigoGenerico}</span>
+                  </Dato>
                   <Dato etiqueta="Duración total del proceso">
                     <span className="font-mono text-sky-700">{formatearDuracion(fila.duracionMs) ?? '—'}</span>
                   </Dato>
@@ -92,20 +96,36 @@ export function PanelDetalleArchivoFinal({ fila, alCerrar }: { fila: FilaDeArchi
               <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="mt-5 h-32 w-full rounded-lg" role="status" aria-label="Cargando la línea de tiempo" />}>
                 {(eventos) => (
                   <>
-                    <h3 className="mt-5 mb-3 text-sm font-semibold">Línea de tiempo del proceso ({eventos.length})</h3>
+                    <h3 className="mt-6 mb-3 flex items-center justify-between text-sm font-semibold">
+                      Línea de tiempo del proceso
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{eventos.length} pasos</span>
+                    </h3>
                     <ol>
-                      {eventos.map((evento, i) => (
-                        <li key={evento.id} className="relative pb-4 pl-6 last:pb-0">
-                          {i < eventos.length - 1 && <span className="absolute top-3 bottom-0 left-[4px] w-px bg-border" aria-hidden />}
-                          <span className={`absolute top-1 left-0 size-2.5 rounded-full ring-2 ring-background ${i === eventos.length - 1 ? 'bg-primary' : 'bg-muted-foreground/40'}`} aria-hidden />
-                          <p className="font-mono text-xs text-muted-foreground">{formatearFechaHora(evento.fecha)}</p>
-                          <p className="text-sm font-semibold leading-5">{evento.accion}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Por: <span className="text-foreground">{nombreDe(evento.usuarioId)}</span>
-                            {evento.detalle ? ` — ${evento.detalle}` : ''}
-                          </p>
-                        </li>
-                      ))}
+                      {eventos.map((evento, i) => {
+                        const ultimo = i === eventos.length - 1
+                        return (
+                          <li key={evento.id} className="flex gap-3">
+                            <div className="flex flex-col items-center">
+                              <span className={`grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ${ultimo ? 'ring-4 ring-primary/15' : ''}`}>
+                                <Check className="size-3.5" aria-hidden />
+                              </span>
+                              {!ultimo && <span className="w-0.5 flex-1 bg-primary/40" aria-hidden />}
+                            </div>
+                            <div className={`min-w-0 flex-1 ${ultimo ? '' : 'pb-4'}`}>
+                              <p className="text-sm leading-5 font-semibold">{evento.accion}</p>
+                              <p className="mt-0.5">
+                                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                  {evento.deLaSolicitud ? `Solicitud ${solicitud.codigoGenerico}` : `Documento ${documento.codigoDocumento ?? documento.codigoBarras}`}
+                                </span>
+                              </p>
+                              <p className="font-mono text-xs text-muted-foreground">
+                                {formatearFechaHora(evento.fecha)} · {nombreDe(evento.usuarioId)}
+                              </p>
+                              {evento.detalle && <p className="mt-1 rounded-md bg-muted/50 px-2 py-1 text-xs text-muted-foreground">{evento.detalle}</p>}
+                            </div>
+                          </li>
+                        )
+                      })}
                     </ol>
                   </>
                 )}

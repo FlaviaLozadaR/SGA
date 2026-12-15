@@ -281,6 +281,9 @@ export const ENTIDADES_AUDITADAS = [
   'usuario',
   'contenedor',
   'recuperacion',
+  'carpeta',
+  'tipo_carpeta',
+  'categoria',
 ] as const
 export type EntidadAuditada = (typeof ENTIDADES_AUDITADAS)[number]
 
@@ -328,4 +331,11 @@ export interface ConfiguracionEjemplo {
   /** Cuántos días cuentan como "reciente" en los contadores. */
   ventanaActividadDias: number
   semanasGrafico: number
+}
+
+/** Una categoría documental: agrupa tipos documentales parecidos. Cada tipo la nombra en su campo `grupo`. */
+export interface CategoriaDocumental {
+  id: Id
+  nombre: string
+  descripcion: string
 }

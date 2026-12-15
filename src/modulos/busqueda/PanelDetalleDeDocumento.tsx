@@ -37,7 +37,7 @@ export function PanelDetalleDeDocumento({ documento, alCerrar }: { documento: Do
 
   return (
     <Sheet open={documento !== null} onOpenChange={(abierto) => !abierto && alCerrar()}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden bg-white p-0 sm:max-w-md">
         {elegido && datos && (
           <DetalleDelDocumento
             key={elegido.id}

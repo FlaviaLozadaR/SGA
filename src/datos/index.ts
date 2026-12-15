@@ -1,6 +1,9 @@
 import { CATALOGOS_DE_CAMPOS } from '@/modelo'
 import type {
   Caja,
+  Carpeta,
+  CategoriaDocumental,
+  TipoDeCarpeta,
   Campo,
   Catalogo,
   ConfiguracionEjemplo,
@@ -47,6 +50,9 @@ import solicitudes from './solicitudes.json'
 // NOTA: los nombres de pila y la asignación de roles son provisionales; el cliente los confirmará en la siguiente reunión.
 import usuarios from './usuarios.json'
 import vinculos from './vinculos.json'
+import carpetas from './carpetas.json'
+import categorias from './categorias.json'
+import tiposDeCarpeta from './tiposDeCarpeta.json'
 
 const configuracionDeCampos = camposCatalogos as unknown as ConfiguracionDeCampos & { camposSinUso: SinUso[] }
 const catalogo = construirCatalogo(catalogoSga as unknown as CatalogoSga, configuracionDeCampos)
@@ -75,6 +81,9 @@ const camposSinUso: Campo[] = configuracionDeCampos.camposSinUso.map((c, i) => (
  */
 export const datos = {
   cajas: cajas as Caja[],
+  carpetas: carpetas as Carpeta[],
+  /** Las categorías documentales con su descripción; las que un tipo nombra y no están aquí se suman al consultar. */
+  categorias: categorias as CategoriaDocumental[],
   catalogos,
   campos: [...catalogo.campos, ...camposSinUso],
   configuracion: configuracion as ConfiguracionEjemplo,
@@ -97,6 +106,8 @@ export const datos = {
   solicitudes: solicitudes as Solicitud[],
   /** Tipos de contenedor que se ofrecen al registrar; se editan desde el formulario y se guardan aparte. */
   tiposContenedor: [...(configuracion as ConfiguracionEjemplo).tiposContenedor],
+  /** Los tipos de carpeta de proceso (plantillas), que se editan en Configuración. */
+  tiposDeCarpeta: tiposDeCarpeta as TipoDeCarpeta[],
   tiposDocumentales: catalogo.tiposDocumentales,
   usuarios: usuarios as Usuario[],
   vinculos: vinculos as Vinculo[],

@@ -1,4 +1,4 @@
-import { PantallaConfiguracionSistema } from './PantallaConfiguracionSistema'
+import { PantallaTiposDocumentales } from './PantallaTiposDocumentales'
 
-/** Su dirección de siempre abre «Configuración del sistema» en la pestaña Catálogo de campos. */
-export const PantallaCatalogoCampos = () => <PantallaConfiguracionSistema pestanaInicial="tipos" />
+/** Su dirección de siempre abre Tipos Documentales, donde está el catálogo de campos. */
+export const PantallaCatalogoCampos = PantallaTiposDocumentales

@@ -142,7 +142,8 @@ export const SINONIMOS_DE_ETAPA: Record<Etapa, string> = {
   archivo: 'publicado archivado disponible',
 }
 
-export function buscar(filtros: FiltrosDelBuscador, datos: DatosDelBuscador, orden: Orden = 'relevancia'): Hallazgo[] {
+/** `conContenido: false` busca solo en los datos del documento, sin mirar lo que dice por dentro. */
+export function buscar(filtros: FiltrosDelBuscador, datos: DatosDelBuscador, orden: Orden = 'relevancia', { conContenido = true }: { conContenido?: boolean } = {}): Hallazgo[] {
   const palabras = palabrasBuscadas(filtros.texto)
   const frase = normalizarTexto(filtros.texto.trim())
   const gerencias = filtros.gerenciaId ? idsConSubareas(filtros.gerenciaId, datos.gerencias) : null
@@ -169,7 +170,7 @@ export function buscar(filtros: FiltrosDelBuscador, datos: DatosDelBuscador, ord
     const gerencia = datos.gerencias.find((g) => g.id === documento.gerenciaId)
     const titulo = normalizarTexto(documento.titulo)
     const codigos = normalizarTexto(`${documento.codigoBarras} ${documento.codigoDocumento ?? ''} ${solicitud?.codigoGenerico ?? ''} ${numeroDeContrato(documento)} ${hesDelDocumento(documento) ?? ''}`)
-    const contenido = datos.contenidos[documento.id] ?? ''
+    const contenido = conContenido ? (datos.contenidos[documento.id] ?? '') : ''
     const dentro = normalizarTexto(contenido)
     const actual = cajaActualDe(documento, datos.cajas)
     const nombreDe = (id: Id | null | undefined) => datos.usuarios.find((u) => u.id === id)?.nombre ?? ''

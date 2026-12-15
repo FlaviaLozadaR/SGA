@@ -1,0 +1,17 @@
+[
+  { "id": "cat-administracion-tributaria", "nombre": "Administración Tributaria", "descripcion": "Declaraciones fiscales, estados financieros y libros contables ante entidades tributarias." },
+  { "id": "cat-proceso-de-contratacion", "nombre": "Proceso de Contratación", "descripcion": "Contratos jurídicos y SAP, adendas, cartas de proceso y anexos de contratación." },
+  { "id": "cat-respaldos-magneticos", "nombre": "Respaldos Magnéticos", "descripcion": "Medios ópticos, discos y respaldos digitales vinculados a bloques y sociedades." },
+  { "id": "cat-correspondencia", "nombre": "Correspondencia", "descripcion": "Cartas recibidas y emitidas, cites, COMEP y guías de remesas corporativas." },
+  { "id": "cat-informacion-tecnica", "nombre": "Información Técnica", "descripcion": "Planos, reportes operativos diarios, documentos SMS e información técnica." },
+  { "id": "cat-informacion-confidencial", "nombre": "Información Confidencial", "descripcion": "Documentos de acceso restringido." },
+  { "id": "cat-fiscalizacion-de-contrato", "nombre": "Fiscalización de Contrato", "descripcion": "Boletines de medición, HES, evidencias técnicas y respaldos de fiscalización." },
+  { "id": "cat-informacion-administrativa", "nombre": "Información Administrativa", "descripcion": "Documentación de publicidad, marca corporativa y gestión administrativa interna." },
+  { "id": "cat-comprobante-rt-y-epp", "nombre": "Comprobante RT y EPP", "descripcion": "Comprobantes de entrega de ropa de trabajo (RT) y equipo de protección personal." },
+  { "id": "cat-entrada-de-material", "nombre": "Entrada de Material", "descripcion": "Registros BRM, órdenes de servicio y recepción de materiales en almacenes." },
+  { "id": "cat-proceso-de-enajenacion", "nombre": "Proceso de enajenación", "descripcion": "Documentos de venta o baja de bienes." },
+  { "id": "cat-asiento-contable", "nombre": "Asiento Contable", "descripcion": "Asientos y respaldos contables." },
+  { "id": "cat-recepcion-de-materiales", "nombre": "Recepción de Materiales", "descripcion": "Constancias de recepción de materiales." },
+  { "id": "cat-biblioteca-jur", "nombre": "Biblioteca JUR", "descripcion": "Biblioteca jurídica de consulta." },
+  { "id": "cat-salida-de-mercancia", "nombre": "Salida de Mercancía", "descripcion": "Documentos de salida de mercancía de almacén." }
+]

@@ -74,7 +74,7 @@ export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, conten
 
   return (
     <>
-      <header className="border-b bg-gradient-to-b from-primary/10 to-transparent px-5 pt-5 pr-12 pb-4">
+      <header className="border-b px-5 pt-5 pr-12 pb-4">
         <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">{codigo(documento)}</span>
         <SheetTitle className="mt-2 text-lg leading-snug">{documento.titulo}</SheetTitle>
         <SheetDescription className="sr-only">Detalle del documento</SheetDescription>
@@ -88,7 +88,7 @@ export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, conten
         </div>
       </header>
 
-      <div className="flex-1 space-y-6 overflow-y-auto bg-muted/20 px-5 py-5">
+      <div className="flex-1 space-y-6 overflow-y-auto bg-neutral-50 px-5 py-5">
         <Seccion icono={QrCode} titulo="Identificación">
           <dl className="grid grid-cols-2 gap-2">
             <Dato etiqueta="Código SGA" mono>
@@ -154,7 +154,7 @@ export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, conten
 
         <Seccion icono={MapPin} titulo="Dónde está">
           {actual ? (
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
+            <div className="rounded-xl border bg-white p-3">
               <p className="flex items-center gap-2 text-sm font-semibold">
                 <Package className="size-4 text-primary" aria-hidden />
                 {ETIQUETAS_PROCESO_DE_CAJA[actual.caja.proceso]}

@@ -1,0 +1,5 @@
+[
+  { "id": "cp-001", "codigo": "EXP-000145", "tipo": "contratacion", "numeroProceso": "PC-2026-035", "nombre": "Servicio de Transporte Terrestre 2026-2028", "descripcion": "Carpeta de proceso contractual para el servicio logístico de transporte terrestre en las operaciones PEB.", "estado": "activa", "fechaCreacion": "2026-03-10", "creadaPorId": "u-lucia" },
+  { "id": "cp-002", "codigo": "EXP-000146", "tipo": "ingenieria", "numeroProceso": "PI-2026-012", "nombre": "Ampliación Estación de Bombeo Norte", "descripcion": "Legajo técnico y contractual de ingeniería civil y electromecánica.", "estado": "activa", "fechaCreacion": "2026-04-02", "creadaPorId": "u-lucia" },
+  { "id": "cp-003", "codigo": "EXP-000147", "tipo": "auditoria", "numeroProceso": "AF-2025-089", "nombre": "Auditoría Financiera Anual 2025 Gerencia Finanzas", "descripcion": "Documentación probatoria y dictámenes de auditoría externa.", "estado": "en_auditoria", "fechaCreacion": "2026-02-15", "creadaPorId": "u-lucia" }
+]

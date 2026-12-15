@@ -60,6 +60,12 @@ export function crearRepositorioTiposAdministrados(almacen: Almacen, ahora: () =
       if (problema) throw datosInvalidos(problema)
     }
   }
+  /** La categoría debe existir (guardada o nombrada por algún tipo). */
+  const exigirCategoria = (categoria: string | undefined) => {
+    if (categoria === undefined) return
+    const conocidas = new Set([...almacen.datos.categorias.map((c) => c.nombre), ...almacen.datos.tiposDocumentales.map((t) => t.grupo ?? t.nombre)].map((n) => n.toLowerCase()))
+    if (!conocidas.has(categoria.trim().toLowerCase())) throw datosInvalidos('Elige una categoría de la lista.')
+  }
   const exigirGerencias = (gerenciaIds: readonly Id[]) => {
     const problema = problemaDeLasGerencias(gerenciaIds)
     if (problema) throw datosInvalidos(problema)
@@ -77,13 +83,14 @@ export function crearRepositorioTiposAdministrados(almacen: Almacen, ahora: () =
           const nombre = problemaDelNombreDelTipo(datos.nombre, vista())
           if (nombre) throw datosInvalidos(nombre)
           exigirTiempos(datos)
+          exigirCategoria(datos.categoria)
           exigirGerencias(datos.gerenciaIds)
           const nombreLimpio = datos.nombre.trim()
           const raiz = `td-${slug(nombreLimpio) || 'nuevo'}`
           const existentes = new Set(almacen.datos.tiposDocumentales.map((t) => t.id))
           let id = raiz
           for (let n = 2; existentes.has(id); n += 1) id = `${raiz}-${n}`
-          const tipo: TipoDocumental = { id, nombre: nombreLimpio, descripcion: datos.descripcion?.trim() ?? '', requiereDigitalizacion: datos.requiereDigitalizacion !== false, clase: null, gerenciaIds: [...datos.gerenciaIds], camposBase: [], campos: [] }
+          const tipo: TipoDocumental = { id, nombre: nombreLimpio, descripcion: datos.descripcion?.trim() ?? '', requiereDigitalizacion: datos.requiereDigitalizacion !== false, ...(datos.categoria ? { grupo: datos.categoria.trim(), subtipo: datos.subtipo?.trim() || nombreLimpio } : {}), clase: null, gerenciaIds: [...datos.gerenciaIds], camposBase: [], campos: [] }
           almacen.datos.tiposDocumentales = [...almacen.datos.tiposDocumentales, tipo]
           guardarTiempos(id, datos)
           auditor('tipo_documental', id, actor, { accion: 'Creó el tipo documental', valorAnterior: null, valorNuevo: nombreLimpio })
@@ -100,10 +107,12 @@ export function crearRepositorioTiposAdministrados(almacen: Almacen, ahora: () =
           const nombre = problemaDelNombreDelTipo(cambios.nombre, vista(), id)
           if (nombre) throw datosInvalidos(nombre)
           exigirTiempos(cambios)
+          exigirCategoria(cambios.categoria)
           const nombreLimpio = cambios.nombre.trim()
           guardarTipo({
             ...crudoDe(id),
             nombre: nombreLimpio,
+            ...(cambios.categoria ? { grupo: cambios.categoria.trim(), subtipo: cambios.subtipo?.trim() || nombreLimpio } : {}),
             ...(cambios.descripcion === undefined ? {} : { descripcion: cambios.descripcion.trim() }),
             ...(cambios.requiereDigitalizacion === undefined ? {} : { requiereDigitalizacion: cambios.requiereDigitalizacion }),
           })

@@ -1,4 +1,4 @@
-import { ChevronDown, Layers } from 'lucide-react'
+import { ChevronDown, FileText, Layers, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { ETIQUETAS_ROL, type Rol } from '@/modelo'
@@ -31,6 +31,14 @@ export function BarraLateral({ alNavegar }: Props) {
   const deOperaciones = menu.filter((p) => p.enOperaciones)
   const enGrupo = deOperaciones.some((p) => p.id === idActivo)
   const [abierto, setAbierto] = useState(true)
+  // «Configuración» y su grupo «Documentos» se abren solos al entrar a una de sus opciones; después se abren y cierran a mano.
+  const deConfiguracion = menu.filter((p) => p.enConfiguracion)
+  const enConfiguracion = deConfiguracion.some((p) => p.id === idActivo)
+  const enDocumentos = deConfiguracion.some((p) => p.subgrupo === 'Documentos' && p.id === idActivo)
+  const [configuracionAbierta, setConfiguracionAbierta] = useState<boolean | null>(null)
+  const [documentosAbierto, setDocumentosAbierto] = useState<boolean | null>(null)
+  const verConfiguracion = configuracionAbierta ?? enConfiguracion
+  const verDocumentos = documentosAbierto ?? enDocumentos
 
   const opcion = (pantalla: ItemMenu) => {
     const Icono = pantalla.icono
@@ -48,7 +56,7 @@ export function BarraLateral({ alNavegar }: Props) {
             )
           }
         >
-          <Icono className={cn('shrink-0', pantalla.enOperaciones ? 'size-4' : 'size-5')} aria-hidden />
+          <Icono className={cn('shrink-0', pantalla.enOperaciones || pantalla.enConfiguracion ? 'size-4' : 'size-5')} aria-hidden />
           <span className="truncate">{pantalla.enOperaciones ?? pantalla.tituloMenu ?? pantalla.titulo}</span>
         </NavLink>
       </li>
@@ -72,6 +80,54 @@ export function BarraLateral({ alNavegar }: Props) {
         <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">Módulos del Sistema</p>
         <ul className="space-y-0.5">
           {menu.map((pantalla) => {
+            if (pantalla.enConfiguracion) {
+              // El desplegable sale donde iría la primera de sus opciones.
+              if (pantalla.id !== deConfiguracion[0]!.id) return null
+              const documentos = deConfiguracion.filter((p) => p.subgrupo === 'Documentos')
+              return (
+                <li key="grupo-configuracion">
+                  <button
+                    type="button"
+                    aria-expanded={verConfiguracion}
+                    onClick={() => setConfiguracionAbierta(!verConfiguracion)}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm leading-5 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                      enConfiguracion ? 'bg-muted font-medium text-primary' : 'text-foreground/80 hover:bg-muted hover:text-foreground',
+                    )}
+                  >
+                    <Settings className="size-5 shrink-0" aria-hidden />
+                    <span className="flex-1 truncate text-left">Configuración</span>
+                    <ChevronDown className={cn('size-4 shrink-0 transition-transform', !verConfiguracion && '-rotate-90')} aria-hidden />
+                  </button>
+                  {verConfiguracion && (
+                    <ul className="mt-0.5 ml-5 space-y-0.5 border-l pl-2">
+                      {deConfiguracion.map((hija) => {
+                        if (!hija.subgrupo) return opcion(hija)
+                        if (hija.id !== documentos[0]!.id) return null
+                        return (
+                          <li key="grupo-documentos">
+                            <button
+                              type="button"
+                              aria-expanded={verDocumentos}
+                              onClick={() => setDocumentosAbierto(!verDocumentos)}
+                              className={cn(
+                                'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm leading-5 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                enDocumentos ? 'font-medium text-primary' : 'text-foreground/80 hover:bg-muted hover:text-foreground',
+                              )}
+                            >
+                              <FileText className="size-4 shrink-0" aria-hidden />
+                              <span className="flex-1 truncate text-left">Documentos</span>
+                              <ChevronDown className={cn('size-4 shrink-0 transition-transform', !verDocumentos && '-rotate-90')} aria-hidden />
+                            </button>
+                            {verDocumentos && <ul className="mt-0.5 ml-5 space-y-0.5 border-l pl-2">{documentos.map(opcion)}</ul>}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </li>
+              )
+            }
             if (!pantalla.enOperaciones) return opcion(pantalla)
             // El desplegable sale donde iría la primera de sus opciones.
             if (pantalla.id !== deOperaciones[0]!.id) return null

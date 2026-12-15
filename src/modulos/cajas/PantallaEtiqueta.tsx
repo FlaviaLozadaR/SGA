@@ -16,7 +16,6 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConsulta } from '@/hooks/useConsulta'
 import { COLOR_ORIGEN, ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { normalizarTexto } from '@/lib/texto'
-import { tramo } from '@/lib/tramo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { crearPdfDeEtiquetas, type EtiquetaParaPdf } from '@/lib/pdf-de-etiquetas'
@@ -107,7 +106,6 @@ export function PantallaEtiqueta() {
   const [codigo, setCodigo] = useState(() => paramDoc ?? '')
   const [documentosMarcados, setDocumentosMarcados] = useState<ReadonlySet<string>>(() => new Set(paramDoc ? [paramDoc] : []))
   const [busquedaDocumentos, setBusquedaDocumentos] = useState('')
-  const [rango, setRango] = useState({ desde: '', hasta: '' })
   // Si la persona no cambia las medidas, se usan las del tipo de etiqueta.
   const [medidas, setMedidas] = useState<{ ancho: number; alto: number } | null>(null)
   const [otroTamano, setOtroTamano] = useState(false)
@@ -153,7 +151,7 @@ export function PantallaEtiqueta() {
     return (id: string) => m.get(id) ?? id
   }, [gerencias])
 
-  // Las etiquetas son solo de lo físico: lo digital no aparece aquí. En orden de código, para poder imprimir por rango.
+  // Las etiquetas son solo de lo físico: lo digital no aparece aquí. En orden de código.
   const documentosFisicos = useMemo(() => ordenarPorFamilia((consultaDocs.datos ?? []).filter((d) => d.formato === 'fisico')), [consultaDocs.datos])
 
   const documento = useMemo(
@@ -343,15 +341,6 @@ export function PantallaEtiqueta() {
     }
     setDocumentosMarcados(siguiente)
     setCodigo(siguiente.size === 1 ? [...siguiente][0] ?? '' : '')
-    setConFamilia(false)
-  }
-
-  /** Marca solo los documentos del número `desde` al número `hasta` de la lista que se está viendo. */
-  const documentosDelRango = tramo(documentosParaTabla, Number(rango.desde), Number(rango.hasta))
-  function marcarRango() {
-    if (!documentosDelRango) return
-    setDocumentosMarcados(new Set(documentosDelRango.map((d) => d.id)))
-    setCodigo(documentosDelRango.length === 1 ? documentosDelRango[0]!.id : '')
     setConFamilia(false)
   }
 
@@ -718,35 +707,6 @@ export function PantallaEtiqueta() {
                 {documentosMarcados.size} seleccionado(s)
               </span>
             </div>
-            <form
-              className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground"
-              onSubmit={(e) => {
-                e.preventDefault()
-                marcarRango()
-              }}
-            >
-              Por rango: del
-              {(['desde', 'hasta'] as const).map((extremo) => (
-                <Fragment key={extremo}>
-                  {extremo === 'hasta' && 'al'}
-                  <Input
-                    inputMode="numeric"
-                    aria-label={extremo === 'desde' ? 'Desde el número' : 'Hasta el número'}
-                    className="h-7 w-16 text-center text-xs tabular-nums"
-                    value={rango[extremo]}
-                    onChange={(e) => setRango((actual) => ({ ...actual, [extremo]: e.target.value.replace(/\D/g, '') }))}
-                  />
-                </Fragment>
-              ))}
-              <Button type="submit" variant="outline" size="xs" disabled={!documentosDelRango}>
-                Marcar rango
-              </Button>
-              {rango.desde && rango.hasta && !documentosDelRango && (
-                <span role="alert" className="text-destructive">
-                  Escribe un rango entre 1 y {documentosParaTabla.length}.
-                </span>
-              )}
-            </form>
             {documentosDeSeleccion.length >= 1 && documentosMarcados.size === 1 && documento && familiaDelDoc.length > 1 && (
               <label className="flex items-start gap-2 border-b px-4 py-3 text-sm">
                 <Checkbox checked={conFamilia} onCheckedChange={(valor) => setConFamilia(valor === true)} className="mt-0.5" />
