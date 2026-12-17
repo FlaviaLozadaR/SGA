@@ -74,12 +74,14 @@ export const puedeRecibirSolicitudes = (rol: Rol): boolean => puede('recibir_sol
 export const esSupervisor = (rol: Rol): boolean => SUPERVISORES.includes(rol)
 
 /**
- * A quiénes puede designar de reemplazo: el Supervisor, a los Auxiliares de su lista; el Administrador, a los de la lista de
- * cualquier Supervisor.
+ * A quiénes puede designar de reemplazo: el Supervisor, a los Auxiliares de su lista; el Administrador, a los Supervisores
+ * (no a los Auxiliares).
  */
-export function auxiliaresDe(actor: { usuarioId: string; rol: Rol }, usuarios: readonly { id: string; roles: readonly string[]; auxiliaresIds?: readonly string[] }[]): string[] {
-  const listas = actor.rol === 'administrador' ? usuarios.filter((u) => u.roles.includes('colaborador')) : usuarios.filter((u) => u.id === actor.usuarioId)
-  return [...new Set(listas.flatMap((u) => u.auxiliaresIds ?? []))]
+export function posiblesReemplazos(actor: { usuarioId: string; rol: Rol }, usuarios: readonly { id: string; activo: boolean; roles: readonly string[]; auxiliaresIds?: readonly string[] }[]): string[] {
+  const activos = usuarios.filter((u) => u.activo)
+  if (actor.rol === 'administrador') return activos.filter((u) => u.roles.includes('colaborador') && u.id !== actor.usuarioId).map((u) => u.id)
+  const suyos = usuarios.find((u) => u.id === actor.usuarioId)?.auxiliaresIds ?? []
+  return activos.filter((u) => u.roles.includes('auxiliar') && suyos.includes(u.id)).map((u) => u.id)
 }
 
 /** Asigna solicitudes el Supervisor (y el Administrador) y, mientras dure, el Auxiliar que el Supervisor designó de reemplazo. */

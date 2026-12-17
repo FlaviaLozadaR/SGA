@@ -1,3 +1,4 @@
+import { posiblesReemplazos } from './permisos'
 import { describe, expect, it } from 'vitest'
 import { datos as originales } from '@/datos'
 import { CLAVE_ALMACEN_DATOS, VERSION_DATOS } from '@/servicios/mock/almacen'
@@ -82,5 +83,18 @@ describe('el formato «mixto» ya no existe', () => {
     const lista = (await sv.solicitudes.listar({ tamanoPagina: 500 })).elementos
     expect(lista.some((s) => (s.formato as string) === 'mixto')).toBe(false)
     expect(lista.find((s) => s.id === originales.solicitudes[0]!.id)!.formato).toBe('fisico')
+  })
+})
+
+describe('posiblesReemplazos', () => {
+  const personas = [
+    { id: 'adm', activo: true, roles: ['administrador'] },
+    { id: 'sup', activo: true, roles: ['colaborador'], auxiliaresIds: ['aux'] },
+    { id: 'aux', activo: true, roles: ['auxiliar'] },
+  ]
+
+  it('el Administrador elige Supervisores; el Supervisor, a sus Auxiliares', () => {
+    expect(posiblesReemplazos({ usuarioId: 'adm', rol: 'administrador' }, personas)).toEqual(['sup'])
+    expect(posiblesReemplazos({ usuarioId: 'sup', rol: 'colaborador' }, personas)).toEqual(['aux'])
   })
 })

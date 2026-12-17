@@ -1,0 +1,193 @@
+[
+  {
+    "id": "u-lucia",
+    "llave": "USR001",
+    "nombre": "Juan Carlos Antezana Gonzales",
+    "area": "Archivo Central",
+    "roles": [
+      "colaborador"
+    ],
+    "activo": true,
+    "auxiliaresIds": [
+      "u-marco",
+      "u-hever"
+    ],
+    "accesos": {
+      "archivoCentral": true,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": true,
+      "di": true,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-hever",
+    "llave": "USR012",
+    "nombre": "Hever Ortiz Padilla",
+    "area": "Archivo Central",
+    "roles": [
+      "auxiliar"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": true,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": true,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-daniela",
+    "llave": "USR003",
+    "nombre": "Edmundo Arias Roque",
+    "area": "Producción",
+    "roles": [
+      "auxiliar"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": true,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-juancarlos-s",
+    "llave": "USR013",
+    "nombre": "Juan Carlos Sandoval Justiniano",
+    "area": "Digitalización",
+    "roles": [
+      "auxiliar"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": true,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-hernan",
+    "llave": "USR002",
+    "nombre": "Herman Rodriguez Diniz",
+    "area": "Archivo Central",
+    "roles": [
+      "auxiliar"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": true,
+      "archivoIntermedio": "doc_prestado",
+      "custodiaExterna": false,
+      "di": false,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-ruben",
+    "llave": "USR005",
+    "nombre": "Aaron David Rivero Mendoza",
+    "area": "Digitalización",
+    "roles": [
+      "colaborador"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": false,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-marco",
+    "llave": "USR004",
+    "nombre": "Samuel Enrique Garcia Guazace",
+    "area": "Producción",
+    "roles": [
+      "auxiliar"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": true,
+      "dii": true
+    }
+  },
+  {
+    "id": "u-exauxiliar",
+    "llave": "USR014",
+    "nombre": "Roberto Calle Vargas",
+    "area": "Digitalización",
+    "roles": [
+      "auxiliar"
+    ],
+    "activo": false,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": false,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-oscar",
+    "llave": "USR008",
+    "nombre": "Óscar",
+    "area": "Mantenimiento",
+    "roles": [
+      "usuario"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": false,
+      "dii": false
+    }
+  },
+  {
+    "id": "u-paola",
+    "llave": "USR009",
+    "nombre": "Mariela Escalante Dominguez",
+    "area": "Sistemas",
+    "roles": [
+      "administrador"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": true,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": true,
+      "di": true,
+      "dii": true
+    }
+  },
+  {
+    "id": "u-alejandra",
+    "llave": "USR010",
+    "nombre": "Alejandra Darinka Claudio Belaunde",
+    "area": "PEB/PRO/OMSAN",
+    "roles": [
+      "gestor"
+    ],
+    "activo": true,
+    "accesos": {
+      "archivoCentral": false,
+      "archivoIntermedio": "ninguno",
+      "custodiaExterna": false,
+      "di": false,
+      "dii": false
+    }
+  }
+]

@@ -1,6 +1,6 @@
 # Archivo Digital (nombre provisional)
 
-Mockup navegable de gestión de archivos: lleva un documento desde que se entrega hasta quedar digitalizado, archivado y buscable. Los datos son de ejemplo y no hay backend. El área de TIC podría tomar este frontend como base.
+Mockup navegable de gestión de archivos: lleva un documento desde que se entrega hasta quedar digitalizado, archivado y buscable. Los datos son de ejemplo y el frontend no necesita backend. El área de TIC podría tomar este frontend como base.
 
 Las reglas y decisiones vigentes están en [CLAUDE.md](CLAUDE.md). El análisis original está en [docs/contexto.md](docs/contexto.md): no se edita y en varios puntos quedó atrás.
 
@@ -67,9 +67,16 @@ src/
   navegacion/     Catálogo único de menú, rutas y permisos
   servicios/      Contratos de acceso a datos; mock/ los implementa sobre el JSON
   sesion/         Perfil activo y catálogos comunes
+public/           Archivos fijos de la página
+scripts/          Arranque del OCR
+backend/          Backend de ejemplo en C# (opcional)
 servicio-ocr/     Servicio de OCR en Python (FastAPI)
 docs/             Contexto y pendientes
 ```
+
+## Backend de ejemplo
+
+En [backend/](backend/) hay una primera parte en C# (.NET 11) con datos en JSON: leer solicitudes y documentos y pasar de etapa, con sus reglas. Es opcional y el frontend todavía no lo usa. Cómo arrancarlo y qué le falta: [backend/README.md](backend/README.md).
 
 ## Cómo conectar una API real
 
@@ -85,5 +92,5 @@ Los datos se guardan en el `localStorage` de cada navegador, y los PDF cargados 
 - Campos y gerencias: [docs/pendientes.md](docs/pendientes.md).
 - Catálogos y tipos documentales.
 - Tipos de carpeta y quién las administra.
-- Plazos y aprobación del jefe en los préstamos; préstamo de documentos digitales.
+- Préstamos: plazos, aprobación del jefe y si el acceso a un documento digital debe vencer.
 - Tiempos de retención (`datos/retencion.json`; la regla está en `src/lib/retencion.ts` y todavía no se usa en ninguna pantalla).

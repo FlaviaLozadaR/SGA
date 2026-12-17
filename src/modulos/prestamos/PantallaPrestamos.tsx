@@ -60,7 +60,7 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
         <div>
           <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
             Préstamos
@@ -68,10 +68,6 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
           <p className="text-sm text-muted-foreground">
             {soloMios ? 'Los documentos que pediste desde Búsqueda. Si te equivocaste, puedes retirar el pedido mientras no se haya entregado.' : 'Pedidos hechos desde Búsqueda: los documentos físicos se entregan y se devuelven; a los digitales se les aprueba el acceso.'}
           </p>
-        </div>
-        <div className="relative w-full max-w-xl" role="search">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input type="search" aria-label="Buscar pedidos" placeholder="Buscar por pedido, persona, destino o documento…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </div>
       </div>
 
@@ -85,14 +81,19 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
                 role="tab"
                 aria-selected={estado === e}
                 onClick={() => setEstado(e)}
-                className={`rounded-md px-4 py-1.5 text-sm font-medium ${estado === e ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`flex-auto rounded-md px-4 py-1.5 text-sm font-medium ${estado === e ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-background hover:text-foreground'}`}
               >
                 {e ? ETIQUETAS_ESTADO_PRESTAMO[e] : 'Todos'}
-                <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{e ? cuenta(e) : todos.length}</span>
+                <span className="ml-1.5 text-xs tabular-nums opacity-80">{e ? cuenta(e) : todos.length}</span>
               </button>
             ))}
           </div>
         )}
+
+      <div className="relative w-full" role="search">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input type="search" aria-label="Buscar pedidos" placeholder="Buscar por pedido, persona, destino o documento…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      </div>
 
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-40 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() =>

@@ -32,7 +32,7 @@ export function PantallaCajas() {
             role="tab"
             aria-selected={pestana === p.id}
             onClick={() => setParametros(p.id === 'cajas' ? {} : { pestana: p.id }, { replace: true })}
-            className={`rounded-md px-4 py-1.5 font-medium ${pestana === p.id ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`rounded-md px-4 py-1.5 font-medium ${pestana === p.id ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-background hover:text-foreground'}`}
           >
             {p.titulo}
           </button>

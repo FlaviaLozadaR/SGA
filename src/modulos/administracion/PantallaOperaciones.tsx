@@ -287,24 +287,12 @@ export function PantallaOperaciones() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
         <div>
           <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
             Operaciones y seguimiento en tiempo real
           </h1>
           <p className="text-sm text-muted-foreground">Sigue cada solicitud por etapa. Solo se cambia a mano Recolección → Ingreso; el Supervisor asigna al responsable.</p>
-        </div>
-        <div className="flex w-full max-w-xl flex-wrap items-center gap-2 sm:flex-nowrap">
-          <div className="relative min-w-60 flex-1" role="search">
-            <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
-            <Input type="search" aria-label="Filtrar" placeholder={pestana === 'archivo' ? 'Buscar solicitud, documento o caja…' : 'Buscar por código, etapa, fecha, responsable…'} className="pl-8" value={texto} onChange={(e) => setTexto(e.target.value)} />
-          </div>
-          {esOperativo(actor.rol) && (
-            <Button type="button" variant={soloMias ? 'secondary' : 'outline'} aria-pressed={soloMias} onClick={() => setSoloMias(!soloMias)} className={soloMias ? 'text-primary' : ''}>
-              <User aria-hidden />
-              Mis solicitudes
-            </Button>
-          )}
         </div>
       </div>
 
@@ -316,10 +304,10 @@ export function PantallaOperaciones() {
             role="tab"
             aria-selected={pestana === id}
             onClick={() => elegirPestana(id)}
-            className={`rounded-md px-4 py-1.5 text-sm font-medium ${pestana === id ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`flex-auto rounded-md px-4 py-1.5 text-sm font-medium ${pestana === id ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-background hover:text-foreground'}`}
           >
             {etiqueta}
-            {consulta.datos && <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{cuenta[id]}</span>}
+            {consulta.datos && <span className="ml-1.5 text-xs tabular-nums opacity-80">{cuenta[id]}</span>}
           </button>
         ))}
       </div>
@@ -345,6 +333,19 @@ export function PantallaOperaciones() {
           ))}
         </dl>
       )}
+
+      <div className="flex w-full flex-wrap items-center gap-2 sm:flex-nowrap">
+        <div className="relative min-w-60 flex-1" role="search">
+          <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="Filtrar" placeholder={pestana === 'archivo' ? 'Buscar solicitud, documento o caja…' : 'Buscar por código, etapa, fecha, responsable…'} className="pl-8" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        </div>
+        {esOperativo(actor.rol) && (
+          <Button type="button" variant={soloMias ? 'secondary' : 'outline'} aria-pressed={soloMias} onClick={() => setSoloMias(!soloMias)} className={soloMias ? 'text-primary' : ''}>
+            <User aria-hidden />
+            Mis solicitudes
+          </Button>
+        )}
+      </div>
 
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-64 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (

@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { auxiliaresDe } from '@/modelo'
+import { posiblesReemplazos } from '@/modelo'
 import { servicios } from '@/servicios'
 import { useDatosComunes, useRecargarDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
@@ -16,8 +16,8 @@ export function BotonReemplazante() {
   const { usuarios } = useDatosComunes()
   const recargar = useRecargarDatosComunes()
   const actor = useActor()
-  const suyos = auxiliaresDe(actor, usuarios)
-  const posibles = usuarios.filter((u) => u.activo && u.roles.includes('auxiliar') && suyos.includes(u.id))
+  const suyos = posiblesReemplazos(actor, usuarios)
+  const posibles = usuarios.filter((u) => suyos.includes(u.id))
   const activos = posibles.filter((u) => u.reemplazoDeAsignacion === true).map((u) => u.id)
 
   async function cambiar(id: string, marcado: boolean) {
@@ -25,7 +25,7 @@ export function BotonReemplazante() {
     try {
       await servicios.solicitudes.designarReemplazos(ids, actor)
       recargar()
-      toast.success(ids.length === 0 ? 'Nadie reemplaza ahora al Supervisor.' : 'Actualizaste quiénes te reemplazan.')
+      toast.success(ids.length === 0 ? 'Nadie te reemplaza ahora.' : 'Actualizaste quiénes te reemplazan.')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo cambiar el reemplazo.')
     }
@@ -44,7 +44,7 @@ export function BotonReemplazante() {
         <p className="text-sm font-medium">Reemplazante
         </p>
         {posibles.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todavía no tienes auxiliares en tu lista. El administrador los agrega al editar tu usuario.</p>
+          <p className="text-sm text-muted-foreground">{actor.rol === 'administrador' ? 'No hay Supervisores activos.' : 'Todavía no tienes auxiliares en tu lista. El administrador los agrega al editar tu usuario.'}</p>
         ) : (
           <ul className="space-y-1">
             {posibles.map((u) => (

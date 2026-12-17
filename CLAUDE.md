@@ -8,7 +8,7 @@ Otros documentos: `README.md` (cómo ejecutar, pantallas y publicación), `docs/
 Mockup navegable que simplifica la gestión de archivos del SGA actual: lleva un documento desde que se entrega hasta quedar digitalizado, archivado y buscable. Más adelante TIC podría tomar este frontend como base. El cliente revisa pantalla por pantalla (Juan Carlos y Mariela) y los cambios llegan como capturas y comentarios.
 
 ## Reglas que no se rompen
-- Sin backend real: datos de ejemplo en JSON. Única excepción: el servicio de OCR y limpieza (`servicio-ocr/`), que corre en el computador o alojado (Render, ver `render.yaml`). Con él alojado, los documentos leídos con OCR viajan a ese servidor: en la demo usar solo documentos de ejemplo.
+- El frontend no depende de ningún backend: datos de ejemplo en JSON. `backend/` es un ejemplo opcional en C# (.NET 11, datos en JSON, sin base de datos ni inicio de sesión) para que TIC decida si lo usa; si cambia una regla de etapas, revisa también `backend/Flujo.cs`. Única excepción: el servicio de OCR y limpieza (`servicio-ocr/`), que corre en el computador o alojado (Render, ver `render.yaml`). Con él alojado, los documentos leídos con OCR viajan a ese servidor: en la demo usar solo documentos de ejemplo.
 - Lo marcado como "lectura mía", "inferencia" o sin confirmar es dato de ejemplo editable, nunca regla fija.
 - No usar el logo ni la marca de Petrobras. Única excepción: las etiquetas (documento, caja y cosido) llevan solo el texto «PETROBRAS» arriba, sin logo, el código de barras y su número; nada más (así las rotula el cliente).
 - El código de barras (9 dígitos) lo asigna el sistema, nunca se escribe a mano y es la clave del documento. Códigos de caja de 9 dígitos.
@@ -73,7 +73,7 @@ Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalizació
 | `usuario` | Usuario | Pide documentos y consulta; solo sus solicitudes y documentos publicados |
 
 - Usa `esSupervisor`, `puede`, `puedeAsignarSolicitudes` (`modelo/permisos.ts`) y `puedeEnCajas` (`modelo/permisosCajas.ts`). No compares nombres de rol sueltos en pantallas.
-- El Auxiliar reemplazante lo designa el Supervisor (`esReemplazo` en el `Actor`). Imprimir etiquetas es de todo el equipo.
+- El Auxiliar reemplazante lo designa el Supervisor (`esReemplazo` en el `Actor`). En Inicio → «Reemplazante», el Supervisor elige entre sus Auxiliares y el Administrador entre los Supervisores (`posiblesReemplazos`). Imprimir etiquetas es de todo el equipo.
 - «Ver imagen» es un permiso por gerencia (cubre subáreas) y vale para todos menos el Administrador. Sin él, en Búsqueda la persona ve y descarga solo lo que pidió prestado y le entregaron, hasta que se registra la devolución (`documentosEntregadosA`); de un digital archivado se pide «Solicitar acceso» (mismo pedido y misma pantalla de Préstamos: «Aprobar acceso» / «Quitar acceso»; cada persona pide el suyo).
 - Visualización (`modelo/reglas/visualizacion.ts`): Usuario y Gestor solo ven en Búsqueda (y al abrir un documento por su dirección) su gerencia principal y las adicionales (permiso «Buscar Doc.»), con subáreas; Supervisor, Auxiliar y Administrador ven todo. Se editan al editar el usuario (Configuración → Roles y Usuarios, columna «Buscar Doc.»). RR. HH. no se hereda al marcar una gerencia superior. Entrega documental no cambia.
 
@@ -111,7 +111,7 @@ Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalizació
 ## Stack
 - React 19 + TypeScript + Vite (SPA, no Next.js); Tailwind v4 y shadcn/ui; React Router; TanStack Table, Recharts, pdf.js; Vitest.
 - **OCR:** las pantallas solo usan `OcrService` (`servicios/ocr/contrato.ts`). Servicio local en `servicio-ocr/` (FastAPI + RapidOCR, modelo latino, puerto 8765), elegido con `VITE_OCR=real|simulado`; si no responde, cae al simulado. La demo en Vercel usa el simulado, salvo que se definan `VITE_OCR=real` y `VITE_OCR_URL` (dirección https del servicio en Render).
-- Backend y base de datos futuros sin decidir: el modelo debe ser compatible con SQL Server.
+- Backend definitivo y base de datos los decide TIC (usan .NET): el modelo debe ser compatible con SQL Server.
 
 | Comando | Para qué |
 |---|---|
@@ -145,7 +145,7 @@ Reemplaza a los 5 pasos de `contexto.md`: Calidad va **antes** de Digitalizació
 - El "hoy" de la demo (`fechaReferencia` en `datos/configuracion.json`) es fijo para contadores y plazos; el historial usa la hora real.
 
 ## Pendientes (no actuar sin que se pidan)
-**Estado de las pruebas al 17/12/2026: 1197 pasan, ninguna falla.** Cualquier falla es nueva.
+**Estado de las pruebas al 17/12/2026: 1198 pasan, ninguna falla.** Cualquier falla es nueva.
 - Para la refactorización del catálogo: cinco campos repetidos (Bloque, Sociedad, Emisor, Nivel PTD, Tipo de Proceso), que `modeloUnificado.test.ts` admite como conocidos, y el tipo «PAGO A PROVEEDORES - CONTRATACION DIRECTA», repuesto con los campos de hoy; los documentos de ejemplo con ese título siguen siendo de «Fiscalización de contrato».
 
 Más adelante:

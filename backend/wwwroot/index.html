@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba del backend</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 24px; color: #1f2933; }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+  th, td { border-bottom: 1px solid #e4e7eb; padding: 8px; text-align: left; }
+  button, select { font: inherit; padding: 6px 10px; }
+  #aviso { min-height: 1.4em; margin-top: 12px; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Prueba del backend</h1>
+<p>Página solo para comprobar que las reglas funcionan. No es el sistema.</p>
+<label>Actúa como <select id="quien"></select></label>
+<label>Responsable del siguiente paso <select id="responsable"></select></label>
+<button id="restablecer">Restablecer datos</button>
+<p id="aviso" role="status"></p>
+<table>
+  <thead><tr><th>Código</th><th>Estado</th><th>Documentos</th><th>Acción</th></tr></thead>
+  <tbody id="filas"></tbody>
+</table>
+<script>
+const $ = (id) => document.getElementById(id)
+const ETAPAS = { recibida: 'Ingreso', asignada: 'Ingreso', en_proceso: 'Producción', en_calidad: 'Control de Calidad', en_digitalizacion: 'Digitalización' }
+const ACCIONES = {
+  recibida: [['terminar-ingreso', 'Terminar ingreso']],
+  asignada: [['terminar-ingreso', 'Terminar ingreso']],
+  en_proceso: [['enviar-a-calidad', 'Enviar a Calidad']],
+  en_calidad: [['verificar', 'Verificar'], ['enviar-a-digitalizacion', 'Enviar a Digitalización']],
+  en_digitalizacion: [['enviar-al-archivo', 'Enviar al Archivo']],
+}
+const pedir = async (ruta, opciones) => {
+  const r = await fetch('/api' + ruta, opciones)
+  const cuerpo = r.status === 204 ? null : await r.json()
+  if (!r.ok) throw new Error(cuerpo?.mensaje ?? 'Error ' + r.status)
+  return cuerpo
+}
+const celda = (fila, texto) => { const td = fila.insertCell(); td.textContent = texto; return td }
+
+async function cargar() {
+  const [solicitudes, documentos] = await Promise.all([pedir('/solicitudes'), pedir('/documentos')])
+  $('filas').replaceChildren()
+  for (const s of solicitudes.filter((x) => ACCIONES[x.estado])) {
+    const fila = $('filas').insertRow()
+    celda(fila, s.codigoGenerico)
+    celda(fila, ETAPAS[s.estado])
+    celda(fila, documentos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado').length + ' de ' + s.cantidadDocumentos)
+    const td = fila.insertCell()
+    for (const [accion, texto] of ACCIONES[s.estado]) {
+      const b = document.createElement('button')
+      b.textContent = texto
+      b.onclick = () => hacer(s, accion, texto)
+      td.append(b, ' ')
+    }
+  }
+}
+
+async function hacer(s, accion, texto) {
+  try {
+    await pedir(`/solicitudes/${s.id}/${accion}?responsableId=${encodeURIComponent($('responsable').value)}`, { method: 'POST', headers: { 'X-Usuario': $('quien').value } })
+    $('aviso').textContent = `${s.codigoGenerico}: «${texto}» hecho.`
+  } catch (e) {
+    $('aviso').textContent = e.message
+  }
+  await cargar()
+}
+
+$('restablecer').onclick = async () => { await pedir('/restablecer', { method: 'POST' }); $('aviso').textContent = 'Datos de ejemplo restablecidos.'; await cargar() }
+
+async function iniciar() {
+  const usuarios = (await pedir('/usuarios')).filter((u) => u.activo)
+  for (const u of usuarios) {
+    $('quien').add(new Option(`${u.nombre} (${u.roles.join(', ')})`, u.id))
+    if (u.roles.some((r) => r === 'colaborador' || r === 'auxiliar')) $('responsable').add(new Option(u.nombre, u.id))
+  }
+  await cargar()
+}
+iniciar()
+</script>
+</body>
+</html>

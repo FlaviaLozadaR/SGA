@@ -30,7 +30,7 @@ import {
   type Solicitud,
  exigePdf,
   esSupervisor,
-  auxiliaresDe,
+  posiblesReemplazos,
 } from '@/modelo'
 import type { NuevaSolicitud, RepositorioSolicitudes } from '../contratos'
 import type { Almacen } from './almacen'
@@ -395,14 +395,13 @@ export function crearRepositorioSolicitudes(almacen: Almacen, ahora: () => strin
         almacen.transaccion(['usuarios', 'historial'], () => {
           if (!esSupervisor(actor.rol)) throw accionNoPermitida('Solo el Supervisor elige a quienes lo reemplazan.')
           const pedidos = [...new Set(ids)]
-          const suyos = auxiliaresDe(actor, almacen.datos.usuarios)
+          const suyos = posiblesReemplazos(actor, almacen.datos.usuarios)
           for (const id of pedidos) {
-            const u = almacen.datos.usuarios.find((x) => x.id === id)
-            if (!u?.activo || !u.roles.includes('auxiliar') || !suyos.includes(id)) {
-              throw datosInvalidos('Solo puedes elegir a un Auxiliar activo de tu lista de auxiliares. El administrador la define al editar tu usuario.')
+            if (!suyos.includes(id)) {
+              throw datosInvalidos(actor.rol === 'administrador' ? 'Elige a un Supervisor activo.' : 'Solo puedes elegir a un Auxiliar activo de tu lista de auxiliares. El administrador la define al editar tu usuario.')
             }
           }
-          // Solo se toca a sus Auxiliares: los de otro Supervisor quedan como están.
+          // Solo se toca a quienes puede designar: lo demás queda como está.
           const antes = new Set(almacen.datos.usuarios.filter((u) => suyos.includes(u.id) && u.reemplazoDeAsignacion === true).map((u) => u.id))
           almacen.datos.usuarios = almacen.datos.usuarios.map((u) => (suyos.includes(u.id) ? { ...u, reemplazoDeAsignacion: pedidos.includes(u.id) } : u))
           for (const id of pedidos) {

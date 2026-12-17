@@ -1,0 +1,71 @@
+using ArchivoApi;
+
+var builder = WebApplication.CreateBuilder(args);
+if (string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls("http://localhost:5100");
+builder.Services.AddSingleton<Almacen>();
+builder.Services.AddSingleton<Flujo>();
+
+var app = builder.Build();
+
+// Las reglas que no se cumplen responden con su mensaje en lenguaje claro.
+app.Use(async (contexto, siguiente) =>
+{
+    try
+    {
+        await siguiente(contexto);
+    }
+    catch (ReglaNoCumplida e)
+    {
+        contexto.Response.StatusCode = e.Codigo;
+        await contexto.Response.WriteAsJsonAsync(new { mensaje = e.Message });
+    }
+});
+
+// La página de prueba (wwwroot/index.html).
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+var api = app.MapGroup("/api");
+
+api.MapGet("/usuarios", (Almacen a) =>
+{
+    lock (a.Candado) return Results.Json(a.Usuarios.Select(u => new { u.Id, u.Nombre, u.Roles, u.Activo }).ToList());
+});
+
+api.MapGet("/solicitudes", (Almacen a, string? estado) =>
+{
+    lock (a.Candado) return Results.Json(a.Solicitudes.Where(s => estado is null || s.Estado == estado).ToList());
+});
+
+api.MapGet("/solicitudes/{id}", (Almacen a, string id) =>
+{
+    lock (a.Candado) return a.Solicitudes.Find(s => s.Id == id) is { } s ? Results.Json(s) : Results.NotFound();
+});
+
+api.MapGet("/documentos", (Almacen a, string? solicitudId) =>
+{
+    lock (a.Candado) return Results.Json(a.Documentos.Where(d => solicitudId is null || d.SolicitudId == solicitudId).ToList());
+});
+
+api.MapGet("/historial/{entidadId}", (Almacen a, string entidadId) =>
+{
+    lock (a.Candado) return Results.Json(a.Historial.Where(e => e.EntidadId == entidadId).ToList());
+});
+
+// Sin inicio de sesión todavía: quién hace la acción llega en la cabecera X-Usuario.
+static string? Quien(HttpRequest r) => r.Headers["X-Usuario"].FirstOrDefault();
+
+api.MapPost("/solicitudes/{id}/terminar-ingreso", (Flujo f, HttpRequest r, string id) => f.TerminarIngreso(id, Quien(r)));
+api.MapPost("/solicitudes/{id}/enviar-a-calidad", (Flujo f, HttpRequest r, string id) => f.EnviarACalidad(id, Quien(r)));
+api.MapPost("/solicitudes/{id}/verificar", (Flujo f, HttpRequest r, string id) => f.Verificar(id, Quien(r)));
+api.MapPost("/solicitudes/{id}/enviar-a-digitalizacion", (Flujo f, HttpRequest r, string id, string? responsableId) => f.EnviarADigitalizacion(id, Quien(r), responsableId));
+api.MapPost("/solicitudes/{id}/enviar-al-archivo", (Flujo f, HttpRequest r, string id, string? responsableId) => f.EnviarAlArchivo(id, Quien(r), responsableId));
+
+// Vuelve a los datos de ejemplo.
+api.MapPost("/restablecer", (Almacen a) =>
+{
+    lock (a.Candado) a.Restablecer();
+    return Results.NoContent();
+});
+
+app.Run();
