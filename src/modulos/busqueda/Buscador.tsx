@@ -288,7 +288,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
               </div>
             </div>
             <BarraDePrestamo
-              documentos={(datos?.documentos ?? []).filter((d) => marcados.has(d.id) && motivoNoSePuedePedir(d, datos?.prestamos ?? []) === null)}
+              documentos={(datos?.documentos ?? []).filter((d) => marcados.has(d.id) && motivoNoSePuedePedir(d, datos?.prestamos ?? [], usuario.id) === null)}
               codigo={codigoDe}
               alQuitar={alternarMarca}
               alVaciar={() => setMarcados(new Set())}
@@ -324,7 +324,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                           </span>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
-                          <PrestamoDelDocumento compacto documento={d} prestamos={datos?.prestamos ?? []} alCambiar={consulta.reintentar} codigo={codigo} marcado={marcados.has(d.id)} alAlternar={() => alternarMarca(d.id)} />
+                          <PrestamoDelDocumento compacto documento={d} prestamos={datos?.prestamos ?? []} alCambiar={consulta.reintentar} codigo={codigo} marcado={marcados.has(d.id)} alAlternar={() => alternarMarca(d.id)} yaPuedeVer={puedeVer(d)} />
                           <Button type="button" variant="ghost" size="icon-sm" title="Log del documento" aria-label={`Ver log de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setRastro(d)}>
                             <Eye aria-hidden />
                           </Button>

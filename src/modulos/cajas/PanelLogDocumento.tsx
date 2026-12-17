@@ -1,3 +1,4 @@
+import { sinRepetidos } from '@/modelo/historial'
 import { ScrollText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -22,7 +23,7 @@ export function PanelLogDocumento({ documento, solicitud, alCerrar }: { document
       listarTodo(servicios.historial, { filtros: { entidad: 'solicitud', entidadId: documento.solicitudId } }),
       listarTodo(servicios.historial, { filtros: { entidad: 'documento', entidadId: documento.id } }),
     ])
-    return [...deSolicitud, ...delDocumento].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id))
+    return sinRepetidos([...deSolicitud, ...delDocumento].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id)))
   }, `log-documento:${documento?.id ?? 'cerrado'}`)
   const eventos = historial.datos ?? []
 

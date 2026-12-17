@@ -25,13 +25,15 @@ describe('servicio de préstamos', () => {
     expect(hist.elementos.some((e) => e.accion === 'Pidió prestado')).toBe(true)
   })
 
-  it('no se pide lo digital, lo ya prestado ni nada sin documentos', async () => {
+  it('no se pide dos veces lo mismo ni nada sin documentos', async () => {
     const s = nuevo()
     await s.prestamos.solicitar({ documentoIds: [enArchivo[0]!.id] }, usuario)
     await expect(s.prestamos.solicitar({ documentoIds: [enArchivo[0]!.id] }, usuario)).rejects.toThrow(/ya está en el pedido/i)
     await expect(s.prestamos.solicitar({ documentoIds: [] }, usuario)).rejects.toThrow()
-    const digital = datos.documentos.find((d) => d.formato === 'digital')
-    if (digital) await expect(s.prestamos.solicitar({ documentoIds: [digital.id] }, usuario)).rejects.toThrow()
+    // De un digital se pide acceso: lo puede pedir cada persona, pero una sola vez.
+    const digital = datos.documentos.find((d) => d.formato === 'digital' && d.estado === 'publicado')!
+    await s.prestamos.solicitar({ documentoIds: [digital.id] }, usuario)
+    await expect(s.prestamos.solicitar({ documentoIds: [digital.id] }, usuario)).rejects.toThrow(/ya está en tu pedido/i)
   })
 
   it('solo el equipo de archivo atiende; el pedido pasa por tomar, reunir, entregar y devolver', async () => {

@@ -1,3 +1,4 @@
+import { sinRepetidos } from '@/modelo/historial'
 import { ScrollText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -15,7 +16,7 @@ export function PanelLogCaja({ caja, alCerrar }: { caja: Caja | null; alCerrar: 
     () => (caja ? listarTodo(servicios.historial, { filtros: { entidad: 'caja', entidadId: caja.id } }) : Promise.resolve([])),
     `log-caja:${caja?.id ?? 'cerrado'}`,
   )
-  const eventos = [...(historial.datos ?? [])].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id))
+  const eventos = sinRepetidos([...(historial.datos ?? [])].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id)))
 
   return (
     <Sheet open={caja !== null} onOpenChange={(abierto) => !abierto && alCerrar()}>

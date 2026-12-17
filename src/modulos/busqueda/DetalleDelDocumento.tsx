@@ -186,7 +186,7 @@ export function DetalleDelDocumento({ documento, solicitud, etapa, cajas, conten
               {documento.formato === 'digital' ? 'Está en el repositorio digital: no tiene original en papel.' : 'Todavía no tiene caja asignada.'}
             </p>
           )}
-          <PrestamoDelDocumento documento={documento} prestamos={prestamos} alCambiar={alCambiarPrestamos} codigo={codigo(documento)} marcado={marcadoParaPrestamo} alAlternar={alAlternarPrestamo} />
+          <PrestamoDelDocumento documento={documento} prestamos={prestamos} alCambiar={alCambiarPrestamos} codigo={codigo(documento)} marcado={marcadoParaPrestamo} alAlternar={alAlternarPrestamo} yaPuedeVer={alVerDocumento !== undefined || !alAlternarPrestamo} />
         </Seccion>
 
         <Seccion icono={UserRound} titulo="Personas">

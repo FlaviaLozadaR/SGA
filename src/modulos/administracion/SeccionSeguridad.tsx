@@ -34,7 +34,7 @@ import {
   motivoNoSePuedeInhabilitar,
   GERENCIAS_SOLO_DE_RRHH,
   permisoNuevo,
-  PERMISOS_POR_GERENCIA,
+  PERMISOS_VISIBLES,
   problemaDeLaLlave,
   problemaDeLasGerenciasDelUsuario,
   problemaDeLosNombres,
@@ -754,7 +754,7 @@ function TablaDeGerencias({ filas, gerencias, misGerencias, yaTenia, deshabilita
           <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
             <TableRow>
               <TableHead>Gerencia</TableHead>
-              {PERMISOS_POR_GERENCIA.map((p) => (
+              {PERMISOS_VISIBLES.map((p) => (
                 <TableHead key={p.clave} className="text-center">
                   {p.titulo}
                 </TableHead>
@@ -765,7 +765,7 @@ function TablaDeGerencias({ filas, gerencias, misGerencias, yaTenia, deshabilita
           <TableBody>
             {filas.length === 0 && (
               <TableRow>
-                <TableCell colSpan={PERMISOS_POR_GERENCIA.length + 2} className="py-6 text-center text-muted-foreground">
+                <TableCell colSpan={PERMISOS_VISIBLES.length + 2} className="py-6 text-center text-muted-foreground">
                   Este usuario no tiene gerencias. Agrega al menos una.
                 </TableCell>
               </TableRow>
@@ -779,7 +779,7 @@ function TablaDeGerencias({ filas, gerencias, misGerencias, yaTenia, deshabilita
                     {nombre}
                     {gerencia && <span className="block text-xs font-normal text-muted-foreground">{gerencia.nombre}</span>}
                   </TableCell>
-                  {PERMISOS_POR_GERENCIA.map((p) => (
+                  {PERMISOS_VISIBLES.map((p) => (
                     <TableCell key={p.clave} className="text-center">
                       <Checkbox
                         aria-label={`${p.titulo} en ${nombre}`}
@@ -816,7 +816,7 @@ function TablaDeGerencias({ filas, gerencias, misGerencias, yaTenia, deshabilita
           <ChevronDown className="size-4 text-amber-700 transition-transform group-open:rotate-180" aria-hidden />
         </summary>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-amber-200 px-4 py-3 text-[13px] leading-5">
-          {PERMISOS_POR_GERENCIA.map((p) => (
+          {PERMISOS_VISIBLES.map((p) => (
             <div key={p.clave} className="contents">
               <dt className="font-semibold">{p.titulo}</dt>
               <dd className="text-amber-900/80">{p.descripcion}</dd>

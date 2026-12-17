@@ -8,10 +8,10 @@ const TIPO = 'td-pago-a-proveedores-contratacion-directa'
 const tipo = datos.tiposDocumentales.find((t) => t.id === TIPO)!
 const campo = (nombre: string) => datos.campos.find((c) => c.nombre === nombre)
 
-const NUEVOS: [string, 'T' | 'N' | 'C', string][] = [
+const NUEVOS: [string, 'T' | 'N' | 'L', string][] = [
   ['Detalle de material y/o servicio', 'T', 'Contrataciones de Bienes y Servicios'],
   ['Monto', 'N', 'Contabilidad'],
-  ['Firma de fiscal de YPFB', 'C', 'Fiscalización'],
+  ['Firma de Fiscal de YPFB', 'L', 'Genérico'],
 ]
 
 describe('campos del dibujo del cliente en «Pago a proveedores - contratación directa»', () => {
@@ -32,12 +32,12 @@ describe('campos del dibujo del cliente en «Pago a proveedores - contratación 
       'Orden de Servicio',
       'HES',
       'Detalle de material y/o servicio',
-      'Boletin de Medición',
+      'Boletín de Medición',
       'Monto',
       'RefGestor',
-      'NRO SOLICITUD',
+      'Nro. Solicitud',
       'Clasificador de Documentos del Proveedor',
-      'Firma de fiscal de YPFB',
+      'Firma de Fiscal de YPFB',
     ]) {
       expect(etiquetas, esperado).toContain(esperado)
     }
@@ -48,7 +48,7 @@ describe('campos del dibujo del cliente en «Pago a proveedores - contratación 
   })
 
   it('los campos que ya existían se reutilizan (no se duplican en el catálogo)', () => {
-    for (const nombre of ['Código de Proveedor', 'HES', 'Orden de Servicio', 'Boletin de Medición', 'RefGestor', 'NRO SOLICITUD', 'Clasificador de Documentos del Proveedor']) {
+    for (const nombre of ['Código de Proveedor', 'HES', 'Orden de Servicio', 'Boletín de Medición', 'RefGestor', 'Nro. Solicitud', 'Clasificador de Documentos del Proveedor']) {
       expect(datos.campos.filter((c) => c.nombre === nombre), nombre).toHaveLength(1)
     }
   })

@@ -60,7 +60,7 @@ export function BarraDePrestamo({ documentos, codigo, alQuitar, alVaciar, alEnvi
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Tu solicitud de préstamo</DialogTitle>
-            <DialogDescription>Se envía un solo pedido con todo lo que agregaste. Archivo buscará los documentos en sus cajas y te avisará dónde retirarlos.</DialogDescription>
+            <DialogDescription>Se envía un solo pedido con todo lo que agregaste. {documentos.some((d) => d.formato !== 'digital') && 'Archivo buscará el papel en sus cajas y te avisará dónde retirarlo. '}{documentos.some((d) => d.formato === 'digital') && 'Los digitales podrás verlos cuando Archivo los apruebe.'}</DialogDescription>
           </DialogHeader>
           <ul className="max-h-60 divide-y overflow-y-auto rounded-md border">
             {documentos.map((d) => (

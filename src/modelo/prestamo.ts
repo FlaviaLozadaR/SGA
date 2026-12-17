@@ -86,13 +86,37 @@ export function documentosEntregadosA(usuarioId: Id, prestamos: readonly Prestam
   return new Set(suyos.flatMap((p) => p.items.filter((i) => i.estado !== 'no_disponible').map((i) => i.documentoId)))
 }
 
-/** Un documento se puede pedir si es físico, está en Archivo Intermedio y no está en otro pedido abierto. */
-export function motivoNoSePuedePedir(documento: Pick<Documento, 'estado' | 'despachoExterno' | 'formato' | 'id'>, prestamos: readonly Prestamo[]): string | null {
+/**
+ * Un físico se puede pedir si está en Archivo Intermedio y no está en otro pedido abierto. Un digital (se pide «acceso»: verlo y
+ * descargarlo) si ya está archivado; como no hay un solo original, lo que otros hayan pedido no estorba.
+ */
+export function motivoNoSePuedePedir(documento: Pick<Documento, 'estado' | 'despachoExterno' | 'formato' | 'id'>, prestamos: readonly Prestamo[], solicitanteId?: Id): string | null {
   if (documento.estado === 'anulado') return 'El documento está anulado.'
-  if (documento.formato === 'digital') return 'Es un documento digital: no tiene original en papel que prestar.'
+  if (documento.formato === 'digital') {
+    if (documento.estado !== 'publicado') return 'Todavía no está archivado.'
+    const suyo = prestamoActivoDe(documento.id, prestamos.filter((p) => p.solicitanteId === solicitanteId))
+    return suyo ? `Ya está en tu pedido ${suyo.codigo}.` : null
+  }
   if (documento.despachoExterno) return 'Ya está en Archivo Final.'
   if (!esArchivoIntermedio(documento)) return 'Todavía no llegó al Archivo Intermedio.'
   const activo = prestamoActivoDe(documento.id, prestamos)
   if (activo) return `Ya está en el pedido ${activo.codigo} (${ETIQUETAS_ESTADO_PRESTAMO[activo.estado].toLowerCase()}).`
   return null
+}
+
+/**
+ * Lo que se muestra del recorrido de un pedido, en orden. Los cambios de responsable no se acumulan: solo se ve quien
+ * lo tiene ahora. El historial guardado no se toca.
+ */
+export function recorridoDelPedido<E extends { id: string; fecha: string; accion: string; detalle?: string }>(eventos: readonly E[], atiende: string | null): E[] {
+  const ordenados = eventos
+    // La revisión de cada documento (anotada en datos guardados antes) no es un paso del pedido.
+    .filter((e) => !/^(Reunió el documento|Marcó el documento|Volvió a poner el documento)/.test(e.accion))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id))
+  const esAsignacion = (e: E) => e.accion === 'Asignó el préstamo' || e.accion === 'Dejó el préstamo sin asignar'
+  const empezo = ordenados.some((e) => e.accion === 'Empezó a preparar el préstamo')
+  const ultima = ordenados.filter(esAsignacion).pop()
+  return ordenados
+    .filter((e) => !esAsignacion(e) || (!empezo && e === ultima && e.accion === 'Asignó el préstamo'))
+    .map((e) => (e.accion === 'Empezó a preparar el préstamo' && atiende ? { ...e, detalle: `Atiende ${atiende}.` } : e))
 }

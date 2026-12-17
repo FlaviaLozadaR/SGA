@@ -50,7 +50,7 @@ export function crearRepositorioPrestamos(almacen: Almacen, ahora: () => string)
           for (const id of ids) {
             const documento = almacen.datos.documentos.find((d) => d.id === id)
             if (!documento) throw noEncontrado('Uno de los documentos no existe.')
-            const motivo = motivoNoSePuedePedir(documento, almacen.datos.prestamos)
+            const motivo = motivoNoSePuedePedir(documento, almacen.datos.prestamos, actor.usuarioId)
             if (motivo) throw accionNoPermitida(`${documento.codigoDocumento ?? documento.codigoBarras}: ${motivo}`)
           }
           const numeros = almacen.datos.prestamos.map((p) => Number(/^pr-(\d+)$/.exec(p.id)?.[1] ?? 0))
@@ -91,7 +91,7 @@ export function crearRepositorioPrestamos(almacen: Almacen, ahora: () => string)
       )
     },
 
-    tomar(id, actor) {
+    tomar(id, actor, responsableId = actor.usuarioId) {
       return demora(() =>
         almacen.transaccion(['prestamos', 'historial'], () => {
           exigirArchivo(actor)
@@ -101,8 +101,10 @@ export function crearRepositorioPrestamos(almacen: Almacen, ahora: () => string)
             const nombre = almacen.datos.usuarios.find((u) => u.id === prestamo.atendidoPorId)?.nombre ?? 'otra persona'
             throw accionNoPermitida(`El pedido ${prestamo.codigo} está asignado a ${nombre}.`)
           }
-          const nuevo: Prestamo = { ...prestamo, estado: 'preparando', atendidoPorId: actor.usuarioId }
-          anotar(nuevo, actor, 'Empezó a preparar el préstamo')
+          const persona = almacen.datos.usuarios.find((u) => u.id === responsableId)
+          if (!persona?.activo || !persona.roles.some((r) => esOperativo(r) || r === 'administrador')) throw datosInvalidos('Elige a una persona activa del equipo de archivo.')
+          const nuevo: Prestamo = { ...prestamo, estado: 'preparando', atendidoPorId: responsableId }
+          anotar(nuevo, actor, 'Empezó a preparar el préstamo', `Atiende ${persona.nombre}.`)
           return guardar(nuevo)
         }),
       )

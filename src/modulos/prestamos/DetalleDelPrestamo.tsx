@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { useConsulta } from '@/hooks/useConsulta'
 import { toast } from 'sonner'
+import { recorridoDelPedido } from '@/modelo/prestamo'
+import { SelectorConBuscador } from '@/components/comunes/SelectorConBuscador'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { formatearFechaHora } from '@/lib/fechas'
-import { ETIQUETAS_ESTADO_ITEM_PRESTAMO, ETIQUETAS_ESTADO_PRESTAMO, type Caja, type Documento, type Id, type ItemDePrestamo, type Prestamo } from '@/modelo'
+import { esOperativo, ETIQUETAS_ESTADO_ITEM_PRESTAMO, ETIQUETAS_ESTADO_PRESTAMO, type Caja, type Documento, type Id, type ItemDePrestamo, type Prestamo } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
@@ -38,6 +40,10 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
   // Todo el recorrido del pedido, de quien lo pidió a quien lo recibe de vuelta (lo que cada paso anotó en el historial).
   const recorrido = useConsulta(() => listarTodo(servicios.historial, { filtros: { entidad: 'prestamo', entidadId: prestamo.id } }), `recorrido-prestamo:${prestamo.id}:${prestamo.estado}:${prestamo.items.map((i) => i.estado).join('')}`)
   const [retirando, setRetirando] = useState(false)
+  // Antes de empezar a preparar se elige, a la vista, quién atiende.
+  const [eligiendo, setEligiendo] = useState(false)
+  const [responsableId, setResponsableId] = useState('')
+  const equipo = usuarios.filter((u) => u.activo && u.roles.some((r) => esOperativo(r) || r === 'administrador'))
 
   const hacer = async (accion: () => Promise<unknown>, exito: string | null, falla: string) => {
     setOcupado(true)
@@ -59,11 +65,14 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
   const listos = prestamo.items.filter((i) => i.estado === 'listo').length
   // Solo se entrega cuando todos los documentos que se pidieron están completos.
   const faltan = prestamo.items.length - listos
+  // Un pedido solo de digitales no entrega papel: se aprueba el acceso y después se quita.
+  const soloAcceso = prestamo.items.every((i) => datos.documentos.find((d) => d.id === i.documentoId)?.formato === 'digital')
+  const aprobarAcceso = () => hacer(() => servicios.prestamos.entregar(prestamo.id, { destino: 'Acceso en pantalla', recibidoPor: nombre(prestamo.solicitanteId) }, actor), 'Acceso aprobado.', 'No se pudo aprobar.')
   const puedeCancelar = (prestamo.estado === 'por_atender' || prestamo.estado === 'preparando') && (puedeAtender || prestamo.solicitanteId === actor.usuarioId)
 
   return (
     <>
-      <Sheet open onOpenChange={(abierto) => !abierto && !entregando && !retirando && alCerrar()}>
+      <Sheet open onOpenChange={(abierto) => !abierto && !entregando && !retirando && !eligiendo && alCerrar()}>
         <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden bg-white p-0 sm:max-w-xl">
           <header className="flex items-start gap-4 border-b px-6 py-5 pr-14">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -132,7 +141,7 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
                         )}
                       </div>
                       <div className="mt-1 flex items-end justify-between gap-3">
-                        <p className="min-w-0 text-xs text-muted-foreground">{lugar ? `Caja ${lugar.caja.numero}${lugar.contenedor ? ` · cosido ${lugar.contenedor}` : ''} · ${lugar.caja.ubicacion || 'sin ubicación'}` : 'Sin caja asignada'}</p>
+                        <p className="min-w-0 text-xs text-muted-foreground">{d?.formato === 'digital' ? 'Digital: al entregar podrá verlo y descargarlo' : lugar ? `Caja ${lugar.caja.numero}${lugar.contenedor ? ` · cosido ${lugar.contenedor}` : ''} · ${lugar.caja.ubicacion || 'sin ubicación'}` : 'Sin caja asignada'}</p>
                         {trabajando ? (
                           <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs font-medium">
                             <span className={item.estado === 'listo' ? 'text-emerald-700' : 'text-red-700'}>{item.estado === 'listo' ? 'Completo' : 'Incompleto'}</span>
@@ -172,10 +181,7 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
                 <p className="text-xs text-muted-foreground">{recorrido.cargando ? 'Cargando…' : 'Todavía no hay movimientos.'}</p>
               ) : (
                 <ol className="space-y-0">
-                  {[...(recorrido.datos ?? [])]
-                    // Lo que se guardó antes de que la revisión de cada documento dejara de anotarse no se muestra.
-                    .filter((e) => !/^(Reunió el documento|Marcó el documento|Volvió a poner el documento)/.test(e.accion))
-                    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id))
+                  {recorridoDelPedido(recorrido.datos ?? [], prestamo.atendidoPorId ? nombre(prestamo.atendidoPorId) : null)
                     .map((e, i, todos) => (
                       <li key={e.id} className="relative flex gap-2.5 pb-2 last:pb-0">
                         {i < todos.length - 1 && <span className="absolute top-5 left-[9px] h-[calc(100%-1rem)] w-0.5 bg-primary/30" aria-hidden />}
@@ -205,18 +211,21 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
               </Button>
             )}
             {puedeAtender && prestamo.estado === 'por_atender' && (
-              <Button type="button" disabled={ocupado} onClick={() => void hacer(() => servicios.prestamos.tomar(prestamo.id, actor), 'Pedido tomado: empieza a reunir los documentos.', 'No se pudo tomar el pedido.')}>
-                Tomar el pedido
+              <Button type="button" disabled={ocupado} onClick={() => {
+                setResponsableId(prestamo.atendidoPorId ?? '')
+                setEligiendo(true)
+              }}>
+                Atender solicitud
               </Button>
             )}
             {puedeAtender && prestamo.estado === 'preparando' && (
-              <Button type="button" disabled={ocupado || faltan > 0} onClick={() => setEntregando(true)}>
-                Entregar
+              <Button type="button" disabled={ocupado || faltan > 0} onClick={() => (soloAcceso ? void aprobarAcceso() : setEntregando(true))}>
+                {soloAcceso ? 'Aprobar acceso' : 'Entregar'}
               </Button>
             )}
             {puedeAtender && prestamo.estado === 'entregado' && (
-              <Button type="button" disabled={ocupado} onClick={() => void hacer(() => servicios.prestamos.registrarDevolucion(prestamo.id, actor), 'Devolución registrada.', 'No se pudo registrar la devolución.')}>
-                Registrar devolución
+              <Button type="button" disabled={ocupado} onClick={() => void hacer(() => servicios.prestamos.registrarDevolucion(prestamo.id, actor), soloAcceso ? 'Acceso quitado.' : 'Devolución registrada.', 'No se pudo registrar.')}>
+                {soloAcceso ? 'Quitar acceso' : 'Registrar devolución'}
               </Button>
             )}
             <Button type="button" variant="outline" onClick={alCerrar}>
@@ -250,6 +259,48 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
               }}
             >
               {ocupado ? 'Retirando…' : 'Sí, retirar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={eligiendo} onOpenChange={(a) => !ocupado && setEligiendo(a)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Asignar responsable de la solicitud</DialogTitle>
+            <DialogDescription>Seleccione quién atenderá la solicitud {prestamo.codigo}. La persona elegida reunirá los documentos pedidos.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5 text-sm font-medium">
+            <label htmlFor="responsable-prestamo">Responsable</label>
+            <SelectorConBuscador
+              id="responsable-prestamo"
+              opciones={equipo}
+              valor={responsableId}
+              alCambiar={(id) => setResponsableId(id)}
+              valorDe={(u) => u.id}
+              textoBusqueda={(u) => u.nombre}
+              etiqueta={(u) => u.nombre}
+              renderOpcion={(u) => u.nombre}
+              placeholder="Seleccione una persona…"
+              placeholderBusqueda="Buscar por nombre…"
+              etiquetaBusqueda="Buscar responsable"
+              etiquetaDialogo="Elegir responsable"
+              textoVacio="No hay nadie con ese nombre."
+              pistaAcotar="Escriba más para acotar."
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setEligiendo(false)} disabled={ocupado}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={ocupado || responsableId === ''}
+              onClick={async () => {
+                if (await hacer(() => servicios.prestamos.tomar(prestamo.id, actor, responsableId), null, 'No se pudo asignar.')) setEligiendo(false)
+              }}
+            >
+              {ocupado ? 'Asignando…' : 'Confirmar'}
             </Button>
           </DialogFooter>
         </DialogContent>

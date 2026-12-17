@@ -1,3 +1,4 @@
+import { sinRepetidos } from '@/modelo/historial'
 import { Check, CheckCircle2, FileText, HardDrive } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -25,7 +26,7 @@ export function PanelDetalleArchivoFinal({ fila, alCerrar }: { fila: FilaDeArchi
       listarTodo(servicios.historial, { filtros: { entidad: 'documento', entidadId: fila.documento.id } }),
     ])
     // Cada paso dice a qué pertenece: a la solicitud o al documento.
-    return [...deLaSolicitud.map((e) => ({ ...e, deLaSolicitud: true })), ...delDocumento.map((e) => ({ ...e, deLaSolicitud: false }))].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id))
+    return sinRepetidos([...deLaSolicitud.map((e) => ({ ...e, deLaSolicitud: true })), ...delDocumento.map((e) => ({ ...e, deLaSolicitud: false }))].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id)))
   }, `archivo-final-detalle:${fila?.documento.id ?? 'cerrado'}`)
   const nombreDe = (id: string | null | undefined) => (id ? (usuarios.find((u) => u.id === id)?.nombre ?? 'Usuario desconocido') : '—')
 

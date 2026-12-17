@@ -1,3 +1,4 @@
+import { sinRepetidos } from '@/modelo/historial'
 import { Building2, CalendarDays, ChevronDown, ChevronRight, Eye, FileText, ScrollText, MapPin, Package, Search, Send, User, Images } from 'lucide-react'
 import { normalizarTexto } from '@/lib/texto'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
@@ -889,13 +890,13 @@ function PanelLogOperaciones({ fila, alCerrar }: { fila: (FilaDeOperaciones & { 
     (a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id),
   )
   const documentoPorId = new Map(documentos.map((d) => [d.id, d]))
-  const resumido = resumirHistorial(consulta.datos?.eventosSolicitud ?? [], consulta.datos?.eventosDocumento ?? [], documentos, (id) => {
+  const resumido = resumirHistorial(sinRepetidos(consulta.datos?.eventosSolicitud ?? []), consulta.datos?.eventosDocumento ?? [], documentos, (id) => {
     const t = tiposDocumentales.find((item) => item.id === documentoPorId.get(id)?.tipoDocumentalId)
     return t?.grupo && t.subtipo ? `${t.grupo} · ${t.subtipo}` : (t?.nombre ?? '')
   })
   const modificaciones = resumido.filter((l) => l.esModificacion)
   const lineas: LineaDeHistorial[] = completo
-    ? historial.map((e) => {
+    ? sinRepetidos(historial).map((e) => {
         const d = documentoPorId.get(e.entidadId)
         return { id: e.id, fecha: e.fecha, titulo: d ? `${e.accion} (${d.codigoDocumento ?? d.codigoBarras})` : e.accion, usuarioId: e.usuarioId, ...(e.detalle ? { detalle: e.detalle } : {}), esModificacion: modificaciones.some((m) => m.id === e.id) }
       })

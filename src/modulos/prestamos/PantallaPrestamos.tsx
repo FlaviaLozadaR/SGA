@@ -43,7 +43,6 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
   async function asignar(id: string, responsableId: string | null) {
     try {
       await servicios.prestamos.asignar(id, responsableId, actor)
-      toast.success(responsableId ? 'Pedido asignado.' : 'Pedido sin asignar.')
       consulta.reintentar()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo asignar.')
@@ -61,38 +60,39 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-          Préstamos
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {soloMios ? 'Los documentos físicos que pediste desde Búsqueda. Si te equivocaste, puedes retirar el pedido mientras no se haya entregado.' : 'Solicitudes de préstamo de documentos físicos que se hacen desde Búsqueda: se reúnen, se entregan y se recibe su devolución.'}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Estado del pedido">
-        {/* Quien pide (Gestor, Usuario) ve solo sus pedidos, todos juntos: sin pestañas por estado. */}
-        {(soloMios ? [] : ([...ESTADOS_PRESTAMO.filter((e) => e !== 'cancelado'), ''] as (EstadoPrestamo | '')[])).map((e) => {
-          const activo = estado === e
-          return (
-            <button
-              key={e || 'todos'}
-              type="button"
-              role="tab"
-              aria-selected={activo}
-              onClick={() => setEstado(e)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${activo ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-accent'}`}
-            >
-              {e ? ETIQUETAS_ESTADO_PRESTAMO[e] : 'Todos'}
-              <span className={`rounded-full px-1.5 text-xs ${activo ? 'bg-white/20' : 'bg-muted text-muted-foreground'}`}>{e ? cuenta(e) : todos.length}</span>
-            </button>
-          )
-        })}
-        <div className={`relative w-full sm:w-80 ${soloMios ? '' : 'ml-auto'}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
+            Préstamos
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {soloMios ? 'Los documentos que pediste desde Búsqueda. Si te equivocaste, puedes retirar el pedido mientras no se haya entregado.' : 'Pedidos hechos desde Búsqueda: los documentos físicos se entregan y se devuelven; a los digitales se les aprueba el acceso.'}
+          </p>
+        </div>
+        <div className="relative w-full max-w-xl" role="search">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input type="search" aria-label="Buscar pedidos" placeholder="Buscar por pedido, persona, destino o documento…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </div>
       </div>
+
+        {/* Quien pide (Gestor, Usuario) ve solo sus pedidos, todos juntos: sin pestañas por estado. */}
+        {!soloMios && (
+          <div role="tablist" aria-label="Estado del pedido" className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+            {([...ESTADOS_PRESTAMO.filter((e) => e !== 'cancelado'), ''] as (EstadoPrestamo | '')[]).map((e) => (
+              <button
+                key={e || 'todos'}
+                type="button"
+                role="tab"
+                aria-selected={estado === e}
+                onClick={() => setEstado(e)}
+                className={`rounded-md px-4 py-1.5 text-sm font-medium ${estado === e ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                {e ? ETIQUETAS_ESTADO_PRESTAMO[e] : 'Todos'}
+                <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{e ? cuenta(e) : todos.length}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-40 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() =>

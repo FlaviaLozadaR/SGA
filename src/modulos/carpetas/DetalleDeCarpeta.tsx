@@ -8,14 +8,15 @@ import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { COLOR_ORIGEN } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
-import { normalizarTexto } from '@/lib/texto'
+import { rutaGerencia } from '@/lib/gerencias'
 import { carpetaAdmiteCambios, ESTADOS_CARPETA, ETIQUETAS_PROCESO_DE_CAJA, ETIQUETAS_ESTADO_CARPETA, nombreDelTipoDeCarpeta, type Caja, type Carpeta, type Documento, type Solicitud, type TipoDeCarpeta } from '@/modelo'
 import { servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
+import { empresaDe } from '../busqueda/motorDeBusqueda'
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
 import { FormularioDeCarpeta } from './FormularioDeCarpeta'
-import { candidatosParaCarpeta, colorDeEtapaEnTexto, COLOR_ESTADO_CARPETA, documentosDeLaCarpeta, etapaEnTexto } from './carpetas'
+import { candidatosParaCarpeta, coincideConElDocumento, colorDeEtapaEnTexto, COLOR_ESTADO_CARPETA, documentosDeLaCarpeta, etapaEnTexto } from './carpetas'
 
 export interface DatosDeCarpetas {
   carpetas: Carpeta[]
@@ -45,11 +46,8 @@ export function DetalleDeCarpeta({ carpeta, datos, puedeGestionar, alCambiar, al
   const [eliminando, setEliminando] = useState(false)
   const documentos = useMemo(() => documentosDeLaCarpeta(datos.documentos, carpeta.id), [datos.documentos, carpeta.id])
   const fisicos = documentos.filter((d) => d.formato !== 'digital').length
-  const palabras = normalizarTexto(buscado).split(/\s+/).filter(Boolean)
-  const mostrados = documentos.filter((d) => {
-    const indice = normalizarTexto([d.codigoDocumento, d.codigoBarras, d.titulo, d.numeroPedido, d.contratoMarco].filter(Boolean).join(' '))
-    return palabras.every((p) => indice.includes(p))
-  })
+  const extraDe = useExtraDeDocumento(datos)
+  const mostrados = documentos.filter((d) => coincideConElDocumento(d, buscado, extraDe(d)))
   const solicitudDe = (d: Documento) => datos.solicitudes.find((s) => s.id === d.solicitudId)
   const abierta = carpetaAdmiteCambios(carpeta)
 
@@ -150,7 +148,7 @@ export function DetalleDeCarpeta({ carpeta, datos, puedeGestionar, alCambiar, al
                 {documentos.length > 0 && (
                   <div className="relative min-w-60 flex-1">
                     <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                    <Input type="search" aria-label="Buscar en los documentos de la carpeta" placeholder="Buscar por código, título, pedido o contrato…" className="h-9 bg-background pl-9" value={buscado} onChange={(e) => setBuscado(e.target.value)} />
+                    <Input type="search" aria-label="Buscar en los documentos de la carpeta" placeholder="Buscar por cualquier dato del documento…" className="h-9 bg-background pl-9" value={buscado} onChange={(e) => setBuscado(e.target.value)} />
                   </div>
                 )}
                 {puedeGestionar && abierta && (
@@ -324,6 +322,17 @@ function DialogoEliminarCarpeta({ carpeta, documentos, alCerrar, alEliminar }: {
   )
 }
 
+/** Los datos que no están dentro del documento, en palabras: tipo, gerencia, empresa, solicitud, caja y etapa. */
+function useExtraDeDocumento(datos: DatosDeCarpetas): (d: Documento) => string {
+  const { tiposDocumentales, gerencias, proveedores } = useDatosComunes()
+  return (d) => {
+    const solicitud = datos.solicitudes.find((s) => s.id === d.solicitudId)
+    const tipo = tiposDocumentales.find((t) => t.id === d.tipoDocumentalId)
+    const actual = cajaActualDe(d, datos.cajas)
+    return [tipo?.nombre, tipo?.grupo, rutaGerencia(d.gerenciaId, gerencias), empresaDe(d, proveedores), solicitud?.codigoGenerico, actual?.caja.numero, actual?.contenedor, actual?.caja.ubicacion, etapaEnTexto(d, solicitud)].filter(Boolean).join(' ')
+  }
+}
+
 const MAXIMO_VISIBLE = 50
 
 function DialogoAgregarDocumentos({ carpeta, datos, alCerrar, alAgregar }: { carpeta: Carpeta; datos: DatosDeCarpetas; alCerrar: () => void; alAgregar: () => void }) {
@@ -331,7 +340,8 @@ function DialogoAgregarDocumentos({ carpeta, datos, alCerrar, alAgregar }: { car
   const [texto, setTexto] = useState('')
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set())
   const [guardando, setGuardando] = useState(false)
-  const candidatos = useMemo(() => candidatosParaCarpeta(datos.documentos, carpeta, texto), [datos.documentos, carpeta, texto])
+  const extraDe = useExtraDeDocumento(datos)
+  const candidatos = candidatosParaCarpeta(datos.documentos, carpeta, texto, extraDe)
   const codigoDeCarpeta = (id: string | null | undefined) => datos.carpetas.find((c) => c.id === id)?.codigo
   const enOtra = datos.documentos.filter((d) => marcados.has(d.id) && d.carpetaId && d.carpetaId !== carpeta.id).length
 
@@ -360,7 +370,7 @@ function DialogoAgregarDocumentos({ carpeta, datos, alCerrar, alAgregar }: { car
       <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
         <DialogHeader className="gap-2 border-b bg-muted/30 px-5 py-4 pr-12 text-left">
           <DialogTitle>Agregar documentos a {carpeta.codigo}</DialogTitle>
-          <DialogDescription>Busca por código, título, número de pedido o contrato y marca los que pertenecen a este asunto.</DialogDescription>
+          <DialogDescription>Busca por cualquier dato del documento y marca los que pertenecen a este asunto.</DialogDescription>
           <Input autoFocus type="search" aria-label="Buscar documentos" placeholder="Buscar documentos…" className="h-10 bg-background" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </DialogHeader>
         <ul className="min-h-0 flex-1 divide-y overflow-y-auto">

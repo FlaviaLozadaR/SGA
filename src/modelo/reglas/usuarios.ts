@@ -27,6 +27,8 @@ export const PERMISOS_POR_GERENCIA = [
   { clave: 'prestar', titulo: 'Prestar Doc.', descripcion: 'Puede prestar documentos de esa gerencia.' },
 ] as const satisfies readonly { clave: Exclude<keyof Permiso, 'usuarioId' | 'gerenciaId'>; titulo: string; descripcion: string }[]
 export type ClavePermiso = (typeof PERMISOS_POR_GERENCIA)[number]['clave']
+/** Los que se marcan en pantalla. «Entregar» y «Prestar» no controlan nada: entregar lo puede cualquiera y prestar depende del rol. */
+export const PERMISOS_VISIBLES = PERMISOS_POR_GERENCIA.filter((p) => p.clave !== 'entregar' && p.clave !== 'prestar')
 
 /** Una fila de la ventana «Selección de Gerencias». */
 export type FilaDePermiso = Pick<Permiso, 'gerenciaId' | ClavePermiso>

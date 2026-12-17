@@ -2,6 +2,7 @@ import { normalizarTexto } from '@/lib/texto'
 import { carpetaAdmiteCambios, nombreDelTipoDeCarpeta, type Carpeta, type TipoDeCarpeta, type Documento, type EstadoCarpeta, type Id, type Solicitud } from '@/modelo'
 import { etapaDelDocumento, type Etapa } from '@/modelo/reglas/etapasDelFlujo'
 import { COLOR_ETAPA } from '../inicio/etapas'
+import { fechaParaBuscar, palabrasBuscadas } from '../busqueda/motorDeBusqueda'
 
 export const NOMBRE_DE_ETAPA: Record<Etapa, string> = {
   recoleccion: 'Recolección',
@@ -38,15 +39,21 @@ export function filtrarCarpetas(carpetas: readonly Carpeta[], f: FiltrosDeCarpet
   })
 }
 
-/** Los documentos que se pueden agregar a la carpeta: no anulados y que aún no están en ella. Se encuentran por código, título, pedido o contrato. */
-export function candidatosParaCarpeta(documentos: readonly Documento[], carpeta: Carpeta, texto: string): Documento[] {
+/**
+ * ¿El documento coincide con lo escrito? Mira todos sus datos (códigos, título, pedido, contrato, fecha, origen y campos del
+ * tipo) y lo que la pantalla sume en `extra` (tipo, gerencia, empresa…). Se puede pegar el texto tal como se ve en la lista.
+ */
+export function coincideConElDocumento(d: Documento, texto: string, extra = ''): boolean {
+  const indice = normalizarTexto(
+    [d.codigoDocumento, d.codigoBarras, d.titulo, d.numeroPedido, d.contratoMarco, d.formato === 'digital' ? 'digital' : 'físico', fechaParaBuscar(d.fechaDocumento), ...Object.values(d.valoresCampos ?? {}), extra].filter(Boolean).join(' '),
+  )
+  return palabrasBuscadas(texto).every((p) => indice.includes(p))
+}
+
+/** Los documentos que se pueden agregar a la carpeta: no anulados y que aún no están en ella. */
+export function candidatosParaCarpeta(documentos: readonly Documento[], carpeta: Carpeta, texto: string, extraDe: (d: Documento) => string = () => ''): Documento[] {
   if (!carpetaAdmiteCambios(carpeta)) return []
-  const palabras = normalizarTexto(texto).split(/\s+/).filter(Boolean)
-  return documentos.filter((d) => {
-    if (d.estado === 'anulado' || d.carpetaId === carpeta.id) return false
-    const indice = normalizarTexto([d.codigoDocumento, d.codigoBarras, d.titulo, d.numeroPedido, d.contratoMarco].filter(Boolean).join(' '))
-    return palabras.every((p) => indice.includes(p))
-  })
+  return documentos.filter((d) => d.estado !== 'anulado' && d.carpetaId !== carpeta.id && coincideConElDocumento(d, texto, extraDe(d)))
 }
 
 export const COLOR_ESTADO_CARPETA: Record<EstadoCarpeta, string> = {

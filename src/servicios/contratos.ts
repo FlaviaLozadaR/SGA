@@ -494,7 +494,7 @@ export interface RepositorioPrestamos extends Repositorio<Prestamo> {
   /** El Supervisor (o el Administrador) decide quién del equipo atiende el pedido; `null` lo deja sin asignar. */
   asignar(id: Id, responsableId: Id | null, actor: Actor): Promise<Prestamo>
   /** Archivo toma el pedido y empieza a reunir los documentos. */
-  tomar(id: Id, actor: Actor): Promise<Prestamo>
+  tomar(id: Id, actor: Actor, responsableId?: Id): Promise<Prestamo>
   /** Archivo anota cómo va cada documento: hallado y completo, o no (con el motivo). */
   marcarDocumento(id: Id, documentoId: Id, estado: EstadoItemDePrestamo, motivo: string | undefined, actor: Actor): Promise<Prestamo>
   /** Entrega los documentos listos; los no disponibles quedan fuera del préstamo. Exige indicar adónde van. */

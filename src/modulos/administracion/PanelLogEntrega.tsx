@@ -1,3 +1,4 @@
+import { sinRepetidos } from '@/modelo/historial'
 import { textoSinResponsable } from '@/modelo'
 import { Building2, FileText, ScrollText, Inbox, User } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
@@ -34,7 +35,7 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
     return (usuarioId: string) => nombres.get(usuarioId) ?? usuarioId
   }, [usuarios])
   const eventos = useMemo(
-    () => [...(historial.datos ?? [])].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id)),
+    () => sinRepetidos([...(historial.datos ?? [])].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id))),
     [historial.datos],
   )
 

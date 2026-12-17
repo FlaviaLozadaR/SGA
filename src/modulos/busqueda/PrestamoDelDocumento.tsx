@@ -20,28 +20,33 @@ interface Props {
   /** Si se pasa, el botón no envía el pedido: agrega o quita el documento del pedido que se arma en la lista (así varios llegan como uno solo). */
   alAlternar?: () => void
   marcado?: boolean
+  /** En un digital: si la persona ya lo puede ver, no hay nada que pedir. */
+  yaPuedeVer?: boolean
 }
 
 /**
  * En el detalle de un documento físico del Archivo Intermedio: el botón «Solicitar préstamo» o, si ya está pedido o prestado, cómo va.
  * Lo que sigue (reunir, entregar, recibir la devolución) lo hace el equipo de archivo en Operaciones › Préstamos.
  */
-export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, compacto = false, alAlternar, marcado = false }: Props) {
+export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, compacto = false, alAlternar, marcado = false, yaPuedeVer = false }: Props) {
   const actor = useActor()
   const [abierto, setAbierto] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  const activo = prestamoActivoDe(documento.id, prestamos)
-  const noSePuede = motivoNoSePuedePedir(documento, prestamos)
-  // Solo se ofrece en lo físico que ya está en Archivo Intermedio (o que ya tiene un pedido); en el resto no tiene sentido.
-  if (documento.formato === 'digital' || (!compacto && noSePuede && !activo)) return null
+  const digital = documento.formato === 'digital'
+  // De un digital solo cuenta el pedido propio: el acceso es de cada persona.
+  const activo = prestamoActivoDe(documento.id, digital ? prestamos.filter((p) => p.solicitanteId === actor.usuarioId) : prestamos)
+  const noSePuede = motivoNoSePuedePedir(documento, prestamos, actor.usuarioId)
+  const pedirTexto = digital ? 'Solicitar acceso' : 'Solicitar préstamo'
+  const estadoTexto = digital ? (activo?.estado === 'entregado' ? 'Con acceso' : 'Acceso pedido') : activo?.estado === 'entregado' ? 'Prestado' : 'Préstamo pedido'
+  if ((digital && !activo && yaPuedeVer) || (!compacto && noSePuede && !activo)) return null
 
   async function pedir() {
     setEnviando(true)
     try {
       await servicios.prestamos.solicitar({ documentoIds: [documento.id], motivo }, actor)
-      toast.success('Solicitud de préstamo enviada.')
+      toast.success('Solicitud enviada.')
       setAbierto(false)
       setMotivo('')
       alCambiar()
@@ -58,7 +63,7 @@ export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, 
         activo ? (
           <span title={`Pedido ${activo.codigo}`} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-amber-100 px-2.5 text-xs font-medium text-amber-900">
             <HandHelping className="size-3.5" aria-hidden />
-            {activo.estado === 'entregado' ? 'Prestado' : 'Préstamo pedido'}
+            {estadoTexto}
           </span>
         ) : alAlternar && noSePuede === null ? (
           <Button type="button" variant={marcado ? 'default' : 'outline'} size={marcado ? 'icon-sm' : 'sm'} aria-pressed={marcado} title={marcado ? 'Agregado: tocar para quitar' : 'Agregar al pedido de préstamo'} aria-label={`${marcado ? 'Quitar del pedido' : 'Agregar al pedido de préstamo'}: ${codigo}`} className={marcado ? '' : 'text-primary'} onClick={alAlternar}>
@@ -67,25 +72,25 @@ export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, 
             ) : (
               <>
                 <HandHelping aria-hidden />
-                Solicitar préstamo
+                {pedirTexto}
               </>
             )}
           </Button>
         ) : (
-          <Button type="button" variant="outline" size="sm" disabled={noSePuede !== null} title={noSePuede ?? 'Solicitar préstamo'} aria-label={`Solicitar préstamo de ${codigo}`} className="text-primary" onClick={() => setAbierto(true)}>
+          <Button type="button" variant="outline" size="sm" disabled={noSePuede !== null} title={noSePuede ?? pedirTexto} aria-label={`${pedirTexto} de ${codigo}`} className="text-primary" onClick={() => setAbierto(true)}>
             <HandHelping aria-hidden />
-            Solicitar préstamo
+            {pedirTexto}
           </Button>
         )
       ) : activo ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
           <p className="flex items-center gap-2 font-semibold text-amber-900">
             <HandHelping className="size-4" aria-hidden />
-            {activo.estado === 'entregado' ? 'Prestado' : 'Préstamo pedido'} · {ETIQUETAS_ESTADO_PRESTAMO[activo.estado]}
+            {estadoTexto}{!digital && ` · ${ETIQUETAS_ESTADO_PRESTAMO[activo.estado]}`}
           </p>
           <p className="mt-1 text-amber-900/80">
             Pedido <span className="font-mono">{activo.codigo}</span> el {formatearFecha(activo.fechaPedido.slice(0, 10))}.
-            {activo.estado === 'entregado' && activo.destino ? ` Está en ${activo.destino}, lo recibió ${activo.recibidoPor}.` : ' Archivo lo está atendiendo.'}
+            {activo.estado !== 'entregado' ? ' Archivo lo está atendiendo.' : digital ? ' Ya lo puedes ver y descargar.' : activo.destino ? ` Está en ${activo.destino}, lo recibió ${activo.recibidoPor}.` : ''}
           </p>
         </div>
       ) : alAlternar ? (
@@ -96,16 +101,16 @@ export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, 
       ) : (
         <Button type="button" variant="outline" className="h-auto w-full justify-start gap-2 py-2.5" onClick={() => setAbierto(true)}>
           <HandHelping className="size-4 shrink-0 text-primary" aria-hidden />
-          Solicitar préstamo de este documento
+          {pedirTexto} {digital ? 'a' : 'de'} este documento
         </Button>
       )}
 
       <Dialog open={abierto} onOpenChange={(a) => !enviando && setAbierto(a)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Solicitar préstamo</DialogTitle>
+            <DialogTitle>{pedirTexto}</DialogTitle>
             <DialogDescription>
-              Archivo recibirá tu pedido de <span className="font-mono">{codigo}</span>, buscará el papel en su caja y te avisará dónde retirarlo.
+              Archivo recibirá tu pedido de <span className="font-mono">{codigo}</span>{digital ? ' y, cuando lo apruebe, podrás verlo y descargarlo.' : ', buscará el papel en su caja y te avisará dónde retirarlo.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">

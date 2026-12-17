@@ -37,6 +37,7 @@ const NOMBRES = [
   'Biblioteca JUR',
   'Salida de Mercancía › Formulario Recepción/Entrega de Materiales',
   'Salida de Mercancía › Salida de Material',
+  'PAGO A PROVEEDORES - CONTRATACION DIRECTA',
 ]
 
 const tipoPor = (id: string) => catalogo.tipos.find((t) => t.id === id)!
@@ -85,6 +86,7 @@ describe('Tipo documental y Subtipo documental', () => {
       'Asiento Contable',
       'Biblioteca JUR',
       'Salida de Mercancía',
+      'PAGO A PROVEEDORES - CONTRATACION DIRECTA',
     ])
     expect(grupos.find((g) => g.grupo === 'Proceso de Contratación')!.tipos.map(subtipoDe)).toEqual(['Contrato Jurídico', 'Contrato SAP', 'Anexos Procesos', 'Cartas', 'Respaldos Adenda', 'Respaldos Magnéticos'])
     expect(grupos.find((g) => g.grupo === 'Administración Tributaria')!.tipos.map(subtipoDe)).toEqual(['Administración Tributaria', 'Estados Financieros', 'Libro Contable'])
@@ -367,12 +369,13 @@ describe('cómo se arman los campos', () => {
     expect(tipo.campos.find((c) => c.etiqueta === 'Fecha Fin')?.obligatorio).toBeUndefined()
   })
 
-  it('tres tipos se leen con una plantilla del servicio de OCR', () => {
+  it('cuatro tipos se leen con una plantilla del servicio de OCR', () => {
     const conPlantilla = catalogo.tipos.filter((t) => t.plantillaOcr).map((t) => [t.id, t.plantillaOcr])
     expect(conPlantilla).toEqual([
       ['td-contrato-sap', 'td-contrato'],
       ['td-anexos-procesos', 'td-pedido'],
       ['td-fiscalizacion-de-contrato', 'td-bm'],
+      ['td-pago-a-proveedores-contratacion-directa', 'td-factura'],
     ])
   })
 })

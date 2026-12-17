@@ -1429,6 +1429,108 @@
           "obligatorio": true
         }
       ]
+    },
+    {
+      "id": "td-pago-a-proveedores-contratacion-directa",
+      "nombre": "PAGO A PROVEEDORES - CONTRATACION DIRECTA",
+      "clase": null,
+      "plantillaOcr": "td-factura",
+      "campos": [
+        {
+          "etiqueta": "Nivel PTD",
+          "control": "lista",
+          "lista": "Nivel PTD"
+        },
+        {
+          "etiqueta": "Fecha de Inicio",
+          "control": "fecha",
+          "base": "fechaInicio"
+        },
+        {
+          "etiqueta": "Fecha Fin",
+          "control": "fecha",
+          "base": "fechaFinal"
+        },
+        {
+          "etiqueta": "RefGestión",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Código de Proveedor",
+          "control": "numero",
+          "clavesOcr": [
+            "proveedor"
+          ]
+        },
+        {
+          "etiqueta": "Contrato Marco/Pedido",
+          "control": "texto",
+          "base": "contratoMarco"
+        },
+        {
+          "etiqueta": "Orden de Servicio",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "HES",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Detalle de material y/o servicio",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Boletín de Medición",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Monto",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "RefGestor",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Nro. Solicitud",
+          "control": "numero"
+        },
+        {
+          "etiqueta": "Clasificador de Documentos del Proveedor",
+          "control": "lista",
+          "opciones": [
+            "Nit",
+            "Razón Social",
+            "Certificación de Calidad",
+            "Formulario Registro de Proveedor",
+            "CRCP",
+            "Informe de Evaluación Legal",
+            "Certificado de Evaluación Legal",
+            "Certificado de Actualización de Matrícula de Comercio",
+            "Comprobante de Pago de Patente",
+            "Licencia de Funcionamiento",
+            "Cedula de Identidad",
+            "Certificados de Tradición Comercial de los Poderes y sus Modificaciones",
+            "Modificaciones a la Constitución",
+            "Escritura de Constitución",
+            "Poderes de Representación Legal",
+            "Anexo 2-Declaración",
+            "Registro de Empleador",
+            "Evaluación Legal",
+            "Evaluación Financiera",
+            "Evaluación Técnica"
+          ],
+          "porDefecto": "Nit"
+        },
+        {
+          "etiqueta": "Firma de Fiscal de YPFB",
+          "control": "lista",
+          "opciones": [
+            "Firmado",
+            "Sin firmar"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -187,5 +187,12 @@
     "tiempoAC": 60,
     "tiempoCE": 120,
     "unidad": "meses"
+  },
+  {
+    "tipoDocumentalId": "td-pago-a-proveedores-contratacion-directa",
+    "tiempoAI": 12,
+    "tiempoAC": 60,
+    "tiempoCE": 60,
+    "unidad": "meses"
   }
 ]
