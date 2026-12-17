@@ -240,7 +240,7 @@ public class Flujo(Almacen almacen, Revision revision)
     }
 
     /// <summary>Copia `motivoNoPermitidoDocumento` del frontend (frontend/src/modelo/documento.ts).</summary>
-    private static void ExigirQuePuedaEditar(Usuario u, Solicitud s, Documento d)
+    public static void ExigirQuePuedaEditar(Usuario u, Solicitud s, Documento d)
     {
         Exigir(EsDelFlujo(u), "Solo un Supervisor, un Auxiliar o el Administrador puede editar documentos.");
         if (s.Repartida) throw new ReglaNoCumplida($"{s.CodigoGenerico}: está repartida en varias etapas; eso todavía no está en este backend.");
@@ -290,7 +290,7 @@ public class Flujo(Almacen almacen, Revision revision)
     }
 
     /// <summary>Con PDF cargados, el folio de todos los documentos es la suma de páginas. En lo digital manda el corregido a mano.</summary>
-    private void ActualizarFolio(string solicitudId)
+    public void ActualizarFolio(string solicitudId)
     {
         var solicitud = almacen.Solicitudes.Find(s => s.Id == solicitudId);
         if (solicitud is null || (solicitud.Formato == "digital" && solicitud.Resto?.TryGetValue("folioCorregido", out var f) == true && f.ValueKind == System.Text.Json.JsonValueKind.String)) return;

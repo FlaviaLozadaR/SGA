@@ -50,6 +50,7 @@ const $ = (id) => document.getElementById(id)
 let usuarios = []
 let tipos = []
 const ultimoTipo = {}
+let listaAbierta = null
 let abierta = null
 let aviso = null
 
@@ -157,9 +158,9 @@ function acciones(s, documentos, falta, sinDocumentos) {
 }
 
 /** El formulario para registrar un documento: los campos cambian según el tipo que se elija. */
-function registro(s, documentos) {
+function registro(s, documentos, editado) {
   const caja = crear('div')
-  caja.append(crear('p', `Registrar el documento ${documentos.length + 1} de ${s.cantidadDocumentos}`, 'aviso'))
+  caja.append(crear('p', editado ? `Corregir ${editado.codigoDocumento ?? editado.codigoBarras}` : `Registrar el documento ${documentos.length + 1} de ${s.cantidadDocumentos}`, 'aviso'))
   const suyos = s.tipoDocumentalIds ?? []
   const elegir = crear('select')
   elegir.add(new Option('Elige el tipo de documento…', ''))
@@ -167,7 +168,7 @@ function registro(s, documentos) {
   const formularioDelTipo = crear('div')
   elegir.onchange = async () => {
     formularioDelTipo.replaceChildren()
-    ultimoTipo[s.id] = elegir.value
+    if (!editado) ultimoTipo[s.id] = elegir.value
     if (!elegir.value) return
     const campos = await pedir(`/tipos/${elegir.value}/campos`)
     const niveles = [['publica', 'Pública'], ['corporativa', 'Corporativa'], ['reservada', 'Reservada'], ['confidencial', 'Confidencial'], ['secreta', 'Secreta']]
@@ -183,7 +184,8 @@ function registro(s, documentos) {
       const e = crear(lista ? 'select' : 'input')
       if (lista) for (const [v, t] of [['', '…'], ...(c.opciones ?? [['true', 'Sí'], ['false', 'No']])]) e.add(new Option(t, v))
       else e.type = c.tipoDato === 'F' ? 'date' : c.tipoDato === 'N' ? 'number' : 'text'
-      if (c.clave === 'nivel') e.value = s.nivelSeguridad ?? ''
+      if (c.clave === 'nivel') e.value = editado?.nivelSeguridad ?? s.nivelSeguridad ?? ''
+      else if (editado && c.clave !== 'motivo') e.value = editado.valoresCampos?.[c.clave] ?? editado[c.clave] ?? ''
       etiqueta.append(e)
       fila.append(etiqueta)
       return [c, e]
@@ -196,14 +198,14 @@ function registro(s, documentos) {
         else e.value = c.tipoDato === 'F' ? '2026-12-01' : c.tipoDato === 'N' ? String(1000 + documentos.length) : `Ejemplo ${documentos.length + 1}`
       }
     }
-    const guardar = crear('button', 'Registrar documento', 'principal')
+    const guardar = crear('button', editado ? 'Guardar corrección' : 'Registrar documento', 'principal')
     guardar.onclick = async () => {
       abierta = s.id
       const v = Object.fromEntries(entradas.map(([c, e]) => [c.clave, e.value]))
       const { nivel, motivo, ...demas } = v
       try {
-        const d = await enviar(`/solicitudes/${s.id}/documentos`, { tipoDocumentalId: elegir.value, nivelSeguridad: nivel, campos: demas, motivoDuplicado: motivo })
-        aviso = { id: s.id, texto: `Registrado ${d.codigoDocumento}, código de barras ${d.codigoBarras}.`, clase: 'bien' }
+        const d = await enviar(editado ? `/documentos/${editado.id}/corregir` : `/solicitudes/${s.id}/documentos`, { tipoDocumentalId: elegir.value, nivelSeguridad: nivel, campos: demas, motivoDuplicado: motivo })
+        aviso = { id: s.id, texto: editado ? `Corregido ${d.codigoDocumento}.` : `Registrado ${d.codigoDocumento}, código de barras ${d.codigoBarras}.`, clase: 'bien' }
         await cargar()
       } catch (e) {
         // No se vuelve a dibujar, para no perder lo escrito.
@@ -219,8 +221,37 @@ function registro(s, documentos) {
   fila.append(elegir)
   caja.append(fila, formularioDelTipo)
   // Para registrar varios seguidos, el formulario queda abierto con el último tipo elegido.
-  if (ultimoTipo[s.id]) { elegir.value = ultimoTipo[s.id]; elegir.onchange() }
+  const inicial = editado?.tipoDocumentalId ?? ultimoTipo[s.id]
+  if (inicial) { elegir.value = inicial; elegir.onchange() }
   return caja
+}
+
+/** Los documentos de la solicitud, con «Corregir» y «Anular». */
+function listaDeDocumentos(s, documentos) {
+  const bloque = crear('details')
+  bloque.style.marginTop = '12px'
+  bloque.open = listaAbierta === s.id
+  bloque.ontoggle = () => { listaAbierta = bloque.open ? s.id : null }
+  bloque.append(crear('summary', `Ver los ${documentos.length} documentos (corregir o anular)`))
+  const zona = crear('div', '', 'cuerpo')
+  for (const d of documentos) {
+    const fila = crear('div', '', 'fila')
+    const texto = crear('span', `${d.codigoDocumento ?? d.codigoBarras} · ${d.titulo}`)
+    texto.style.flex = '1 1 300px'
+    fila.append(texto)
+    const corregir = crear('button', 'Corregir')
+    const anular = crear('button', 'Anular')
+    const panel = crear('div')
+    corregir.onclick = () => panel.replaceChildren(registro(s, documentos, d))
+    anular.onclick = () => panel.replaceChildren(formulario(s, [['¿Por qué se anula?']], 'Confirmar: anular', async ([motivo]) => {
+      await enviar(`/documentos/${d.id}/anular?motivo=${encodeURIComponent(motivo)}`)
+      return `${d.codigoDocumento ?? d.codigoBarras} anulado.`
+    }))
+    fila.append(corregir, anular)
+    zona.append(fila, panel)
+  }
+  bloque.append(zona)
+  return bloque
 }
 
 async function tarjeta(s, todos) {
@@ -254,6 +285,7 @@ async function tarjeta(s, todos) {
     if (documentos.length < s.cantidadDocumentos && ['recibida', 'asignada', 'en_proceso'].includes(s.estado)) cuerpo.append(registro(s, documentos))
     cuerpo.append(...acciones(s, documentos, falta, sinDocumentos))
   }
+  if (documentos.length && s.estado !== 'completada') cuerpo.append(listaDeDocumentos(s, documentos))
   if (aviso?.id === s.id) cuerpo.append(crear('p', aviso.texto, `aviso ${aviso.clase}`))
   return caja
 }
