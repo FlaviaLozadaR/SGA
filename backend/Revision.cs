@@ -8,7 +8,7 @@ namespace ArchivoApi;
 /// </summary>
 public class Revision(Almacen almacen)
 {
-    private static readonly Dictionary<string, string> EtiquetasBase = new()
+    public static readonly Dictionary<string, string> EtiquetasBase = new()
     {
         ["numeroPedido"] = "Número de pedido",
         ["numeroBoletin"] = "Número de boletín",

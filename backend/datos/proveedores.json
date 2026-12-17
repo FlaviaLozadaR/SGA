@@ -1,0 +1,44 @@
+[
+  {
+    "id": "pr-1",
+    "codigo": "100234",
+    "empresa": "Servicios Andinos de Ingeniería S.R.L.",
+    "nombre": "Carlos Mendieta"
+  },
+  {
+    "id": "pr-2",
+    "codigo": "100587",
+    "empresa": "Transportes del Oriente S.A.",
+    "nombre": "Rosa Villarroel"
+  },
+  {
+    "id": "pr-3",
+    "codigo": "101142",
+    "empresa": "Montajes Chaco Ltda.",
+    "nombre": "Julio Arce"
+  },
+  {
+    "id": "pr-4",
+    "codigo": "101963",
+    "empresa": "Inspecciones Técnicas Sucre S.R.L.",
+    "nombre": "María Padilla"
+  },
+  {
+    "id": "pr-5",
+    "codigo": "102310",
+    "empresa": "Suministros Industriales Tarija S.A.",
+    "nombre": "Ernesto Rocha"
+  },
+  {
+    "id": "pr-6",
+    "codigo": "102788",
+    "empresa": "Consultores Valle Alto S.R.L.",
+    "nombre": "Natalia Ledezma"
+  },
+  {
+    "id": "pr-7",
+    "codigo": "476",
+    "empresa": "Servicios Petroleros Integrados S.A.",
+    "nombre": "Contacto de ejemplo"
+  }
+]

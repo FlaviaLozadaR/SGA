@@ -48,6 +48,8 @@ const PASO = { enviada: 0, recibida: 1, asignada: 1, en_proceso: 2, en_calidad: 
 const ROLES = { colaborador: 'Supervisor', administrador: 'Administrador', auxiliar: 'Auxiliar', gestor: 'Gestor', usuario: 'Usuario' }
 const $ = (id) => document.getElementById(id)
 let usuarios = []
+let tipos = []
+const ultimoTipo = {}
 let abierta = null
 let aviso = null
 
@@ -154,6 +156,73 @@ function acciones(s, documentos, falta, sinDocumentos) {
   return lista
 }
 
+/** El formulario para registrar un documento: los campos cambian según el tipo que se elija. */
+function registro(s, documentos) {
+  const caja = crear('div')
+  caja.append(crear('p', `Registrar el documento ${documentos.length + 1} de ${s.cantidadDocumentos}`, 'aviso'))
+  const suyos = s.tipoDocumentalIds ?? []
+  const elegir = crear('select')
+  elegir.add(new Option('Elige el tipo de documento…', ''))
+  for (const t of [...tipos].sort((a, b) => suyos.includes(b.id) - suyos.includes(a.id))) elegir.add(new Option(t.nombre, t.id))
+  const formularioDelTipo = crear('div')
+  elegir.onchange = async () => {
+    formularioDelTipo.replaceChildren()
+    ultimoTipo[s.id] = elegir.value
+    if (!elegir.value) return
+    const campos = await pedir(`/tipos/${elegir.value}/campos`)
+    const niveles = [['publica', 'Pública'], ['corporativa', 'Corporativa'], ['reservada', 'Reservada'], ['confidencial', 'Confidencial'], ['secreta', 'Secreta']]
+    const todos = [
+      { clave: 'nivel', nombre: 'Nivel de seguridad', obligatorio: true, tipoDato: 'L', opciones: niveles },
+      ...campos,
+      { clave: 'motivo', nombre: 'Si está repetido, ¿por qué?', tipoDato: 'T' },
+    ]
+    const fila = crear('div', '', 'fila')
+    const entradas = todos.map((c) => {
+      const etiqueta = crear('label', c.nombre + (c.obligatorio ? ' *' : ''))
+      const lista = c.opciones || c.tipoDato === 'C'
+      const e = crear(lista ? 'select' : 'input')
+      if (lista) for (const [v, t] of [['', '…'], ...(c.opciones ?? [['true', 'Sí'], ['false', 'No']])]) e.add(new Option(t, v))
+      else e.type = c.tipoDato === 'F' ? 'date' : c.tipoDato === 'N' ? 'number' : 'text'
+      if (c.clave === 'nivel') e.value = s.nivelSeguridad ?? ''
+      etiqueta.append(e)
+      fila.append(etiqueta)
+      return [c, e]
+    })
+    const ejemplo = crear('button', 'Llenar con datos de ejemplo')
+    ejemplo.onclick = () => {
+      for (const [c, e] of entradas) {
+        if (c.clave === 'motivo' || e.value) continue
+        if (e.tagName === 'SELECT') e.selectedIndex = 1
+        else e.value = c.tipoDato === 'F' ? '2026-12-01' : c.tipoDato === 'N' ? String(1000 + documentos.length) : `Ejemplo ${documentos.length + 1}`
+      }
+    }
+    const guardar = crear('button', 'Registrar documento', 'principal')
+    guardar.onclick = async () => {
+      abierta = s.id
+      const v = Object.fromEntries(entradas.map(([c, e]) => [c.clave, e.value]))
+      const { nivel, motivo, ...demas } = v
+      try {
+        const d = await enviar(`/solicitudes/${s.id}/documentos`, { tipoDocumentalId: elegir.value, nivelSeguridad: nivel, campos: demas, motivoDuplicado: motivo })
+        aviso = { id: s.id, texto: `Registrado ${d.codigoDocumento}, código de barras ${d.codigoBarras}.`, clase: 'bien' }
+        await cargar()
+      } catch (e) {
+        // No se vuelve a dibujar, para no perder lo escrito.
+        mensaje.textContent = e.message
+      }
+    }
+    const mensaje = crear('p', '', 'aviso mal')
+    const botones = crear('div', '', 'fila')
+    botones.append(ejemplo, guardar)
+    formularioDelTipo.append(fila, botones, mensaje)
+  }
+  const fila = crear('div', '', 'fila')
+  fila.append(elegir)
+  caja.append(fila, formularioDelTipo)
+  // Para registrar varios seguidos, el formulario queda abierto con el último tipo elegido.
+  if (ultimoTipo[s.id]) { elegir.value = ultimoTipo[s.id]; elegir.onchange() }
+  return caja
+}
+
 async function tarjeta(s, todos) {
   const documentos = todos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado')
   const paso = PASO[s.estado]
@@ -182,7 +251,7 @@ async function tarjeta(s, todos) {
     // Sin los documentos completos no hay nada más que hacer: este backend todavía no los crea.
     const sinDocumentos = documentos.length !== s.cantidadDocumentos && s.estado !== 'enviada'
     cuerpo.append(bloque)
-    if (sinDocumentos) cuerpo.append(crear('p', 'Los documentos todavía no se pueden registrar desde este backend.', 'aviso'))
+    if (documentos.length < s.cantidadDocumentos && ['recibida', 'asignada', 'en_proceso'].includes(s.estado)) cuerpo.append(registro(s, documentos))
     cuerpo.append(...acciones(s, documentos, falta, sinDocumentos))
   }
   if (aviso?.id === s.id) cuerpo.append(crear('p', aviso.texto, `aviso ${aviso.clase}`))
@@ -194,7 +263,7 @@ async function cargar() {
   const vivas = solicitudes.filter((s) => s.estado in PASO && (s.estado !== 'completada' || s.id === aviso?.id))
   const completa = (s) => s.estado === 'enviada' || documentos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado').length === s.cantidadDocumentos
   const nodos = []
-  for (const [titulo, grupo] of [['Se pueden trabajar', vivas.filter(completa)], ['Esperando que registren sus documentos', vivas.filter((s) => !completa(s))]]) {
+  for (const [titulo, grupo] of [['Se pueden trabajar', vivas.filter(completa)], ['Les faltan documentos por registrar', vivas.filter((s) => !completa(s))]]) {
     nodos.push(crear('h2', titulo))
     for (const s of grupo) nodos.push(await tarjeta(s, documentos))
   }
@@ -211,6 +280,7 @@ $('quien').onchange = () => { aviso = null; cargar() }
 
 async function iniciar() {
   usuarios = await pedir('/usuarios')
+  tipos = await pedir('/tipos')
   for (const u of usuarios.filter((x) => x.activo)) $('quien').add(new Option(`${u.nombre} — ${u.roles.map((r) => ROLES[r] ?? r).join(', ')}`, u.id))
   await cargar()
 }

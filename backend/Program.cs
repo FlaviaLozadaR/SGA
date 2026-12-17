@@ -5,6 +5,7 @@ if (string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls
 builder.Services.AddSingleton<Almacen>();
 builder.Services.AddSingleton<Revision>();
 builder.Services.AddSingleton<Flujo>();
+builder.Services.AddSingleton<Registro>();
 
 var app = builder.Build();
 
@@ -55,6 +56,13 @@ api.MapGet("/historial/{entidadId}", (Almacen a, string entidadId) =>
 
 api.MapGet("/solicitudes/{id}/que-falta", (Flujo f, string id) => f.QueFalta(id));
 
+api.MapGet("/tipos", (Almacen a) =>
+{
+    lock (a.Candado) return Results.Json(a.Tipos.Select(t => new { t.Id, t.Nombre, t.Grupo }).ToList());
+});
+
+api.MapGet("/tipos/{id}/campos", (Registro r, string id) => r.CamposDelTipo(id));
+
 // Sin inicio de sesión todavía: quién hace la acción llega en la cabecera X-Usuario.
 static string? Quien(HttpRequest r) => r.Headers["X-Usuario"].FirstOrDefault();
 
@@ -66,6 +74,7 @@ api.MapPost("/solicitudes/{id}/enviar-a-calidad", (Flujo f, HttpRequest r, strin
 api.MapPost("/solicitudes/{id}/verificar", (Flujo f, HttpRequest r, string id) => f.Verificar(id, Quien(r)));
 api.MapPost("/solicitudes/{id}/enviar-a-digitalizacion", (Flujo f, HttpRequest r, string id, string? responsableId) => f.EnviarADigitalizacion(id, Quien(r), responsableId));
 api.MapPost("/solicitudes/{id}/enviar-al-archivo", (Flujo f, HttpRequest r, string id, string? responsableId, string? caja, string? contenedor) => f.EnviarAlArchivo(id, Quien(r), responsableId, caja, contenedor));
+api.MapPost("/solicitudes/{id}/documentos", (Registro reg, HttpRequest r, string id, NuevoDocumento nuevo) => reg.Registrar(id, Quien(r), nuevo));
 api.MapPost("/documentos/{id}/datos", (Flujo f, HttpRequest r, string id, DatosDelDocumento datos) => f.GuardarDatos(id, Quien(r), datos));
 api.MapPost("/documentos/{id}/pdf", (Flujo f, HttpRequest r, string id, string? nombre, int paginas) => f.AnotarPdf(id, Quien(r), nombre, paginas));
 

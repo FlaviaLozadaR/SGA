@@ -69,16 +69,23 @@ public class Documento
 public class TipoDocumental
 {
     public string Id { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public string? Grupo { get; set; }
+    public string? Clase { get; set; }
     public bool? RequiereDigitalizacion { get; set; }
     public List<CampoBaseDeTipo> CamposBase { get; set; } = [];
     public List<CampoDeTipo> Campos { get; set; } = [];
 }
 
-public record CampoBaseDeTipo(string Campo, bool Obligatorio, string? Etiqueta);
+public record CampoBaseDeTipo(string Campo, bool Obligatorio, string? Etiqueta, bool Identificador);
 
-public record CampoDeTipo(string CampoId, bool Obligatorio);
+public record CampoDeTipo(string CampoId, bool Obligatorio, bool Identificador);
 
-public record Campo(string Id, string Nombre);
+public record Campo(string Id, string Nombre, string? TipoDato, List<string>? Opciones);
+
+public record Proveedor(string Id, string Nombre, string? Empresa);
+
+public record NuevoDocumento(string? TipoDocumentalId, string? Titulo, string? NivelSeguridad, Dictionary<string, string>? Campos, string? MotivoDuplicado);
 
 public class Usuario
 {
