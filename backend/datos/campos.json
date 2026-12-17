@@ -1,0 +1,949 @@
+[
+  {
+    "id": "c-administracion-tributaria-bloque",
+    "nombre": "Bloque",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "San Alberto",
+      "Sábalo",
+      "Itaú",
+      "Ingre",
+      "Corporativo"
+    ]
+  },
+  {
+    "id": "c-descripcion",
+    "nombre": "Descripción",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-documento-tipo",
+    "nombre": "Documento Tipo",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "Declaración jurada",
+      "Formulario tributario",
+      "Resolución",
+      "Comprobante"
+    ]
+  },
+  {
+    "id": "c-administracion-tributaria-nivel-ptd",
+    "nombre": "Nivel PTD",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "Nivel 1 — Público Interno",
+      "Nivel 2 — Restringido",
+      "Nivel 3 — Confidencial"
+    ]
+  },
+  {
+    "id": "c-nro-solicitud",
+    "nombre": "Nro. Solicitud",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-periodo-mes",
+    "nombre": "Periodo - Mes",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-refgestion",
+    "nombre": "RefGestión",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-responsable-gestor-nombres-y-apellidos",
+    "nombre": "Responsable/Gestor (Nombres y Apellidos)",
+    "tipoDato": "L",
+    "catalogoId": "cat-recursos-humanos",
+    "opciones": [
+      "Guido Ciprian Rafael Ozuna",
+      "Ruth Moscoso Fernandez",
+      "Walter Javier Santillan Maldonado"
+    ]
+  },
+  {
+    "id": "c-administracion-tributaria-sociedad",
+    "nombre": "Sociedad",
+    "tipoDato": "L",
+    "catalogoId": "cat-contabilidad",
+    "opciones": [
+      "PEB",
+      "PEB Operaciones",
+      "Consorcio San Alberto",
+      "Consorcio Sábalo"
+    ]
+  },
+  {
+    "id": "c-objeto",
+    "nombre": "Objeto",
+    "tipoDato": "T",
+    "catalogoId": "cat-contrato"
+  },
+  {
+    "id": "c-ejercicio",
+    "nombre": "Ejercicio",
+    "tipoDato": "N",
+    "catalogoId": "cat-contabilidad"
+  },
+  {
+    "id": "c-libro-contable",
+    "nombre": "Libro Contable",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "Libro Diario",
+      "Libro Mayor",
+      "Libro de compras IVA",
+      "Libro de ventas IVA"
+    ]
+  },
+  {
+    "id": "c-volumen-tomo",
+    "nombre": "Volumen/Tomo",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-addenda-no",
+    "nombre": "Addenda No.",
+    "tipoDato": "N",
+    "catalogoId": "cat-contrataciones-de-bienes-y-servicios"
+  },
+  {
+    "id": "c-codigo-de-proveedor",
+    "nombre": "Código de Proveedor",
+    "tipoDato": "N",
+    "catalogoId": "cat-registro-de-proveedores",
+    "clavesOcr": [
+      "proveedor"
+    ]
+  },
+  {
+    "id": "c-no-ajur",
+    "nombre": "No. AJUR",
+    "tipoDato": "N",
+    "catalogoId": "cat-contrato"
+  },
+  {
+    "id": "c-hes",
+    "nombre": "HES",
+    "tipoDato": "N",
+    "catalogoId": "cat-fiscalizacion"
+  },
+  {
+    "id": "c-destino",
+    "nombre": "Destino",
+    "tipoDato": "L",
+    "catalogoId": "cat-correspondencia-y-comunicaciones",
+    "opciones": [
+      "YPFB",
+      "ANH",
+      "Ministerio de Hidrocarburos",
+      "SIN",
+      "Contratista / Proveedor",
+      "Interno PEB"
+    ]
+  },
+  {
+    "id": "c-cartas-emisor",
+    "nombre": "Emisor",
+    "tipoDato": "L",
+    "catalogoId": "cat-correspondencia-y-comunicaciones",
+    "opciones": [
+      "PEB",
+      "YPFB",
+      "ANH",
+      "SIN",
+      "Contratista / Proveedor"
+    ]
+  },
+  {
+    "id": "c-recepcion-codigo-cite-comep-guia-de-remesas",
+    "nombre": "Recepción: Código, Cite, COMEP, Guía de remesas",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-cartas-tipo-de-proceso",
+    "nombre": "Tipo de Proceso",
+    "tipoDato": "L",
+    "catalogoId": "cat-correspondencia-y-comunicaciones",
+    "opciones": [
+      "Licitación Pública",
+      "Contratación Directa",
+      "Concurso de Precios",
+      "Adenda"
+    ]
+  },
+  {
+    "id": "c-tipo-documento",
+    "nombre": "Tipo documento",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "Adenda Contractural",
+      "Justificativo Técnico",
+      "Boleta de Garantía",
+      "Anexo Legal"
+    ]
+  },
+  {
+    "id": "c-bloque",
+    "nombre": "Bloque",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "San Alberto",
+      "Sábalo",
+      "Itaú",
+      "Ingre",
+      "Corporativo"
+    ]
+  },
+  {
+    "id": "c-referencia",
+    "nombre": "Referencia",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-sociedad",
+    "nombre": "Sociedad",
+    "tipoDato": "L",
+    "catalogoId": "cat-contabilidad",
+    "opciones": [
+      "PEB",
+      "PEB Operaciones",
+      "Consorcio San Alberto",
+      "Consorcio Sábalo"
+    ]
+  },
+  {
+    "id": "c-emisor",
+    "nombre": "Emisor",
+    "tipoDato": "L",
+    "catalogoId": "cat-correspondencia-y-comunicaciones",
+    "opciones": [
+      "PEB",
+      "YPFB",
+      "ANH",
+      "SIN",
+      "Contratista / Proveedor"
+    ]
+  },
+  {
+    "id": "c-nivel-ptd",
+    "nombre": "Nivel PTD",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "Nivel 1 — Público Interno",
+      "Nivel 2 — Restringido",
+      "Nivel 3 — Confidencial"
+    ]
+  },
+  {
+    "id": "c-tipo-de-proceso",
+    "nombre": "Tipo de Proceso",
+    "tipoDato": "L",
+    "catalogoId": "cat-correspondencia-y-comunicaciones",
+    "opciones": [
+      "Licitación Pública",
+      "Contratación Directa",
+      "Concurso de Precios",
+      "Adenda"
+    ]
+  },
+  {
+    "id": "c-tipo-de-documento-tecnico",
+    "nombre": "Tipo de Documento Técnico",
+    "tipoDato": "L",
+    "catalogoId": "cat-informacion-tecnica",
+    "opciones": [
+      "Plano As-Built",
+      "Memoria de Cálculo",
+      "Especificación Técnica",
+      "Manual Operativo"
+    ]
+  },
+  {
+    "id": "c-desde",
+    "nombre": "Desde",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-tipo-de-servicio",
+    "nombre": "Tipo de Servicio",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-orden-de-servicio",
+    "nombre": "Orden de Servicio",
+    "tipoDato": "N",
+    "catalogoId": "cat-fiscalizacion"
+  },
+  {
+    "id": "c-reporte-diario-o-resumen-mensual",
+    "nombre": "Reporte Diario o Resumen Mensual",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-tipo-de-reporte-diario",
+    "nombre": "Tipo de Reporte Diario",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-area-solicitante",
+    "nombre": "Area Solicitante",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-boletin-de-medicion",
+    "nombre": "Boletín de Medición",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-clasificacion",
+    "nombre": "Clasificación",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "Servicio",
+      "Material"
+    ]
+  },
+  {
+    "id": "c-evidencias-informe-tecnico-resumenes-de-actividades",
+    "nombre": "Evidencias: Informe Técnico, Resúmenes de Actividades",
+    "tipoDato": "C",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-firma-de-fiscal-de-campo-peb",
+    "nombre": "Firma de Fiscal de Campo (PEB)",
+    "tipoDato": "C",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-firma-de-fiscal-de-ypfb",
+    "nombre": "Firma de Fiscal de YPFB",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "Firmado",
+      "Sin firmar"
+    ]
+  },
+  {
+    "id": "c-monto",
+    "nombre": "Monto",
+    "tipoDato": "N",
+    "catalogoId": "cat-contabilidad"
+  },
+  {
+    "id": "c-periodo-de-medicion",
+    "nombre": "Periodo de Medición",
+    "tipoDato": "T",
+    "catalogoId": "cat-fiscalizacion"
+  },
+  {
+    "id": "c-respaldos-adjuntos",
+    "nombre": "Respaldos Adjuntos",
+    "tipoDato": "C",
+    "catalogoId": "cat-fiscalizacion"
+  },
+  {
+    "id": "c-gerencia",
+    "nombre": "Gerencia",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "PEB/CORP/CAS",
+      "PEB/IP",
+      "PEB/PRO",
+      "PEB/FI",
+      "PEB/JUR",
+      "PEB/SMS"
+    ]
+  },
+  {
+    "id": "c-gestion",
+    "nombre": "Gestión",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-nombre-y-apellido",
+    "nombre": "Nombre y Apellido",
+    "tipoDato": "L",
+    "catalogoId": "cat-calidad-seguridad-medio-ambientes-salud",
+    "opciones": [
+      "Ver Directorio M365",
+      "Hever Ortiz Padilla",
+      "Abel Cardozo Nuñez"
+    ]
+  },
+  {
+    "id": "c-brm",
+    "nombre": "BRM",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-asiento-contable-tipo",
+    "nombre": "Asiento Contable Tipo",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "SA — Documento de Cuenta Mayor",
+      "KR — Factura de Acreedor",
+      "KZ — Pago a Acreedor",
+      "DR — Factura de Deudor"
+    ]
+  },
+  {
+    "id": "c-fecha-de-contabilizacion",
+    "nombre": "Fecha de Contabilización",
+    "tipoDato": "F",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-folio",
+    "nombre": "Folio",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-moneda",
+    "nombre": "Moneda",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "BOB",
+      "USD",
+      "BRL",
+      "EUR"
+    ]
+  },
+  {
+    "id": "c-no-de-planilla-o-carta-de-pago",
+    "nombre": "No de Planilla o Carta de Pago",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-no-asiento-contable",
+    "nombre": "No. Asiento Contable",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-proceso-contable",
+    "nombre": "Proceso Contable",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "Cuentas por Pagar",
+      "Cuentas por Cobrar",
+      "Activos Fijos",
+      "Cierre Mensual"
+    ]
+  },
+  {
+    "id": "c-apoderados",
+    "nombre": "Apoderados",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-cantidad-copias-legalizadas",
+    "nombre": "Cantidad Copias Legalizadas",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-cantidad-original",
+    "nombre": "Cantidad Original",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-estado-de-poder",
+    "nombre": "Estado de Poder",
+    "tipoDato": "L",
+    "catalogoId": "cat-generico",
+    "opciones": [
+      "Vigente",
+      "Revocado",
+      "En Renovación"
+    ]
+  },
+  {
+    "id": "c-nro-testimonio",
+    "nombre": "Nro.Testimonio",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-procedencia",
+    "nombre": "Procedencia",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-tiempo-de-vigencia",
+    "nombre": "Tiempo de vigencia",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-nro-aviso",
+    "nombre": "Nro. Aviso",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-nro-formulario",
+    "nombre": "Nro. Formulario",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-nro-ot",
+    "nombre": "Nro. OT",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-nro-pedido-de-compra",
+    "nombre": "Nro. Pedido de Compra",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-codigo-material",
+    "nombre": "Código Material",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-numero-de-documento",
+    "nombre": "Número de Documento",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-orden-material-nro-reserva",
+    "nombre": "Orden Material/Nro. Reserva",
+    "tipoDato": "N",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "c-detalle-de-material-y-o-servicio",
+    "nombre": "Detalle de material y/o servicio",
+    "tipoDato": "T",
+    "catalogoId": "cat-contrataciones-de-bienes-y-servicios"
+  },
+  {
+    "id": "c-refgestor",
+    "nombre": "RefGestor",
+    "tipoDato": "T",
+    "catalogoId": "cat-correspondencia-y-comunicaciones"
+  },
+  {
+    "id": "c-clasificador-de-documentos-del-proveedor",
+    "nombre": "Clasificador de Documentos del Proveedor",
+    "tipoDato": "L",
+    "catalogoId": "cat-registro-de-proveedores",
+    "opciones": [
+      "Nit",
+      "Razón Social",
+      "Certificación de Calidad",
+      "Formulario Registro de Proveedor",
+      "CRCP",
+      "Informe de Evaluación Legal",
+      "Certificado de Evaluación Legal",
+      "Certificado de Actualización de Matrícula de Comercio",
+      "Comprobante de Pago de Patente",
+      "Licencia de Funcionamiento",
+      "Cedula de Identidad",
+      "Certificados de Tradición Comercial de los Poderes y sus Modificaciones",
+      "Modificaciones a la Constitución",
+      "Escritura de Constitución",
+      "Poderes de Representación Legal",
+      "Anexo 2-Declaración",
+      "Registro de Empleador",
+      "Evaluación Legal",
+      "Evaluación Financiera",
+      "Evaluación Técnica"
+    ],
+    "porDefecto": "Nit"
+  },
+  {
+    "id": "c-solicitud-de-pedido",
+    "nombre": "Solicitud de Pedido",
+    "tipoDato": "T",
+    "catalogoId": "cat-contrataciones-de-bienes-y-servicios",
+    "base": "numeroPedido"
+  },
+  {
+    "id": "c-contrato-marco-pedido",
+    "nombre": "Contrato Marco/Pedido",
+    "tipoDato": "T",
+    "catalogoId": "cat-contrato",
+    "base": "contratoMarco"
+  },
+  {
+    "id": "c-proveedor",
+    "nombre": "Proveedor",
+    "tipoDato": "T",
+    "catalogoId": "cat-registro-de-proveedores",
+    "base": "proveedorId"
+  },
+  {
+    "id": "c-fecha-de-inicio",
+    "nombre": "Fecha de Inicio",
+    "tipoDato": "T",
+    "catalogoId": "cat-fecha",
+    "base": "fechaInicio"
+  },
+  {
+    "id": "c-fecha-fin",
+    "nombre": "Fecha Fin",
+    "tipoDato": "T",
+    "catalogoId": "cat-fecha",
+    "base": "fechaFinal"
+  },
+  {
+    "id": "ca-001",
+    "nombre": "Acta de Inicio del Servicio",
+    "tipoDato": "C",
+    "catalogoId": "cat-actas"
+  },
+  {
+    "id": "ca-002",
+    "nombre": "Area",
+    "tipoDato": "L",
+    "catalogoId": "cat-actas",
+    "opciones": [
+      "Operaciones",
+      "Mantenimiento",
+      "Suministros",
+      "Finanzas",
+      "Recursos Humanos"
+    ]
+  },
+  {
+    "id": "ca-003",
+    "nombre": "Comunidad",
+    "tipoDato": "T",
+    "catalogoId": "cat-actas"
+  },
+  {
+    "id": "ca-004",
+    "nombre": "Municipio",
+    "tipoDato": "L",
+    "catalogoId": "cat-actas",
+    "opciones": [
+      "Camiri",
+      "Villa Montes",
+      "Yacuiba",
+      "Monteagudo",
+      "Entre Ríos"
+    ]
+  },
+  {
+    "id": "ca-005",
+    "nombre": "No. de Acta",
+    "tipoDato": "N",
+    "catalogoId": "cat-actas"
+  },
+  {
+    "id": "ca-006",
+    "nombre": "Orden del día",
+    "tipoDato": "T",
+    "catalogoId": "cat-actas"
+  },
+  {
+    "id": "ca-007",
+    "nombre": "Participantes",
+    "tipoDato": "T",
+    "catalogoId": "cat-actas"
+  },
+  {
+    "id": "ca-008",
+    "nombre": "Periodicidad",
+    "tipoDato": "L",
+    "catalogoId": "cat-actas",
+    "opciones": [
+      "Diaria",
+      "Semanal",
+      "Mensual",
+      "Trimestral",
+      "Anual"
+    ]
+  },
+  {
+    "id": "ca-009",
+    "nombre": "Tipo de Reunión",
+    "tipoDato": "L",
+    "catalogoId": "cat-actas",
+    "opciones": [
+      "Ordinaria",
+      "Extraordinaria",
+      "De seguimiento",
+      "De cierre"
+    ]
+  },
+  {
+    "id": "ca-010",
+    "nombre": "Almacén",
+    "tipoDato": "L",
+    "catalogoId": "cat-almacenes",
+    "opciones": [
+      "Central",
+      "Planta Norte",
+      "Campo Sur",
+      "Taller"
+    ]
+  },
+  {
+    "id": "ca-011",
+    "nombre": "Tipo de Movimiento",
+    "tipoDato": "L",
+    "catalogoId": "cat-almacenes",
+    "opciones": [
+      "Ingreso",
+      "Salida",
+      "Traspaso",
+      "Devolución"
+    ]
+  },
+  {
+    "id": "ca-012",
+    "nombre": "Ubicación",
+    "tipoDato": "T",
+    "catalogoId": "cat-almacenes"
+  },
+  {
+    "id": "ca-013",
+    "nombre": "Unidad de Material",
+    "tipoDato": "T",
+    "catalogoId": "cat-almacenes"
+  },
+  {
+    "id": "ca-014",
+    "nombre": "Viá de Transporte",
+    "tipoDato": "L",
+    "catalogoId": "cat-almacenes",
+    "opciones": [
+      "Terrestre",
+      "Aérea",
+      "Fluvial"
+    ]
+  },
+  {
+    "id": "ca-015",
+    "nombre": "Abogado",
+    "tipoDato": "T",
+    "catalogoId": "cat-contrato"
+  },
+  {
+    "id": "ca-016",
+    "nombre": "Firma",
+    "tipoDato": "T",
+    "catalogoId": "cat-contrato"
+  },
+  {
+    "id": "ca-017",
+    "nombre": "Parte PEB",
+    "tipoDato": "T",
+    "catalogoId": "cat-contrato"
+  },
+  {
+    "id": "ca-018",
+    "nombre": "Vencimiento",
+    "tipoDato": "F",
+    "catalogoId": "cat-contrato"
+  },
+  {
+    "id": "ca-019",
+    "nombre": "Area Solicitante",
+    "tipoDato": "T",
+    "catalogoId": "cat-contrataciones-de-bienes-y-servicios"
+  },
+  {
+    "id": "ca-020",
+    "nombre": "Ubicación en Carpeta Individual",
+    "tipoDato": "C",
+    "catalogoId": "cat-contrataciones-de-bienes-y-servicios"
+  },
+  {
+    "id": "ca-021",
+    "nombre": "Ubicación Sobre Cerrado",
+    "tipoDato": "C",
+    "catalogoId": "cat-contrataciones-de-bienes-y-servicios"
+  },
+  {
+    "id": "ca-022",
+    "nombre": "Vencimiento",
+    "tipoDato": "T",
+    "catalogoId": "cat-contrataciones-de-bienes-y-servicios"
+  },
+  {
+    "id": "ca-023",
+    "nombre": "Tipo de Información",
+    "tipoDato": "L",
+    "catalogoId": "cat-correspondencia-y-comunicaciones",
+    "opciones": [
+      "Pública",
+      "Interna",
+      "Confidencial"
+    ]
+  },
+  {
+    "id": "ca-024",
+    "nombre": "Centro Médico",
+    "tipoDato": "T",
+    "catalogoId": "cat-csms-salud"
+  },
+  {
+    "id": "ca-025",
+    "nombre": "Matrícula",
+    "tipoDato": "N",
+    "catalogoId": "cat-csms-salud"
+  },
+  {
+    "id": "ca-026",
+    "nombre": "Asunto",
+    "tipoDato": "T",
+    "catalogoId": "cat-documento-interno-petrobras"
+  },
+  {
+    "id": "ca-027",
+    "nombre": "Gerencia",
+    "tipoDato": "T",
+    "catalogoId": "cat-documento-interno-petrobras"
+  },
+  {
+    "id": "ca-028",
+    "nombre": "Gestión",
+    "tipoDato": "N",
+    "catalogoId": "cat-documento-interno-petrobras"
+  },
+  {
+    "id": "ca-029",
+    "nombre": "Número",
+    "tipoDato": "T",
+    "catalogoId": "cat-documento-interno-petrobras"
+  },
+  {
+    "id": "ca-030",
+    "nombre": "Número de factura",
+    "tipoDato": "T",
+    "catalogoId": "cat-factura"
+  },
+  {
+    "id": "ca-031",
+    "nombre": "Monto",
+    "tipoDato": "N",
+    "catalogoId": "cat-factura"
+  },
+  {
+    "id": "ca-032",
+    "nombre": "Moneda",
+    "tipoDato": "L",
+    "catalogoId": "cat-factura",
+    "opciones": [
+      "BOB",
+      "USD"
+    ]
+  },
+  {
+    "id": "ca-033",
+    "nombre": "Fecha de emisión",
+    "tipoDato": "F",
+    "catalogoId": "cat-factura"
+  },
+  {
+    "id": "ca-034",
+    "nombre": "Periodo medido",
+    "tipoDato": "T",
+    "catalogoId": "cat-fiscalizacion"
+  },
+  {
+    "id": "ca-035",
+    "nombre": "Fiscalizador",
+    "tipoDato": "T",
+    "catalogoId": "cat-fiscalizacion"
+  },
+  {
+    "id": "ca-036",
+    "nombre": "Monto",
+    "tipoDato": "N",
+    "catalogoId": "cat-fiscalizacion"
+  },
+  {
+    "id": "ca-037",
+    "nombre": "Fecha de ingreso",
+    "tipoDato": "F",
+    "catalogoId": "cat-recursos-humanos"
+  },
+  {
+    "id": "ca-038",
+    "nombre": "Cargo",
+    "tipoDato": "T",
+    "catalogoId": "cat-recursos-humanos"
+  },
+  {
+    "id": "ca-039",
+    "nombre": "Vigente",
+    "tipoDato": "C",
+    "catalogoId": "cat-poderes"
+  },
+  {
+    "id": "ca-040",
+    "nombre": "Poderdante",
+    "tipoDato": "T",
+    "catalogoId": "cat-poderes"
+  },
+  {
+    "id": "ca-041",
+    "nombre": "Razón Social",
+    "tipoDato": "T",
+    "catalogoId": "cat-registro-de-proveedores"
+  },
+  {
+    "id": "ca-042",
+    "nombre": "Observaciones",
+    "tipoDato": "T",
+    "catalogoId": "cat-generico"
+  },
+  {
+    "id": "ca-043",
+    "nombre": "Destino",
+    "tipoDato": "T",
+    "catalogoId": "cat-viajes"
+  },
+  {
+    "id": "ca-044",
+    "nombre": "Fecha de viaje",
+    "tipoDato": "F",
+    "catalogoId": "cat-viajes"
+  }
+]

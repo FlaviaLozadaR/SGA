@@ -3,6 +3,7 @@ using ArchivoApi;
 var builder = WebApplication.CreateBuilder(args);
 if (string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls("http://localhost:5100");
 builder.Services.AddSingleton<Almacen>();
+builder.Services.AddSingleton<Revision>();
 builder.Services.AddSingleton<Flujo>();
 
 var app = builder.Build();
@@ -59,7 +60,9 @@ api.MapPost("/solicitudes/{id}/terminar-ingreso", (Flujo f, HttpRequest r, strin
 api.MapPost("/solicitudes/{id}/enviar-a-calidad", (Flujo f, HttpRequest r, string id) => f.EnviarACalidad(id, Quien(r)));
 api.MapPost("/solicitudes/{id}/verificar", (Flujo f, HttpRequest r, string id) => f.Verificar(id, Quien(r)));
 api.MapPost("/solicitudes/{id}/enviar-a-digitalizacion", (Flujo f, HttpRequest r, string id, string? responsableId) => f.EnviarADigitalizacion(id, Quien(r), responsableId));
-api.MapPost("/solicitudes/{id}/enviar-al-archivo", (Flujo f, HttpRequest r, string id, string? responsableId) => f.EnviarAlArchivo(id, Quien(r), responsableId));
+api.MapPost("/solicitudes/{id}/enviar-al-archivo", (Flujo f, HttpRequest r, string id, string? responsableId, string? caja, string? contenedor) => f.EnviarAlArchivo(id, Quien(r), responsableId, caja, contenedor));
+api.MapPost("/documentos/{id}/datos", (Flujo f, HttpRequest r, string id, DatosDelDocumento datos) => f.GuardarDatos(id, Quien(r), datos));
+api.MapPost("/documentos/{id}/pdf", (Flujo f, HttpRequest r, string id, string? nombre, int paginas) => f.AnotarPdf(id, Quien(r), nombre, paginas));
 
 // Vuelve a los datos de ejemplo.
 api.MapPost("/restablecer", (Almacen a) =>

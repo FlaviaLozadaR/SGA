@@ -18,6 +18,9 @@
 <label>Actúa como <select id="quien"></select></label>
 <label>Responsable del siguiente paso <select id="responsable"></select></label>
 <button id="restablecer">Restablecer datos</button>
+<p>Datos del papel: <label>Folio <input id="folio" size="5"></label> <label>Caja <input id="cajaTrabajo" size="12"></label> <label>Cosido <input id="cosidoTrabajo" size="4"></label>
+<label>Nivel <select id="nivel"><option value="">(sin cambiar)</option><option value="publica">Pública</option><option value="corporativa">Corporativa</option><option value="reservada">Reservada</option><option value="confidencial">Confidencial</option><option value="secreta">Secreta</option></select></label></p>
+<p>Al enviar al Archivo (lo físico): <label>Caja <input id="caja" size="12"></label> <label>Cosido <input id="contenedor" size="4"></label></p>
 <p id="aviso" role="status"></p>
 <table>
   <thead><tr><th>Código</th><th>Estado</th><th>Documentos</th><th>Acción</th></tr></thead>
@@ -56,12 +59,46 @@ async function cargar() {
       b.onclick = () => hacer(s, accion, texto)
       td.append(b, ' ')
     }
+    const guardar = document.createElement('button')
+    guardar.textContent = 'Guardar datos del papel'
+    guardar.onclick = () => guardarDatos(s, documentos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado'))
+    td.append(guardar, ' ')
+    if (s.estado === 'en_digitalizacion') {
+      const b = document.createElement('button')
+      b.textContent = 'Anotar PDF de prueba'
+      b.onclick = () => anotarPdf(s, documentos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado'))
+      td.append(b)
+    }
+  }
+}
+
+async function guardarDatos(s, suyos) {
+  try {
+    const datos = { nivelSeguridad: $('nivel').value, folio: $('folio').value, caja: $('cajaTrabajo').value, contenedor: $('cosidoTrabajo').value }
+    for (const d of suyos) {
+      await pedir(`/documentos/${d.id}/datos`, { method: 'POST', headers: { 'X-Usuario': $('quien').value, 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
+    }
+    $('aviso').textContent = `${s.codigoGenerico}: datos guardados en ${suyos.length} documentos.`
+  } catch (e) {
+    $('aviso').textContent = e.message
+  }
+}
+
+async function anotarPdf(s, suyos) {
+  try {
+    for (const d of suyos) {
+      const nombre = encodeURIComponent((d.codigoDocumento ?? d.codigoBarras) + '.pdf')
+      await pedir(`/documentos/${d.id}/pdf?nombre=${nombre}&paginas=1`, { method: 'POST', headers: { 'X-Usuario': $('quien').value } })
+    }
+    $('aviso').textContent = `${s.codigoGenerico}: PDF de prueba anotado en ${suyos.length} documentos.`
+  } catch (e) {
+    $('aviso').textContent = e.message
   }
 }
 
 async function hacer(s, accion, texto) {
   try {
-    await pedir(`/solicitudes/${s.id}/${accion}?responsableId=${encodeURIComponent($('responsable').value)}`, { method: 'POST', headers: { 'X-Usuario': $('quien').value } })
+    await pedir(`/solicitudes/${s.id}/${accion}?responsableId=${encodeURIComponent($('responsable').value)}&caja=${encodeURIComponent($('caja').value)}&contenedor=${encodeURIComponent($('contenedor').value)}`, { method: 'POST', headers: { 'X-Usuario': $('quien').value } })
     $('aviso').textContent = `${s.codigoGenerico}: «${texto}» hecho.`
   } catch (e) {
     $('aviso').textContent = e.message

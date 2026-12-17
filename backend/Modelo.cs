@@ -24,6 +24,9 @@ public class Solicitud
 
 public record Verificacion(string PorId, string Fecha);
 
+/// <summary>Lo que se puede guardar de un documento. Todo es opcional.</summary>
+public record DatosDelDocumento(string? NivelSeguridad, string? Folio, string? Caja, string? Contenedor);
+
 public class Documento
 {
     public string Id { get; set; } = "";
@@ -32,7 +35,47 @@ public class Documento
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Resto { get; set; }
+
+    /// <summary>Un dato de texto del documento, o `null` si no lo tiene.</summary>
+    public string? Texto(string nombre) =>
+        Resto is not null && Resto.TryGetValue(nombre, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    /// <summary>Un texto dentro de un grupo, como `cajasPorEtapa.trabajo`.</summary>
+    public string? Anotado(string grupo, string clave) =>
+        Resto is not null && Resto.TryGetValue(grupo, out var g) && g.ValueKind == JsonValueKind.Object
+        && g.TryGetProperty(clave, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    public string? ValorDe(string campoId) => Anotado("valoresCampos", campoId);
+
+    public bool TienePdf => Resto is not null && Resto.TryGetValue("pdf", out var p) && p.ValueKind == JsonValueKind.Object;
+
+    public int? PaginasDelPdf => TienePdf && Resto!["pdf"].TryGetProperty("paginas", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt32() : null;
+
+    public void Poner(string nombre, object valor) => (Resto ??= [])[nombre] = JsonSerializer.SerializeToElement(valor);
+
+    public void Anotar(string grupo, string clave, string valor)
+    {
+        var actual = Resto is not null && Resto.TryGetValue(grupo, out var g) && g.ValueKind == JsonValueKind.Object
+            ? g.Deserialize<Dictionary<string, string>>() ?? []
+            : [];
+        actual[clave] = valor;
+        Poner(grupo, actual);
+    }
 }
+
+public class TipoDocumental
+{
+    public string Id { get; set; } = "";
+    public bool? RequiereDigitalizacion { get; set; }
+    public List<CampoBaseDeTipo> CamposBase { get; set; } = [];
+    public List<CampoDeTipo> Campos { get; set; } = [];
+}
+
+public record CampoBaseDeTipo(string Campo, bool Obligatorio, string? Etiqueta);
+
+public record CampoDeTipo(string CampoId, bool Obligatorio);
+
+public record Campo(string Id, string Nombre);
 
 public class Usuario
 {

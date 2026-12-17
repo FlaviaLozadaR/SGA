@@ -1,0 +1,1770 @@
+[
+  {
+    "id": "td-administracion-tributaria",
+    "nombre": "Administración Tributaria",
+    "grupo": "Administración Tributaria",
+    "subtipo": "Administración Tributaria",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Fecha Inicio",
+        "orden": 4
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 5
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-administracion-tributaria-bloque",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-descripcion",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-documento-tipo",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-administracion-tributaria-nivel-ptd",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 7,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-periodo-mes",
+        "orden": 8,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 9,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-responsable-gestor-nombres-y-apellidos",
+        "orden": 10,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-administracion-tributaria-sociedad",
+        "orden": 11,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-estados-financieros",
+    "nombre": "Administración Tributaria › Estados Financieros",
+    "grupo": "Administración Tributaria",
+    "subtipo": "Estados Financieros",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 4
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-administracion-tributaria-nivel-ptd",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 5,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-administracion-tributaria-sociedad",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-libro-contable",
+    "nombre": "Administración Tributaria › Libro Contable",
+    "grupo": "Administración Tributaria",
+    "subtipo": "Libro Contable",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [],
+    "campos": [
+      {
+        "campoId": "c-ejercicio",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-libro-contable",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-periodo-mes",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-administracion-tributaria-sociedad",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-volumen-tomo",
+        "orden": 5,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-contrato-juridico",
+    "nombre": "Proceso de Contratación › Contrato Jurídico",
+    "grupo": "Proceso de Contratación",
+    "subtipo": "Contrato Jurídico",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 3
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 7
+      },
+      {
+        "campo": "numeroPedido",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Solicitud de Pedido",
+        "orden": 8
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-addenda-no",
+        "orden": 1,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-codigo-de-proveedor",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-no-ajur",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 5,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-contrato-sap",
+    "nombre": "Proceso de Contratación › Contrato SAP",
+    "grupo": "Proceso de Contratación",
+    "subtipo": "Contrato SAP",
+    "clase": "contrato",
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": true,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 2
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 3
+      },
+      {
+        "campo": "numeroPedido",
+        "obligatorio": true,
+        "identificador": true,
+        "etiqueta": "Solicitud de Pedido",
+        "orden": 4
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-codigo-de-proveedor",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": "td-contrato"
+  },
+  {
+    "id": "td-anexos-procesos",
+    "nombre": "Proceso de Contratación › Anexos Procesos",
+    "grupo": "Proceso de Contratación",
+    "subtipo": "Anexos Procesos",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 3
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 6
+      },
+      {
+        "campo": "numeroPedido",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Solicitud de Pedido",
+        "orden": 7
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-addenda-no",
+        "orden": 1,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-codigo-de-proveedor",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-hes",
+        "orden": 4,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-no-ajur",
+        "orden": 5,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": "td-pedido"
+  },
+  {
+    "id": "td-cartas",
+    "nombre": "Proceso de Contratación › Cartas",
+    "grupo": "Proceso de Contratación",
+    "subtipo": "Cartas",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 1
+      },
+      {
+        "campo": "numeroPedido",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Solicitud de Pedido",
+        "orden": 7
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-destino",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-cartas-emisor",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-recepcion-codigo-cite-comep-guia-de-remesas",
+        "orden": 5,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-cartas-tipo-de-proceso",
+        "orden": 8,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-respaldos-adenda",
+    "nombre": "Proceso de Contratación › Respaldos Adenda",
+    "grupo": "Proceso de Contratación",
+    "subtipo": "Respaldos Adenda",
+    "clase": "contrato",
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 2
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 5
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-addenda-no",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-no-ajur",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-tipo-documento",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-respaldos-magneticos",
+    "nombre": "Proceso de Contratación › Respaldos Magnéticos",
+    "grupo": "Proceso de Contratación",
+    "subtipo": "Respaldos Magnéticos",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 2
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-bloque",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-referencia",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-sociedad",
+        "orden": 5,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-respaldos-magneticos-principal",
+    "nombre": "Respaldos Magnéticos",
+    "grupo": "Respaldos Magnéticos",
+    "subtipo": "Respaldos Magnéticos",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 1
+      },
+      {
+        "campo": "numeroPedido",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Solicitud de Pedido",
+        "orden": 2
+      }
+    ],
+    "campos": [],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-correspondencia",
+    "nombre": "Correspondencia",
+    "grupo": "Correspondencia",
+    "subtipo": "Correspondencia",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [],
+    "campos": [
+      {
+        "campoId": "c-destino",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-emisor",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nivel-ptd",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 5,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-recepcion-codigo-cite-comep-guia-de-remesas",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 7,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-tipo-de-proceso",
+        "orden": 8,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-volumen-tomo",
+        "orden": 9,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-documentos-tecnicos",
+    "nombre": "Información Técnica › Documentos Técnicos",
+    "grupo": "Información Técnica",
+    "subtipo": "Documentos Técnicos",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 4
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-no-ajur",
+        "orden": 1,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 5,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-tipo-de-documento-tecnico",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-informacion-administrativa",
+    "nombre": "Información Técnica › Información Administrativa",
+    "grupo": "Información Técnica",
+    "subtipo": "Información Administrativa",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 1
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Fecha Inicio",
+        "orden": 4
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 5
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 7
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-descripcion",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-desde",
+        "orden": 3,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 8,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-tipo-de-servicio",
+        "orden": 9,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-informacion-tecnica",
+    "nombre": "Información Técnica",
+    "grupo": "Información Técnica",
+    "subtipo": "Información Técnica",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 4
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-no-ajur",
+        "orden": 1,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 5,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-reportes",
+    "nombre": "Información Técnica › Reportes",
+    "grupo": "Información Técnica",
+    "subtipo": "Reportes",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Fecha Inicio",
+        "orden": 4
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 10
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-codigo-de-proveedor",
+        "orden": 1,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nivel-ptd",
+        "orden": 5,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-no-ajur",
+        "orden": 6,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 7,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 8,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-orden-de-servicio",
+        "orden": 9,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 11,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-reporte-diario-o-resumen-mensual",
+        "orden": 12,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-tipo-de-reporte-diario",
+        "orden": 13,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-documentos-sms",
+    "nombre": "Información Técnica › Documentos SMS",
+    "grupo": "Información Técnica",
+    "subtipo": "Documentos SMS",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [],
+    "campos": [
+      {
+        "campoId": "c-responsable-gestor-nombres-y-apellidos",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-informacion-confidencial",
+    "nombre": "Información Confidencial",
+    "grupo": "Información Confidencial",
+    "subtipo": "Información Confidencial",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [],
+    "campos": [
+      {
+        "campoId": "c-referencia",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-fiscalizacion-de-contrato",
+    "nombre": "Fiscalización de Contrato",
+    "grupo": "Fiscalización de Contrato",
+    "subtipo": "Fiscalización de Contrato",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 5
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Fecha Inicio",
+        "orden": 7
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 8
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 16
+      },
+      {
+        "campo": "numeroPedido",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Solicitud de Pedido",
+        "orden": 18
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-area-solicitante",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-boletin-de-medicion",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-clasificacion",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-codigo-de-proveedor",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-evidencias-informe-tecnico-resumenes-de-actividades",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-firma-de-fiscal-de-campo-peb",
+        "orden": 9,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-firma-de-fiscal-de-ypfb",
+        "orden": 10,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-hes",
+        "orden": 11,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-monto",
+        "orden": 12,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 13,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-orden-de-servicio",
+        "orden": 14,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-periodo-de-medicion",
+        "orden": 15,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-respaldos-adjuntos",
+        "orden": 17,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": "td-bm"
+  },
+  {
+    "id": "td-publicidad-y-marca",
+    "nombre": "Información Administrativa › Publicidad y Marca",
+    "grupo": "Información Administrativa",
+    "subtipo": "Publicidad y Marca",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 1
+      },
+      {
+        "campo": "fechaInicio",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Fecha Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 5
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-nivel-ptd",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-comprobante-rt-y-epp",
+    "nombre": "Comprobante RT y EPP",
+    "grupo": "Comprobante RT y EPP",
+    "subtipo": "Comprobante RT y EPP",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [],
+    "campos": [
+      {
+        "campoId": "c-gerencia",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-gestion",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nombre-y-apellido",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-entrada-de-material",
+    "nombre": "Entrada de Material",
+    "grupo": "Entrada de Material",
+    "subtipo": "Entrada de Material",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 3
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": true,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 5
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-brm",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-codigo-de-proveedor",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-orden-de-servicio",
+        "orden": 4,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-referencia",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-proceso-de-enajenacion",
+    "nombre": "Proceso de enajenación",
+    "grupo": "Proceso de enajenación",
+    "subtipo": "Proceso de enajenación",
+    "visibleEnSelector": false,
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [],
+    "campos": [],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: el archivo de tipos documentales no define campos para este tipo"
+  },
+  {
+    "id": "td-asiento-contable",
+    "nombre": "Asiento Contable",
+    "grupo": "Asiento Contable",
+    "subtipo": "Asiento Contable",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "contratoMarco",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 3
+      },
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 14
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-asiento-contable-tipo",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-bloque",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-ejercicio",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-fecha-de-contabilizacion",
+        "orden": 5,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-folio",
+        "orden": 6,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-moneda",
+        "orden": 7,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-monto",
+        "orden": 8,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-no-de-planilla-o-carta-de-pago",
+        "orden": 9,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-no-asiento-contable",
+        "orden": 10,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-orden-de-servicio",
+        "orden": 11,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-periodo-mes",
+        "orden": 12,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-proceso-contable",
+        "orden": 13,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-referencia",
+        "orden": 15,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-sociedad",
+        "orden": 16,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-recepcion-de-materiales",
+    "nombre": "Recepción de Materiales",
+    "grupo": "Recepción de Materiales",
+    "subtipo": "Recepción de Materiales",
+    "visibleEnSelector": false,
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [],
+    "campos": [],
+    "plantillaOcr": null,
+    "comentario": "PENDIENTE: el archivo de tipos documentales no define campos para este tipo"
+  },
+  {
+    "id": "td-biblioteca-jur",
+    "nombre": "Biblioteca JUR",
+    "grupo": "Biblioteca JUR",
+    "subtipo": "Biblioteca JUR",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "proveedorId",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Proveedor",
+        "orden": 11
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-apoderados",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-cantidad-copias-legalizadas",
+        "orden": 2,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-cantidad-original",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-estado-de-poder",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-folio",
+        "orden": 5,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-no-ajur",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 7,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-testimonio",
+        "orden": 8,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-objeto",
+        "orden": 9,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-procedencia",
+        "orden": 10,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 12,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-tiempo-de-vigencia",
+        "orden": 13,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-formulario-recepcion-entrega-de-materiales",
+    "nombre": "Salida de Mercancía › Formulario Recepción/Entrega de Materiales",
+    "grupo": "Salida de Mercancía",
+    "subtipo": "Formulario Recepción/Entrega de Materiales",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [],
+    "campos": [
+      {
+        "campoId": "c-bloque",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-aviso",
+        "orden": 2,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-formulario",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-ot",
+        "orden": 4,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-pedido-de-compra",
+        "orden": 5,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-referencia",
+        "orden": 6,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-salida-de-material",
+    "nombre": "Salida de Mercancía › Salida de Material",
+    "grupo": "Salida de Mercancía",
+    "subtipo": "Salida de Material",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [],
+    "campos": [
+      {
+        "campoId": "c-codigo-material",
+        "orden": 1,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-numero-de-documento",
+        "orden": 2,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-orden-material-nro-reserva",
+        "orden": 3,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 4,
+        "obligatorio": true,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": null
+  },
+  {
+    "id": "td-pago-a-proveedores-contratacion-directa",
+    "nombre": "PAGO A PROVEEDORES - CONTRATACION DIRECTA",
+    "clase": null,
+    "gerenciaIds": [
+      "g-peb"
+    ],
+    "camposBase": [
+      {
+        "campo": "fechaInicio",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha de Inicio",
+        "orden": 2
+      },
+      {
+        "campo": "fechaFinal",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Fecha Fin",
+        "orden": 3
+      },
+      {
+        "campo": "contratoMarco",
+        "obligatorio": false,
+        "identificador": false,
+        "etiqueta": "Contrato Marco/Pedido",
+        "orden": 6
+      }
+    ],
+    "campos": [
+      {
+        "campoId": "c-nivel-ptd",
+        "orden": 1,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestion",
+        "orden": 4,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-codigo-de-proveedor",
+        "orden": 5,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-orden-de-servicio",
+        "orden": 7,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-hes",
+        "orden": 8,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-detalle-de-material-y-o-servicio",
+        "orden": 9,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-boletin-de-medicion",
+        "orden": 10,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-monto",
+        "orden": 11,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-refgestor",
+        "orden": 12,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-nro-solicitud",
+        "orden": 13,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-clasificador-de-documentos-del-proveedor",
+        "orden": 14,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      },
+      {
+        "campoId": "c-firma-de-fiscal-de-ypfb",
+        "orden": 15,
+        "obligatorio": false,
+        "cargaMasiva": false,
+        "identificador": false
+      }
+    ],
+    "plantillaOcr": "td-factura"
+  }
+]

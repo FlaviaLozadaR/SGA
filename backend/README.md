@@ -25,20 +25,27 @@ Abrir <http://localhost:5100>: hay una página de prueba para pasar solicitudes 
 | `POST /api/solicitudes/{id}/verificar` | Verificación del Supervisor |
 | `POST /api/solicitudes/{id}/enviar-a-digitalizacion?responsableId=` | Calidad → Digitalización |
 | `POST /api/solicitudes/{id}/enviar-al-archivo?responsableId=` | Digitalización → Archivo Intermedio |
+| `POST /api/documentos/{id}/datos` | Guarda `nivelSeguridad`, `folio`, `caja` y `contenedor` (cosido); todos opcionales |
 | `POST /api/restablecer` | Vuelve a los datos de ejemplo |
+| `POST /api/documentos/{id}/pdf?nombre=&paginas=` | Anota que el documento ya tiene PDF (no recibe el archivo) |
+
+Antes de cada envío se revisa documento por documento: título y campos obligatorios de su tipo, folio, caja y cosido, y PDF al ir al Archivo. `enviar-al-archivo` admite `caja=` y `contenedor=` de Archivo Intermedio.
 
 Los envíos reciben quién actúa en la cabecera `X-Usuario` (por ejemplo, `u-lucia`).
 
 ## Archivos
 
 - `Flujo.cs`: las reglas (quién puede, desde qué etapa y cantidad exacta de documentos).
+- `Revision.cs`: lo que se revisa en cada documento.
 - `Almacen.cs`: lee y guarda los JSON. `datos/` son los de ejemplo; los cambios van a `datos-locales/`.
 - `Modelo.cs` y `Program.cs`: los datos y las rutas.
 
 ## Lo que todavía no hace
 
 - **Inicio de sesión:** cualquiera puede decir ser cualquiera con `X-Usuario`. **No publicarlo así.**
-- Validar los datos de cada documento, la caja, el folio y el PDF antes de enviar.
+- Crear documentos o editar su título, tipo y demás campos (solo guarda nivel de seguridad, folio, caja y cosido).
+- Recibir el archivo PDF (solo se anota su nombre y páginas).
+- Comprobar que la caja sea de la misma gerencia.
 - Envíos de solo algunos documentos, recolección, devolver a Producción, préstamos, cajas, carpetas y configuración.
 - Base de datos: para usar SQL Server se reemplaza `Almacen.cs`.
 - Pruebas automáticas.
