@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace ArchivoApi;
 
-// Mismos nombres que el frontend (src/modelo). Aquí solo se declaran los campos que las reglas usan;
+// Mismos nombres que el frontend (frontend/src/modelo). Aquí solo se declaran los campos que las reglas usan;
 // los demás se conservan tal cual en `Resto`, para no perder nada al guardar.
 
 public class Solicitud

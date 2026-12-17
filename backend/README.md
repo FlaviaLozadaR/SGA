@@ -43,4 +43,4 @@ Los envíos reciben quién actúa en la cabecera `X-Usuario` (por ejemplo, `u-lu
 - Base de datos: para usar SQL Server se reemplaza `Almacen.cs`.
 - Pruebas automáticas.
 
-El frontend (`src/servicios`) todavía no llama a este backend. La fuente de las reglas completas es `src/modelo` y `src/servicios/mock`.
+El frontend (`frontend/src/servicios`) todavía no llama a este backend. La fuente de las reglas completas es `frontend/src/modelo` y `frontend/src/servicios/mock`.

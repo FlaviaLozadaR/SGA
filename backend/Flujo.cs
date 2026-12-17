@@ -7,8 +7,8 @@ public class ReglaNoCumplida(string mensaje, int codigo = StatusCodes.Status409C
 }
 
 /// <summary>
-/// Las reglas para pasar una solicitud de etapa. Copian las del frontend (src/modelo y
-/// src/servicios/mock/solicitudes.ts). Primero se valida todo y recién después se cambia algo.
+/// Las reglas para pasar una solicitud de etapa. Copian las del frontend (frontend/src/modelo y
+/// frontend/src/servicios/mock/solicitudes.ts). Primero se valida todo y recién después se cambia algo.
 /// </summary>
 public class Flujo(Almacen almacen)
 {

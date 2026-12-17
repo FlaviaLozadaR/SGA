@@ -6,9 +6,10 @@ Las reglas y decisiones vigentes están en [CLAUDE.md](CLAUDE.md). El análisis 
 
 ## Cómo ejecutarlo
 
-Probado con Node 24.
+Probado con Node 24. Los comandos se ejecutan desde la carpeta `frontend/`.
 
 ```bash
+cd frontend
 npm install
 npm run dev        # http://localhost:5173, con el OCR simulado
 npm run typecheck  # revisa los tipos
@@ -45,33 +46,34 @@ Roles: Administrador, Supervisor, Auxiliar, Gestor y Usuario. Gestor y Usuario v
 
 ## Publicación
 
-- **Frontend:** Vercel, con [vercel.json](vercel.json). Sin variables usa el OCR simulado.
+- **Frontend:** Vercel, con Root Directory `frontend` y [vercel.json](frontend/vercel.json). Sin variables usa el OCR simulado.
 - **OCR:** opcional, en Render, con [render.yaml](render.yaml) y [servicio-ocr/Dockerfile](servicio-ocr/Dockerfile). Después, en Vercel: `VITE_OCR=real` y `VITE_OCR_URL` con la dirección de Render; en Render, `OCR_ORIGENES` con la de Vercel.
 
 ## OCR
 
-Las pantallas solo conocen `OcrService` ([contrato.ts](src/servicios/ocr/contrato.ts)). La variable `VITE_OCR` ([.env.example](.env.example)) elige `real` o `simulado`; si el servicio real no responde, se usa el simulado y se avisa.
+Las pantallas solo conocen `OcrService` ([contrato.ts](frontend/src/servicios/ocr/contrato.ts)). La variable `VITE_OCR` ([.env.example](frontend/.env.example)) elige `real` o `simulado`; si el servicio real no responde, se usa el simulado y se avisa.
 
 Por defecto el servicio corre solo en este computador. **Alojado, los documentos que se lean viajan a ese servidor:** usar solo documentos de ejemplo. Más detalle en [servicio-ocr/README.md](servicio-ocr/README.md).
 
 ## Carpetas
 
 ```
-src/
-  app/            Rutas y control de acceso
-  components/     Piezas compartidas (ui/ es de shadcn/ui)
-  datos/          Datos de ejemplo en JSON; catalogo-sga.json trae los tipos documentales
-  lib/            Fechas, etiquetas, gerencias
-  modelo/         Tipos, estados y reglas del negocio
-  modulos/        Las pantallas, por tema, con sus pruebas
-  navegacion/     Catálogo único de menú, rutas y permisos
-  servicios/      Contratos de acceso a datos; mock/ los implementa sobre el JSON
-  sesion/         Perfil activo y catálogos comunes
-public/           Archivos fijos de la página
-scripts/          Arranque del OCR
-backend/          Backend de ejemplo en C# (opcional)
-servicio-ocr/     Servicio de OCR en Python (FastAPI)
-docs/             Contexto y pendientes
+frontend/        La aplicación (React)
+  src/
+    app/         Rutas y control de acceso
+    components/  Piezas compartidas (ui/ es de shadcn/ui)
+    datos/       Datos de ejemplo en JSON; catalogo-sga.json trae los tipos documentales
+    lib/         Fechas, etiquetas, gerencias
+    modelo/      Tipos, estados y reglas del negocio
+    modulos/     Las pantallas, por tema, con sus pruebas
+    navegacion/  Catálogo único de menú, rutas y permisos
+    servicios/   Contratos de acceso a datos; mock/ los implementa sobre el JSON
+    sesion/      Perfil activo y catálogos comunes
+  public/        Archivos fijos de la página
+  scripts/       Arranque del OCR
+backend/         Backend de ejemplo en C# (opcional)
+servicio-ocr/    Servicio de OCR en Python (FastAPI)
+docs/            Contexto y pendientes
 ```
 
 ## Backend de ejemplo
@@ -80,12 +82,12 @@ En [backend/](backend/) hay una primera parte en C# (.NET 11) con datos en JSON:
 
 ## Cómo conectar una API real
 
-1. Implementar `Servicios` de [contratos.ts](src/servicios/contratos.ts) con llamadas HTTP.
-2. Cambiar la fábrica en [src/servicios/index.ts](src/servicios/index.ts).
+1. Implementar `Servicios` de [contratos.ts](frontend/src/servicios/contratos.ts) con llamadas HTTP.
+2. Cambiar la fábrica en [src/servicios/index.ts](frontend/src/servicios/index.ts).
 
 Cada escritura recibe un `Actor`, valida permiso y estado y deja el evento en el historial; la API deberá aplicar las mismas reglas en el servidor. El modelo es compatible con SQL Server.
 
-Los datos se guardan en el `localStorage` de cada navegador, y los PDF cargados quedan en el navegador donde se cargaron. Si cambia la forma de los datos, subir `VERSION_DATOS` en [almacen.ts](src/servicios/mock/almacen.ts).
+Los datos se guardan en el `localStorage` de cada navegador, y los PDF cargados quedan en el navegador donde se cargaron. Si cambia la forma de los datos, subir `VERSION_DATOS` en [almacen.ts](frontend/src/servicios/mock/almacen.ts).
 
 ## Por confirmar con el cliente
 

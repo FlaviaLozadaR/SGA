@@ -11,6 +11,7 @@ Hace falta Python 3.10 o superior. No se necesitan permisos de administrador.
 Desde la carpeta principal del proyecto:
 
 ```bash
+cd frontend            # los comandos npm se ejecutan aquí
 npm run ocr:instalar   # crea servicio-ocr/.venv, instala las dependencias y baja el modelo latino (una sola vez, unos 300 MB)
 npm run dev:todo       # levanta el frontend y el servicio juntos; Ctrl+C detiene los dos
 ```

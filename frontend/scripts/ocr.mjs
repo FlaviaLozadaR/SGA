@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)))
-export const carpetaServicio = join(raiz, 'servicio-ocr')
+// El servicio está junto a `frontend/`, en la raíz del repositorio.
+export const carpetaServicio = join(raiz, '..', 'servicio-ocr')
 export const pythonDelServicio =
   process.platform === 'win32'
     ? join(carpetaServicio, '.venv', 'Scripts', 'python.exe')
