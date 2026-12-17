@@ -5,115 +5,213 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prueba del backend</title>
 <style>
-  body { font: 14px system-ui, sans-serif; margin: 24px; color: #1f2933; }
-  table { border-collapse: collapse; width: 100%; margin-top: 12px; }
-  th, td { border-bottom: 1px solid #e4e7eb; padding: 8px; text-align: left; }
-  button, select { font: inherit; padding: 6px 10px; }
-  #aviso { min-height: 1.4em; margin-top: 12px; font-weight: 600; }
+  body { font: 15px system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1f2933; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 13px; text-transform: uppercase; color: #66707a; margin: 28px 0 8px; }
+  button, select, input { font: inherit; padding: 7px 12px; border: 1px solid #cbd2d9; border-radius: 6px; background: #fff; }
+  button { cursor: pointer; }
+  button.principal { background: #1f7a4d; border-color: #1f7a4d; color: #fff; font-weight: 600; }
+  input { width: 130px; }
+  .quien { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  details { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; margin-bottom: 8px; }
+  summary { cursor: pointer; padding: 12px 16px; display: flex; gap: 12px; align-items: center; }
+  summary b { min-width: 90px; }
+  summary span:last-child { margin-left: auto; color: #66707a; font-size: 13px; }
+  .cuerpo { border-top: 1px solid #e4e7eb; padding: 4px 16px 16px; }
+  .camino { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; margin: 12px 0; padding: 0; list-style: none; }
+  .camino li { padding: 3px 8px; border-radius: 99px; background: #eef0f2; color: #66707a; }
+  .camino li.hecho { background: #e3f1e9; color: #1f7a4d; }
+  .camino li.aqui { background: #1f7a4d; color: #fff; font-weight: 600; }
+  .falta { background: #fff7e0; border-radius: 6px; padding: 10px 14px; }
+  .falta ul { margin: 6px 0 0; padding-left: 20px; }
+  .lista { background: #e3f1e9; border-radius: 6px; padding: 10px 14px; }
+  .fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 12px; }
+  .fila label { display: grid; gap: 4px; font-size: 13px; color: #66707a; }
+  .aviso { font-weight: 600; margin: 12px 0 0; }
+  .aviso.mal { color: #a61b1b; }
+  .aviso.bien { color: #1f7a4d; }
+  .enlace { border: 0; background: none; color: #66707a; text-decoration: underline; margin-top: 24px; }
 </style>
 </head>
 <body>
-<h1>Prueba del backend</h1>
-<p>Página solo para comprobar que las reglas funcionan. No es el sistema.</p>
-<label>Actúa como <select id="quien"></select></label>
-<label>Responsable del siguiente paso <select id="responsable"></select></label>
-<button id="restablecer">Restablecer datos</button>
-<p>Datos del papel: <label>Folio <input id="folio" size="5"></label> <label>Caja <input id="cajaTrabajo" size="12"></label> <label>Cosido <input id="cosidoTrabajo" size="4"></label>
-<label>Nivel <select id="nivel"><option value="">(sin cambiar)</option><option value="publica">Pública</option><option value="corporativa">Corporativa</option><option value="reservada">Reservada</option><option value="confidencial">Confidencial</option><option value="secreta">Secreta</option></select></label></p>
-<p>Al enviar al Archivo (lo físico): <label>Caja <input id="caja" size="12"></label> <label>Cosido <input id="contenedor" size="4"></label></p>
-<p id="aviso" role="status"></p>
-<table>
-  <thead><tr><th>Código</th><th>Estado</th><th>Documentos</th><th>Acción</th></tr></thead>
-  <tbody id="filas"></tbody>
-</table>
+<main>
+  <h1>Prueba del backend</h1>
+  <div>Toca una solicitud para ver en qué paso está, qué le falta y qué se puede hacer. No es el sistema.</div>
+  <div class="quien"><label>Estoy actuando como <select id="quien"></select></label></div>
+  <div id="listas"></div>
+  <button id="restablecer" class="enlace">Volver a los datos de ejemplo</button>
+</main>
 <script>
+const PASOS = ['Recolección', 'Ingreso', 'Producción', 'Calidad', 'Digitalización', 'Archivo']
+const PASO = { enviada: 0, recibida: 1, asignada: 1, en_proceso: 2, en_calidad: 3, en_digitalizacion: 4, completada: 5 }
+const ROLES = { colaborador: 'Supervisor', administrador: 'Administrador', auxiliar: 'Auxiliar', gestor: 'Gestor', usuario: 'Usuario' }
 const $ = (id) => document.getElementById(id)
-const ETAPAS = { recibida: 'Ingreso', asignada: 'Ingreso', en_proceso: 'Producción', en_calidad: 'Control de Calidad', en_digitalizacion: 'Digitalización' }
-const ACCIONES = {
-  recibida: [['terminar-ingreso', 'Terminar ingreso']],
-  asignada: [['terminar-ingreso', 'Terminar ingreso']],
-  en_proceso: [['enviar-a-calidad', 'Enviar a Calidad']],
-  en_calidad: [['verificar', 'Verificar'], ['enviar-a-digitalizacion', 'Enviar a Digitalización']],
-  en_digitalizacion: [['enviar-al-archivo', 'Enviar al Archivo']],
-}
-const pedir = async (ruta, opciones) => {
+let usuarios = []
+let abierta = null
+let aviso = null
+
+const pedir = async (ruta, opciones = {}) => {
+  opciones.headers = { 'X-Usuario': $('quien').value, ...opciones.headers }
   const r = await fetch('/api' + ruta, opciones)
   const cuerpo = r.status === 204 ? null : await r.json()
   if (!r.ok) throw new Error(cuerpo?.mensaje ?? 'Error ' + r.status)
   return cuerpo
 }
-const celda = (fila, texto) => { const td = fila.insertCell(); td.textContent = texto; return td }
+const enviar = (ruta, datos) => pedir(ruta, { method: 'POST', ...(datos && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) }) })
+
+function crear(etiqueta, texto, clase) {
+  const e = document.createElement(etiqueta)
+  if (texto) e.textContent = texto
+  if (clase) e.className = clase
+  return e
+}
+const nombre = (id) => usuarios.find((u) => u.id === id)?.nombre ?? 'sin asignar'
+
+/** Una fila con sus campos y su botón. `accion` recibe lo escrito y devuelve el texto de lo que se logró. */
+function formulario(s, campos, texto, accion, principal) {
+  const fila = crear('div', '', 'fila')
+  const entradas = campos.map(([titulo, opciones]) => {
+    const etiqueta = crear('label', titulo)
+    const entrada = crear(opciones ? 'select' : 'input')
+    for (const [valor, t] of opciones ?? []) entrada.add(new Option(t, valor))
+    if (opciones?.some(([v]) => v === s.responsableId)) entrada.value = s.responsableId
+    etiqueta.append(entrada)
+    fila.append(etiqueta)
+    return entrada
+  })
+  const boton = crear('button', texto, principal ? 'principal' : '')
+  boton.onclick = async () => {
+    abierta = s.id
+    try {
+      aviso = { id: s.id, texto: await accion(entradas.map((e) => e.value)), clase: 'bien' }
+    } catch (e) {
+      aviso = { id: s.id, texto: e.message, clase: 'mal' }
+    }
+    await cargar()
+  }
+  fila.append(boton)
+  return fila
+}
+
+function acciones(s, documentos, falta, sinDocumentos) {
+  const ruta = `/solicitudes/${s.id}`
+  const equipo = usuarios.filter((u) => u.activo && u.roles.some((r) => r === 'colaborador' || r === 'auxiliar')).map((u) => [u.id, u.nombre])
+  const q = encodeURIComponent
+  const lista = []
+  const paso = (texto, camino, despues) => formulario(s, [], texto, async () => { await enviar(ruta + camino); return despues }, falta.length === 0)
+  const conResponsable = (texto, camino, despues, extra = []) =>
+    formulario(s, [['¿Quién lo hará?', equipo], ...extra], texto, async ([quien, caja, cosido]) => {
+      await enviar(`${ruta}/${camino}?responsableId=${q(quien)}&caja=${q(caja ?? '')}&contenedor=${q(cosido ?? '')}`)
+      return despues
+    }, falta.length === 0)
+
+  if (s.estado === 'enviada') {
+    const extra = s.formato === 'fisico' ? [['¿En qué vagón quedan?']] : []
+    lista.push(formulario(s, extra, 'Recibir', async ([vagon]) => { await enviar(`${ruta}/recibir?ubicacion=${q(vagon ?? '')}`); return 'Recibida. Ahora está en Ingreso.' }, true))
+  }
+  if (['enviada', 'recibida', 'asignada', 'en_proceso'].includes(s.estado)) {
+    lista.push(formulario(s, [['Responsable', equipo]], s.responsableId ? 'Cambiar responsable' : 'Asignar responsable', async ([quien]) => {
+      await enviar(`${ruta}/asignar?responsableId=${q(quien)}`)
+      return 'Responsable guardado.'
+    }))
+  }
+
+  if (sinDocumentos) return lista
+
+  // El folio, la caja y el cosido solo se piden cuando faltan.
+  if (falta.some((f) => /folio|caja|contenedor|seguridad/i.test(f))) {
+    const niveles = [['', '(sin cambiar)'], ['publica', 'Pública'], ['corporativa', 'Corporativa'], ['reservada', 'Reservada'], ['confidencial', 'Confidencial'], ['secreta', 'Secreta']]
+    lista.push(crear('p', 'Completa lo que falta del papel:', 'aviso'))
+    lista.push(formulario(s, [['Folio (hojas)'], ['Caja'], ['Cosido'], ['Nivel de seguridad', niveles]], 'Guardar', async ([folio, caja, contenedor, nivelSeguridad]) => {
+      // Los observados por la imagen o ya archivados no se editan; el folio, la caja y el cosido les llegan igual.
+      const editables = documentos.filter((d) => d.estado !== 'observado_imagen' && d.estado !== 'publicado')
+      for (const d of editables) await enviar(`/documentos/${d.id}/datos`, { folio, caja, contenedor, nivelSeguridad })
+      return 'Datos guardados.'
+    }, true))
+  }
+  if (falta.some((f) => f.includes('PDF'))) {
+    lista.push(formulario(s, [], 'Poner PDF de ejemplo a todos', async () => {
+      for (const d of documentos) await enviar(`/documentos/${d.id}/pdf?nombre=${q((d.codigoDocumento ?? d.codigoBarras) + '.pdf')}&paginas=1`)
+      return 'PDF anotados.'
+    }, true))
+  }
+
+  if (s.estado === 'recibida' || s.estado === 'asignada') lista.push(paso('Terminar ingreso y pasar a Producción', '/terminar-ingreso', 'Ahora está en Producción.'))
+  if (s.estado === 'en_proceso') lista.push(paso('Enviar a Control de Calidad', '/enviar-a-calidad', 'Enviada a Control de Calidad.'))
+  if (s.estado === 'en_calidad') {
+    if (s.verificacionDeCalidad) lista.push(conResponsable('Enviar a Digitalización', 'enviar-a-digitalizacion', 'Enviada a Digitalización.'))
+    else lista.push(paso('Verificar (está todo correcto)', '/verificar', 'Verificada. Ya se puede enviar a Digitalización.'))
+    lista.push(formulario(s, [['¿Qué hay que corregir?']], 'Devolver a Producción', async ([motivo]) => {
+      await enviar(`${ruta}/devolver-a-produccion?motivo=${q(motivo)}`)
+      return 'Devuelta a Producción.'
+    }))
+  }
+  if (s.estado === 'en_digitalizacion') {
+    const caja = s.formato === 'fisico' ? [['Caja de Archivo Intermedio'], ['Cosido']] : []
+    lista.push(conResponsable('Enviar al Archivo', 'enviar-al-archivo', 'Terminada: está en Archivo Intermedio.', caja))
+  }
+  return lista
+}
+
+async function tarjeta(s, todos) {
+  const documentos = todos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado')
+  const paso = PASO[s.estado]
+  const caja = crear('details')
+  caja.open = abierta === s.id
+  const titulo = crear('summary')
+  titulo.append(crear('b', s.codigoGenerico), crear('span', PASOS[paso]), crear('span', `${documentos.length} de ${s.cantidadDocumentos} documentos`))
+  const cuerpo = crear('div', '', 'cuerpo')
+  caja.append(titulo, cuerpo)
+
+  const camino = crear('ol', '', 'camino')
+  PASOS.forEach((p, i) => camino.append(crear('li', p, i < paso ? 'hecho' : i === paso ? 'aqui' : '')))
+  cuerpo.append(camino, crear('div', `Responsable: ${s.estado === 'en_calidad' ? 'los Supervisores' : nombre(s.responsableId)}`))
+  if (s.estado === 'en_proceso' && s.devolucionDeCalidad) cuerpo.append(crear('p', `Calidad la devolvió: ${s.devolucionDeCalidad.motivo}`, 'aviso mal'))
+
+  if (s.estado !== 'completada') {
+    const falta = await pedir(`/solicitudes/${s.id}/que-falta`)
+    const bloque = crear('div', '', falta.length ? 'falta' : 'lista')
+    bloque.style.marginTop = '12px'
+    bloque.append(crear('b', falta.length ? 'Para avanzar falta:' : 'Lista para el siguiente paso.'))
+    if (falta.length) {
+      const ul = crear('ul')
+      for (const f of falta) ul.append(crear('li', f))
+      bloque.append(ul)
+    }
+    // Sin los documentos completos no hay nada más que hacer: este backend todavía no los crea.
+    const sinDocumentos = documentos.length !== s.cantidadDocumentos && s.estado !== 'enviada'
+    cuerpo.append(bloque)
+    if (sinDocumentos) cuerpo.append(crear('p', 'Los documentos todavía no se pueden registrar desde este backend.', 'aviso'))
+    cuerpo.append(...acciones(s, documentos, falta, sinDocumentos))
+  }
+  if (aviso?.id === s.id) cuerpo.append(crear('p', aviso.texto, `aviso ${aviso.clase}`))
+  return caja
+}
 
 async function cargar() {
   const [solicitudes, documentos] = await Promise.all([pedir('/solicitudes'), pedir('/documentos')])
-  $('filas').replaceChildren()
-  for (const s of solicitudes.filter((x) => ACCIONES[x.estado])) {
-    const fila = $('filas').insertRow()
-    celda(fila, s.codigoGenerico)
-    celda(fila, ETAPAS[s.estado])
-    celda(fila, documentos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado').length + ' de ' + s.cantidadDocumentos)
-    const td = fila.insertCell()
-    for (const [accion, texto] of ACCIONES[s.estado]) {
-      const b = document.createElement('button')
-      b.textContent = texto
-      b.onclick = () => hacer(s, accion, texto)
-      td.append(b, ' ')
-    }
-    const guardar = document.createElement('button')
-    guardar.textContent = 'Guardar datos del papel'
-    guardar.onclick = () => guardarDatos(s, documentos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado'))
-    td.append(guardar, ' ')
-    if (s.estado === 'en_digitalizacion') {
-      const b = document.createElement('button')
-      b.textContent = 'Anotar PDF de prueba'
-      b.onclick = () => anotarPdf(s, documentos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado'))
-      td.append(b)
-    }
+  const vivas = solicitudes.filter((s) => s.estado in PASO && (s.estado !== 'completada' || s.id === aviso?.id))
+  const completa = (s) => s.estado === 'enviada' || documentos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado').length === s.cantidadDocumentos
+  const nodos = []
+  for (const [titulo, grupo] of [['Se pueden trabajar', vivas.filter(completa)], ['Esperando que registren sus documentos', vivas.filter((s) => !completa(s))]]) {
+    nodos.push(crear('h2', titulo))
+    for (const s of grupo) nodos.push(await tarjeta(s, documentos))
   }
+  $('listas').replaceChildren(...nodos)
 }
 
-async function guardarDatos(s, suyos) {
-  try {
-    const datos = { nivelSeguridad: $('nivel').value, folio: $('folio').value, caja: $('cajaTrabajo').value, contenedor: $('cosidoTrabajo').value }
-    for (const d of suyos) {
-      await pedir(`/documentos/${d.id}/datos`, { method: 'POST', headers: { 'X-Usuario': $('quien').value, 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
-    }
-    $('aviso').textContent = `${s.codigoGenerico}: datos guardados en ${suyos.length} documentos.`
-  } catch (e) {
-    $('aviso').textContent = e.message
-  }
-}
-
-async function anotarPdf(s, suyos) {
-  try {
-    for (const d of suyos) {
-      const nombre = encodeURIComponent((d.codigoDocumento ?? d.codigoBarras) + '.pdf')
-      await pedir(`/documentos/${d.id}/pdf?nombre=${nombre}&paginas=1`, { method: 'POST', headers: { 'X-Usuario': $('quien').value } })
-    }
-    $('aviso').textContent = `${s.codigoGenerico}: PDF de prueba anotado en ${suyos.length} documentos.`
-  } catch (e) {
-    $('aviso').textContent = e.message
-  }
-}
-
-async function hacer(s, accion, texto) {
-  try {
-    await pedir(`/solicitudes/${s.id}/${accion}?responsableId=${encodeURIComponent($('responsable').value)}&caja=${encodeURIComponent($('caja').value)}&contenedor=${encodeURIComponent($('contenedor').value)}`, { method: 'POST', headers: { 'X-Usuario': $('quien').value } })
-    $('aviso').textContent = `${s.codigoGenerico}: «${texto}» hecho.`
-  } catch (e) {
-    $('aviso').textContent = e.message
-  }
+$('restablecer').onclick = async () => {
+  if (!confirm('Se borra lo que probaste en esta página. ¿Seguir?')) return
+  await enviar('/restablecer')
+  abierta = aviso = null
   await cargar()
 }
-
-$('restablecer').onclick = async () => { await pedir('/restablecer', { method: 'POST' }); $('aviso').textContent = 'Datos de ejemplo restablecidos.'; await cargar() }
+$('quien').onchange = () => { aviso = null; cargar() }
 
 async function iniciar() {
-  const usuarios = (await pedir('/usuarios')).filter((u) => u.activo)
-  for (const u of usuarios) {
-    $('quien').add(new Option(`${u.nombre} (${u.roles.join(', ')})`, u.id))
-    if (u.roles.some((r) => r === 'colaborador' || r === 'auxiliar')) $('responsable').add(new Option(u.nombre, u.id))
-  }
+  usuarios = await pedir('/usuarios')
+  for (const u of usuarios.filter((x) => x.activo)) $('quien').add(new Option(`${u.nombre} — ${u.roles.map((r) => ROLES[r] ?? r).join(', ')}`, u.id))
   await cargar()
 }
 iniciar()

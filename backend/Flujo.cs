@@ -36,12 +36,7 @@ public class Flujo(Almacen almacen, Revision revision)
         ExigirCantidad(s);
         // En lo digital el folio no se pide: se anota solo.
         var folio = s.Formato == "digital" ? FolioAutomatico(s, documentos) : null;
-        Revisar(documentos, d =>
-        [
-            .. revision.Datos(d),
-            .. Revision.Folio(folio ?? d.Texto("folio")),
-            .. s.Formato == "fisico" ? Revision.CajaDeTrabajo(d) : [],
-        ]);
+        Revisar(documentos, d => AntesDeCalidad(s, d, folio));
         foreach (var d in documentos)
         {
             d.Estado = "en_calidad";
@@ -50,6 +45,7 @@ public class Flujo(Almacen almacen, Revision revision)
         s.ResponsableDeProduccionId = s.ResponsableId;
         s.ResponsableId = null;
         s.VerificacionDeCalidad = null;
+        s.Poner("devolucionDeCalidad", null);
         Cambiar(s, u, "en_calidad", "Envió la solicitud a Control de Calidad");
     });
 
@@ -68,11 +64,7 @@ public class Flujo(Almacen almacen, Revision revision)
         var responsable = Responsable(responsableId, "Elige quién realizará la Digitalización, entre las personas activas del equipo.");
         ExigirCantidad(s);
         var documentos = DocumentosDe(s);
-        Revisar(documentos, d =>
-        [
-            .. revision.Datos(d),
-            .. s.Formato == "fisico" ? [.. Revision.CajaDeTrabajo(d), .. Revision.Folio(d.Texto("folio"))] : Array.Empty<string>(),
-        ]);
+        Revisar(documentos, d => AntesDeDigitalizacion(s, d));
         if (s.VerificacionDeCalidad is null) throw new ReglaNoCumplida($"{s.CodigoGenerico}: falta la verificación de Control de Calidad.");
         foreach (var d in documentos) d.Estado = "por_digitalizar";
         s.ResponsableId = responsable.Id;
@@ -91,9 +83,7 @@ public class Flujo(Almacen almacen, Revision revision)
         var alEnviar = fisica && !string.IsNullOrWhiteSpace(caja);
         Revisar(documentos, d =>
         [
-            .. revision.Datos(d),
-            .. revision.Pdf(d, s.Formato),
-            .. fisica ? Revision.CajaDeTrabajo(d) : [],
+            .. AntesDelArchivo(s, d),
             .. fisica
                 ? Revision.Caja(
                     alEnviar ? caja : d.Anotado("cajasPorEtapa", "archivo_intermedio"),
@@ -111,6 +101,96 @@ public class Flujo(Almacen almacen, Revision revision)
         s.ResponsableId = responsable.Id;
         Cambiar(s, u, "completada", "Envió la solicitud al Archivo");
     });
+
+    /// <summary>Lo físico pasa de Recolección a Ingreso cuando se recoge; lo digital solo se recibe.</summary>
+    public Solicitud Recibir(string id, string? usuarioId, string? ubicacion) => Aplicar(id, usuarioId, (s, u) =>
+    {
+        Exigir(EsDelFlujo(u), "Tu rol no permite recibir solicitudes.");
+        ExigirEstado(s, "Solo se puede recibir una solicitud enviada.", "enviada");
+        if (s.Formato != "digital")
+        {
+            var donde = string.IsNullOrWhiteSpace(ubicacion) ? s.UbicacionTemporal : ubicacion.Trim();
+            if (string.IsNullOrEmpty(donde)) throw new ReglaNoCumplida($"{s.CodigoGenerico}: indica en qué vagón quedan los documentos físicos.", StatusCodes.Status400BadRequest);
+            s.UbicacionTemporal = donde;
+        }
+        Cambiar(s, u, "recibida", "Recibió la solicitud");
+    });
+
+    public Solicitud Asignar(string id, string? usuarioId, string? responsableId) => Aplicar(id, usuarioId, (s, u) =>
+    {
+        Exigir(EsSupervisor(u), "Solo el Supervisor puede asignar o cambiar responsables.");
+        ExigirEstado(s, $"{s.CodigoGenerico}: solo se puede asignar una solicitud recibida o en curso.", "enviada", "recibida", "asignada", "en_proceso");
+        var responsable = Responsable(responsableId, "El responsable debe ser una persona activa del equipo.");
+        if (s.ResponsableId == responsable.Id) return;
+        var (antes, estadoAntes) = (s.ResponsableId, s.Estado);
+        // Lo digital no se recoge: asignarlo solo lo deja recibido.
+        if (s.Estado == "recibida") s.Estado = "asignada";
+        else if (s.Estado == "enviada" && s.Formato == "digital") s.Estado = "recibida";
+        s.ResponsableId = responsable.Id;
+        Anotar(s, u, antes is null ? "Asignó la solicitud" : "Reasignó la solicitud", antes ?? estadoAntes, responsable.Id);
+    });
+
+    public Solicitud DevolverAProduccion(string id, string? usuarioId, string? motivo) => Aplicar(id, usuarioId, (s, u) =>
+    {
+        Exigir(EsSupervisor(u), "Solo los Supervisores devuelven una solicitud a Producción.");
+        ExigirEstado(s, "Solo se puede devolver una solicitud que está en Control de Calidad.", "en_calidad");
+        var limpio = (motivo ?? "").Trim();
+        if (limpio.Length == 0) throw new ReglaNoCumplida("Escribe qué hay que corregir.", StatusCodes.Status400BadRequest);
+        if (limpio.Length > 500) throw new ReglaNoCumplida("El motivo admite hasta 500 caracteres.", StatusCodes.Status400BadRequest);
+        var documentos = DocumentosDe(s).Where(d => d.Estado == "en_calidad").ToList();
+        s.ResponsableId = s.ResponsableDeProduccionId ?? documentos.FirstOrDefault()?.Texto("gestorId") ?? s.ResponsableId;
+        s.VerificacionDeCalidad = null;
+        s.Poner("atendidaEnCalidadPorIds", new[] { u.Id });
+        s.Poner("devolucionDeCalidad", new { motivo = limpio, porId = u.Id, fecha = Ahora() });
+        foreach (var d in documentos) d.Estado = "observado_datos";
+        Cambiar(s, u, "en_proceso", "Devolvió la solicitud a Producción");
+    });
+
+    /// <summary>Lo que le falta a la solicitud para el siguiente paso, en palabras. Vacío si puede avanzar.</summary>
+    public List<string> QueFalta(string id)
+    {
+        lock (almacen.Candado)
+        {
+            var s = almacen.Solicitudes.Find(x => x.Id == id)
+                ?? throw new ReglaNoCumplida("No se encontró la solicitud.", StatusCodes.Status404NotFound);
+            var faltan = new List<string>();
+            if (s.Estado is "enviada" or "completada" or "cancelada") return faltan;
+            var documentos = DocumentosDe(s);
+            if (s.CantidadDocumentos > 0 && documentos.Count != s.CantidadDocumentos)
+                faltan.Add($"Hay {documentos.Count} documentos registrados y deben ser {s.CantidadDocumentos}.");
+            var folio = s.Formato == "digital" ? FolioAutomatico(s, documentos) : null;
+            var porDocumento = documentos.SelectMany(d => s.Estado switch
+            {
+                "en_proceso" => AntesDeCalidad(s, d, folio),
+                "en_calidad" => AntesDeDigitalizacion(s, d),
+                "en_digitalizacion" => AntesDelArchivo(s, d),
+                _ => [],
+            });
+            faltan.AddRange(porDocumento.GroupBy(m => m).Select(g => $"{g.Key} ({g.Count()} de {documentos.Count} documentos)"));
+            return faltan;
+        }
+    }
+
+    private string[] AntesDeCalidad(Solicitud s, Documento d, string? folio) =>
+    [
+        .. revision.Datos(d),
+        .. Revision.Folio(folio ?? d.Texto("folio")),
+        .. s.Formato == "fisico" ? Revision.CajaDeTrabajo(d) : [],
+    ];
+
+    private string[] AntesDeDigitalizacion(Solicitud s, Documento d) =>
+    [
+        .. revision.Datos(d),
+        .. s.Formato == "fisico" ? [.. Revision.CajaDeTrabajo(d), .. Revision.Folio(d.Texto("folio"))] : Array.Empty<string>(),
+    ];
+
+    /// <summary>Sin la caja de Archivo Intermedio, que se puede indicar al enviar.</summary>
+    private string[] AntesDelArchivo(Solicitud s, Documento d) =>
+    [
+        .. revision.Datos(d),
+        .. revision.Pdf(d, s.Formato),
+        .. s.Formato == "fisico" ? Revision.CajaDeTrabajo(d) : [],
+    ];
 
     /// <summary>
     /// Guarda el nivel de seguridad, el folio, la caja y el cosido. Lo que no llega se deja como estaba.

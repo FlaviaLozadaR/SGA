@@ -26,6 +26,10 @@ Abrir <http://localhost:5100>: hay una página de prueba para pasar solicitudes 
 | `POST /api/solicitudes/{id}/enviar-a-digitalizacion?responsableId=` | Calidad → Digitalización |
 | `POST /api/solicitudes/{id}/enviar-al-archivo?responsableId=` | Digitalización → Archivo Intermedio |
 | `POST /api/documentos/{id}/datos` | Guarda `nivelSeguridad`, `folio`, `caja` y `contenedor` (cosido); todos opcionales |
+| `GET /api/solicitudes/{id}/que-falta` | Lo que le falta para el siguiente paso |
+| `POST /api/solicitudes/{id}/recibir?ubicacion=` | Recolección → Ingreso |
+| `POST /api/solicitudes/{id}/asignar?responsableId=` | Asignar o cambiar responsable |
+| `POST /api/solicitudes/{id}/devolver-a-produccion?motivo=` | Calidad → Producción |
 | `POST /api/restablecer` | Vuelve a los datos de ejemplo |
 | `POST /api/documentos/{id}/pdf?nombre=&paginas=` | Anota que el documento ya tiene PDF (no recibe el archivo) |
 
@@ -46,7 +50,7 @@ Los envíos reciben quién actúa en la cabecera `X-Usuario` (por ejemplo, `u-lu
 - Crear documentos o editar su título, tipo y demás campos (solo guarda nivel de seguridad, folio, caja y cosido).
 - Recibir el archivo PDF (solo se anota su nombre y páginas).
 - Comprobar que la caja sea de la misma gerencia.
-- Envíos de solo algunos documentos, recolección, devolver a Producción, préstamos, cajas, carpetas y configuración.
+- Envíos de solo algunos documentos, préstamos, cajas, carpetas y configuración.
 - Base de datos: para usar SQL Server se reemplaza `Almacen.cs`.
 - Pruebas automáticas.
 

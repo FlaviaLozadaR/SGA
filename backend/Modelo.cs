@@ -17,9 +17,12 @@ public class Solicitud
     public string? ResponsableDeProduccionId { get; set; }
     public bool Repartida { get; set; }
     public Verificacion? VerificacionDeCalidad { get; set; }
+    public string? UbicacionTemporal { get; set; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Resto { get; set; }
+
+    public void Poner(string nombre, object? valor) => (Resto ??= [])[nombre] = JsonSerializer.SerializeToElement(valor);
 }
 
 public record Verificacion(string PorId, string Fecha);

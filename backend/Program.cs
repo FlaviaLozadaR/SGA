@@ -53,9 +53,14 @@ api.MapGet("/historial/{entidadId}", (Almacen a, string entidadId) =>
     lock (a.Candado) return Results.Json(a.Historial.Where(e => e.EntidadId == entidadId).ToList());
 });
 
+api.MapGet("/solicitudes/{id}/que-falta", (Flujo f, string id) => f.QueFalta(id));
+
 // Sin inicio de sesión todavía: quién hace la acción llega en la cabecera X-Usuario.
 static string? Quien(HttpRequest r) => r.Headers["X-Usuario"].FirstOrDefault();
 
+api.MapPost("/solicitudes/{id}/recibir", (Flujo f, HttpRequest r, string id, string? ubicacion) => f.Recibir(id, Quien(r), ubicacion));
+api.MapPost("/solicitudes/{id}/asignar", (Flujo f, HttpRequest r, string id, string? responsableId) => f.Asignar(id, Quien(r), responsableId));
+api.MapPost("/solicitudes/{id}/devolver-a-produccion", (Flujo f, HttpRequest r, string id, string? motivo) => f.DevolverAProduccion(id, Quien(r), motivo));
 api.MapPost("/solicitudes/{id}/terminar-ingreso", (Flujo f, HttpRequest r, string id) => f.TerminarIngreso(id, Quien(r)));
 api.MapPost("/solicitudes/{id}/enviar-a-calidad", (Flujo f, HttpRequest r, string id) => f.EnviarACalidad(id, Quien(r)));
 api.MapPost("/solicitudes/{id}/verificar", (Flujo f, HttpRequest r, string id) => f.Verificar(id, Quien(r)));
