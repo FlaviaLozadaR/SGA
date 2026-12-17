@@ -8,7 +8,6 @@ import { SelectorFiltrable } from '@/components/comunes/SelectorFiltrable'
 import { SelectorGerencia } from '@/components/comunes/SelectorGerencia'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,11 +16,12 @@ import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
 import { idsConAncestros, idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { grupoDe, gruposVisiblesDeTipos, subtipoDe } from '@/lib/tiposDocumentales'
-import { ETIQUETAS_PROCESO_DE_CAJA, motivoNoSePuedePedir, type Caja, type Documento, type Id } from '@/modelo'
+import { documentosEntregadosA, ETIQUETAS_PROCESO_DE_CAJA, motivoNoSePuedePedir, type Caja, type Documento, type Id } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 import { cajaActualDe } from '../cajas/contenidoDeCaja'
+import { PanelLogDocumento } from '../cajas/PanelLogDocumento'
 import { COLOR_ETAPA, ETAPAS, type Etapa } from '../inicio/etapas'
 import { contenidosVisibles, gerenciasConVerImagen, gerenciasVisibles, veTodo } from '@/modelo/reglas/visualizacion'
 import { anioDeGestion } from './busqueda'
@@ -32,7 +32,7 @@ import { BarraDePrestamo } from './BarraDePrestamo'
 import { PrestamoDelDocumento } from './PrestamoDelDocumento'
 import { Resaltado } from './Resaltado'
 import { etapaDelDocumento } from '../administracion/repositorio'
-import { VisorImagenesDelDocumento } from './VisorImagenesDelDocumento'
+import { VistaCompleta, type PestanaDeVista } from './VistaCompleta'
 
 const nombreDeEtapa = (etapa: Etapa) => ETAPAS.find((e) => e.id === etapa)!.titulo.slice(4)
 const ORIGENES: { id: FiltrosDelBuscador['origen']; etiqueta: string }[] = [
@@ -56,7 +56,10 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
   const [filtros, setFiltros] = useState<FiltrosDelBuscador>(() => ({ ...SIN_FILTROS, etapa: etapaPedida }))
   const [masFiltros, setMasFiltros] = useState(() => etapaPedida !== '')
   const [ficha, setFicha] = useState<Id | null>(null)
-  const [imagenDe, setImagenDe] = useState<Documento | null>(null)
+  // La hoja con lupa abre la vista completa (todos los documentos de la solicitud); el título, solo el panel del detalle.
+  const [completa, setCompleta] = useState<PestanaDeVista | null>(null)
+  // El ojo muestra el log del documento.
+  const [rastro, setRastro] = useState<Documento | null>(null)
   // Los documentos marcados para pedirlos prestados juntos, en un solo pedido.
   const [marcados, setMarcados] = useState<ReadonlySet<Id>>(new Set())
   // Buscar también en lo que dice cada documento por dentro (el texto leído de su PDF).
@@ -112,7 +115,9 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
     return tipo?.grupo && tipo.subtipo && tipo.grupo !== tipo.subtipo ? `${tipo.grupo} · ${tipo.subtipo}` : (tipo?.nombre ?? 'Pendiente de catalogación')
   }
   const codigoDe = (d: Documento) => d.codigoDocumento ?? d.codigoBarras
-  const puedeVer = (d: Documento) => d.estado === 'publicado' && (!datos?.verImagen || datos.verImagen.has(d.gerenciaId))
+  // Con el permiso «Ver imagen», o mientras la persona tiene el documento prestado.
+  const entregados = documentosEntregadosA(usuario.id, datos?.prestamos ?? [])
+  const puedeVer = (d: Documento) => d.estado === 'publicado' && (!datos?.verImagen || datos.verImagen.has(d.gerenciaId) || entregados.has(d.id))
   const etiquetaDeFiltro: Partial<Record<keyof FiltrosDelBuscador, (v: string) => string>> = {
     gerenciaId: (v) => `Gerencia: ${rutaGerencia(v, gerencias)}`,
     tipo: (v) => `Tipo: ${v}`,
@@ -310,7 +315,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                     <li key={d.id} className="px-4 py-3 hover:bg-muted/30">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-                          <button type="button" onClick={() => setFicha(d.id)} className="text-left text-[15px] font-semibold text-primary hover:underline">
+                          <button type="button" onClick={() => { setCompleta(null); setFicha(d.id) }} className="text-left text-[15px] font-semibold text-primary hover:underline">
                             <Resaltado texto={d.titulo} palabras={palabras} />
                           </button>
                           <span className={`inline-flex items-center gap-1 text-xs font-semibold ${d.formato === 'digital' ? 'text-sky-700' : 'text-muted-foreground'}`}>
@@ -320,12 +325,12 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <PrestamoDelDocumento compacto documento={d} prestamos={datos?.prestamos ?? []} alCambiar={consulta.reintentar} codigo={codigo} marcado={marcados.has(d.id)} alAlternar={() => alternarMarca(d.id)} />
-                          <Button type="button" variant="ghost" size="icon-sm" title="Ver detalle" aria-label={`Ver detalle de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setFicha(d.id)}>
+                          <Button type="button" variant="ghost" size="icon-sm" title="Log del documento" aria-label={`Ver log de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setRastro(d)}>
                             <Eye aria-hidden />
                           </Button>
                           {verDocumento && (
                             <>
-                              <Button type="button" variant="ghost" size="icon-sm" title="Ver documento" aria-label={`Ver documento ${codigo}`} onClick={() => setImagenDe(d)}>
+                              <Button type="button" variant="ghost" size="icon-sm" title="Ver documento" aria-label={`Ver documento ${codigo}`} onClick={() => { setCompleta('imagen'); setFicha(d.id) }}>
                                 <FileSearch aria-hidden />
                               </Button>
                               <Button type="button" variant="ghost" size="icon-sm" title="Descargar" aria-label={`Descargar ${codigo}`} onClick={() => void descargarDoc(d, tiposDocumentales)}>
@@ -400,8 +405,9 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
       </EstadoBloque>
 
       <Sheet open={elegido !== undefined} onOpenChange={(abierto) => !abierto && setFicha(null)}>
-        <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden bg-white p-0 sm:max-w-md">
-          {elegido && datos && (
+        <SheetContent side="right" className={`flex w-full flex-col gap-0 overflow-hidden bg-white p-0 ${completa ? 'sm:max-w-5xl' : 'sm:max-w-md'}`}>
+          {elegido && datos && (() => {
+            const detalle = (
             <DetalleDelDocumento
               key={elegido.id}
               documento={elegido}
@@ -419,26 +425,33 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                 cambiar({ texto: numero })
                 setFicha(null)
               }}
-              alVerDocumento={puedeVer(elegido) ? () => setImagenDe(elegido) : undefined}
+              alVerDocumento={puedeVer(elegido) ? () => setCompleta('imagen') : undefined}
               prestamos={datos.prestamos}
               alCambiarPrestamos={consulta.reintentar}
               marcadoParaPrestamo={marcados.has(elegido.id)}
               alAlternarPrestamo={() => alternarMarca(elegido.id)}
               alCerrar={() => setFicha(null)}
             />
-          )}
+            )
+            if (!completa) return detalle
+            return (
+              <VistaCompleta
+                documentos={datos.documentos.filter((x) => x.solicitudId === elegido.solicitudId && x.estado !== 'anulado')}
+                activo={elegido}
+                pestana={completa}
+                codigo={codigoDe}
+                puedeVerImagen={puedeVer(elegido)}
+                alElegir={setFicha}
+                alCambiarPestana={setCompleta}
+              >
+                {detalle}
+              </VistaCompleta>
+            )
+          })()}
         </SheetContent>
       </Sheet>
 
-      <Dialog open={imagenDe !== null} onOpenChange={(abierto) => !abierto && setImagenDe(null)}>
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Imagen del documento</DialogTitle>
-            {imagenDe && <DialogDescription>{imagenDe.titulo}</DialogDescription>}
-          </DialogHeader>
-          {imagenDe && <VisorImagenesDelDocumento documento={imagenDe} />}
-        </DialogContent>
-      </Dialog>
+      <PanelLogDocumento documento={rastro} solicitud={datos?.solicitudes.find((x) => x.id === rastro?.solicitudId)?.codigoGenerico ?? ''} alCerrar={() => setRastro(null)} />
     </div>
   )
 }

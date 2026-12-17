@@ -5,12 +5,39 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
 import type { Documento } from '@/modelo'
+import { obtenerPdfDeEsteComputador } from '../administracion/pdfEnEsteComputador'
 import { imagenesDelDocumento } from './imagenesDelDocumento'
 
 export const MENSAJE_SIN_IMAGEN = 'Este documento de ejemplo no tiene imagen escaneada.'
 
-/** Las páginas limpias del documento, una a una. Son las mismas que dejó Digitalización al aprobarse. */
+/** El PDF cargado en la pestaña Imagen; si no hay, las páginas limpias que dejó Digitalización. */
 export function VisorImagenesDelDocumento({ documento }: { documento: Documento }) {
+  const [pdf, setPdf] = useState<string | null | undefined>(documento.pdf ? undefined : null)
+  useEffect(() => {
+    if (!documento.pdf) return setPdf(null)
+    let url: string | null = null
+    let vigente = true
+    setPdf(undefined)
+    void obtenerPdfDeEsteComputador(documento.id, documento.pdf)
+      .catch(() => null)
+      .then((archivo) => {
+        if (!vigente) return
+        url = archivo ? URL.createObjectURL(archivo) : null
+        setPdf(url)
+      })
+    return () => {
+      vigente = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [documento.id, documento.pdf])
+
+  if (pdf === undefined) return <Skeleton className="h-96 w-full" role="status" aria-label="Cargando" />
+  if (pdf) return <iframe src={pdf} title={`PDF de ${documento.titulo}`} className="h-[70vh] w-full rounded-md border bg-white" />
+  if (documento.pdf) return <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">El PDF se cargó en otro computador y no está guardado en este.</div>
+  return <PaginasEscaneadas documento={documento} />
+}
+
+function PaginasEscaneadas({ documento }: { documento: Documento }) {
   const consulta = useConsulta(() => imagenesDelDocumento(documento), `imagenes:${documento.id}`)
   const [pagina, setPagina] = useState(0)
   const [fallo, setFallo] = useState(false)

@@ -77,6 +77,15 @@ export function prestamoActivoDe(documentoId: Id, prestamos: readonly Prestamo[]
   return prestamos.find((p) => prestamoEstaAbierto(p) && p.items.some((i) => i.documentoId === documentoId && i.estado !== 'no_disponible'))
 }
 
+/**
+ * Sin el permiso «Ver imagen», la persona puede ver y descargar lo que pidió prestado mientras lo tiene: desde que Archivo se
+ * lo entrega hasta que se registra la devolución.
+ */
+export function documentosEntregadosA(usuarioId: Id, prestamos: readonly Prestamo[]): Set<Id> {
+  const suyos = prestamos.filter((p) => p.solicitanteId === usuarioId && p.estado === 'entregado')
+  return new Set(suyos.flatMap((p) => p.items.filter((i) => i.estado !== 'no_disponible').map((i) => i.documentoId)))
+}
+
 /** Un documento se puede pedir si es físico, está en Archivo Intermedio y no está en otro pedido abierto. */
 export function motivoNoSePuedePedir(documento: Pick<Documento, 'estado' | 'despachoExterno' | 'formato' | 'id'>, prestamos: readonly Prestamo[]): string | null {
   if (documento.estado === 'anulado') return 'El documento está anulado.'

@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { hesDelDocumento, type Documento, type TipoDocumental } from '@/modelo'
+import { obtenerPdfDeEsteComputador } from '../administracion/pdfEnEsteComputador'
 import { nombreArchivoDescarga, nombreArchivoPdf } from './busqueda'
 import { descargarPaginasEnPdf, imagenesDelDocumento } from './imagenesDelDocumento'
 import { MENSAJE_SIN_IMAGEN } from './VisorImagenesDelDocumento'
@@ -7,6 +8,8 @@ import { MENSAJE_SIN_IMAGEN } from './VisorImagenesDelDocumento'
 /** Un documento con escaneo se descarga en PDF, con las páginas limpias; uno de ejemplo, sin imagen, como ficha de texto. */
 export async function descargarDoc(doc: Documento, tiposDocumentales: readonly TipoDocumental[]) {
   try {
+    const pdf = doc.pdf ? await obtenerPdfDeEsteComputador(doc.id, doc.pdf) : null
+    if (pdf) return guardarArchivo(pdf, nombreArchivoPdf(doc))
     const imagenes = await imagenesDelDocumento(doc)
     if (imagenes.length === 0) return descargarFicha(doc, tiposDocumentales)
     await toast.promise(descargarPaginasEnPdf(imagenes, nombreArchivoPdf(doc)), {
@@ -34,10 +37,14 @@ function descargarFicha(doc: Documento, tiposDocumentales: readonly TipoDocument
     'En producción, aquí se descargaría el archivo PDF del documento escaneado.',
   ]
   const blob = new Blob([lineas.join('\n')], { type: 'text/plain;charset=utf-8' })
+  guardarArchivo(blob, nombreArchivoDescarga(doc))
+}
+
+function guardarArchivo(blob: Blob, nombre: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = nombreArchivoDescarga(doc)
+  a.download = nombre
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)

@@ -141,15 +141,15 @@ export function vistaDeUsuarios(usuarios: readonly Usuario[], permisos: readonly
 export const COLUMNAS_ORDENABLES_USUARIOS = ['llave', 'nombre', 'gerenciaPrincipal', 'estado', 'rol', 'ac', 'ai', 'ce', 'di', 'dii'] as const
 export type ColumnaUsuarios = (typeof COLUMNAS_ORDENABLES_USUARIOS)[number]
 
-/** Los grupos de rol de arriba de la lista: el equipo de archivo (Administrador, Supervisor y Auxiliar), cada rol, y todos. */
+/** Los grupos de rol de arriba de la lista: todos, el equipo de archivo (Administrador, Supervisor y Auxiliar) y cada rol. */
 export const GRUPOS_DE_ROL = [
+  { id: 'todos', etiqueta: 'Todos', roles: null },
   { id: 'equipo', etiqueta: 'Equipo Archivo', roles: ['administrador', 'colaborador', 'auxiliar'] },
   { id: 'administrador', etiqueta: 'Administrador', roles: ['administrador'] },
   { id: 'colaborador', etiqueta: 'Supervisor', roles: ['colaborador'] },
   { id: 'auxiliar', etiqueta: 'Auxiliar', roles: ['auxiliar'] },
   { id: 'gestor', etiqueta: 'Gestor', roles: ['gestor'] },
   { id: 'usuario', etiqueta: 'Usuario', roles: ['usuario'] },
-  { id: 'todos', etiqueta: 'Todos', roles: null },
 ] as const
 export type GrupoDeRol = (typeof GRUPOS_DE_ROL)[number]['id']
 

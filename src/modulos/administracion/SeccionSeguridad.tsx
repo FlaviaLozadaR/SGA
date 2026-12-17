@@ -103,7 +103,7 @@ export function SeccionSeguridad() {
 
   const [texto, setTexto] = useState('')
   const [gerencia, setGerencia] = useState(TODAS)
-  const [grupoDeRol, setGrupoDeRol] = useState<GrupoDeRol>('equipo')
+  const [grupoDeRol, setGrupoDeRol] = useState<GrupoDeRol>('todos')
   const [orden, setOrden] = useState<{ columna: ColumnaUsuarios; direccion: 'asc' | 'desc' }>({ columna: 'llave', direccion: 'asc' })
   const [pagina, setPagina] = useState(1)
 

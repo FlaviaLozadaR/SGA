@@ -325,7 +325,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: 'mis-prestamos',
     numero: 33,
     ruta: '/mis-prestamos',
-    titulo: 'Mis préstamos',
+    titulo: 'Préstamos',
     descripcion: 'Los documentos físicos que pediste prestados: cómo va cada pedido y, si te equivocaste, retirarlo.',
     roles: ['gestor', 'usuario'],
     seccion: 'Vista general',

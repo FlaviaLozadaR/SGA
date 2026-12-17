@@ -16,7 +16,7 @@ import { DetalleDelPrestamo } from './DetalleDelPrestamo'
 import { COLOR_ESTADO_PRESTAMO, filtrarPrestamos } from './prestamos'
 
 /**
- * «Mis préstamos» (`soloMios`, para Gestor y Usuario): solo lo que la persona pidió, con la opción de retirar un pedido que todavía no se entregó.
+ * Vista propia (`soloMios`, para Gestor y Usuario): solo lo que la persona pidió, con la opción de retirar un pedido que todavía no se entregó.
  * «Préstamos»: Archivo atiende los pedidos de documentos físicos que se hacen desde Búsqueda. Reúne los documentos de sus cajas,
  * marca los incompletos, los entrega (anotando adónde van) y recibe la devolución.
  */
@@ -63,7 +63,7 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
     <div className="space-y-5">
       <div>
         <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-          {soloMios ? 'Mis préstamos' : 'Préstamos'}
+          Préstamos
         </h1>
         <p className="text-sm text-muted-foreground">
           {soloMios ? 'Los documentos físicos que pediste desde Búsqueda. Si te equivocaste, puedes retirar el pedido mientras no se haya entregado.' : 'Solicitudes de préstamo de documentos físicos que se hacen desde Búsqueda: se reúnen, se entregan y se recibe su devolución.'}

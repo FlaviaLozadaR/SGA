@@ -53,7 +53,7 @@ describe('catálogo de pantallas', () => {
     expect(menuParaRol('usuario').map((x) => x.id)).not.toContain('nuevo-documento')
   })
 
-  it('el Usuario ve solo cuatro pantallas: Inicio, Entrega documental, Búsqueda y Mis préstamos', () => {
+  it('el Usuario ve solo cuatro pantallas: Inicio, Entrega documental, Búsqueda y Préstamos', () => {
     const ids = menuParaRol('usuario').map((p) => p.id)
     expect(ids.sort()).toEqual(['busqueda', 'entrega-documental', 'inicio', 'mis-prestamos'])
     // «Nueva solicitud» existe para él, pero se llega desde «Nueva entrega»: no sale en su menú.

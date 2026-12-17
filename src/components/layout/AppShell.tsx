@@ -68,7 +68,7 @@ export function AppShell() {
           <p className="min-w-0 truncate text-sm text-muted-foreground">
             {pantalla && (
               <>
-                SGA
+                <span className="font-semibold text-primary">SGA</span>
                 {(pantalla.id === 'detalle-documento-entrega' ? ['Entrega documental'] : migasDeLaPantalla(pantalla)).map((miga, i, todas) => (
                   <span key={miga}>
                     <span className="mx-1.5" aria-hidden>
