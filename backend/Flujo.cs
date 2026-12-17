@@ -16,8 +16,28 @@ public class Flujo(Almacen almacen, Revision revision)
     private static bool EsOperativo(Usuario u) => u.Roles.Contains("colaborador") || u.Roles.Contains("auxiliar");
     private static bool EsDelFlujo(Usuario u) => EsOperativo(u) || u.Roles.Contains("administrador");
 
-    /// <summary>Supervisor, o el Auxiliar responsable de esa solicitud.</summary>
-    private static bool LaTrabaja(Usuario u, Solicitud s) => EsSupervisor(u) || (u.Roles.Contains("auxiliar") && s.ResponsableId == u.Id);
+    /// <summary>Supervisor, o el Auxiliar responsable de eso.</summary>
+    private static bool TrabajaLoSuyo(Usuario u, string? responsableId) => EsSupervisor(u) || (u.Roles.Contains("auxiliar") && responsableId == u.Id);
+
+    private bool HayEnCalidad(Solicitud s) => s.Estado == "en_calidad" || (s.Repartida && DocumentosDe(s).Any(d => d.Estado == "en_calidad"));
+
+    private static HashSet<string> Ids(List<Documento> documentos) => [.. documentos.Select(d => d.Id)];
+
+    /// <summary>Los documentos marcados, separados por comas; `null` si no se marcó ninguno (pasan todos).</summary>
+    private static HashSet<string>? Pedidos(string? ids) =>
+        string.IsNullOrWhiteSpace(ids) ? null : [.. ids.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+    /// <summary>Los documentos de una etapa que van en este envío, con el permiso revisado sobre cada uno.</summary>
+    private List<Documento> DelEnvio(Solicitud s, Usuario u, string etapa, HashSet<string>? pedidos, string nombreEtapa, Func<Usuario, string?, bool> puede, string mensaje)
+    {
+        var enLaEtapa = DocumentosDe(s).Where(d => Reparto.EtapaDe(d) == etapa).ToList();
+        var queVan = pedidos is null ? enLaEtapa : [.. enLaEtapa.Where(d => pedidos.Contains(d.Id))];
+        if (pedidos is not null && (pedidos.Count == 0 || queVan.Count != pedidos.Count))
+            throw new ReglaNoCumplida($"Marca documentos de esta solicitud que estén en {nombreEtapa}.", StatusCodes.Status400BadRequest);
+        if (queVan.Count == 0) Exigir(puede(u, s.ResponsableId), mensaje);
+        foreach (var d in queVan) Exigir(puede(u, Reparto.ResponsableDe(s, d)), mensaje);
+        return queVan;
+    }
 
     public Solicitud TerminarIngreso(string id, string? usuarioId) => Aplicar(id, usuarioId, (s, u) =>
     {
@@ -27,58 +47,85 @@ public class Flujo(Almacen almacen, Revision revision)
         Cambiar(s, u, "en_proceso", "Comenzó el registro");
     });
 
-    public Solicitud EnviarACalidad(string id, string? usuarioId) => Aplicar(id, usuarioId, (s, u) =>
+    public Solicitud EnviarACalidad(string id, string? usuarioId, string? documentoIds) => Aplicar(id, usuarioId, (s, u) =>
     {
-        Exigir(LaTrabaja(u, s), "La envía a Calidad su responsable o un Supervisor.");
-        ExigirEstado(s, "Solo se envía a Control de Calidad una solicitud que está en Producción.", "en_proceso");
-        var documentos = DocumentosDe(s);
+        var pedidos = Pedidos(documentoIds);
+        var porPartes = pedidos is not null || s.Repartida;
+        List<Documento> documentos;
+        if (porPartes) documentos = DelEnvio(s, u, "en_proceso", pedidos, "Producción", TrabajaLoSuyo, "La envía a Calidad su responsable o un Supervisor.");
+        else
+        {
+            Exigir(TrabajaLoSuyo(u, s.ResponsableId), "La envía a Calidad su responsable o un Supervisor.");
+            ExigirEstado(s, "Solo se envía a Control de Calidad una solicitud que está en Producción.", "en_proceso");
+            // Lo que ya se archivó por separado no vuelve atrás.
+            documentos = [.. DocumentosDe(s).Where(d => d.Estado != "publicado")];
+        }
         if (documentos.Count == 0) throw new ReglaNoCumplida($"{s.CodigoGenerico}: registra al menos un documento antes de enviarla.");
         ExigirCantidad(s);
         // En lo digital el folio no se pide: se anota solo.
-        var folio = s.Formato == "digital" ? FolioAutomatico(s, documentos) : null;
+        var folio = s.Formato == "digital" ? FolioAutomatico(s, DocumentosDe(s)) : null;
         Revisar(documentos, d => AntesDeCalidad(s, d, folio));
-        foreach (var d in documentos)
-        {
-            d.Estado = "en_calidad";
-            if (folio is not null) d.Poner("folio", folio);
-        }
-        s.ResponsableDeProduccionId = s.ResponsableId;
-        s.ResponsableId = null;
+        var quienProdujo = Reparto.ResponsableDe(s, documentos[0]);
+        if (folio is not null) foreach (var d in DocumentosDe(s)) d.Poner("folio", folio);
+        foreach (var d in documentos) d.Estado = "en_calidad";
+        s.ResponsableDeProduccionId = quienProdujo;
         s.VerificacionDeCalidad = null;
         s.Poner("devolucionDeCalidad", null);
-        Cambiar(s, u, "en_calidad", "Envió la solicitud a Control de Calidad");
+        var antes = s.Estado;
+        if (porPartes) Reparto.Acomodar(s, DocumentosDe(s), Ids(documentos), null);
+        else (s.Estado, s.ResponsableId) = ("en_calidad", null);
+        Anotar(s, u, s.Repartida ? "Envió documentos a Control de Calidad" : "Envió la solicitud a Control de Calidad", antes, s.Estado);
     });
 
     public Solicitud Verificar(string id, string? usuarioId) => Aplicar(id, usuarioId, (s, u) =>
     {
         Exigir(EsSupervisor(u), "Solo los Supervisores verifican en Control de Calidad.");
-        ExigirEstado(s, $"{s.CodigoGenerico}: no está en Control de Calidad.", "en_calidad");
+        if (!HayEnCalidad(s)) throw new ReglaNoCumplida($"{s.CodigoGenerico}: no está en Control de Calidad.");
         s.VerificacionDeCalidad = new Verificacion(u.Id, Ahora());
         Anotar(s, u, "Verificó la solicitud en Control de Calidad", "sin verificar", "verificada");
     });
 
-    public Solicitud EnviarADigitalizacion(string id, string? usuarioId, string? responsableId) => Aplicar(id, usuarioId, (s, u) =>
+    public Solicitud EnviarADigitalizacion(string id, string? usuarioId, string? responsableId, string? documentoIds) => Aplicar(id, usuarioId, (s, u) =>
     {
-        Exigir(EsSupervisor(u), "Solo los Supervisores envían a Digitalización.");
-        ExigirEstado(s, "Solo se envía a Digitalización una solicitud que está en Control de Calidad.", "en_calidad");
+        var pedidos = Pedidos(documentoIds);
+        var porPartes = pedidos is not null || s.Repartida;
+        const string quien = "Solo los Supervisores envían a Digitalización.";
+        Exigir(EsSupervisor(u), quien);
+        if (!porPartes) ExigirEstado(s, "Solo se envía a Digitalización una solicitud que está en Control de Calidad.", "en_calidad");
+        var documentos = porPartes
+            ? DelEnvio(s, u, "en_calidad", pedidos, "Control de Calidad", (x, _) => EsSupervisor(x), quien)
+            : [.. DocumentosDe(s).Where(d => d.Estado == "en_calidad")];
         var responsable = Responsable(responsableId, "Elige quién realizará la Digitalización, entre las personas activas del equipo.");
         ExigirCantidad(s);
-        var documentos = DocumentosDe(s);
+        if (documentos.Count == 0) throw new ReglaNoCumplida($"{s.CodigoGenerico}: no hay documentos en Control de Calidad para enviar.");
         Revisar(documentos, d => AntesDeDigitalizacion(s, d));
         if (s.VerificacionDeCalidad is null) throw new ReglaNoCumplida($"{s.CodigoGenerico}: falta la verificación de Control de Calidad.");
         foreach (var d in documentos) d.Estado = "por_digitalizar";
-        s.ResponsableId = responsable.Id;
-        Cambiar(s, u, "en_digitalizacion", "Envió la solicitud a Digitalización");
+        var antes = s.Estado;
+        if (porPartes) Reparto.Acomodar(s, DocumentosDe(s), Ids(documentos), responsable.Id);
+        else (s.Estado, s.ResponsableId) = ("en_digitalizacion", responsable.Id);
+        Anotar(s, u, s.Repartida ? "Envió documentos a Digitalización" : "Envió la solicitud a Digitalización", antes, s.Estado);
     });
 
-    public Solicitud EnviarAlArchivo(string id, string? usuarioId, string? responsableId, string? caja, string? contenedor) => Aplicar(id, usuarioId, (s, u) =>
+    public Solicitud EnviarAlArchivo(string id, string? usuarioId, string? responsableId, string? caja, string? contenedor, string? documentoIds) => Aplicar(id, usuarioId, (s, u) =>
     {
-        Exigir(LaTrabaja(u, s), "La envía al Archivo su responsable o un Supervisor.");
-        ExigirEstado(s, "Solo se envía al Archivo una solicitud que está en Digitalización.", "en_digitalizacion");
+        var pedidos = Pedidos(documentoIds);
+        const string quien = "La envía al Archivo su responsable o un Supervisor.";
+        if (s.Repartida) DelEnvio(s, u, "en_digitalizacion", pedidos, "Digitalización", TrabajaLoSuyo, quien);
+        else
+        {
+            Exigir(TrabajaLoSuyo(u, s.ResponsableId), quien);
+            ExigirEstado(s, "Solo se envía al Archivo una solicitud que está en Digitalización.", "en_digitalizacion");
+        }
         var responsable = Responsable(responsableId, "Elige quién queda como responsable del Archivo, entre las personas activas del equipo.");
         ExigirCantidad(s);
-        var documentos = DocumentosDe(s);
-        // La caja y el cosido de Archivo Intermedio se pueden indicar al enviar; valen para todos.
+        var pendientes = DocumentosDe(s).Where(d => d.Estado != "publicado").ToList();
+        var enDigitalizacion = pendientes.Where(d => d.Estado is "por_digitalizar" or "en_digitalizacion").ToList();
+        var documentos = pedidos is null ? enDigitalizacion : [.. enDigitalizacion.Where(d => pedidos.Contains(d.Id))];
+        if (pedidos is not null && documentos.Count != pedidos.Count) throw new ReglaNoCumplida("Marca documentos de esta solicitud que estén en Digitalización.", StatusCodes.Status400BadRequest);
+        if (documentos.Count == 0) throw new ReglaNoCumplida($"{s.CodigoGenerico}: no hay documentos en Digitalización para enviar.");
+        var quedan = pedidos is null ? 0 : pendientes.Count - documentos.Count;
+        // La caja y el cosido de Archivo Intermedio se pueden indicar al enviar; valen para los que pasan ahora.
         var fisica = s.Formato == "fisico";
         var alEnviar = fisica && !string.IsNullOrWhiteSpace(caja);
         Revisar(documentos, d =>
@@ -98,8 +145,11 @@ public class Flujo(Almacen almacen, Revision revision)
             d.Anotar("cajasPorEtapa", "archivo_intermedio", caja!.Trim());
             d.Anotar("contenedoresPorEtapa", "archivo_intermedio", contenedor!.Trim());
         }
-        s.ResponsableId = responsable.Id;
-        Cambiar(s, u, "completada", "Envió la solicitud al Archivo");
+        var antes = s.Estado;
+        // Mientras queden documentos, la solicitud sigue abierta; con el último se cierra.
+        if (quedan == 0) (s.Estado, s.Repartida, s.ResponsableId) = ("completada", false, responsable.Id);
+        else if (s.Repartida) Reparto.Acomodar(s, DocumentosDe(s), Ids(documentos), responsable.Id);
+        Anotar(s, u, quedan == 0 ? "Envió la solicitud al Archivo" : "Envió documentos al Archivo", antes, s.Estado);
     });
 
     /// <summary>Lo físico pasa de Recolección a Ingreso cuando se recoge; lo digital solo se recibe.</summary>
@@ -133,21 +183,24 @@ public class Flujo(Almacen almacen, Revision revision)
     public Solicitud DevolverAProduccion(string id, string? usuarioId, string? motivo) => Aplicar(id, usuarioId, (s, u) =>
     {
         Exigir(EsSupervisor(u), "Solo los Supervisores devuelven una solicitud a Producción.");
-        ExigirEstado(s, "Solo se puede devolver una solicitud que está en Control de Calidad.", "en_calidad");
+        if (!HayEnCalidad(s)) throw new ReglaNoCumplida("Solo se puede devolver una solicitud que está en Control de Calidad.");
         var limpio = (motivo ?? "").Trim();
         if (limpio.Length == 0) throw new ReglaNoCumplida("Escribe qué hay que corregir.", StatusCodes.Status400BadRequest);
         if (limpio.Length > 500) throw new ReglaNoCumplida("El motivo admite hasta 500 caracteres.", StatusCodes.Status400BadRequest);
         var documentos = DocumentosDe(s).Where(d => d.Estado == "en_calidad").ToList();
-        s.ResponsableId = s.ResponsableDeProduccionId ?? documentos.FirstOrDefault()?.Texto("gestorId") ?? s.ResponsableId;
+        var responsable = s.ResponsableDeProduccionId ?? documentos.FirstOrDefault()?.Texto("gestorId") ?? s.ResponsableId;
         s.VerificacionDeCalidad = null;
         s.Poner("atendidaEnCalidadPorIds", new[] { u.Id });
         s.Poner("devolucionDeCalidad", new { motivo = limpio, porId = u.Id, fecha = Ahora() });
         foreach (var d in documentos) d.Estado = "observado_datos";
-        Cambiar(s, u, "en_proceso", "Devolvió la solicitud a Producción");
+        var antes = s.Estado;
+        if (s.Repartida) Reparto.Acomodar(s, DocumentosDe(s), Ids(documentos), responsable);
+        else (s.Estado, s.ResponsableId) = ("en_proceso", responsable);
+        Anotar(s, u, "Devolvió la solicitud a Producción", antes, s.Estado);
     });
 
     /// <summary>Lo que le falta a la solicitud para el siguiente paso, en palabras. Vacío si puede avanzar.</summary>
-    public List<string> QueFalta(string id)
+    public List<string> QueFalta(string id, string? etapa)
     {
         lock (almacen.Candado)
         {
@@ -159,7 +212,10 @@ public class Flujo(Almacen almacen, Revision revision)
             if (s.CantidadDocumentos > 0 && documentos.Count != s.CantidadDocumentos)
                 faltan.Add($"Hay {documentos.Count} documentos registrados y deben ser {s.CantidadDocumentos}.");
             var folio = s.Formato == "digital" ? FolioAutomatico(s, documentos) : null;
-            var porDocumento = documentos.SelectMany(d => s.Estado switch
+            // En una repartida se pregunta por una etapa y cuentan solo sus documentos.
+            var deLaEtapa = s.Repartida && etapa is not null ? etapa : s.Estado;
+            documentos = [.. documentos.Where(d => s.Repartida ? Reparto.EtapaDe(d) == deLaEtapa : d.Estado != "publicado")];
+            var porDocumento = documentos.SelectMany(d => deLaEtapa switch
             {
                 "en_proceso" => AntesDeCalidad(s, d, folio),
                 "en_calidad" => AntesDeDigitalizacion(s, d),
@@ -243,11 +299,12 @@ public class Flujo(Almacen almacen, Revision revision)
     public static void ExigirQuePuedaEditar(Usuario u, Solicitud s, Documento d)
     {
         Exigir(EsDelFlujo(u), "Solo un Supervisor, un Auxiliar o el Administrador puede editar documentos.");
-        if (s.Repartida) throw new ReglaNoCumplida($"{s.CodigoGenerico}: está repartida en varias etapas; eso todavía no está en este backend.");
-        Exigir(s.Estado != "en_calidad" || EsSupervisor(u), $"{s.CodigoGenerico} está en Control de Calidad: solo la revisan los Supervisores.");
+        // En una repartida manda la etapa de este documento.
+        var estado = s.Repartida ? Reparto.EtapaDe(d) ?? s.Estado : s.Estado;
+        Exigir(estado != "en_calidad" || EsSupervisor(u), $"{s.CodigoGenerico} está en Control de Calidad: solo la revisan los Supervisores.");
         var admite = u.Roles.Contains("administrador")
-            ? s.Estado != "cancelada"
-            : s.Estado is "recibida" or "asignada" or "en_proceso" or "en_calidad" or "en_digitalizacion";
+            ? estado != "cancelada"
+            : estado is "recibida" or "asignada" or "en_proceso" or "en_calidad" or "en_digitalizacion";
         if (!admite) throw new ReglaNoCumplida($"{s.CodigoGenerico}: en la etapa en la que está ya no se editan sus documentos.");
         var editable = d.Estado is "borrador" or "observado_datos" or "por_digitalizar" or "en_digitalizacion"
             || (d.Estado == "en_calidad" && EsSupervisor(u));
@@ -325,7 +382,6 @@ public class Flujo(Almacen almacen, Revision revision)
             var usuario = Usuario(usuarioId);
             var solicitud = almacen.Solicitudes.Find(s => s.Id == id)
                 ?? throw new ReglaNoCumplida("No se encontró la solicitud.", StatusCodes.Status404NotFound);
-            if (solicitud.Repartida) throw new ReglaNoCumplida($"{solicitud.CodigoGenerico}: está repartida en varias etapas; los envíos por documento todavía no están en este backend.");
             accion(solicitud, usuario);
             almacen.Guardar();
             return solicitud;

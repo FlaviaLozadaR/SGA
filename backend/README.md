@@ -37,6 +37,8 @@ Abrir <http://localhost:5100>: hay una página de prueba para pasar solicitudes 
 | `POST /api/restablecer` | Vuelve a los datos de ejemplo |
 | `POST /api/documentos/{id}/pdf?nombre=&paginas=` | Anota que el documento ya tiene PDF (no recibe el archivo) |
 
+Los tres envíos admiten `documentos=` (ids separados por comas) para pasar solo algunos: la solicitud queda «repartida» hasta que vuelven a coincidir.
+
 Antes de cada envío se revisa documento por documento: título y campos obligatorios de su tipo, folio, caja y cosido, y PDF al ir al Archivo. `enviar-al-archivo` admite `caja=` y `contenedor=` de Archivo Intermedio.
 
 Los envíos reciben quién actúa en la cabecera `X-Usuario` (por ejemplo, `u-lucia`).
@@ -45,6 +47,7 @@ Los envíos reciben quién actúa en la cabecera `X-Usuario` (por ejemplo, `u-lu
 
 - `Flujo.cs`: las reglas (quién puede, desde qué etapa y cantidad exacta de documentos).
 - `Revision.cs`: lo que se revisa en cada documento.
+- `Reparto.cs`: envíos de solo algunos documentos.
 - `Registro.cs`: registrar documentos nuevos y sus códigos.
 - `Almacen.cs`: lee y guarda los JSON. `datos/` son los de ejemplo; los cambios van a `datos-locales/`.
 - `Modelo.cs` y `Program.cs`: los datos y las rutas.
@@ -55,7 +58,7 @@ Los envíos reciben quién actúa en la cabecera `X-Usuario` (por ejemplo, `u-lu
 - Agregar adjuntos a un documento.
 - Recibir el archivo PDF (solo se anota su nombre y páginas).
 - Comprobar que la caja sea de la misma gerencia.
-- Envíos de solo algunos documentos, préstamos, cajas, carpetas y configuración.
+- Préstamos, cajas, carpetas y configuración.
 - Base de datos: para usar SQL Server se reemplaza `Almacen.cs`.
 - Pruebas automáticas.
 

@@ -202,6 +202,8 @@ public class Registro(Almacen almacen, Revision revision, Flujo flujo)
                 foreach (var d in quedan) d.Poner("folio", quedan.Count.ToString());
             }
             flujo.ActualizarFolio(solicitud.Id);
+            // Sin el anulado, puede que los demás ya estén todos en la misma etapa.
+            if (solicitud.Repartida) Reparto.Acomodar(solicitud, [.. almacen.Documentos.Where(d => d.SolicitudId == solicitud.Id)], [], solicitud.ResponsableId);
             Anotar(documento, usuario, "Anuló el documento", limpio);
             almacen.Guardar();
             return documento;

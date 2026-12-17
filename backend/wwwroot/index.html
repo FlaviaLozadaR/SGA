@@ -17,6 +17,8 @@
   details { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; margin-bottom: 8px; }
   summary { cursor: pointer; padding: 12px 16px; display: flex; gap: 12px; align-items: center; }
   summary b { min-width: 90px; }
+  summary::before { content: '▸'; color: #66707a; }
+  details[open] > summary::before { content: '▾'; }
   summary span:last-child { margin-left: auto; color: #66707a; font-size: 13px; }
   .cuerpo { border-top: 1px solid #e4e7eb; padding: 4px 16px 16px; }
   .camino { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; margin: 12px 0; padding: 0; list-style: none; }
@@ -51,6 +53,7 @@ let usuarios = []
 let tipos = []
 const ultimoTipo = {}
 let listaAbierta = null
+const marcados = {}
 let abierta = null
 let aviso = null
 
@@ -102,10 +105,18 @@ function acciones(s, documentos, falta, sinDocumentos) {
   const equipo = usuarios.filter((u) => u.activo && u.roles.some((r) => r === 'colaborador' || r === 'auxiliar')).map((u) => [u.id, u.nombre])
   const q = encodeURIComponent
   const lista = []
-  const paso = (texto, camino, despues) => formulario(s, [], texto, async () => { await enviar(ruta + camino); return despues }, falta.length === 0)
+  // Con casillas marcadas pasan solo esos; sin marcar, todos los de la etapa.
+  const marca = (marcados[s.id + s.estado] ??= new Set())
+  const soloEsos = () => [...marca].filter((id) => documentos.some((d) => d.id === id)).join(',')
+  const paso = (texto, camino, despues) => formulario(s, [], texto, async () => {
+    await enviar(camino === '/enviar-a-calidad' ? `${ruta}${camino}?documentos=${soloEsos()}` : ruta + camino)
+    marca.clear()
+    return despues
+  }, falta.length === 0)
   const conResponsable = (texto, camino, despues, extra = []) =>
     formulario(s, [['¿Quién lo hará?', equipo], ...extra], texto, async ([quien, caja, cosido]) => {
-      await enviar(`${ruta}/${camino}?responsableId=${q(quien)}&caja=${q(caja ?? '')}&contenedor=${q(cosido ?? '')}`)
+      await enviar(`${ruta}/${camino}?responsableId=${q(quien)}&caja=${q(caja ?? '')}&contenedor=${q(cosido ?? '')}&documentos=${soloEsos()}`)
+      marca.clear()
       return despues
     }, falta.length === 0)
 
@@ -138,6 +149,28 @@ function acciones(s, documentos, falta, sinDocumentos) {
       for (const d of documentos) await enviar(`/documentos/${d.id}/pdf?nombre=${q((d.codigoDocumento ?? d.codigoBarras) + '.pdf')}&paginas=1`)
       return 'PDF anotados.'
     }, true))
+  }
+
+  if (['en_proceso', 'en_calidad', 'en_digitalizacion'].includes(s.estado) && documentos.length > 1) {
+    const casillas = crear('details')
+    casillas.style.marginTop = '12px'
+    casillas.open = marca.size > 0
+    casillas.append(crear('summary', 'Enviar solo algunos documentos'))
+    const zona = crear('div', '', 'cuerpo')
+    zona.append(crear('p', 'Marca los que pasan. Si no marcas ninguno, pasan todos.'))
+    for (const d of documentos) {
+      const etiqueta = crear('label')
+      etiqueta.style.display = 'block'
+      const casilla = crear('input')
+      casilla.type = 'checkbox'
+      casilla.style.width = 'auto'
+      casilla.checked = marca.has(d.id)
+      casilla.onchange = () => (casilla.checked ? marca.add(d.id) : marca.delete(d.id))
+      etiqueta.append(casilla, ` ${d.codigoDocumento ?? d.codigoBarras} · ${d.titulo}`)
+      zona.append(etiqueta)
+    }
+    casillas.append(zona)
+    lista.push(casillas)
   }
 
   if (s.estado === 'recibida' || s.estado === 'asignada') lista.push(paso('Terminar ingreso y pasar a Producción', '/terminar-ingreso', 'Ahora está en Producción.'))
@@ -254,13 +287,25 @@ function listaDeDocumentos(s, documentos) {
   return bloque
 }
 
+const ETAPA_DE = { borrador: 'en_proceso', observado_datos: 'en_proceso', en_calidad: 'en_calidad', por_digitalizar: 'en_digitalizacion', en_digitalizacion: 'en_digitalizacion', observado_imagen: 'en_digitalizacion', publicado: 'completada' }
+
+/** Una solicitud repartida sale una vez por cada etapa en la que tiene documentos. */
+function porEtapa(s, documentos) {
+  if (!s.repartida) return [s]
+  return ['en_proceso', 'en_calidad', 'en_digitalizacion'].flatMap((estado) => {
+    const d = documentos.find((x) => x.solicitudId === s.id && ETAPA_DE[x.estado] === estado)
+    return d ? [{ ...s, estado, responsableId: d.responsableDeEtapaId !== undefined ? d.responsableDeEtapaId : s.responsableId }] : []
+  })
+}
+
 async function tarjeta(s, todos) {
-  const documentos = todos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado')
+  const suyos = todos.filter((d) => d.solicitudId === s.id && d.estado !== 'anulado')
+  const documentos = s.repartida ? suyos.filter((d) => ETAPA_DE[d.estado] === s.estado) : suyos.filter((d) => d.estado !== 'publicado' || s.estado === 'completada')
   const paso = PASO[s.estado]
   const caja = crear('details')
   caja.open = abierta === s.id
   const titulo = crear('summary')
-  titulo.append(crear('b', s.codigoGenerico), crear('span', PASOS[paso]), crear('span', `${documentos.length} de ${s.cantidadDocumentos} documentos`))
+  titulo.append(crear('b', s.codigoGenerico), crear('span', PASOS[paso]), crear('span', s.repartida ? `${documentos.length} en esta etapa (de ${s.cantidadDocumentos})` : `${suyos.length} de ${s.cantidadDocumentos} documentos`))
   const cuerpo = crear('div', '', 'cuerpo')
   caja.append(titulo, cuerpo)
 
@@ -270,7 +315,7 @@ async function tarjeta(s, todos) {
   if (s.estado === 'en_proceso' && s.devolucionDeCalidad) cuerpo.append(crear('p', `Calidad la devolvió: ${s.devolucionDeCalidad.motivo}`, 'aviso mal'))
 
   if (s.estado !== 'completada') {
-    const falta = await pedir(`/solicitudes/${s.id}/que-falta`)
+    const falta = await pedir(`/solicitudes/${s.id}/que-falta${s.repartida ? '?etapa=' + s.estado : ''}`)
     const bloque = crear('div', '', falta.length ? 'falta' : 'lista')
     bloque.style.marginTop = '12px'
     bloque.append(crear('b', falta.length ? 'Para avanzar falta:' : 'Lista para el siguiente paso.'))
@@ -280,9 +325,9 @@ async function tarjeta(s, todos) {
       bloque.append(ul)
     }
     // Sin los documentos completos no hay nada más que hacer: este backend todavía no los crea.
-    const sinDocumentos = documentos.length !== s.cantidadDocumentos && s.estado !== 'enviada'
+    const sinDocumentos = suyos.length !== s.cantidadDocumentos && s.estado !== 'enviada'
     cuerpo.append(bloque)
-    if (documentos.length < s.cantidadDocumentos && ['recibida', 'asignada', 'en_proceso'].includes(s.estado)) cuerpo.append(registro(s, documentos))
+    if (suyos.length < s.cantidadDocumentos && ['recibida', 'asignada', 'en_proceso'].includes(s.estado)) cuerpo.append(registro(s, suyos))
     cuerpo.append(...acciones(s, documentos, falta, sinDocumentos))
   }
   if (documentos.length && s.estado !== 'completada') cuerpo.append(listaDeDocumentos(s, documentos))
@@ -297,7 +342,7 @@ async function cargar() {
   const nodos = []
   for (const [titulo, grupo] of [['Se pueden trabajar', vivas.filter(completa)], ['Les faltan documentos por registrar', vivas.filter((s) => !completa(s))]]) {
     nodos.push(crear('h2', titulo))
-    for (const s of grupo) nodos.push(await tarjeta(s, documentos))
+    for (const s of grupo.flatMap((x) => porEtapa(x, documentos))) nodos.push(await tarjeta(s, documentos))
   }
   $('listas').replaceChildren(...nodos)
 }
