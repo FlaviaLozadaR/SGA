@@ -35,7 +35,9 @@ Desde `Pruebas/`: `dotnet test` (usa una copia temporal de `datos/`).
 | `POST /api/solicitudes/{id}/cancelar?motivo=` | Cancela (con documentos solo si todos son borrador; se anulan) |
 | `POST /api/solicitudes/{id}/cantidad?cantidad=` | Corrige la cantidad de documentos declarados (Supervisor) |
 | `POST /api/solicitudes/{id}/ubicacion?ubicacion=` | Cambia el vagón o ubicación temporal |
-| `POST /api/solicitudes/{id}/recibir?ubicacion=` | Recolección → Ingreso |
+| `POST /api/solicitudes/{id}/recibir?ubicacion=&fechaHora=&recolectadoPorId=&observacion=` | Recolección → Ingreso |
+| `POST /api/solicitudes/{id}/corregir-recoleccion?fechaHora=` | Corrige la fecha y hora de recolección (Supervisor) |
+| `POST /api/solicitudes/{id}/observaciones?motivo=&texto=&etapa=` | Anota qué demoró la solicitud (Supervisor y Auxiliar) |
 | `POST /api/solicitudes/{id}/asignar?responsableId=` | Asignar o cambiar responsable |
 | `POST /api/solicitudes/{id}/devolver-a-produccion?motivo=` | Calidad → Producción |
 | `GET /api/tipos` y `GET /api/tipos/{id}/campos` | Tipos documentales y lo que pide cada uno |

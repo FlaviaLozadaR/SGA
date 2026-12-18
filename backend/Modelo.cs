@@ -8,6 +8,8 @@ namespace ArchivoApi;
 
 public class Solicitud
 {
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
     public string Id { get; set; } = "";
     public string CodigoGenerico { get; set; } = "";
     public string Estado { get; set; } = "";
@@ -22,7 +24,7 @@ public class Solicitud
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Resto { get; set; }
 
-    public void Poner(string nombre, object? valor) => (Resto ??= [])[nombre] = JsonSerializer.SerializeToElement(valor);
+    public void Poner(string nombre, object? valor) => (Resto ??= [])[nombre] = JsonSerializer.SerializeToElement(valor, Web);
 }
 
 public record Verificacion(string PorId, string Fecha);
@@ -32,6 +34,8 @@ public record DatosDelDocumento(string? NivelSeguridad, string? Folio, string? C
 
 public class Documento
 {
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
     public string Id { get; set; } = "";
     public string SolicitudId { get; set; } = "";
     public string Estado { get; set; } = "";
@@ -54,7 +58,7 @@ public class Documento
 
     public int? PaginasDelPdf => TienePdf && Resto!["pdf"].TryGetProperty("paginas", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt32() : null;
 
-    public void Poner(string nombre, object valor) => (Resto ??= [])[nombre] = JsonSerializer.SerializeToElement(valor);
+    public void Poner(string nombre, object valor) => (Resto ??= [])[nombre] = JsonSerializer.SerializeToElement(valor, Web);
 
     public void Anotar(string grupo, string clave, string valor)
     {
@@ -106,3 +110,9 @@ public record Evento(string Id, string Entidad, string EntidadId, string Usuario
 public record NuevaSolicitud(
     string? FechaRecepcion, string? GerenciaId, string? Solicitante, string? SolicitanteId, List<string>? TipoDocumentalIds,
     int CantidadDocumentos, string? Formato, string? NivelSeguridad, string? UbicacionTemporal, string? Observaciones);
+
+/// <summary>Quién recogió los documentos físicos, cuándo (año-mes-díaThora:min) y una observación opcional.</summary>
+public record Recoleccion(string? FechaHora, string? RecolectadoPorId, string? Observacion);
+
+/// <summary>Una incidencia anotada en una etapa. Solo se agregan.</summary>
+public record Incidencia(string Id, string Etapa, string Motivo, string Texto, string PorId, string Fecha);

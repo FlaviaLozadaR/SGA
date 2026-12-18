@@ -70,7 +70,10 @@ api.MapPost("/solicitudes", (Flujo f, HttpRequest r, NuevaSolicitud nueva) => Re
 api.MapPost("/solicitudes/{id}/cancelar", (Flujo f, HttpRequest r, string id, string? motivo) => f.Cancelar(id, Quien(r), motivo));
 api.MapPost("/solicitudes/{id}/cantidad", (Flujo f, HttpRequest r, string id, int cantidad) => f.CorregirCantidad(id, Quien(r), cantidad));
 api.MapPost("/solicitudes/{id}/ubicacion", (Flujo f, HttpRequest r, string id, string? ubicacion) => f.CambiarUbicacion(id, Quien(r), ubicacion));
-api.MapPost("/solicitudes/{id}/recibir", (Flujo f, HttpRequest r, string id, string? ubicacion) => f.Recibir(id, Quien(r), ubicacion));
+api.MapPost("/solicitudes/{id}/recibir", (Flujo f, HttpRequest r, string id, string? ubicacion, string? fechaHora, string? recolectadoPorId, string? observacion) =>
+    f.Recibir(id, Quien(r), ubicacion, fechaHora is null && recolectadoPorId is null && observacion is null ? null : new Recoleccion(fechaHora, recolectadoPorId, observacion)));
+api.MapPost("/solicitudes/{id}/corregir-recoleccion", (Flujo f, HttpRequest r, string id, string? fechaHora) => f.CorregirRecoleccion(id, Quien(r), fechaHora));
+api.MapPost("/solicitudes/{id}/observaciones", (Flujo f, HttpRequest r, string id, string? motivo, string? texto, string? etapa) => f.AnotarObservacion(id, Quien(r), motivo, texto, etapa));
 api.MapPost("/solicitudes/{id}/asignar", (Flujo f, HttpRequest r, string id, string? responsableId) => f.Asignar(id, Quien(r), responsableId));
 api.MapPost("/solicitudes/{id}/devolver-a-produccion", (Flujo f, HttpRequest r, string id, string? motivo) => f.DevolverAProduccion(id, Quien(r), motivo));
 api.MapPost("/solicitudes/{id}/terminar-ingreso", (Flujo f, HttpRequest r, string id) => f.TerminarIngreso(id, Quien(r)));

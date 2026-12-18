@@ -153,7 +153,7 @@ public partial class Flujo(Almacen almacen, Revision revision)
     });
 
     /// <summary>Lo físico pasa de Recolección a Ingreso cuando se recoge; lo digital solo se recibe.</summary>
-    public Solicitud Recibir(string id, string? usuarioId, string? ubicacion) => Aplicar(id, usuarioId, (s, u) =>
+    public Solicitud Recibir(string id, string? usuarioId, string? ubicacion, Recoleccion? recoleccion = null) => Aplicar(id, usuarioId, (s, u) =>
     {
         Exigir(EsDelFlujo(u), "Tu rol no permite recibir solicitudes.");
         ExigirEstado(s, "Solo se puede recibir una solicitud enviada.", "enviada");
@@ -163,6 +163,7 @@ public partial class Flujo(Almacen almacen, Revision revision)
             if (string.IsNullOrEmpty(donde)) throw new ReglaNoCumplida($"{s.CodigoGenerico}: indica en qué vagón quedan los documentos físicos.", StatusCodes.Status400BadRequest);
             s.UbicacionTemporal = donde;
         }
+        if (recoleccion is not null) s.Poner("recoleccion", AnotarRecoleccion(recoleccion));
         Cambiar(s, u, "recibida", "Recibió la solicitud");
     });
 
