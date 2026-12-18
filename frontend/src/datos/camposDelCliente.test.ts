@@ -8,10 +8,10 @@ const TIPO = 'td-pago-a-proveedores-contratacion-directa'
 const tipo = datos.tiposDocumentales.find((t) => t.id === TIPO)!
 const campo = (nombre: string) => datos.campos.find((c) => c.nombre === nombre)
 
-const NUEVOS: [string, 'T' | 'N' | 'L', string][] = [
+const NUEVOS: [string, 'T' | 'N' | 'L' | 'C', string][] = [
   ['Detalle de material y/o servicio', 'T', 'Contrataciones de Bienes y Servicios'],
   ['Monto', 'N', 'Contabilidad'],
-  ['Firma de Fiscal de YPFB', 'L', 'Genérico'],
+  ['Firma de Fiscal de YPFB', 'C', 'Genérico'],
 ]
 
 describe('campos del dibujo del cliente en «Pago a proveedores - contratación directa»', () => {

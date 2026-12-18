@@ -10,7 +10,7 @@ public class ReglaNoCumplida(string mensaje, int codigo = StatusCodes.Status409C
 /// Las reglas para pasar una solicitud de etapa. Copian las del frontend (frontend/src/modelo y
 /// frontend/src/servicios/mock/solicitudes.ts). Primero se valida todo y recién después se cambia algo.
 /// </summary>
-public class Flujo(Almacen almacen, Revision revision)
+public partial class Flujo(Almacen almacen, Revision revision)
 {
     private static bool EsSupervisor(Usuario u) => u.Roles.Contains("colaborador") || u.Roles.Contains("administrador");
     private static bool EsOperativo(Usuario u) => u.Roles.Contains("colaborador") || u.Roles.Contains("auxiliar");

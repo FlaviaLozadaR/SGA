@@ -61,7 +61,7 @@ const documento = (cajaId: string, numero: string): DatosDocumento => ({
   proveedorId: 'pr-1',
   fechaInicio: null,
   fechaFinal: null,
-  valoresCampos: { 'c-codigo-de-proveedor': '100235' },
+  valoresCampos: { 'c-codigo-de-proveedor': '100235', 'c-proveedor': 'Proveedor de prueba' },
   tema: null,
   formato: 'fisico',
   nivelSeguridad: 'corporativa',

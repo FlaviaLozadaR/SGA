@@ -1,0 +1,170 @@
+[
+  {
+    "id": "g-peb",
+    "nombre": "Gerencia general"
+  },
+  {
+    "id": "g-corp",
+    "nombre": "Corporativo"
+  },
+  {
+    "id": "g-cas",
+    "nombre": "Centralización de Servicios"
+  },
+  {
+    "id": "g-arch",
+    "nombre": "Archivo y documentación"
+  },
+  {
+    "id": "g-fin",
+    "nombre": "Finanzas"
+  },
+  {
+    "id": "g-cont",
+    "nombre": "Contabilidad"
+  },
+  {
+    "id": "g-rrhh",
+    "nombre": "Recursos humanos"
+  },
+  {
+    "id": "g-ope",
+    "nombre": "Operaciones"
+  },
+  {
+    "id": "g-prod",
+    "nombre": "Producción de campo"
+  },
+  {
+    "id": "g-mant",
+    "nombre": "Mantenimiento"
+  },
+  {
+    "id": "g-sup",
+    "nombre": "Suministros y contrataciones"
+  },
+  {
+    "id": "g-peb-ca",
+    "nombre": "CA"
+  },
+  {
+    "id": "g-peb-ccgg",
+    "nombre": "CCGG"
+  },
+  {
+    "id": "g-peb-corp-cbs",
+    "nombre": "CBS"
+  },
+  {
+    "id": "g-peb-corp-cbs-ccbs",
+    "nombre": "CCBS"
+  },
+  {
+    "id": "g-peb-corp-cbs-clp",
+    "nombre": "CLP"
+  },
+  {
+    "id": "g-peb-corp-rh",
+    "nombre": "RH"
+  },
+  {
+    "id": "g-peb-corp-tic",
+    "nombre": "TIC"
+  },
+  {
+    "id": "g-peb-fi",
+    "nombre": "FI"
+  },
+  {
+    "id": "g-peb-fi-cep",
+    "nombre": "CEP"
+  },
+  {
+    "id": "g-peb-fi-contrib",
+    "nombre": "CONTRIB"
+  },
+  {
+    "id": "g-peb-fi-contrib-cont",
+    "nombre": "CONT"
+  },
+  {
+    "id": "g-peb-fi-ctes",
+    "nombre": "CTES"
+  },
+  {
+    "id": "g-peb-fi-pdr",
+    "nombre": "PDR"
+  },
+  {
+    "id": "g-peb-ip",
+    "nombre": "IP"
+  },
+  {
+    "id": "g-peb-ip-cgp",
+    "nombre": "CGP"
+  },
+  {
+    "id": "g-peb-ip-cioc",
+    "nombre": "CIOC"
+  },
+  {
+    "id": "g-peb-ip-cpexp",
+    "nombre": "CPEXP"
+  },
+  {
+    "id": "g-peb-ip-csp",
+    "nombre": "CSP"
+  },
+  {
+    "id": "g-peb-jur",
+    "nombre": "JUR"
+  },
+  {
+    "id": "g-peb-pro",
+    "nombre": "PRO"
+  },
+  {
+    "id": "g-peb-pro-er",
+    "nombre": "ER"
+  },
+  {
+    "id": "g-peb-pro-omcc",
+    "nombre": "OMCC"
+  },
+  {
+    "id": "g-peb-pro-omsal",
+    "nombre": "OMSAL"
+  },
+  {
+    "id": "g-peb-pro-omsan",
+    "nombre": "OMSAN"
+  },
+  {
+    "id": "g-peb-pro-sop",
+    "nombre": "SOP"
+  },
+  {
+    "id": "g-peb-ri",
+    "nombre": "RI"
+  },
+  {
+    "id": "g-peb-ri-ccrs",
+    "nombre": "CCRS"
+  },
+  {
+    "id": "g-peb-ri-crsy",
+    "nombre": "CRSY"
+  },
+  {
+    "id": "g-peb-sms",
+    "nombre": "SMS"
+  },
+  {
+    "id": "g-peb-sms-cms",
+    "nombre": "CMS"
+  },
+  {
+    "id": "g-peb-sms-cs",
+    "nombre": "CS"
+  }
+]

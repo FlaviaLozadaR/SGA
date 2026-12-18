@@ -83,6 +83,8 @@ public record CampoDeTipo(string CampoId, bool Obligatorio, bool Identificador);
 
 public record Campo(string Id, string Nombre, string? TipoDato, List<string>? Opciones);
 
+public record Gerencia(string Id, string Nombre, string? Sigla);
+
 public record Proveedor(string Id, string Nombre, string? Empresa);
 
 public record NuevoDocumento(string? TipoDocumentalId, string? Titulo, string? NivelSeguridad, Dictionary<string, string>? Campos, string? MotivoDuplicado);
@@ -99,3 +101,8 @@ public class Usuario
 }
 
 public record Evento(string Id, string Entidad, string EntidadId, string UsuarioId, string Fecha, string Accion, string? ValorAnterior, string? ValorNuevo);
+
+/// <summary>Lo que se pide al crear una solicitud (Nueva entrega).</summary>
+public record NuevaSolicitud(
+    string? FechaRecepcion, string? GerenciaId, string? Solicitante, string? SolicitanteId, List<string>? TipoDocumentalIds,
+    int CantidadDocumentos, string? Formato, string? NivelSeguridad, string? UbicacionTemporal, string? Observaciones);

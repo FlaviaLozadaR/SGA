@@ -321,7 +321,8 @@
       "clase": null,
       "campos": [
         {
-          "etiqueta": "Ejercicio",
+          "etiqueta": "Gestión",
+          "id": "gestion",
           "control": "numero",
           "obligatorio": true
         },
@@ -331,22 +332,37 @@
           "opciones": [
             "Libro Diario",
             "Libro Mayor",
-            "Libro de compras IVA",
-            "Libro de ventas IVA"
+            "Libro de Compras IVA",
+            "Libro de Ventas IVA"
           ],
           "obligatorio": true
         },
         {
-          "etiqueta": "Periodo - Mes",
-          "control": "numero",
+          "etiqueta": "Período - Mes",
+          "id": "periodo-mes-lista",
+          "control": "lista",
+          "opciones": [
+            "Enero",
+            "Febrero",
+            "Marzo",
+            "Abril",
+            "Mayo",
+            "Junio",
+            "Julio",
+            "Agosto",
+            "Septiembre",
+            "Octubre",
+            "Noviembre",
+            "Diciembre"
+          ],
           "obligatorio": true
         },
         {
           "etiqueta": "Sociedad",
-          "id": "administracion-tributaria-sociedad",
+          "id": "financiera-sociedad",
           "control": "lista",
           "opciones": [
-            "PEB",
+            "PEB — Petrobras Bolivia S.A.",
             "PEB Operaciones",
             "Consorcio San Alberto",
             "Consorcio Sábalo"
@@ -355,7 +371,8 @@
         },
         {
           "etiqueta": "Volumen/Tomo",
-          "control": "numero"
+          "control": "texto",
+          "id": "libro-contable-volumen-tomo"
         }
       ]
     },
@@ -390,19 +407,13 @@
           "obligatorio": true
         },
         {
-          "etiqueta": "Nro. Solicitud",
-          "control": "numero",
-          "obligatorio": true
-        },
-        {
           "etiqueta": "Objeto",
           "control": "texto",
           "obligatorio": true
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId",
+          "control": "texto",
           "obligatorio": true
         },
         {
@@ -437,8 +448,7 @@
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId",
+          "control": "texto",
           "obligatorio": true
         },
         {
@@ -471,8 +481,9 @@
           "etiqueta": "Clasificación",
           "control": "lista",
           "opciones": [
-            "Servicio",
-            "Material"
+            "Ordinaria",
+            "Prioritaria",
+            "Observada"
           ],
           "obligatorio": true
         },
@@ -488,11 +499,6 @@
           "etiqueta": "Contrato Marco/Pedido",
           "control": "numero",
           "base": "contratoMarco",
-          "obligatorio": true
-        },
-        {
-          "etiqueta": "Evidencias: Informe Técnico, Resúmenes de Actividades",
-          "control": "casilla",
           "obligatorio": true
         },
         {
@@ -514,11 +520,7 @@
         },
         {
           "etiqueta": "Firma de Fiscal de YPFB",
-          "control": "lista",
-          "opciones": [
-            "Firmado",
-            "Sin firmar"
-          ],
+          "control": "casilla",
           "obligatorio": true
         },
         {
@@ -547,8 +549,7 @@
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId",
+          "control": "texto",
           "obligatorio": true
         },
         {
@@ -600,8 +601,7 @@
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId",
+          "control": "texto",
           "obligatorio": true
         },
         {
@@ -662,7 +662,8 @@
           "obligatorio": true
         },
         {
-          "etiqueta": "RefGestión",
+          "etiqueta": "Gestión",
+          "id": "gestion",
           "control": "numero",
           "obligatorio": true
         },
@@ -709,20 +710,16 @@
           "obligatorio": true
         },
         {
-          "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId",
+          "etiqueta": "Código de Proveedor",
+          "control": "numero",
+          "clavesOcr": [
+            "proveedor"
+          ],
           "obligatorio": true
         },
         {
-          "etiqueta": "Tipo documento",
-          "control": "lista",
-          "opciones": [
-            "Adenda Contractural",
-            "Justificativo Técnico",
-            "Boleta de Garantía",
-            "Anexo Legal"
-          ],
+          "etiqueta": "Proveedor",
+          "control": "texto",
           "obligatorio": true
         }
       ]
@@ -760,12 +757,6 @@
           "obligatorio": true
         },
         {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD",
-          "obligatorio": true
-        },
-        {
           "etiqueta": "Nro Solicitud",
           "control": "numero",
           "obligatorio": true
@@ -776,12 +767,8 @@
           "obligatorio": true
         },
         {
-          "etiqueta": "Recepción: Código, Cite, COMEP, Guía de remesas",
-          "control": "texto",
-          "obligatorio": true
-        },
-        {
-          "etiqueta": "RefGestión",
+          "etiqueta": "Gestión",
+          "id": "gestion",
           "control": "numero",
           "obligatorio": true
         },
@@ -789,10 +776,6 @@
           "etiqueta": "Tipo de Proceso",
           "control": "lista",
           "lista": "Tipo de Proceso"
-        },
-        {
-          "etiqueta": "Volumen/Tomo",
-          "control": "numero"
         }
       ]
     },
@@ -809,13 +792,9 @@
           "base": "contratoMarco"
         },
         {
-          "etiqueta": "Descripción",
+          "etiqueta": "Objeto",
           "control": "texto",
           "obligatorio": true
-        },
-        {
-          "etiqueta": "Desde",
-          "control": "numero"
         },
         {
           "etiqueta": "Fecha Inicio",
@@ -835,17 +814,13 @@
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId"
+          "control": "texto"
         },
         {
-          "etiqueta": "RefGestión",
+          "etiqueta": "Gestión",
+          "id": "gestion",
           "control": "numero",
           "obligatorio": true
-        },
-        {
-          "etiqueta": "Tipo de Servicio",
-          "control": "texto"
         }
       ]
     },
@@ -857,15 +832,43 @@
       "clase": null,
       "campos": [
         {
-          "etiqueta": "Contrato Marco/Pedido",
-          "control": "numero",
-          "base": "contratoMarco",
+          "etiqueta": "Bloque",
+          "id": "administracion-tributaria-bloque",
+          "control": "lista",
+          "opciones": [
+            "San Alberto",
+            "Sábalo",
+            "Itaú",
+            "Ingre",
+            "Corporativo"
+          ],
           "obligatorio": true
         },
         {
-          "etiqueta": "Solicitud de Pedido",
+          "etiqueta": "Proveedor",
+          "control": "texto"
+        },
+        {
+          "etiqueta": "Objeto",
+          "control": "texto",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Gestión",
+          "id": "gestion",
           "control": "numero",
-          "base": "numeroPedido",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Sociedad",
+          "id": "financiera-sociedad",
+          "control": "lista",
+          "opciones": [
+            "PEB — Petrobras Bolivia S.A.",
+            "PEB Operaciones",
+            "Consorcio San Alberto",
+            "Consorcio Sábalo"
+          ],
           "obligatorio": true
         }
       ]
@@ -1494,11 +1497,7 @@
         },
         {
           "etiqueta": "Firma de Fiscal de YPFB",
-          "control": "lista",
-          "opciones": [
-            "Firmado",
-            "Sin firmar"
-          ]
+          "control": "casilla"
         }
       ],
       "visibleEnSelector": false

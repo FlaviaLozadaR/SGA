@@ -35,12 +35,12 @@
       "c-boletin-de-medicion": "2401",
       "c-periodo-de-medicion": "2026-02",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "12350",
-      "c-nro-solicitud": "3101"
+      "c-nro-solicitud": "3101",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0481",
     "fechaDocumento": "2026-10-12",
@@ -81,7 +81,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100587",
       "c-hes": "1000000110",
-      "c-no-ajur": "AJUR-302"
+      "c-no-ajur": "AJUR-302",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-PRC-0481",
     "fechaDocumento": "2026-07-23",
@@ -119,7 +120,13 @@
     "gestorId": "u-marco",
     "fechaRegistro": "2026-11-04",
     "documentoPadreId": null,
-    "valoresCampos": {},
+    "valoresCampos": {
+      "c-proveedor": "Julio Arce",
+      "c-codigo-de-proveedor": "10003",
+      "c-addenda-no": "1003",
+      "c-no-ajur": "1003",
+      "c-objeto": "Dato de ejemplo"
+    },
     "codigoDocumento": "DOC-PRC-0482",
     "fechaDocumento": "2026-10-10",
     "folio": null,
@@ -163,12 +170,12 @@
       "c-boletin-de-medicion": "2404",
       "c-periodo-de-medicion": "2026-05",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "13400",
-      "c-nro-solicitud": "3104"
+      "c-nro-solicitud": "3104",
+      "c-proveedor": "Julio Arce"
     },
     "codigoDocumento": "DOC-FSC-0482",
     "fechaDocumento": "2026-05-15",
@@ -207,7 +214,8 @@
     "fechaRegistro": "2026-11-03",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100234"
+      "c-codigo-de-proveedor": "100234",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0483",
     "fechaDocumento": "2026-08-31",
@@ -253,12 +261,12 @@
       "c-periodo-de-medicion": "2026-01",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Producción",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "14100",
       "c-nro-solicitud": "3106",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0483",
     "fechaDocumento": "2026-10-25",
@@ -303,12 +311,12 @@
       "c-boletin-de-medicion": "2407",
       "c-periodo-de-medicion": "2026-08",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "14450",
-      "c-nro-solicitud": "3107"
+      "c-nro-solicitud": "3107",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0484",
     "fechaDocumento": "2026-09-13",
@@ -354,12 +362,12 @@
       "c-periodo-de-medicion": "2026-02",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "14800",
       "c-nro-solicitud": "3108",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-FSC-0485",
     "fechaDocumento": "2026-06-15",
@@ -404,12 +412,12 @@
       "c-boletin-de-medicion": "2409",
       "c-periodo-de-medicion": "2026-10",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "15150",
-      "c-nro-solicitud": "3109"
+      "c-nro-solicitud": "3109",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0486",
     "fechaDocumento": "2026-05-21",
@@ -455,12 +463,12 @@
       "c-periodo-de-medicion": "2026-03",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Producción",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "15500",
       "c-nro-solicitud": "3110",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0487",
     "fechaDocumento": "2026-07-02",
@@ -505,12 +513,12 @@
       "c-boletin-de-medicion": "2411",
       "c-periodo-de-medicion": "2026-12",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "15850",
-      "c-nro-solicitud": "3111"
+      "c-nro-solicitud": "3111",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0488",
     "fechaDocumento": "2026-07-03",
@@ -555,12 +563,12 @@
       "c-boletin-de-medicion": "2412",
       "c-periodo-de-medicion": "2026-01",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "16200",
-      "c-nro-solicitud": "3112"
+      "c-nro-solicitud": "3112",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-FSC-0489",
     "fechaDocumento": "2026-05-24",
@@ -606,12 +614,12 @@
       "c-periodo-de-medicion": "2026-04",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "16550",
       "c-nro-solicitud": "3113",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0490",
     "fechaDocumento": "2026-08-24",
@@ -657,12 +665,12 @@
       "c-periodo-de-medicion": "2026-05",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Producción",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "16900",
       "c-nro-solicitud": "3114",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0491",
     "fechaDocumento": "2026-10-01",
@@ -708,12 +716,12 @@
       "c-periodo-de-medicion": "2026-06",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "17250",
       "c-nro-solicitud": "3115",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0492",
     "fechaDocumento": "2026-05-15",
@@ -755,7 +763,8 @@
       "c-codigo-de-proveedor": "100587",
       "c-hes": "1000001456",
       "c-addenda-no": "1",
-      "c-no-ajur": "AJUR-316"
+      "c-no-ajur": "AJUR-316",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-PRC-0484",
     "fechaDocumento": "2026-09-03",
@@ -800,12 +809,12 @@
       "c-boletin-de-medicion": "2417",
       "c-periodo-de-medicion": "2026-06",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "17950",
-      "c-nro-solicitud": "3117"
+      "c-nro-solicitud": "3117",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-FSC-0493",
     "fechaDocumento": "2026-06-02",
@@ -850,12 +859,12 @@
       "c-boletin-de-medicion": "2418",
       "c-periodo-de-medicion": "2026-07",
       "c-area-solicitante": "Producción",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "18300",
-      "c-nro-solicitud": "3118"
+      "c-nro-solicitud": "3118",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0494",
     "fechaDocumento": "2026-10-14",
@@ -896,7 +905,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234",
       "c-hes": "1000001786",
-      "c-no-ajur": "AJUR-319"
+      "c-no-ajur": "AJUR-319",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0485",
     "fechaDocumento": "2026-06-23",
@@ -935,7 +945,8 @@
     "fechaRegistro": "2026-10-27",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100234"
+      "c-codigo-de-proveedor": "100234",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0486",
     "fechaDocumento": "2026-06-23",
@@ -976,7 +987,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234",
       "c-hes": "1000001909",
-      "c-no-ajur": "AJUR-321"
+      "c-no-ajur": "AJUR-321",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0487",
     "fechaDocumento": "2026-09-08",
@@ -1017,7 +1029,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "101963",
       "c-hes": "1000002019",
-      "c-no-ajur": "AJUR-322"
+      "c-no-ajur": "AJUR-322",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-PRC-0488",
     "fechaDocumento": "2026-05-20",
@@ -1056,7 +1069,8 @@
     "fechaRegistro": "2026-10-27",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100234"
+      "c-codigo-de-proveedor": "100234",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0489",
     "fechaDocumento": "2026-09-03",
@@ -1102,12 +1116,12 @@
       "c-periodo-de-medicion": "2026-07",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "20400",
       "c-nro-solicitud": "3124",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0495",
     "fechaDocumento": "2026-08-30",
@@ -1152,12 +1166,12 @@
       "c-boletin-de-medicion": "2425",
       "c-periodo-de-medicion": "2026-02",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "20750",
-      "c-nro-solicitud": "3125"
+      "c-nro-solicitud": "3125",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-FSC-0496",
     "fechaDocumento": "2026-10-21",
@@ -1198,7 +1212,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "101142",
       "c-hes": "1000002362",
-      "c-no-ajur": "AJUR-326"
+      "c-no-ajur": "AJUR-326",
+      "c-proveedor": "Julio Arce"
     },
     "codigoDocumento": "DOC-PRC-0490",
     "fechaDocumento": "2026-06-19",
@@ -1243,12 +1258,12 @@
       "c-boletin-de-medicion": "2427",
       "c-periodo-de-medicion": "2026-04",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "21450",
-      "c-nro-solicitud": "3127"
+      "c-nro-solicitud": "3127",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0497",
     "fechaDocumento": "2026-05-13",
@@ -1290,7 +1305,8 @@
       "c-addenda-no": "1027",
       "c-no-ajur": "1027",
       "c-objeto": "Dato de ejemplo",
-      "c-tipo-documento": "Adenda Contractural"
+      "c-proveedor": "Rosa Villarroel",
+      "c-codigo-de-proveedor": "10028"
     },
     "codigoDocumento": "DOC-PRC-0491",
     "fechaDocumento": "2026-08-25",
@@ -1331,7 +1347,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234",
       "c-hes": "1000002595",
-      "c-no-ajur": "AJUR-329"
+      "c-no-ajur": "AJUR-329",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0492",
     "fechaDocumento": "2026-05-29",
@@ -1373,7 +1390,8 @@
       "c-addenda-no": "1029",
       "c-no-ajur": "1029",
       "c-objeto": "Dato de ejemplo",
-      "c-tipo-documento": "Adenda Contractural"
+      "c-proveedor": "Ernesto Rocha",
+      "c-codigo-de-proveedor": "10030"
     },
     "codigoDocumento": "DOC-PRC-0493",
     "fechaDocumento": "2026-06-08",
@@ -1414,7 +1432,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100587",
       "c-hes": "1000002718",
-      "c-no-ajur": "AJUR-331"
+      "c-no-ajur": "AJUR-331",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-PRC-0494",
     "fechaDocumento": "2026-08-21",
@@ -1456,7 +1475,8 @@
       "c-addenda-no": "1031",
       "c-no-ajur": "1031",
       "c-objeto": "Dato de ejemplo",
-      "c-tipo-documento": "Adenda Contractural"
+      "c-proveedor": "Rosa Villarroel",
+      "c-codigo-de-proveedor": "10032"
     },
     "codigoDocumento": "DOC-PRC-0495",
     "fechaDocumento": "2026-06-20",
@@ -1502,12 +1522,12 @@
       "c-periodo-de-medicion": "2026-08",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "23550",
       "c-nro-solicitud": "3133",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0498",
     "fechaDocumento": "2026-05-22",
@@ -1553,12 +1573,12 @@
       "c-periodo-de-medicion": "2026-09",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Producción",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "23900",
       "c-nro-solicitud": "3134",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-FSC-0499",
     "fechaDocumento": "2026-09-12",
@@ -1599,7 +1619,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234",
       "c-hes": "1000003061",
-      "c-no-ajur": "AJUR-335"
+      "c-no-ajur": "AJUR-335",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0496",
     "fechaDocumento": "2026-09-01",
@@ -1645,12 +1666,12 @@
       "c-periodo-de-medicion": "2026-10",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "24600",
       "c-nro-solicitud": "3136",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-FSC-0500",
     "fechaDocumento": "2026-05-20",
@@ -1692,7 +1713,8 @@
       "c-addenda-no": "1036",
       "c-no-ajur": "1036",
       "c-objeto": "Dato de ejemplo",
-      "c-tipo-documento": "Adenda Contractural"
+      "c-proveedor": "María Padilla",
+      "c-codigo-de-proveedor": "10037"
     },
     "codigoDocumento": "DOC-PRC-0497",
     "fechaDocumento": "2026-09-27",
@@ -1737,12 +1759,12 @@
       "c-boletin-de-medicion": "2438",
       "c-periodo-de-medicion": "2026-03",
       "c-area-solicitante": "Producción",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "25300",
-      "c-nro-solicitud": "3138"
+      "c-nro-solicitud": "3138",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0501",
     "fechaDocumento": "2026-07-29",
@@ -1787,12 +1809,12 @@
       "c-boletin-de-medicion": "2439",
       "c-periodo-de-medicion": "2026-04",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "25650",
-      "c-nro-solicitud": "3139"
+      "c-nro-solicitud": "3139",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0502",
     "fechaDocumento": "2026-03-30",
@@ -1837,12 +1859,12 @@
       "c-boletin-de-medicion": "2440",
       "c-periodo-de-medicion": "2026-05",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "26000",
-      "c-nro-solicitud": "3140"
+      "c-nro-solicitud": "3140",
+      "c-proveedor": "Julio Arce"
     },
     "codigoDocumento": "FP-REF-001",
     "fechaDocumento": "2025-12-01",
@@ -1881,7 +1903,8 @@
     "fechaRegistro": "2026-10-08",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100587"
+      "c-codigo-de-proveedor": "100587",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-PRC-0498",
     "fechaDocumento": "2025-08-21",
@@ -1922,7 +1945,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234",
       "c-hes": "1000003540",
-      "c-no-ajur": "AJUR-342"
+      "c-no-ajur": "AJUR-342",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0499",
     "fechaDocumento": "2025-12-07",
@@ -1964,7 +1988,8 @@
       "c-addenda-no": "1042",
       "c-no-ajur": "1042",
       "c-objeto": "Dato de ejemplo",
-      "c-tipo-documento": "Adenda Contractural"
+      "c-proveedor": "Rosa Villarroel",
+      "c-codigo-de-proveedor": "10043"
     },
     "codigoDocumento": "DOC-PRC-0500",
     "fechaDocumento": "2025-07-06",
@@ -2006,7 +2031,8 @@
       "c-addenda-no": "1043",
       "c-no-ajur": "1043",
       "c-objeto": "Dato de ejemplo",
-      "c-tipo-documento": "Adenda Contractural"
+      "c-proveedor": "María Padilla",
+      "c-codigo-de-proveedor": "10044"
     },
     "codigoDocumento": "DOC-PRC-0501",
     "fechaDocumento": "2025-12-24",
@@ -2045,7 +2071,8 @@
     "fechaRegistro": "2026-10-08",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100587"
+      "c-codigo-de-proveedor": "100587",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-PRC-0502",
     "fechaDocumento": "2026-03-19",
@@ -2086,7 +2113,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100587",
       "c-hes": "1000003689",
-      "c-no-ajur": "AJUR-346"
+      "c-no-ajur": "AJUR-346",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-PRC-0503",
     "fechaDocumento": "2025-09-30",
@@ -2131,12 +2159,12 @@
       "c-boletin-de-medicion": "2447",
       "c-periodo-de-medicion": "2026-12",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "28450",
-      "c-nro-solicitud": "3147"
+      "c-nro-solicitud": "3147",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-FSC-0503",
     "fechaDocumento": "2026-04-13",
@@ -2178,7 +2206,8 @@
       "c-codigo-de-proveedor": "102310",
       "c-hes": "1000003812",
       "c-addenda-no": "1",
-      "c-no-ajur": "AJUR-348"
+      "c-no-ajur": "AJUR-348",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-PRC-0504",
     "fechaDocumento": "2026-03-18",
@@ -2220,7 +2249,8 @@
       "c-addenda-no": "1048",
       "c-no-ajur": "1048",
       "c-objeto": "Dato de ejemplo",
-      "c-tipo-documento": "Adenda Contractural"
+      "c-proveedor": "Carlos Mendieta",
+      "c-codigo-de-proveedor": "10049"
     },
     "codigoDocumento": "DOC-PRC-0505",
     "fechaDocumento": "2026-03-19",
@@ -2263,8 +2293,8 @@
       "c-objeto": "Notificación de entrega de documentación",
       "c-cartas-tipo-de-proceso": "Contratación Directa",
       "c-cartas-emisor": "PEB",
-      "c-destino": "Servicios Andinos de Ingeniería S.R.L.",
-      "c-refgestion": "RGT-350"
+      "c-destino": "Contratista / Proveedor",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-PRC-0506",
     "fechaDocumento": "2026-02-03",
@@ -2309,12 +2339,12 @@
       "c-boletin-de-medicion": "2451",
       "c-periodo-de-medicion": "2026-04",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "29850",
-      "c-nro-solicitud": "3151"
+      "c-nro-solicitud": "3151",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0504",
     "fechaDocumento": "2026-03-29",
@@ -2359,12 +2389,12 @@
       "c-boletin-de-medicion": "2452",
       "c-periodo-de-medicion": "2026-05",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "30200",
-      "c-nro-solicitud": "3152"
+      "c-nro-solicitud": "3152",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0505",
     "fechaDocumento": "2025-11-14",
@@ -2405,7 +2435,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "101963",
       "c-hes": "1000003974",
-      "c-no-ajur": "AJUR-353"
+      "c-no-ajur": "AJUR-353",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-PRC-0507",
     "fechaDocumento": "2025-09-29",
@@ -2450,12 +2481,12 @@
       "c-boletin-de-medicion": "2454",
       "c-periodo-de-medicion": "2026-07",
       "c-area-solicitante": "Producción",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "30900",
-      "c-nro-solicitud": "3154"
+      "c-nro-solicitud": "3154",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0506",
     "fechaDocumento": "2026-09-16",
@@ -2496,7 +2527,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "101142",
       "c-hes": "1000004097",
-      "c-no-ajur": "AJUR-355"
+      "c-no-ajur": "AJUR-355",
+      "c-proveedor": "Julio Arce"
     },
     "codigoDocumento": "DOC-PRC-0508",
     "fechaDocumento": "2026-03-23",
@@ -2541,12 +2573,12 @@
       "c-boletin-de-medicion": "2456",
       "c-periodo-de-medicion": "2026-09",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "31600",
-      "c-nro-solicitud": "3156"
+      "c-nro-solicitud": "3156",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0507",
     "fechaDocumento": "2026-01-20",
@@ -2589,8 +2621,8 @@
       "c-objeto": "Notificación de entrega de documentación",
       "c-cartas-tipo-de-proceso": "Contratación Directa",
       "c-cartas-emisor": "PEB",
-      "c-destino": "Servicios Andinos de Ingeniería S.R.L.",
-      "c-refgestion": "RGT-357"
+      "c-destino": "Contratista / Proveedor",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-PRC-0509",
     "fechaDocumento": "2026-08-26",
@@ -2633,8 +2665,8 @@
       "c-objeto": "Notificación de entrega de documentación",
       "c-cartas-tipo-de-proceso": "Contratación Directa",
       "c-cartas-emisor": "PEB",
-      "c-destino": "Inspecciones Técnicas Sucre S.R.L.",
-      "c-refgestion": "RGT-358"
+      "c-destino": "Contratista / Proveedor",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-PRC-0510",
     "fechaDocumento": "2025-11-30",
@@ -2675,7 +2707,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234",
       "c-hes": "1000004343",
-      "c-no-ajur": "AJUR-359"
+      "c-no-ajur": "AJUR-359",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0511",
     "fechaDocumento": "2026-08-07",
@@ -2714,7 +2747,8 @@
     "fechaRegistro": "2026-10-08",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100234"
+      "c-codigo-de-proveedor": "100234",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0512",
     "fechaDocumento": "2026-05-22",
@@ -2759,12 +2793,12 @@
       "c-boletin-de-medicion": "2461",
       "c-periodo-de-medicion": "2026-02",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "33350",
-      "c-nro-solicitud": "3161"
+      "c-nro-solicitud": "3161",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0508",
     "fechaDocumento": "2020-11-20",
@@ -2932,12 +2966,12 @@
       "c-boletin-de-medicion": "2465",
       "c-periodo-de-medicion": "2026-06",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "34750",
-      "c-nro-solicitud": "3165"
+      "c-nro-solicitud": "3165",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-FSC-0509",
     "fechaDocumento": "2020-11-26",
@@ -3105,12 +3139,12 @@
       "c-boletin-de-medicion": "2469",
       "c-periodo-de-medicion": "2026-10",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "36150",
-      "c-nro-solicitud": "3169"
+      "c-nro-solicitud": "3169",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0510",
     "fechaDocumento": "2026-06-24",
@@ -3196,12 +3230,12 @@
       "c-boletin-de-medicion": "2471",
       "c-periodo-de-medicion": "2026-12",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "36850",
-      "c-nro-solicitud": "3171"
+      "c-nro-solicitud": "3171",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0511",
     "fechaDocumento": "2025-07-11",
@@ -3246,12 +3280,12 @@
       "c-boletin-de-medicion": "2472",
       "c-periodo-de-medicion": "2026-01",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "37200",
-      "c-nro-solicitud": "3172"
+      "c-nro-solicitud": "3172",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-FSC-0512",
     "fechaDocumento": "2025-07-25",
@@ -3296,12 +3330,12 @@
       "c-boletin-de-medicion": "2473",
       "c-periodo-de-medicion": "2026-02",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "37550",
-      "c-nro-solicitud": "3173"
+      "c-nro-solicitud": "3173",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-FSC-0513",
     "fechaDocumento": "2025-06-20",
@@ -3340,7 +3374,8 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "101142"
+      "c-codigo-de-proveedor": "101142",
+      "c-proveedor": "Julio Arce"
     },
     "codigoDocumento": "DOC-PRC-0513",
     "fechaDocumento": "2025-08-13",
@@ -3461,7 +3496,8 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100234"
+      "c-codigo-de-proveedor": "100234",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0514",
     "fechaDocumento": "2025-12-17",
@@ -3543,7 +3579,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "101963",
       "c-hes": "1000004700",
-      "c-no-ajur": "AJUR-379"
+      "c-no-ajur": "AJUR-379",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "PC-REF-007",
     "fechaDocumento": "2025-07-10",
@@ -3588,12 +3625,12 @@
       "c-boletin-de-medicion": "2480",
       "c-periodo-de-medicion": "2026-09",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "40000",
-      "c-nro-solicitud": "3180"
+      "c-nro-solicitud": "3180",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0514",
     "fechaDocumento": "2026-07-21",
@@ -3638,12 +3675,12 @@
       "c-boletin-de-medicion": "2481",
       "c-periodo-de-medicion": "2026-10",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "40350",
-      "c-nro-solicitud": "3181"
+      "c-nro-solicitud": "3181",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-FSC-0515",
     "fechaDocumento": "2026-01-24",
@@ -3682,7 +3719,8 @@
     "fechaRegistro": "2026-08-14",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100234"
+      "c-codigo-de-proveedor": "100234",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0515",
     "fechaDocumento": "2025-12-16",
@@ -3728,12 +3766,12 @@
       "c-periodo-de-medicion": "2026-11",
       "c-respaldos-adjuntos": "true",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-clasificacion": "Ordinaria",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "41050",
       "c-nro-solicitud": "3183",
-      "c-firma-de-fiscal-de-campo-peb": "true"
+      "c-firma-de-fiscal-de-campo-peb": "true",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-FSC-0516",
     "fechaDocumento": "2026-01-01",
@@ -3773,14 +3811,11 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-objeto": "Respuesta a consulta de fiscalización",
-      "c-nivel-ptd": "Nivel 1 — Público Interno",
       "c-tipo-de-proceso": "Contratación Directa",
       "c-emisor": "PEB",
       "c-destino": "Interno PEB",
-      "c-refgestion": "384",
-      "c-recepcion-codigo-cite-comep-guia-de-remesas": "CITE-2184",
-      "c-volumen-tomo": "1",
-      "c-nro-solicitud": "355"
+      "c-nro-solicitud": "355",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-COR-0481",
     "fechaDocumento": "2026-07-21",
@@ -3821,7 +3856,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "100234",
       "c-hes": "1000005263",
-      "c-no-ajur": "AJUR-385"
+      "c-no-ajur": "AJUR-385",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0516",
     "fechaDocumento": "2026-07-25",
@@ -3862,7 +3898,8 @@
     "valoresCampos": {
       "c-codigo-de-proveedor": "101963",
       "c-hes": "1000005373",
-      "c-no-ajur": "AJUR-386"
+      "c-no-ajur": "AJUR-386",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-PRC-0517",
     "fechaDocumento": "2026-02-17",
@@ -3943,7 +3980,8 @@
     "fechaRegistro": "2026-08-14",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100234"
+      "c-codigo-de-proveedor": "100234",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0518",
     "fechaDocumento": "2025-11-03",
@@ -3982,7 +4020,8 @@
     "fechaRegistro": "2026-08-14",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100234"
+      "c-codigo-de-proveedor": "100234",
+      "c-proveedor": "Carlos Mendieta"
     },
     "codigoDocumento": "DOC-PRC-0519",
     "fechaDocumento": "2026-04-10",
@@ -4021,7 +4060,8 @@
     "fechaRegistro": "2026-08-14",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "100587"
+      "c-codigo-de-proveedor": "100587",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-PRC-0520",
     "fechaDocumento": "2026-03-26",
@@ -4066,12 +4106,12 @@
       "c-boletin-de-medicion": "2491",
       "c-periodo-de-medicion": "2026-08",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "43850",
-      "c-nro-solicitud": "3191"
+      "c-nro-solicitud": "3191",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-FSC-0517",
     "fechaDocumento": "2025-09-21",
@@ -4116,12 +4156,12 @@
       "c-boletin-de-medicion": "2492",
       "c-periodo-de-medicion": "2026-09",
       "c-area-solicitante": "Mantenimiento",
-      "c-clasificacion": "Servicio",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "44200",
-      "c-nro-solicitud": "3192"
+      "c-nro-solicitud": "3192",
+      "c-proveedor": "María Padilla"
     },
     "codigoDocumento": "DOC-FSC-0518",
     "fechaDocumento": "2025-06-16",
@@ -4161,14 +4201,11 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-objeto": "Respuesta a consulta de fiscalización",
-      "c-nivel-ptd": "Nivel 1 — Público Interno",
       "c-tipo-de-proceso": "Contratación Directa",
       "c-emisor": "PEB",
       "c-destino": "Interno PEB",
-      "c-refgestion": "383",
-      "c-recepcion-codigo-cite-comep-guia-de-remesas": "CITE-2193",
-      "c-volumen-tomo": "1",
-      "c-nro-solicitud": "355"
+      "c-nro-solicitud": "355",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-COR-0482",
     "fechaDocumento": "2026-01-06",
@@ -4207,7 +4244,8 @@
     "fechaRegistro": "2026-08-14",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-codigo-de-proveedor": "102310"
+      "c-codigo-de-proveedor": "102310",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-PRC-0521",
     "fechaDocumento": "2025-12-23",
@@ -4252,12 +4290,12 @@
       "c-boletin-de-medicion": "2495",
       "c-periodo-de-medicion": "2026-12",
       "c-area-solicitante": "Ingeniería",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "45250",
-      "c-nro-solicitud": "3195"
+      "c-nro-solicitud": "3195",
+      "c-proveedor": "Rosa Villarroel"
     },
     "codigoDocumento": "DOC-FSC-0519",
     "fechaDocumento": "2026-03-14",
@@ -4344,12 +4382,12 @@
       "c-boletin-de-medicion": "2497",
       "c-periodo-de-medicion": "2026-02",
       "c-area-solicitante": "Operaciones",
-      "c-clasificacion": "Material",
-      "c-evidencias-informe-tecnico-resumenes-de-actividades": "true",
+      "c-clasificacion": "Ordinaria",
       "c-respaldos-adjuntos": "true",
-      "c-firma-de-fiscal-de-ypfb": "Firmado",
+      "c-firma-de-fiscal-de-ypfb": "true",
       "c-monto": "45950",
-      "c-nro-solicitud": "3197"
+      "c-nro-solicitud": "3197",
+      "c-proveedor": "Ernesto Rocha"
     },
     "codigoDocumento": "DOC-FSC-0520",
     "fechaDocumento": "2025-08-03",
@@ -4389,14 +4427,11 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-objeto": "Respuesta a consulta de fiscalización",
-      "c-nivel-ptd": "Nivel 1 — Público Interno",
       "c-tipo-de-proceso": "Contratación Directa",
       "c-emisor": "PEB",
       "c-destino": "Interno PEB",
-      "c-refgestion": "388",
-      "c-recepcion-codigo-cite-comep-guia-de-remesas": "CITE-2198",
-      "c-volumen-tomo": "1",
-      "c-nro-solicitud": "355"
+      "c-nro-solicitud": "355",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-COR-0483",
     "fechaDocumento": "2026-06-03",
@@ -4436,8 +4471,8 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-nro-solicitud": "1098",
-      "c-descripcion": "Dato de ejemplo",
-      "c-refgestion": "1098"
+      "c-objeto": "Dato de ejemplo",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-ITE-0481",
     "fechaDocumento": "2012-01-10",
@@ -4477,8 +4512,8 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-nro-solicitud": "1099",
-      "c-descripcion": "Dato de ejemplo",
-      "c-refgestion": "1099"
+      "c-objeto": "Dato de ejemplo",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-ITE-0482",
     "fechaDocumento": "2025-05-08",
@@ -4518,8 +4553,8 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-nro-solicitud": "1100",
-      "c-descripcion": "Dato de ejemplo",
-      "c-refgestion": "1100"
+      "c-objeto": "Dato de ejemplo",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-ITE-0483",
     "fechaDocumento": "2025-10-22",
@@ -4559,8 +4594,8 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-nro-solicitud": "1101",
-      "c-descripcion": "Dato de ejemplo",
-      "c-refgestion": "1101"
+      "c-objeto": "Dato de ejemplo",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-ITE-0484",
     "fechaDocumento": "2025-08-11",
@@ -4600,8 +4635,8 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-nro-solicitud": "1102",
-      "c-descripcion": "Dato de ejemplo",
-      "c-refgestion": "1102"
+      "c-objeto": "Dato de ejemplo",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-ITE-0485",
     "fechaDocumento": "2025-05-27",
@@ -4641,8 +4676,8 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-nro-solicitud": "1103",
-      "c-descripcion": "Dato de ejemplo",
-      "c-refgestion": "1103"
+      "c-objeto": "Dato de ejemplo",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-ITE-0486",
     "fechaDocumento": "2025-05-10",
@@ -4682,8 +4717,8 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-nro-solicitud": "1104",
-      "c-descripcion": "Dato de ejemplo",
-      "c-refgestion": "1104"
+      "c-objeto": "Dato de ejemplo",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-ITE-0487",
     "fechaDocumento": "2025-08-07",
@@ -4723,8 +4758,8 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-nro-solicitud": "1105",
-      "c-descripcion": "Dato de ejemplo",
-      "c-refgestion": "1105"
+      "c-objeto": "Dato de ejemplo",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-ITE-0488",
     "fechaDocumento": "2025-05-02",
@@ -4764,8 +4799,8 @@
     "documentoPadreId": null,
     "valoresCampos": {
       "c-nro-solicitud": "1106",
-      "c-descripcion": "Dato de ejemplo",
-      "c-refgestion": "1106"
+      "c-objeto": "Dato de ejemplo",
+      "c-gestion": "2026"
     },
     "codigoDocumento": "DOC-ITE-0489",
     "fechaDocumento": "2025-10-04",
@@ -4807,8 +4842,8 @@
       "c-addenda-no": "475",
       "c-codigo-de-proveedor": "476",
       "c-no-ajur": "478",
-      "c-nro-solicitud": "20260141",
-      "c-objeto": "Anexo Revisión de Tarifas Servicio Transporte"
+      "c-objeto": "Anexo Revisión de Tarifas Servicio Transporte",
+      "c-proveedor": "Contacto de ejemplo"
     },
     "codigoDocumento": "DOC-PRC-0522",
     "fechaDocumento": null,

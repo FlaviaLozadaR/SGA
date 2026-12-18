@@ -66,6 +66,8 @@ api.MapGet("/tipos/{id}/campos", (Registro r, string id) => r.CamposDelTipo(id))
 // Sin inicio de sesión todavía: quién hace la acción llega en la cabecera X-Usuario.
 static string? Quien(HttpRequest r) => r.Headers["X-Usuario"].FirstOrDefault();
 
+api.MapPost("/solicitudes", (Flujo f, HttpRequest r, NuevaSolicitud nueva) => Results.Json(f.Crear(Quien(r), nueva), statusCode: StatusCodes.Status201Created));
+api.MapPost("/solicitudes/{id}/cancelar", (Flujo f, HttpRequest r, string id, string? motivo) => f.Cancelar(id, Quien(r), motivo));
 api.MapPost("/solicitudes/{id}/recibir", (Flujo f, HttpRequest r, string id, string? ubicacion) => f.Recibir(id, Quien(r), ubicacion));
 api.MapPost("/solicitudes/{id}/asignar", (Flujo f, HttpRequest r, string id, string? responsableId) => f.Asignar(id, Quien(r), responsableId));
 api.MapPost("/solicitudes/{id}/devolver-a-produccion", (Flujo f, HttpRequest r, string id, string? motivo) => f.DevolverAProduccion(id, Quien(r), motivo));
@@ -88,3 +90,6 @@ api.MapPost("/restablecer", (Almacen a) =>
 });
 
 app.Run();
+
+// Para que las pruebas automáticas puedan arrancar la API completa.
+public partial class Program;

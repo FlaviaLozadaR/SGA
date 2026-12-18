@@ -72,14 +72,14 @@ describe('campos del catálogo real', () => {
       'contratoMarco',
       'valoresCampos.c-hes',
       'valoresCampos.c-no-ajur',
-      'proveedorId',
+      'valoresCampos.c-proveedor',
       'numeroPedido',
     ])
     expect(real('td-anexos-procesos').find((d) => d.clave === 'numeroPedido')).toMatchObject({ etiqueta: 'Solicitud de Pedido', obligatorio: true, control: 'numero' })
   })
 
   it('el proveedor es el mismo selector en todos los tipos que lo tienen', () => {
-    for (const id of ['td-anexos-procesos', 'td-contrato-sap']) {
+    for (const id of ['td-reportes']) {
       expect(real(id).find((d) => d.clave === 'proveedorId'), id).toMatchObject({ etiqueta: 'Proveedor', control: 'proveedor' })
     }
   })
@@ -107,7 +107,7 @@ describe('campos del catálogo real', () => {
 
   it('un documento ya guardado conserva sus valores, también un «Sí»', () => {
     const valores = datosAValores({
-      datos: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-contrato-sap', seDigitaliza: true, seEscanea: false, valoresCampos: { 'c-codigo-de-proveedor': '100234' } },
+      datos: { gerenciaId: 'g-mant', tipoDocumentalId: 'td-contrato-sap', seDigitaliza: true, seEscanea: false, valoresCampos: { 'c-codigo-de-proveedor': '100234', 'c-proveedor': 'Proveedor de prueba' } },
       caja: null,
       tipoContenedorPorDefecto: 'Carpeta',
       descriptores: real('td-contrato-sap'),
@@ -148,7 +148,7 @@ describe('cambiar de tipo documental', () => {
       ...vacios,
       numeroPedido: '4500123456',
       proveedorId: 'pr-1',
-      valoresCampos: { 'c-hes': '1000001909', 'c-no-ajur': '', 'c-addenda-no': '' },
+      valoresCampos: { 'c-hes': '1000001909', 'c-no-ajur': '', 'c-addenda-no': '', 'c-proveedor': 'Acme' },
     })
     expect(plan.perdidos).toEqual(['HES', 'Proveedor', 'Solicitud de Pedido'])
     expect(plan.vaciar).toHaveLength(7) // los 7 campos de Anexos Procesos salen

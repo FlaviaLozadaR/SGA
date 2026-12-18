@@ -73,7 +73,7 @@ function contrato(cajaId: string, extra: Partial<DatosDocumento> = {}): DatosDoc
     proveedorId: 'pr-1',
     fechaInicio: null,
     fechaFinal: null,
-    valoresCampos: { 'c-codigo-de-proveedor': '100234' },
+    valoresCampos: { 'c-codigo-de-proveedor': '100234', 'c-proveedor': 'Proveedor de prueba' },
     tema: null,
     formato: 'fisico',
     nivelSeguridad: 'corporativa',
@@ -299,12 +299,12 @@ describe('guardar un borrador', () => {
   it('limpia espacios y descarta los campos que el tipo no pide', async () => {
     const { servicios, caja } = await conCaja()
     const creado = await servicios.documentos.guardar(
-      contrato(caja.id, { titulo: '  Con espacios  ', folio: '   ', valoresCampos: { 'c-codigo-de-proveedor': ' 100234 ', 'c-matricula': 'F-1', 'c-hes': '' } }),
+      contrato(caja.id, { titulo: '  Con espacios  ', folio: '   ', valoresCampos: { 'c-codigo-de-proveedor': ' 100234 ', 'c-proveedor': ' Proveedor de prueba ', 'c-matricula': 'F-1', 'c-hes': '' } }),
       DANIELA,
     )
     expect(creado.titulo).toBe('Con espacios')
     expect(creado.folio).toBeNull()
-    expect(creado.valoresCampos).toEqual({ 'c-codigo-de-proveedor': '100234' })
+    expect(creado.valoresCampos).toEqual({ 'c-codigo-de-proveedor': '100234', 'c-proveedor': 'Proveedor de prueba' })
   })
 
   it('rechaza lo que no existe o no corresponde, sin dejar rastro', async () => {
@@ -313,7 +313,7 @@ describe('guardar un borrador', () => {
     const documentos = (await listarTodo(servicios.documentos)).length
     const casos: [Partial<DatosDocumento>, RegExp][] = [
       [{ gerenciaId: 'g-no-existe' }, /gerencia/],
-      [{ proveedorId: 'pr-no-existe' }, /proveedor/],
+      [{ proveedorId: 'pr-no-existe', tipoDocumentalId: 'td-reportes' }, /proveedor/],
       [{ cajaId: 'cx-no-existe' }, /caja indicada no existe/],
       [{ cajaId: 'cx-405' }, /otra gerencia/],
       [{ tipoDocumentalId: 'td-inventado' }, /tipo documental/],
@@ -659,7 +659,7 @@ describe('posibles duplicados', () => {
   it('registrar pide el motivo y lo guarda; sin duplicado, no lo guarda', async () => {
     const servicios = serviciosDePrueba(datos)
     const caja = await servicios.cajas.crear(CAJA_MANT, { usuarioId: 'u-lucia', rol: 'colaborador' as const })
-    const base = { ...comoExistente(), cajaId: caja.id, gerenciaId: 'g-mant', titulo: 'Pedido repetido', valoresCampos: { 'c-codigo-de-proveedor': '100234' } }
+    const base = { ...comoExistente(), cajaId: caja.id, gerenciaId: 'g-mant', titulo: 'Pedido repetido', valoresCampos: { 'c-codigo-de-proveedor': '100234', 'c-proveedor': 'Proveedor de prueba' } }
     expect((await servicios.documentos.buscarDuplicados(base)).length).toBeGreaterThan(0)
 
     const sinMotivo = await rechazo(servicios.documentos.registrar(base, DANIELA))

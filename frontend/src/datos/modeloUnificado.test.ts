@@ -25,7 +25,7 @@ describe('modelo unificado: catálogos, campos y tipos', () => {
     const claves = datos.campos.map((c) => `${c.catalogoId}|${c.nombre.toLowerCase()}`)
     // Repetidos conocidos del catálogo de hoy (Administración Tributaria y Cartas tienen su propia copia): se unen al refactorizarlo.
     const repetidos = claves.filter((c, i) => claves.indexOf(c) !== i).map((c) => c.split('|')[1])
-    expect(repetidos.sort()).toEqual(['bloque', 'emisor', 'sociedad', 'sociedad', 'tipo de proceso'])
+    expect(repetidos.sort()).toEqual(['bloque', 'emisor', 'sociedad', 'tipo de proceso'])
     const matriculas = datos.campos.filter((c) => c.nombre === 'Matrícula').map((c) => catalogoDe(c.catalogoId))
     expect(matriculas.sort()).toEqual(['CSMS Salud'])
   })
@@ -77,9 +77,9 @@ describe('«Tipos que lo usan» y «Documentos» se calculan', () => {
   })
 
   it('coinciden con los tipos y los documentos de los datos', () => {
-    const nivel = vista.find((c) => c.id === 'c-nivel-ptd')!
-    expect(nivel.tiposQueLoUsan).toBe(datos.tiposDocumentales.filter((t) => t.campos.some((c) => c.campoId === 'c-nivel-ptd')).length)
-    expect(nivel.documentos).toBe(datos.documentos.filter((d) => (d.valoresCampos['c-nivel-ptd'] ?? '').trim() !== '').length)
+    const nivel = vista.find((c) => c.id === 'c-gestion')!
+    expect(nivel.tiposQueLoUsan).toBe(datos.tiposDocumentales.filter((t) => t.campos.some((c) => c.campoId === 'c-gestion')).length)
+    expect(nivel.documentos).toBe(datos.documentos.filter((d) => (d.valoresCampos['c-gestion'] ?? '').trim() !== '').length)
     expect(nivel.tiposQueLoUsan).toBeGreaterThan(1)
     expect(nivel.documentos).toBeGreaterThan(0)
   })

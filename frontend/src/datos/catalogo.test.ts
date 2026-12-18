@@ -106,7 +106,7 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
   })
 
   it('Contrato Jurídico: sin Addendas No., Anulado ni Contrato Jurídico', () => {
-    expect(etiquetasDe('td-contrato-juridico')).toEqual(['Addenda No.', 'Código de Proveedor', 'Contrato Marco/Pedido', 'No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor', 'Solicitud de Pedido'])
+    expect(etiquetasDe('td-contrato-juridico')).toEqual(['Addenda No.', 'Código de Proveedor', 'Contrato Marco/Pedido', 'No. AJUR', 'Objeto', 'Proveedor', 'Solicitud de Pedido'])
   })
 
   it('Documentos Técnicos: sin los campos de obra y equipo ni RefGerencia, como en el mockup', () => {
@@ -155,12 +155,12 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
     })
     expect(tipoPor('td-libro-contable').campos.find((c) => c.etiqueta === 'Libro Contable')).toMatchObject({
       control: 'lista',
-      opciones: ['Libro Diario', 'Libro Mayor', 'Libro de compras IVA', 'Libro de ventas IVA'],
+      opciones: ['Libro Diario', 'Libro Mayor', 'Libro de Compras IVA', 'Libro de Ventas IVA'],
     })
     expect(tipoPor('td-libro-contable').campos.find((c) => c.etiqueta === 'Sociedad')).toMatchObject({
-      id: 'administracion-tributaria-sociedad',
+      id: 'financiera-sociedad',
       control: 'lista',
-      opciones: ['PEB', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
     })
 
     const otroTipo = { id: 'td-prueba-bloque', nombre: 'Otro tipo', campos: [{ etiqueta: 'Bloque', control: 'texto' as const }] }
@@ -196,7 +196,7 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
     const libro = descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === 'td-libro-contable'), datos.campos)
     expect(libro.find((d) => d.etiqueta === 'Libro Contable')).toMatchObject({
       control: 'lista',
-      opciones: ['Libro Diario', 'Libro Mayor', 'Libro de compras IVA', 'Libro de ventas IVA'],
+      opciones: ['Libro Diario', 'Libro Mayor', 'Libro de Compras IVA', 'Libro de Ventas IVA'],
     })
     expect(
       datos.documentos
@@ -212,15 +212,15 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
 /** Los campos con asterisco del mockup, por subtipo: sin ellos no se puede guardar el documento. */
 const OBLIGATORIOS_DEL_MOCKUP: Record<string, string[]> = {
   'td-estados-financieros': ['Objeto', 'Gestión', 'Sociedad'],
-  'td-libro-contable': ['Ejercicio', 'Libro Contable', 'Periodo - Mes', 'Sociedad'],
-  'td-contrato-juridico': ['Código de Proveedor', 'Contrato Marco/Pedido', 'No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor'],
+  'td-libro-contable': ['Gestión', 'Libro Contable', 'Período - Mes', 'Sociedad'],
+  'td-contrato-juridico': ['Código de Proveedor', 'Contrato Marco/Pedido', 'No. AJUR', 'Objeto', 'Proveedor'],
   'td-contrato-sap': ['Código de Proveedor', 'Contrato Marco/Pedido', 'Proveedor', 'Solicitud de Pedido'],
   'td-respaldos-magneticos': ['Bloque', 'Referencia', 'RefGestión', 'Sociedad'],
   'td-anexos-procesos': ['Código de Proveedor', 'Contrato Marco/Pedido', 'Proveedor', 'Solicitud de Pedido'],
-  'td-cartas': ['Contrato Marco/Pedido', 'Destino', 'Emisor', 'Objeto', 'Recepción: Código, Cite, COMEP, Guía de remesas', 'RefGestión', 'Tipo de Proceso'],
-  'td-respaldos-adenda': ['Addenda No.', 'Contrato Marco/Pedido', 'No. AJUR', 'Objeto', 'Proveedor', 'Tipo documento'],
+  'td-cartas': ['Contrato Marco/Pedido', 'Destino', 'Emisor', 'Objeto', 'Recepción: Código, Cite, COMEP, Guía de remesas', 'Gestión', 'Tipo de Proceso'],
+  'td-respaldos-adenda': ['Addenda No.', 'Contrato Marco/Pedido', 'No. AJUR', 'Objeto', 'Código de Proveedor', 'Proveedor'],
   'td-documentos-tecnicos': ['Nro. Solicitud', 'Objeto', 'RefGestión', 'Tipo de Documento Técnico'],
-  'td-informacion-administrativa': ['Descripción', 'Fecha Inicio', 'Nro. Solicitud', 'RefGestión'],
+  'td-informacion-administrativa': ['Objeto', 'Fecha Inicio', 'Nro. Solicitud', 'Gestión'],
   'td-informacion-tecnica': ['Nro. Solicitud', 'Objeto', 'RefGestión'],
   'td-documentos-sms': ['Responsable/Gestor (Nombres y Apellidos)'],
   'td-reportes': ['Fecha Inicio', 'Nivel PTD', 'Nro. Solicitud', 'Objeto', 'RefGestión', 'Reporte Diario o Resumen Mensual', 'Tipo de Reporte Diario'],
@@ -232,8 +232,8 @@ describe('los obligatorios que muestra el mockup', () => {
   })
 
   it('los campos de cada subtipo son los del mockup, en su orden', () => {
-    expect(etiquetasDe('td-cartas')).toEqual(['Contrato Marco/Pedido', 'Destino', 'Emisor', 'Objeto', 'Recepción: Código, Cite, COMEP, Guía de remesas', 'RefGestión', 'Solicitud de Pedido', 'Tipo de Proceso'])
-    expect(etiquetasDe('td-libro-contable')).toEqual(['Ejercicio', 'Libro Contable', 'Periodo - Mes', 'Sociedad', 'Volumen/Tomo'])
+    expect(etiquetasDe('td-cartas')).toEqual(['Contrato Marco/Pedido', 'Destino', 'Emisor', 'Objeto', 'Recepción: Código, Cite, COMEP, Guía de remesas', 'Gestión', 'Solicitud de Pedido', 'Tipo de Proceso'])
+    expect(etiquetasDe('td-libro-contable')).toEqual(['Gestión', 'Libro Contable', 'Período - Mes', 'Sociedad', 'Volumen/Tomo'])
     expect(etiquetasDe('td-informacion-tecnica')).toEqual(['No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor', 'RefGestión'])
     expect(etiquetasDe('td-documentos-sms')).toEqual(['Responsable/Gestor (Nombres y Apellidos)'])
   })
@@ -262,19 +262,11 @@ describe('los obligatorios que muestra el mockup', () => {
   it('Cartas y Respaldos Adenda muestran sus opciones de lista solicitadas', () => {
     const tipoDeProceso = descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === 'td-cartas'), datos.campos)
       .find((campo) => campo.etiqueta === 'Tipo de Proceso')
-    const tipoDocumento = descriptoresDelTipo(
-      datos.tiposDocumentales.find((t) => t.id === 'td-respaldos-adenda'),
-      datos.campos,
-    ).find((campo) => campo.etiqueta === 'Tipo documento')
 
     expect(tipoDeProceso).toMatchObject({
       clave: 'valoresCampos.c-cartas-tipo-de-proceso',
       control: 'lista',
       opciones: ['Licitación Pública', 'Contratación Directa', 'Concurso de Precios', 'Adenda'],
-    })
-    expect(tipoDocumento).toMatchObject({
-      control: 'lista',
-      opciones: ['Adenda Contractural', 'Justificativo Técnico', 'Boleta de Garantía', 'Anexo Legal'],
     })
   })
 })
@@ -282,7 +274,7 @@ describe('los obligatorios que muestra el mockup', () => {
 describe('cómo se arman los campos', () => {
   it('el proveedor es el mismo selector en todos los tipos que lo tienen', () => {
     // Financiera y Contable (Estados Financieros y Asiento Contable) lo pide como texto libre, tal como lo definió el cliente.
-    const conProveedor = catalogo.tipos.filter((t) => t.grupo !== 'Financiera y Contable' && t.campos.some((c) => c.etiqueta === 'Proveedor'))
+    const conProveedor = catalogo.tipos.filter((t) => t.grupo !== 'Financiera y Contable' && !['td-contrato-juridico', 'td-contrato-sap', 'td-fiscalizacion-de-contrato', 'td-anexos-procesos', 'td-respaldos-adenda', 'td-informacion-administrativa', 'td-respaldos-magneticos-principal'].includes(t.id) && t.campos.some((c) => c.etiqueta === 'Proveedor'))
     expect(conProveedor.length).toBeGreaterThan(3)
     for (const tipo of conProveedor) expect(tipo.campos.find((c) => c.etiqueta === 'Proveedor'), tipo.nombre).toMatchObject({ control: 'proveedor', base: 'proveedorId' })
   })
@@ -311,7 +303,7 @@ describe('cómo se arman los campos', () => {
     const libro = datos.campos.find((c) => c.id === idDeCampo('Libro Contable'))!
     expect(libro).toMatchObject({
       tipoDato: 'L',
-      opciones: ['Libro Diario', 'Libro Mayor', 'Libro de compras IVA', 'Libro de ventas IVA'],
+      opciones: ['Libro Diario', 'Libro Mayor', 'Libro de Compras IVA', 'Libro de Ventas IVA'],
     })
   })
 

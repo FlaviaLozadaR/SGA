@@ -76,12 +76,11 @@ Se hicieron a mano: unas con la página de prueba (en el navegador) y otras con 
 | Backend | Los niveles de seguridad estaban mal escritos y todo documento salía «Elige el nivel de seguridad». Se comparó con `NIVELES_SEGURIDAD` del frontend | Corregido |
 | Backend | La página de prueba intentaba guardar datos también en documentos que no se pueden editar (observados por imagen) y mostraba un error | Corregido |
 | Backend | Al enviar el resto de una solicitud a Calidad, el documento ya archivado volvía a Calidad | Corregido |
-| **Frontend** | **El mismo fallo: al archivar un documento solo y después enviar el resto a Calidad sin marcar documentos, el archivado vuelve a Calidad** (`enviarACalidad` en `servicios/mock/solicitudes.ts` toma todos los documentos no anulados). Se comprobó con una prueba temporal (`frontend/src/modulos/administracion/ver-fallo.tmp.test.ts`, se puede borrar) | **Sin arreglar: falta decidir** |
+| **Frontend** | **El mismo fallo: al archivar un documento solo y después enviar el resto a Calidad sin marcar documentos, el archivado vuelve a Calidad** (`enviarACalidad` en `servicios/mock/solicitudes.ts` toma todos los documentos no anulados). | **Sin arreglar: falta decidir** |
 
 ## Lo que falta (todo existe en el frontend)
 
 ### Solicitudes
-- Crear la solicitud (Nueva entrega) y cancelarla (se anulan sus borradores).
 - Datos de la recolección física: quién recogió, cuándo, observación; cambiar la ubicación.
 - Observaciones, tiempos estándar y fijar el estándar.
 - Corregir la cantidad de documentos, el folio de una solicitud digital y la fecha de recolección.
@@ -110,10 +109,14 @@ Se hicieron a mano: unas con la página de prueba (en el navegador) y otras con 
 - Inicio de sesión y permisos de verdad.
 - Base de datos (SQL Server): se reemplaza `Almacen.cs`.
 - Guardar los archivos PDF.
-- Pruebas automáticas del backend; hoy todas son a mano.
+- Pruebas automáticas: ya existen para el flujo, crear y cancelar solicitudes (`backend/Pruebas/`); faltan las de lo que se vaya agregando.
 - Cómo se maneja el cambio de las reglas (`backend/Flujo.cs`, `Revision.cs`, `Registro.cs`, `Reparto.cs`) cuando cambie el frontend.
 
-## Cómo repetir las pruebas
+## Pruebas automáticas
+
+`backend/Pruebas/` (xUnit) arranca la API entera sobre una copia temporal de `backend/datos/`; no toca `datos-locales/`. Desde `backend/Pruebas/`: `dotnet test`. Cubren las reglas de pasar de etapa (permisos, cantidad exacta, motivos, historial, que un rechazo no deje rastro), crear solicitudes (estado inicial por rol, código por año, datos malos) y cancelarlas (motivo, borradores anulados, quién puede).
+
+## Cómo repetir las pruebas a mano
 
 1. Arrancar el backend (ver [backend/README.md](../backend/README.md)) y abrir <http://localhost:5100>.
 2. Elegir con quién se actúa («Estoy actuando como») y abrir una solicitud.

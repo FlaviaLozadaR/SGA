@@ -12,6 +12,10 @@ dotnet run
 
 Abrir <http://localhost:5100>: hay una página de prueba para pasar solicitudes de etapa.
 
+## Probarlo
+
+Desde `Pruebas/`: `dotnet test` (usa una copia temporal de `datos/`).
+
 ## Qué hace
 
 | Pedido | Para qué |
@@ -27,6 +31,8 @@ Abrir <http://localhost:5100>: hay una página de prueba para pasar solicitudes 
 | `POST /api/solicitudes/{id}/enviar-al-archivo?responsableId=` | Digitalización → Archivo Intermedio |
 | `POST /api/documentos/{id}/datos` | Guarda `nivelSeguridad`, `folio`, `caja` y `contenedor` (cosido); todos opcionales |
 | `GET /api/solicitudes/{id}/que-falta` | Lo que le falta para el siguiente paso |
+| `POST /api/solicitudes` (cuerpo JSON) | Nueva entrega: crea la solicitud (estado inicial según el rol y el formato) |
+| `POST /api/solicitudes/{id}/cancelar?motivo=` | Cancela (con documentos solo si todos son borrador; se anulan) |
 | `POST /api/solicitudes/{id}/recibir?ubicacion=` | Recolección → Ingreso |
 | `POST /api/solicitudes/{id}/asignar?responsableId=` | Asignar o cambiar responsable |
 | `POST /api/solicitudes/{id}/devolver-a-produccion?motivo=` | Calidad → Producción |

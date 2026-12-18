@@ -67,7 +67,7 @@ function boletin(solicitudId: string, cajaId: string, extra: Partial<DatosDocume
     proveedorId: 'pr-1',
     fechaInicio: null,
     fechaFinal: null,
-    valoresCampos: { 'c-codigo-de-proveedor': '100234' },
+    valoresCampos: { 'c-codigo-de-proveedor': '100234', 'c-proveedor': 'Proveedor de prueba' },
     tema: null,
     formato: 'fisico',
     nivelSeguridad: 'corporativa',
