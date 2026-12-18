@@ -881,35 +881,18 @@
       "clase": null,
       "campos": [
         {
-          "etiqueta": "Fecha Fin",
-          "control": "fecha",
-          "base": "fechaFinal"
-        },
-        {
-          "etiqueta": "Fecha Inicio",
-          "control": "fecha",
-          "base": "fechaInicio",
-          "obligatorio": true
-        },
-        {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "lista": "Nivel PTD",
-          "obligatorio": true
-        },
-        {
           "etiqueta": "Objeto",
           "control": "texto",
           "obligatorio": true
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId",
+          "control": "texto",
           "obligatorio": true
         },
         {
-          "etiqueta": "RefGestión",
+          "etiqueta": "Gestión",
+          "id": "gestion",
           "control": "numero",
           "obligatorio": true
         }
@@ -927,34 +910,23 @@
           "control": "numero"
         },
         {
-          "etiqueta": "Nro. Solicitud",
-          "control": "numero",
-          "obligatorio": true
-        },
-        {
           "etiqueta": "Objeto",
           "control": "texto",
           "obligatorio": true
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId"
+          "control": "texto"
         },
         {
-          "etiqueta": "RefGestión",
+          "etiqueta": "Contrato Marco/Pedido",
           "control": "numero",
-          "obligatorio": true
+          "base": "contratoMarco"
         },
         {
-          "etiqueta": "Tipo de Documento Técnico",
-          "control": "lista",
-          "opciones": [
-            "Plano As-Built",
-            "Memoria de Cálculo",
-            "Especificación Técnica",
-            "Manual Operativo"
-          ],
+          "etiqueta": "Gestión",
+          "id": "gestion",
+          "control": "numero",
           "obligatorio": true
         }
       ]
@@ -990,19 +962,8 @@
           "obligatorio": true
         },
         {
-          "etiqueta": "Nivel PTD",
-          "control": "lista",
-          "obligatorio": true,
-          "lista": "Nivel PTD"
-        },
-        {
           "etiqueta": "No. AJUR",
           "control": "numero"
-        },
-        {
-          "etiqueta": "Nro. Solicitud",
-          "control": "numero",
-          "obligatorio": true
         },
         {
           "etiqueta": "Objeto",
@@ -1015,23 +976,36 @@
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId"
+          "control": "texto"
         },
         {
-          "etiqueta": "RefGestión",
+          "etiqueta": "Gestión",
+          "id": "gestion",
           "control": "numero",
           "obligatorio": true
         },
         {
-          "etiqueta": "Reporte Diario o Resumen Mensual",
-          "control": "texto",
-          "obligatorio": true
+          "etiqueta": "Reporte",
+          "id": "reportes-reporte",
+          "control": "lista",
+          "obligatorio": true,
+          "opciones": [
+            "Reporte Diario",
+            "Reporte Semanal",
+            "Resumen Mensual",
+            "Informe Anual"
+          ]
         },
         {
           "etiqueta": "Tipo de Reporte Diario",
-          "control": "texto",
-          "obligatorio": true
+          "id": "reportes-tipo-de-reporte-diario",
+          "control": "lista",
+          "obligatorio": true,
+          "opciones": [
+            "Reporte Diario de Producción",
+            "Reporte Diario de Perforación",
+            "Resumen Mensual Operativo"
+          ]
         }
       ]
     },
@@ -1058,7 +1032,8 @@
         {
           "etiqueta": "Gestión",
           "control": "numero",
-          "obligatorio": true
+          "obligatorio": true,
+          "id": "gestion"
         },
         {
           "etiqueta": "Nombre y Apellido",
@@ -1085,13 +1060,40 @@
       "clase": null,
       "campos": [
         {
-          "etiqueta": "Responsable/Gestor (Nombres y Apellidos)",
+          "etiqueta": "Proveedor",
+          "id": "sms-proveedor",
           "control": "lista",
           "opciones": [
-            "Guido Ciprian Rafael Ozuna",
-            "Ruth Moscoso Fernandez",
-            "Walter Javier Santillan Maldonado"
+            "Bolinter",
+            "Halliburton",
+            "Schlumberger",
+            "Baker Hughes",
+            "YPFB Transporte",
+            "Contratista Local"
+          ]
+        },
+        {
+          "etiqueta": "Bloque",
+          "id": "administracion-tributaria-bloque",
+          "control": "lista",
+          "opciones": [
+            "San Alberto",
+            "Sábalo",
+            "Itaú",
+            "Ingre",
+            "Corporativo"
           ],
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Gestión",
+          "id": "gestion",
+          "control": "numero",
+          "obligatorio": true
+        },
+        {
+          "etiqueta": "Objeto",
+          "control": "texto",
           "obligatorio": true
         }
       ]

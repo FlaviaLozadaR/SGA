@@ -68,6 +68,8 @@ static string? Quien(HttpRequest r) => r.Headers["X-Usuario"].FirstOrDefault();
 
 api.MapPost("/solicitudes", (Flujo f, HttpRequest r, NuevaSolicitud nueva) => Results.Json(f.Crear(Quien(r), nueva), statusCode: StatusCodes.Status201Created));
 api.MapPost("/solicitudes/{id}/cancelar", (Flujo f, HttpRequest r, string id, string? motivo) => f.Cancelar(id, Quien(r), motivo));
+api.MapPost("/solicitudes/{id}/cantidad", (Flujo f, HttpRequest r, string id, int cantidad) => f.CorregirCantidad(id, Quien(r), cantidad));
+api.MapPost("/solicitudes/{id}/ubicacion", (Flujo f, HttpRequest r, string id, string? ubicacion) => f.CambiarUbicacion(id, Quien(r), ubicacion));
 api.MapPost("/solicitudes/{id}/recibir", (Flujo f, HttpRequest r, string id, string? ubicacion) => f.Recibir(id, Quien(r), ubicacion));
 api.MapPost("/solicitudes/{id}/asignar", (Flujo f, HttpRequest r, string id, string? responsableId) => f.Asignar(id, Quien(r), responsableId));
 api.MapPost("/solicitudes/{id}/devolver-a-produccion", (Flujo f, HttpRequest r, string id, string? motivo) => f.DevolverAProduccion(id, Quien(r), motivo));

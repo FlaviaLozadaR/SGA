@@ -79,7 +79,7 @@ describe('campos del catálogo real', () => {
   })
 
   it('el proveedor es el mismo selector en todos los tipos que lo tienen', () => {
-    for (const id of ['td-reportes']) {
+    for (const id of ['td-entrada-de-material']) {
       expect(real(id).find((d) => d.clave === 'proveedorId'), id).toMatchObject({ etiqueta: 'Proveedor', control: 'proveedor' })
     }
   })

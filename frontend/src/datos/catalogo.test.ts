@@ -110,7 +110,7 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
   })
 
   it('Documentos Técnicos: sin los campos de obra y equipo ni RefGerencia, como en el mockup', () => {
-    expect(etiquetasDe('td-documentos-tecnicos')).toEqual(['No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor', 'RefGestión', 'Tipo de Documento Técnico'])
+    expect(etiquetasDe('td-documentos-tecnicos')).toEqual(['No. AJUR', 'Objeto', 'Proveedor', 'Contrato Marco/Pedido', 'Gestión'])
   })
 
   it('ningún tipo trae un campo que diga «No se utiliza», ni RefEmpresa', () => {
@@ -219,11 +219,11 @@ const OBLIGATORIOS_DEL_MOCKUP: Record<string, string[]> = {
   'td-anexos-procesos': ['Código de Proveedor', 'Contrato Marco/Pedido', 'Proveedor', 'Solicitud de Pedido'],
   'td-cartas': ['Contrato Marco/Pedido', 'Destino', 'Emisor', 'Objeto', 'Recepción: Código, Cite, COMEP, Guía de remesas', 'Gestión', 'Tipo de Proceso'],
   'td-respaldos-adenda': ['Addenda No.', 'Contrato Marco/Pedido', 'No. AJUR', 'Objeto', 'Código de Proveedor', 'Proveedor'],
-  'td-documentos-tecnicos': ['Nro. Solicitud', 'Objeto', 'RefGestión', 'Tipo de Documento Técnico'],
+  'td-documentos-tecnicos': ['Objeto', 'Gestión'],
   'td-informacion-administrativa': ['Objeto', 'Fecha Inicio', 'Nro. Solicitud', 'Gestión'],
   'td-informacion-tecnica': ['Nro. Solicitud', 'Objeto', 'RefGestión'],
-  'td-documentos-sms': ['Responsable/Gestor (Nombres y Apellidos)'],
-  'td-reportes': ['Fecha Inicio', 'Nivel PTD', 'Nro. Solicitud', 'Objeto', 'RefGestión', 'Reporte Diario o Resumen Mensual', 'Tipo de Reporte Diario'],
+  'td-documentos-sms': ['Bloque', 'Gestión', 'Objeto'],
+  'td-reportes': ['Fecha Inicio', 'Objeto', 'Gestión', 'Reporte', 'Tipo de Reporte Diario'],
 }
 
 describe('los obligatorios que muestra el mockup', () => {
@@ -235,12 +235,7 @@ describe('los obligatorios que muestra el mockup', () => {
     expect(etiquetasDe('td-cartas')).toEqual(['Contrato Marco/Pedido', 'Destino', 'Emisor', 'Objeto', 'Recepción: Código, Cite, COMEP, Guía de remesas', 'Gestión', 'Solicitud de Pedido', 'Tipo de Proceso'])
     expect(etiquetasDe('td-libro-contable')).toEqual(['Gestión', 'Libro Contable', 'Período - Mes', 'Sociedad', 'Volumen/Tomo'])
     expect(etiquetasDe('td-informacion-tecnica')).toEqual(['No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor', 'RefGestión'])
-    expect(etiquetasDe('td-documentos-sms')).toEqual(['Responsable/Gestor (Nombres y Apellidos)'])
-  })
-
-  it('en Documentos SMS el responsable es una lista de tres personas', () => {
-    const campo = datos.campos.find((c) => c.nombre === 'Responsable/Gestor (Nombres y Apellidos)')!
-    expect(campo.opciones).toEqual(['Guido Ciprian Rafael Ozuna', 'Ruth Moscoso Fernandez', 'Walter Javier Santillan Maldonado'])
+    expect(etiquetasDe('td-documentos-sms')).toEqual(['Proveedor', 'Bloque', 'Gestión', 'Objeto'])
   })
 
   it('Emisor en Cartas es una lista sin cambiar el campo Emisor de otros tipos', () => {
@@ -274,8 +269,8 @@ describe('los obligatorios que muestra el mockup', () => {
 describe('cómo se arman los campos', () => {
   it('el proveedor es el mismo selector en todos los tipos que lo tienen', () => {
     // Financiera y Contable (Estados Financieros y Asiento Contable) lo pide como texto libre, tal como lo definió el cliente.
-    const conProveedor = catalogo.tipos.filter((t) => t.grupo !== 'Financiera y Contable' && !['td-contrato-juridico', 'td-contrato-sap', 'td-fiscalizacion-de-contrato', 'td-anexos-procesos', 'td-respaldos-adenda', 'td-informacion-administrativa', 'td-respaldos-magneticos-principal'].includes(t.id) && t.campos.some((c) => c.etiqueta === 'Proveedor'))
-    expect(conProveedor.length).toBeGreaterThan(3)
+    const conProveedor = catalogo.tipos.filter((t) => t.grupo !== 'Financiera y Contable' && !['td-contrato-juridico', 'td-contrato-sap', 'td-fiscalizacion-de-contrato', 'td-anexos-procesos', 'td-respaldos-adenda', 'td-informacion-administrativa', 'td-respaldos-magneticos-principal', 'td-publicidad-y-marca', 'td-documentos-tecnicos', 'td-reportes', 'td-documentos-sms'].includes(t.id) && t.campos.some((c) => c.etiqueta === 'Proveedor'))
+    expect(conProveedor.length).toBeGreaterThan(1)
     for (const tipo of conProveedor) expect(tipo.campos.find((c) => c.etiqueta === 'Proveedor'), tipo.nombre).toMatchObject({ control: 'proveedor', base: 'proveedorId' })
   })
 

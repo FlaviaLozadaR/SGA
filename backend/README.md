@@ -33,6 +33,8 @@ Desde `Pruebas/`: `dotnet test` (usa una copia temporal de `datos/`).
 | `GET /api/solicitudes/{id}/que-falta` | Lo que le falta para el siguiente paso |
 | `POST /api/solicitudes` (cuerpo JSON) | Nueva entrega: crea la solicitud (estado inicial según el rol y el formato) |
 | `POST /api/solicitudes/{id}/cancelar?motivo=` | Cancela (con documentos solo si todos son borrador; se anulan) |
+| `POST /api/solicitudes/{id}/cantidad?cantidad=` | Corrige la cantidad de documentos declarados (Supervisor) |
+| `POST /api/solicitudes/{id}/ubicacion?ubicacion=` | Cambia el vagón o ubicación temporal |
 | `POST /api/solicitudes/{id}/recibir?ubicacion=` | Recolección → Ingreso |
 | `POST /api/solicitudes/{id}/asignar?responsableId=` | Asignar o cambiar responsable |
 | `POST /api/solicitudes/{id}/devolver-a-produccion?motivo=` | Calidad → Producción |

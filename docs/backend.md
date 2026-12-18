@@ -83,7 +83,7 @@ Se hicieron a mano: unas con la página de prueba (en el navegador) y otras con 
 ### Solicitudes
 - Datos de la recolección física: quién recogió, cuándo, observación; cambiar la ubicación.
 - Observaciones, tiempos estándar y fijar el estándar.
-- Corregir la cantidad de documentos, el folio de una solicitud digital y la fecha de recolección.
+- Corregir el folio de una solicitud digital y la fecha de recolección (la cantidad y la ubicación ya están).
 - Reabrir el registro desde Digitalización.
 - Quitar la verificación de Calidad; anotar **quién atendió** en Calidad (hoy solo queda quien actuó).
 - Asignar y enviar varias solicitudes a la vez (Seguimiento).
