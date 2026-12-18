@@ -71,20 +71,20 @@ describe('servicio de tipos de carpeta', () => {
 
   it('solo el administrador crea, valida el prefijo y no repite nombre ni prefijo', async () => {
     const s = nuevo()
-    const t = await s.tiposDeCarpeta.crear({ nombre: 'Licitación de Obras', prefijo: 'lo-', descripcion: '' }, administrador)
+    const t = await s.tiposDeCarpeta.crear({ nombre: 'Licitación de Obras', prefijo: 'lo-', descripcion: '', tiposPermitidos: ['td-cartas'] }, administrador)
     expect(t).toMatchObject({ id: 'licitacion-de-obras', prefijo: 'LO-' })
-    await expect(s.tiposDeCarpeta.crear({ nombre: 'Otro', prefijo: 'LO-', descripcion: '' }, administrador)).rejects.toThrow(/ya lo usa/i)
-    await expect(s.tiposDeCarpeta.crear({ nombre: 'licitación de obras', prefijo: 'XX-', descripcion: '' }, administrador)).rejects.toThrow(/ya existe/i)
-    await expect(s.tiposDeCarpeta.crear({ nombre: 'Sin guion', prefijo: 'ABC', descripcion: '' }, administrador)).rejects.toThrow(/prefijo/i)
-    await expect(s.tiposDeCarpeta.crear({ nombre: 'Del Supervisor', prefijo: 'DS-', descripcion: '' }, supervisor)).rejects.toThrow(/administrador/i)
+    await expect(s.tiposDeCarpeta.crear({ nombre: 'Otro', prefijo: 'LO-', descripcion: '', tiposPermitidos: ['td-cartas'] }, administrador)).rejects.toThrow(/ya lo usa/i)
+    await expect(s.tiposDeCarpeta.crear({ nombre: 'licitación de obras', prefijo: 'XX-', descripcion: '', tiposPermitidos: ['td-cartas'] }, administrador)).rejects.toThrow(/ya existe/i)
+    await expect(s.tiposDeCarpeta.crear({ nombre: 'Sin guion', prefijo: 'ABC', descripcion: '', tiposPermitidos: ['td-cartas'] }, administrador)).rejects.toThrow(/prefijo/i)
+    await expect(s.tiposDeCarpeta.crear({ nombre: 'Del Supervisor', prefijo: 'DS-', descripcion: '', tiposPermitidos: ['td-cartas'] }, supervisor)).rejects.toThrow(/administrador/i)
   })
 
   it('edita y no elimina un tipo que alguna carpeta usa; sí uno libre', async () => {
     const s = nuevo()
-    await s.tiposDeCarpeta.editar('contratacion', { nombre: 'Proceso de Contratación', prefijo: 'PC-', descripcion: 'nueva' }, administrador)
+    await s.tiposDeCarpeta.editar('contratacion', { nombre: 'Proceso de Contratación', prefijo: 'PC-', descripcion: 'nueva', tiposPermitidos: ['td-cartas'] }, administrador)
     expect((await s.tiposDeCarpeta.obtener('contratacion')).descripcion).toBe('nueva')
     await expect(s.tiposDeCarpeta.eliminar('contratacion', administrador)).rejects.toThrow(/tiene 1 carpeta/i)
-    const libre = await s.tiposDeCarpeta.crear({ nombre: 'Libre', prefijo: 'LI-', descripcion: '' }, administrador)
+    const libre = await s.tiposDeCarpeta.crear({ nombre: 'Libre', prefijo: 'LI-', descripcion: '', tiposPermitidos: ['td-cartas'] }, administrador)
     await s.tiposDeCarpeta.eliminar(libre.id, administrador)
     await expect(s.tiposDeCarpeta.obtener(libre.id)).rejects.toThrow()
   })

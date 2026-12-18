@@ -10,6 +10,7 @@ import { PantallaAdministracion } from '@/modulos/administracion/PantallaAdminis
 import { PantallaCatalogoCampos } from '@/modulos/administracion/PantallaCatalogoCampos'
 import { PantallaIndicadores } from '@/modulos/administracion/PantallaIndicadores'
 import { PantallaCajas } from '@/modulos/administracion/PantallaCajas'
+import { PantallaDescargaMasiva } from '@/modulos/descargaMasiva/PantallaDescargaMasiva'
 import { PantallaArchivoFinal } from '@/modulos/administracion/PantallaArchivoFinal'
 import { PantallaCarpetas } from '@/modulos/carpetas/PantallaCarpetas'
 import { PantallaMisPrestamos, PantallaPrestamos } from '@/modulos/prestamos/PantallaPrestamos'
@@ -68,6 +69,7 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   'nuevo-documento': PantallaNuevoDocumento,
   operaciones: PantallaOperaciones,
   'archivo-final': PantallaArchivoFinal,
+  'descarga-masiva': PantallaDescargaMasiva,
   carpetas: PantallaCarpetas,
   prestamos: PantallaPrestamos,
   'mis-prestamos': PantallaMisPrestamos,

@@ -1,6 +1,7 @@
 import {
   Activity,
   Archive,
+  FolderDown,
   Box,
   Boxes,
   Building2,
@@ -334,6 +335,18 @@ export const PANTALLAS: readonly Pantalla[] = [
     parte: 9,
   },
   {
+    id: 'descarga-masiva',
+    numero: 34,
+    ruta: '/vista-general/descarga-masiva',
+    titulo: 'Descarga Masiva',
+    descripcion: 'Elige documentos con filtros, arma carpetas y nombres y descárgalos en un paquete .ZIP con su índice en Excel.',
+    roles: ['administrador', 'colaborador', 'auxiliar'],
+    seccion: 'Vista general',
+    icono: FolderDown,
+    anchoCompleto: true,
+    parte: 9,
+  },
+  {
     id: 'archivo-final',
     numero: 25,
     ruta: '/vista-general/archivo-final',
@@ -458,6 +471,7 @@ const MENU_DEL_FLUJO: EntradaMenu[] = [
   { id: 'prestamos', enOperaciones: 'Préstamos', icono: HandHelping },
   { id: 'archivo-final' },
   { id: 'indicadores' },
+  { id: 'descarga-masiva' },
 ]
 
 /** Lo que se despliega bajo «Configuración», en el orden del menú: Roles y Usuarios, Gerencias y Documentos (con su grupo). */

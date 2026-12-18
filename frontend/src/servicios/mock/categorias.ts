@@ -22,6 +22,8 @@ export function crearRepositorioCategorias(almacen: Almacen, ahora: () => string
     const conocidas = new Set(guardadas.map((c) => comparable(c.nombre)))
     const deLosTipos: CategoriaDocumental[] = []
     for (const tipo of almacen.datos.tiposDocumentales) {
+      // Los tipos ocultos (los que ya no se ofrecen) no crean categorías: solo existen las del listado.
+      if (tipo.visibleEnSelector === false) continue
       const nombre = categoriaDelTipo(tipo)
       if (conocidas.has(comparable(nombre))) continue
       conocidas.add(comparable(nombre))

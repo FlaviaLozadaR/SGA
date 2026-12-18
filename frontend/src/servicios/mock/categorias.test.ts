@@ -11,7 +11,7 @@ describe('categorías documentales', () => {
   it('lista las categorías de los tipos, con su descripción', async () => {
     const s = nuevo()
     const lista = await listarTodo(s.categorias)
-    expect(lista.find((c) => c.nombre === 'Proceso de Contratación')?.descripcion).not.toBe('')
+    expect(lista.find((c) => c.nombre === 'Contractual')?.descripcion).not.toBe('')
   })
   it('solo el administrador las cambia', async () => {
     await expect(nuevo().categorias.crear({ nombre: 'X', descripcion: 'y' }, supervisor)).rejects.toThrow()
@@ -25,15 +25,15 @@ describe('categorías documentales', () => {
   })
   it('no elimina una categoría con tipos', async () => {
     const s = nuevo()
-    const c = (await listarTodo(s.categorias)).find((x) => x.nombre === 'Proceso de Contratación')!
+    const c = (await listarTodo(s.categorias)).find((x) => x.nombre === 'Contractual')!
     await expect(s.categorias.eliminar(c.id, admin)).rejects.toThrow(/tiene 6 tipos/)
   })
   it('al renombrar, los tipos pasan al nombre nuevo', async () => {
     const s = nuevo()
-    const c = (await listarTodo(s.categorias)).find((x) => x.nombre === 'Proceso de Contratación')!
-    await s.categorias.editar(c.id, { nombre: 'Contratación', descripcion: c.descripcion }, admin)
+    const c = (await listarTodo(s.categorias)).find((x) => x.nombre === 'Contractual')!
+    await s.categorias.editar(c.id, { nombre: 'Contratos', descripcion: c.descripcion }, admin)
     const tipos = await listarTodo(s.tiposDocumentales)
-    expect(tipos.filter((t) => t.grupo === 'Contratación')).toHaveLength(6)
-    expect(tipos.some((t) => t.nombre.startsWith('Proceso de Contratación'))).toBe(false)
+    expect(tipos.filter((t) => t.grupo === 'Contratos')).toHaveLength(6)
+    expect(tipos.some((t) => t.nombre.startsWith('Contractual'))).toBe(false)
   })
 })

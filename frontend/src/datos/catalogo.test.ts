@@ -10,33 +10,33 @@ const catalogo = catalogoSga as unknown as CatalogoSga
 
 /** Los tipos documentales del catálogo, en orden. «Tipo › Subtipo»; si se llaman igual, solo el nombre. */
 const NOMBRES = [
-  'Administración Tributaria',
-  'Administración Tributaria › Estados Financieros',
-  'Administración Tributaria › Libro Contable',
-  'Proceso de Contratación › Contrato Jurídico',
-  'Proceso de Contratación › Contrato SAP',
-  'Proceso de Contratación › Anexos Procesos',
-  'Proceso de Contratación › Cartas',
-  'Proceso de Contratación › Respaldos Adenda',
+  'Financiera y Contable › Administración Tributaria',
+  'Financiera y Contable › Estados Financieros',
+  'Financiera y Contable › Asiento Contable',
+  'Financiera y Contable › Libro Contable',
+  'Contractual › Contrato Jurídico',
+  'Contractual › Contrato SAP',
+  'Contractual › Fiscalización de Contrato',
+  'Contractual › Anexos Procesos',
+  'Contractual › Cartas',
+  'Contractual › Respaldos Adenda',
+  'Administrativa › Correspondencia',
+  'Administrativa › Información Administrativa',
+  'Administrativa › Respaldos Magnéticos',
+  'Administrativa › Publicidad y Marca',
+  'Técnica › Documentos Técnicos',
+  'Técnica › Reportes',
+  'Seguridad y Salud › Comprobante RT y EPP',
+  'Seguridad y Salud › Documentos SMS',
+  'Materiales › Entrada de Material',
+  'Materiales › Formulario Recepción/Entrega de Materiales',
+  'Materiales › Salida de Material',
+  'Jurídico › Biblioteca JUR',
   'Proceso de Contratación › Respaldos Magnéticos',
-  'Respaldos Magnéticos',
-  'Correspondencia',
-  'Información Técnica › Documentos Técnicos',
-  'Información Técnica › Información Administrativa',
   'Información Técnica',
-  'Información Técnica › Reportes',
-  'Información Técnica › Documentos SMS',
   'Información Confidencial',
-  'Fiscalización de Contrato',
-  'Información Administrativa › Publicidad y Marca',
-  'Comprobante RT y EPP',
-  'Entrada de Material',
   'Proceso de enajenación',
-  'Asiento Contable',
   'Recepción de Materiales',
-  'Biblioteca JUR',
-  'Salida de Mercancía › Formulario Recepción/Entrega de Materiales',
-  'Salida de Mercancía › Salida de Material',
   'PAGO A PROVEEDORES - CONTRATACION DIRECTA',
 ]
 
@@ -72,27 +72,12 @@ describe('catálogo de tipos documentales nuevos', () => {
 describe('Tipo documental y Subtipo documental', () => {
   it('el selector tiene los tipos de la imagen en el orden indicado', () => {
     const grupos = gruposVisiblesDeTipos(datos.tiposDocumentales)
-    expect(grupos.map((g) => g.grupo)).toEqual([
-      'Administración Tributaria',
-      'Proceso de Contratación',
-      'Correspondencia',
-      'Información Técnica',
-      'Fiscalización de Contrato',
-      'Respaldos Magnéticos',
-      'Información Administrativa',
-      'Comprobante RT y EPP',
-      'Entrada de Material',
-      'Información Confidencial',
-      'Asiento Contable',
-      'Biblioteca JUR',
-      'Salida de Mercancía',
-      'PAGO A PROVEEDORES - CONTRATACION DIRECTA',
-    ])
-    expect(grupos.find((g) => g.grupo === 'Proceso de Contratación')!.tipos.map(subtipoDe)).toEqual(['Contrato Jurídico', 'Contrato SAP', 'Anexos Procesos', 'Cartas', 'Respaldos Adenda', 'Respaldos Magnéticos'])
-    expect(grupos.find((g) => g.grupo === 'Administración Tributaria')!.tipos.map(subtipoDe)).toEqual(['Administración Tributaria', 'Estados Financieros', 'Libro Contable'])
-    expect(grupos.find((g) => g.grupo === 'Respaldos Magnéticos')!.tipos.map(subtipoDe)).toEqual(['Respaldos Magnéticos'])
-    for (const id of ['td-proceso-de-enajenacion', 'td-recepcion-de-materiales']) {
-      expect(tipoPor(id).visibleEnSelector).toBe(false)
+    expect(grupos.map((g) => g.grupo)).toEqual(['Financiera y Contable', 'Contractual', 'Administrativa', 'Técnica', 'Seguridad y Salud', 'Materiales', 'Jurídico'])
+    expect(grupos.find((g) => g.grupo === 'Contractual')!.tipos.map(subtipoDe)).toEqual(['Contrato Jurídico', 'Contrato SAP', 'Fiscalización de Contrato', 'Anexos Procesos', 'Cartas', 'Respaldos Adenda'])
+    expect(grupos.find((g) => g.grupo === 'Financiera y Contable')!.tipos.map(subtipoDe)).toEqual(['Administración Tributaria', 'Estados Financieros', 'Asiento Contable', 'Libro Contable'])
+    expect(grupos.find((g) => g.grupo === 'Administrativa')!.tipos.map(subtipoDe)).toEqual(['Correspondencia', 'Información Administrativa', 'Respaldos Magnéticos', 'Publicidad y Marca'])
+    for (const id of ['td-respaldos-magneticos', 'td-informacion-tecnica', 'td-informacion-confidencial', 'td-proceso-de-enajenacion', 'td-recepcion-de-materiales', 'td-pago-a-proveedores-contratacion-directa']) {
+      expect(tipoPor(id).visibleEnSelector, id).toBe(false)
     }
   })
 
@@ -153,29 +138,20 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
       control: 'lista',
       opciones: ['San Alberto', 'Sábalo', 'Itaú', 'Ingre', 'Corporativo'],
     })
-    expect(campo('Documento Tipo')).toMatchObject({
+    expect(campo('Período - Mes')).toMatchObject({
       control: 'lista',
-      opciones: ['Declaración jurada', 'Formulario tributario', 'Resolución', 'Comprobante'],
+      opciones: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
     })
-    expect(campo('Nivel PTD')).toMatchObject({
-      id: 'administracion-tributaria-nivel-ptd',
-      control: 'lista',
-      lista: 'Nivel PTD',
-    })
+    expect(campo('Gestor (Nombres y Apellidos)')).toMatchObject({ control: 'texto' })
     expect(campo('Sociedad')).toMatchObject({
-      id: 'administracion-tributaria-sociedad',
+      id: 'financiera-sociedad',
       control: 'lista',
-      opciones: ['PEB', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
-    })
-    expect(tipoPor('td-estados-financieros').campos.find((c) => c.etiqueta === 'Nivel PTD')).toMatchObject({
-      id: 'administracion-tributaria-nivel-ptd',
-      control: 'lista',
-      lista: 'Nivel PTD',
+      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
     })
     expect(tipoPor('td-estados-financieros').campos.find((c) => c.etiqueta === 'Sociedad')).toMatchObject({
-      id: 'administracion-tributaria-sociedad',
+      id: 'financiera-sociedad',
       control: 'lista',
-      opciones: ['PEB', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
     })
     expect(tipoPor('td-libro-contable').campos.find((c) => c.etiqueta === 'Libro Contable')).toMatchObject({
       control: 'lista',
@@ -212,15 +188,10 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
     expect(catalogo.listas['Nivel PTD']?.opciones).toEqual(['Nivel 1 — Público Interno', 'Nivel 2 — Restringido', 'Nivel 3 — Confidencial'])
 
     const estados = descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === 'td-estados-financieros'), datos.campos)
-    expect(estados.find((d) => d.etiqueta === 'Nivel PTD')).toMatchObject({
-      clave: 'valoresCampos.c-administracion-tributaria-nivel-ptd',
-      control: 'lista',
-      opciones: ['Nivel 1 — Público Interno', 'Nivel 2 — Restringido', 'Nivel 3 — Confidencial'],
-    })
     expect(estados.find((d) => d.etiqueta === 'Sociedad')).toMatchObject({
-      clave: 'valoresCampos.c-administracion-tributaria-sociedad',
+      clave: 'valoresCampos.c-financiera-sociedad',
       control: 'lista',
-      opciones: ['PEB', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
+      opciones: ['PEB — Petrobras Bolivia S.A.', 'PEB Operaciones', 'Consorcio San Alberto', 'Consorcio Sábalo'],
     })
     const libro = descriptoresDelTipo(datos.tiposDocumentales.find((t) => t.id === 'td-libro-contable'), datos.campos)
     expect(libro.find((d) => d.etiqueta === 'Libro Contable')).toMatchObject({
@@ -232,8 +203,7 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
         .filter((documento) => documento.tipoDocumentalId === 'td-estados-financieros')
         .every(
           (documento) =>
-            documento.valoresCampos['c-administracion-tributaria-nivel-ptd'] === 'Nivel 1 - Público interno' &&
-            documento.valoresCampos['c-administracion-tributaria-sociedad'] === 'Consorcio San Alberto',
+            documento.valoresCampos['c-financiera-sociedad'] === 'Consorcio San Alberto',
         ),
     ).toBe(true)
   })
@@ -241,7 +211,7 @@ describe('los campos: no entran los que el archivo marca con x ni los «No se ut
 
 /** Los campos con asterisco del mockup, por subtipo: sin ellos no se puede guardar el documento. */
 const OBLIGATORIOS_DEL_MOCKUP: Record<string, string[]> = {
-  'td-estados-financieros': ['Nivel PTD', 'Nro. Solicitud', 'Objeto', 'RefGestión', 'Sociedad'],
+  'td-estados-financieros': ['Objeto', 'Gestión', 'Sociedad'],
   'td-libro-contable': ['Ejercicio', 'Libro Contable', 'Periodo - Mes', 'Sociedad'],
   'td-contrato-juridico': ['Código de Proveedor', 'Contrato Marco/Pedido', 'No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor'],
   'td-contrato-sap': ['Código de Proveedor', 'Contrato Marco/Pedido', 'Proveedor', 'Solicitud de Pedido'],
@@ -311,7 +281,8 @@ describe('los obligatorios que muestra el mockup', () => {
 
 describe('cómo se arman los campos', () => {
   it('el proveedor es el mismo selector en todos los tipos que lo tienen', () => {
-    const conProveedor = catalogo.tipos.filter((t) => t.campos.some((c) => c.etiqueta === 'Proveedor'))
+    // Financiera y Contable (Estados Financieros y Asiento Contable) lo pide como texto libre, tal como lo definió el cliente.
+    const conProveedor = catalogo.tipos.filter((t) => t.grupo !== 'Financiera y Contable' && t.campos.some((c) => c.etiqueta === 'Proveedor'))
     expect(conProveedor.length).toBeGreaterThan(3)
     for (const tipo of conProveedor) expect(tipo.campos.find((c) => c.etiqueta === 'Proveedor'), tipo.nombre).toMatchObject({ control: 'proveedor', base: 'proveedorId' })
   })
@@ -319,9 +290,9 @@ describe('cómo se arman los campos', () => {
   it('Número, Fecha y Texto salen del tipo de campo del archivo', () => {
     const de = (id: string, etiqueta: string) => tipoPor(id).campos.find((c) => c.etiqueta === etiqueta)
     expect(de('td-anexos-procesos', 'Addenda No.')).toMatchObject({ control: 'numero' })
-    expect(de('td-administracion-tributaria', 'Descripción')).toMatchObject({ control: 'texto' })
-    expect(de('td-administracion-tributaria', 'Fecha Fin')).toMatchObject({ control: 'fecha', base: 'fechaFinal' })
-    expect(de('td-administracion-tributaria', 'Fecha Inicio')).toMatchObject({ control: 'fecha', base: 'fechaInicio' })
+    expect(de('td-administracion-tributaria', 'Gestor (Nombres y Apellidos)')).toMatchObject({ control: 'texto' })
+    expect(de('td-administracion-tributaria', 'Gestión')).toMatchObject({ control: 'numero' })
+    expect(de('td-asiento-contable', 'Fecha de Contabilización')).toMatchObject({ control: 'fecha' })
   })
 
   it('las listas que ya tenían sus opciones las conservan', () => {
@@ -352,29 +323,24 @@ describe('cómo se arman los campos', () => {
     }
   })
 
-  it('Administración Tributaria: son obligatorios todos sus campos menos Fecha Fin', () => {
+  it('Administración Tributaria: son obligatorios todos sus campos', () => {
     const tipo = tipoPor('td-administracion-tributaria')
     expect(tipo.campos.filter((c) => c.obligatorio).map((c) => c.etiqueta)).toEqual([
       'Bloque',
-      'Descripción',
-      'Documento Tipo',
-      'Fecha Inicio',
-      'Nivel PTD',
-      'Nro. Solicitud',
-      'Periodo - Mes',
-      'RefGestión',
-      'Responsable/Gestor (Nombres y Apellidos)',
+      'Objeto',
+      'Período - Mes',
+      'Gestión',
+      'Gestor (Nombres y Apellidos)',
       'Sociedad',
     ])
-    expect(tipo.campos.find((c) => c.etiqueta === 'Fecha Fin')?.obligatorio).toBeUndefined()
   })
 
   it('cuatro tipos se leen con una plantilla del servicio de OCR', () => {
     const conPlantilla = catalogo.tipos.filter((t) => t.plantillaOcr).map((t) => [t.id, t.plantillaOcr])
     expect(conPlantilla).toEqual([
       ['td-contrato-sap', 'td-contrato'],
-      ['td-anexos-procesos', 'td-pedido'],
       ['td-fiscalizacion-de-contrato', 'td-bm'],
+      ['td-anexos-procesos', 'td-pedido'],
       ['td-pago-a-proveedores-contratacion-directa', 'td-factura'],
     ])
   })

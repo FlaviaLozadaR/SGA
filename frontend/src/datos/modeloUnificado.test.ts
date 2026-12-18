@@ -25,7 +25,7 @@ describe('modelo unificado: catálogos, campos y tipos', () => {
     const claves = datos.campos.map((c) => `${c.catalogoId}|${c.nombre.toLowerCase()}`)
     // Repetidos conocidos del catálogo de hoy (Administración Tributaria y Cartas tienen su propia copia): se unen al refactorizarlo.
     const repetidos = claves.filter((c, i) => claves.indexOf(c) !== i).map((c) => c.split('|')[1])
-    expect(repetidos.sort()).toEqual(['bloque', 'emisor', 'nivel ptd', 'sociedad', 'tipo de proceso'])
+    expect(repetidos.sort()).toEqual(['bloque', 'emisor', 'sociedad', 'sociedad', 'tipo de proceso'])
     const matriculas = datos.campos.filter((c) => c.nombre === 'Matrícula').map((c) => catalogoDe(c.catalogoId))
     expect(matriculas.sort()).toEqual(['CSMS Salud'])
   })

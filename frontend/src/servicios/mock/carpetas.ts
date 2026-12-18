@@ -191,7 +191,14 @@ export function crearRepositorioTiposDeCarpeta(almacen: Almacen, ahora: () => st
     if (otros.some((t) => t.nombre.toLowerCase() === nombre.toLowerCase())) throw datosInvalidos(`Ya existe el tipo «${nombre}».`)
     const mismoPrefijo = otros.find((t) => t.prefijo === prefijo)
     if (mismoPrefijo) throw datosInvalidos(`El prefijo ${prefijo} ya lo usa «${mismoPrefijo.nombre}».`)
-    return { nombre, prefijo, descripcion: limpiar(datos.descripcion) }
+    if (datos.tiposPermitidos.length === 0) throw datosInvalidos('Elige al menos un tipo documental permitido.')
+    const tiposPermitidos = [...new Set(datos.tiposPermitidos)]
+    if (propio) {
+      const quitados = buscar(propio).tiposPermitidos.filter((t) => !tiposPermitidos.includes(t))
+      const enUso = quitados.filter((t) => almacen.datos.documentos.some((d) => d.tipoDocumentalId === t && d.carpetaId && almacen.datos.carpetas.some((c) => c.id === d.carpetaId && c.tipo === propio)))
+      if (enUso.length > 0) throw datosInvalidos('No puedes quitar un tipo documental que ya está en uso en una carpeta de este tipo.')
+    }
+    return { nombre, prefijo, descripcion: limpiar(datos.descripcion), tiposPermitidos }
   }
 
   return {

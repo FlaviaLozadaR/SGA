@@ -462,7 +462,7 @@ export interface NuevaCarpeta {
 }
 
 /** Lo que se escribe al crear o editar un tipo de carpeta. */
-export type DatosDeTipoDeCarpeta = Pick<TipoDeCarpeta, 'nombre' | 'prefijo' | 'descripcion'>
+export type DatosDeTipoDeCarpeta = Pick<TipoDeCarpeta, 'nombre' | 'prefijo' | 'descripcion' | 'tiposPermitidos'>
 
 /** Los tipos de carpeta de proceso (plantillas): los administra el administrador. */
 export interface RepositorioTiposDeCarpeta extends Repositorio<TipoDeCarpeta> {

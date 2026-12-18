@@ -2,25 +2,18 @@ import type { TipoDocumental } from '@/modelo'
 
 type ConNombres = Pick<TipoDocumental, 'nombre' | 'grupo' | 'subtipo' | 'visibleEnSelector'>
 
-const ORDEN_DE_TIPOS_DOCUMENTALES = [
-  'Administración Tributaria',
-  'Proceso de Contratación',
-  'Correspondencia',
-  'Información Técnica',
-  'Fiscalización de Contrato',
-  'Respaldos Magnéticos',
-  'Información Administrativa',
-  'Comprobante RT y EPP',
-  'Entrada de Material',
-  'Información Confidencial',
-  'Asiento Contable',
-  'Biblioteca JUR',
-  'Salida de Mercancía',
-]
+const ORDEN_DE_TIPOS_DOCUMENTALES = ['Financiera y Contable', 'Contractual', 'Administrativa', 'Técnica', 'Seguridad y Salud', 'Materiales', 'Jurídico']
 const POSICION_DE_TIPO = new Map(ORDEN_DE_TIPOS_DOCUMENTALES.map((nombre, indice) => [nombre, indice] as const))
 
 /** Las tres letras con las que empieza el código de un documento de cada Tipo documental: DOC-ATR-0915. */
 const SIGLAS_DE_TIPO: Record<string, string> = {
+  'Financiera y Contable': 'FIN',
+  Contractual: 'CON',
+  Administrativa: 'ADM',
+  Técnica: 'TEC',
+  'Seguridad y Salud': 'SEG',
+  Materiales: 'MAT',
+  Jurídico: 'JUR',
   'Administración Tributaria': 'ATR',
   'Proceso de Contratación': 'PRC',
   'Respaldos Magnéticos': 'RMG',

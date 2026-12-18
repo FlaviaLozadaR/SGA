@@ -66,8 +66,8 @@ describe('OCR con el catálogo del SGA', () => {
     const { servicio } = servicioFalso(['td-bm', 'td-contrato'])
     const estado = await new OcrConCatalogo(servicio, datos.tiposDocumentales).estado()
     expect(estado.tiposDocumentales).toEqual([
-      { id: 'td-contrato-sap', nombre: 'Proceso de Contratación › Contrato SAP' },
-      { id: MIGRACION_BM, nombre: 'Fiscalización de Contrato' },
+      { id: 'td-contrato-sap', nombre: 'Contractual › Contrato SAP' },
+      { id: MIGRACION_BM, nombre: 'Contractual › Fiscalización de Contrato' },
     ])
   })
 

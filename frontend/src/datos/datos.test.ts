@@ -275,8 +275,8 @@ describe('datos de la parte 2', () => {
 
 describe('marca', () => {
   it('los datos no mencionan la marca', () => {
-    // Única excepción: «Documento Interno Petrobras» es el nombre real de un catálogo del SGA (lista de catálogos de Administración).
-    const sinElCatalogo = JSON.stringify(datos).toLowerCase().replaceAll('documento interno petrobras', '').replaceAll('documento-interno-petrobras', '')
+    // Única excepción: «Documento Interno Petrobras» es el nombre real de un catálogo del SGA (lista de catálogos de Administración), y «PEB — Petrobras Bolivia S.A.» es una opción de Sociedad que pidió el cliente tal cual.
+    const sinElCatalogo = JSON.stringify(datos).toLowerCase().replaceAll('documento interno petrobras', '').replaceAll('documento-interno-petrobras', '').replaceAll('peb — petrobras bolivia s.a.', '')
     expect(sinElCatalogo).not.toContain('petrobras')
   })
 })

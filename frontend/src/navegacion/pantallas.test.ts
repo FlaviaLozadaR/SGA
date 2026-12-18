@@ -73,7 +73,7 @@ describe('catálogo de pantallas', () => {
 
   it('el administrador solo administra', () => {
     const delRol = (rol: (typeof ROLES)[number]) => menuParaRol(rol).map((p) => p.id)
-    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'carpetas', 'etiqueta', 'cajas', 'indicadores', 'seguridad', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias', 'prestamos'].sort())
+    expect([...delRol('administrador')].sort()).toEqual(['inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'archivo-final', 'carpetas', 'etiqueta', 'cajas', 'indicadores', 'seguridad', 'categorias', 'tipos-documentales', 'carpetas-de-proceso', 'gerencias', 'prestamos', 'descarga-masiva'].sort())
   })
 
   it('el menú del Supervisor y Auxiliar respeta el orden del sidebar y deja las opciones restantes debajo de Reportes', () => {
@@ -89,6 +89,7 @@ describe('catálogo de pantallas', () => {
       'prestamos',
       'archivo-final',
       'indicadores',
+      'descarga-masiva',
     ])
     expect(menuParaRol('colaborador').map((p) => p.tituloMenu ?? p.titulo)[10]).toBe('Reportes')
     expect(menuParaRol('auxiliar').map((p) => p.id)).toEqual([
@@ -102,6 +103,7 @@ describe('catálogo de pantallas', () => {
       'prestamos',
       'archivo-final',
       'indicadores',
+      'descarga-masiva',
     ])
     // Cajas le aparece solo mientras el Supervisor lo tenga de reemplazante.
     expect(menuParaRol('auxiliar', true).map((p) => p.id)).toContain('cajas')
@@ -110,7 +112,7 @@ describe('catálogo de pantallas', () => {
   it('«Configuración» se despliega con las opciones de Mariela: Roles y Usuarios, Documentos (Categorías, Tipos Documentales, Carpetas de Proceso), Gerencias', () => {
     const delMenu = menuParaRol('administrador')
     expect(delMenu.map((p) => p.id)).toEqual([
-      'inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'etiqueta', 'cajas', 'carpetas', 'prestamos', 'archivo-final', 'indicadores',
+      'inicio', 'entrega-documental', 'busqueda-repositorio', 'nuevo-documento', 'operaciones', 'etiqueta', 'cajas', 'carpetas', 'prestamos', 'archivo-final', 'indicadores', 'descarga-masiva',
       'seguridad', 'gerencias', 'categorias', 'tipos-documentales', 'carpetas-de-proceso',
     ])
     const deConfiguracion = delMenu.filter((p) => p.enConfiguracion)

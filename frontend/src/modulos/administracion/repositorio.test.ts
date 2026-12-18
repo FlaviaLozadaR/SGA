@@ -53,7 +53,8 @@ describe('búsqueda en repositorio', () => {
     expect(buscar({ gerenciaId: doc.gerenciaId }).every((r) => idsConSubareas(doc.gerenciaId, datos.gerencias).has(r.documento.gerenciaId))).toBe(true)
     const porTipo = buscar({ tipo: grupoDe(datos.tiposDocumentales.find((t) => t.id === doc.tipoDocumentalId)!) })
     expect(porTipo.length).toBeGreaterThan(0)
-    expect(porTipo.every((r) => r.documento.tipoDocumentalId === doc.tipoDocumentalId)).toBe(true)
+    const grupoDoc = grupoDe(datos.tiposDocumentales.find((t) => t.id === doc.tipoDocumentalId)!)
+    expect(porTipo.every((r) => grupoDe(datos.tiposDocumentales.find((t) => t.id === r.documento.tipoDocumentalId)!) === grupoDoc)).toBe(true)
     expect(buscar({ gerenciaId: 'g-no-existe' })).toEqual([])
   })
 

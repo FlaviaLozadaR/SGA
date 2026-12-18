@@ -2803,11 +2803,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-001",
-      "c-nro-solicitud": "1061",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-001",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0481",
     "fechaDocumento": "2026-07-13",
@@ -2846,11 +2844,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-002",
-      "c-nro-solicitud": "1062",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-002",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0482",
     "fechaDocumento": "2026-02-24",
@@ -2889,11 +2885,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-003",
-      "c-nro-solicitud": "1063",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-003",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0483",
     "fechaDocumento": "2025-06-17",
@@ -2982,11 +2976,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-004",
-      "c-nro-solicitud": "1065",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-004",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0484",
     "fechaDocumento": "2025-07-08",
@@ -3025,11 +3017,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-005",
-      "c-nro-solicitud": "1066",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-005",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0485",
     "fechaDocumento": "2025-08-12",
@@ -3068,11 +3058,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-006",
-      "c-nro-solicitud": "1067",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-006",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0486",
     "fechaDocumento": "2025-08-31",
@@ -3161,11 +3149,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-007",
-      "c-nro-solicitud": "1069",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-007",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0487",
     "fechaDocumento": "2026-07-14",
@@ -3393,11 +3379,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-008",
-      "c-nro-solicitud": "1074",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-008",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0488",
     "fechaDocumento": "2026-07-13",
@@ -3436,11 +3420,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-009",
-      "c-nro-solicitud": "1075",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-009",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0489",
     "fechaDocumento": "2025-06-09",
@@ -3518,11 +3500,9 @@
     "fechaRegistro": "2026-09-11",
     "documentoPadreId": null,
     "valoresCampos": {
-      "c-refgestion": "RGT-FICT-010",
-      "c-nro-solicitud": "1077",
-      "c-administracion-tributaria-nivel-ptd": "Nivel 1 - Público interno",
       "c-objeto": "Dato de ejemplo",
-      "c-administracion-tributaria-sociedad": "Consorcio San Alberto"
+      "c-gestion": "RGT-FICT-010",
+      "c-financiera-sociedad": "Consorcio San Alberto"
     },
     "codigoDocumento": "DOC-ATR-0490",
     "fechaDocumento": "2025-09-21",

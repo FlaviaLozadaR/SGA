@@ -1,5 +1,5 @@
 [
-  { "id": "contratacion", "nombre": "Proceso de Contratación", "prefijo": "PC-", "descripcion": "Carpeta de proceso agrupada para licitaciones, contratos, adendas y respaldos de obras y servicios." },
-  { "id": "ingenieria", "nombre": "Proyecto de Ingeniería y Construcción", "prefijo": "PI-", "descripcion": "Legajo técnico de obras, planos as-built, dossiers de soldadura e inspecciones." },
-  { "id": "auditoria", "nombre": "Auditoría Financiera y Contable", "prefijo": "AF-", "descripcion": "Carpeta de proceso de auditoría anual, balances y asientos contables de cierre." }
+  { "id": "contratacion", "nombre": "Proceso de Contratación", "prefijo": "PC-", "descripcion": "Carpeta de proceso agrupada para licitaciones, contratos, adendas y respaldos de obras y servicios.", "tiposPermitidos": ["td-contrato-juridico", "td-contrato-sap", "td-fiscalizacion-de-contrato", "td-respaldos-adenda", "td-anexos-procesos", "td-cartas"] },
+  { "id": "ingenieria", "nombre": "Proyecto de Ingeniería y Construcción", "prefijo": "PI-", "descripcion": "Legajo técnico de obras, planos as-built, dossiers de soldadura e inspecciones.", "tiposPermitidos": ["td-documentos-tecnicos", "td-reportes", "td-documentos-sms"] },
+  { "id": "auditoria", "nombre": "Auditoría Financiera y Contable", "prefijo": "AF-", "descripcion": "Carpeta de proceso de auditoría anual, balances y asientos contables de cierre.", "tiposPermitidos": ["td-estados-financieros", "td-asiento-contable", "td-administracion-tributaria", "td-libro-contable"] }
 ]

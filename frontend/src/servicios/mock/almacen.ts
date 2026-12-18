@@ -151,6 +151,10 @@ export class Almacen {
       for (const nombre of ['historial', 'documentos', 'contenedores', 'tiposContenedor'] as const) {
         if (tablas[nombre]) Object.assign(this.datosActuales, { [nombre]: conCosidoConS(this.datosActuales[nombre]) })
       }
+      // Los tipos de carpeta guardados antes de tener tipos documentales permitidos los reciben al cargar, sin subir la versión.
+      if (tablas.tiposDeCarpeta) {
+        this.datosActuales.tiposDeCarpeta = tablas.tiposDeCarpeta.map((t) => ({ ...t, tiposPermitidos: t.tiposPermitidos ?? this.base.tiposDeCarpeta.find((b) => b.id === t.id)?.tiposPermitidos ?? [] }))
+      }
       if (tablas.cajas) this.datosActuales.cajas = conSoloDosArchivos(this.datosActuales.cajas)
       if (tablas.cajas || tablas.documentos) this.datosActuales.cajas = conLaGerenciaDeSusDocumentos(this.datosActuales.cajas, this.datosActuales.documentos)
       if (tablas.tiposDocumentales) this.datosActuales.tiposDocumentales = conNombresSinMayusculas(this.datosActuales.tiposDocumentales)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { carpetaAdmiteCambios, puedeGestionarCarpetas, siguienteCodigoDeCarpeta, type Carpeta, type Documento } from '@/modelo'
-const tipos = [{ id: 'contratacion', nombre: 'Proceso de Contratación', prefijo: 'PC-', descripcion: '' }]
+const tipos = [{ id: 'contratacion', nombre: 'Proceso de Contratación', prefijo: 'PC-', descripcion: '', tiposPermitidos: [] }]
 import { candidatosParaCarpeta, documentosDeLaCarpeta, filtrarCarpetas } from './carpetas'
 
 const carpeta = { id: 'cp-1', codigo: 'EXP-000001', tipo: 'contratacion', numeroProceso: 'PC-2026-035', nombre: 'Transporte Terrestre', descripcion: 'Servicio logístico', estado: 'activa', fechaCreacion: '2026-01-01', creadaPorId: 'u' } as Carpeta

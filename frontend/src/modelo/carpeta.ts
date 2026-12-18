@@ -24,6 +24,8 @@ export interface TipoDeCarpeta {
   /** Letras y guion, por ejemplo `PC-`. */
   prefijo: string
   descripcion: string
+  /** Los `id` de los tipos documentales que pueden formar parte de este tipo de carpeta (agrupador). */
+  tiposPermitidos: Id[]
 }
 
 export const FORMATO_PREFIJO_DE_CARPETA = /^[A-Z]{1,4}-$/
