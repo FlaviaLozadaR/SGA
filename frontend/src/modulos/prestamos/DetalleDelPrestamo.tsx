@@ -62,6 +62,17 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
   const marcar = (item: ItemDePrestamo, estado: ItemDePrestamo['estado'], razon?: string) =>
     hacer(() => servicios.prestamos.marcarDocumento(prestamo.id, item.documentoId, estado, razon, actor), null, 'No se pudo anotar.')
 
+  const marcarTodos = () =>
+    hacer(
+      async () => {
+        for (const item of prestamo.items.filter((i) => i.estado !== 'listo')) {
+          await servicios.prestamos.marcarDocumento(prestamo.id, item.documentoId, 'listo', undefined, actor)
+        }
+      },
+      'Todos marcados como completos.',
+      'No se pudo anotar.',
+    )
+
   const listos = prestamo.items.filter((i) => i.estado === 'listo').length
   // Solo se entrega cuando todos los documentos que se pidieron están completos.
   const faltan = prestamo.items.length - listos
@@ -118,6 +129,11 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
               <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 <PackageSearch className="size-3.5 text-primary" aria-hidden />
                 Documentos del pedido
+                {puedeAtender && prestamo.estado === 'preparando' && faltan > 0 && prestamo.items.length > 1 && (
+                  <Button type="button" variant="outline" size="sm" className="ml-auto h-7 text-xs tracking-normal normal-case" disabled={ocupado} onClick={() => void marcarTodos()}>
+                    Marcar todos como completos
+                  </Button>
+                )}
               </h3>
               <ul className="space-y-2">
                 {prestamo.items.map((item) => {

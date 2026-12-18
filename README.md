@@ -78,7 +78,7 @@ docs/            Contexto y pendientes
 
 ## Backend de ejemplo
 
-En [backend/](backend/) hay una primera parte en C# (.NET 11) con datos en JSON: leer solicitudes y documentos y pasar de etapa, con sus reglas. Es opcional y el frontend todavía no lo usa. Cómo arrancarlo y qué le falta: [backend/README.md](backend/README.md).
+En [backend/](backend/) hay una primera parte en C# (.NET 11) con datos en JSON: leer solicitudes y documentos y pasar de etapa, con sus reglas. Es opcional y el frontend todavía no lo usa. Cómo arrancarlo y qué le falta: [backend/README.md](backend/README.md). Pruebas hechas y pendientes: [docs/backend.md](docs/backend.md).
 
 ## Cómo conectar una API real
 

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, FilePlus2, Image, ImageOff, ListChecks, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, CornerDownRight, FilePlus2, Image, ImageOff, ListChecks, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { Fragment, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { MensajeError } from '@/components/comunes/MensajeError'
@@ -220,8 +220,9 @@ export function SeccionTiposDocumentales() {
                     const conImagen = conSubtipos ? miembros.some((t) => t.requiereDigitalizacion) : Boolean(tipo?.requiereDigitalizacion)
                     return (
                       <TableRow key={tipo?.id ?? grupo.nombre} className={esSubtipo ? 'bg-muted/30' : ''}>
-                        <TableCell className={`font-medium ${esSubtipo ? 'pl-9' : ''}`}>
+                        <TableCell className={esSubtipo ? 'border-l-[3px] border-l-primary/40 pl-10 font-normal' : 'font-medium'}>
                           <span className="flex items-center gap-1.5">
+                            {esSubtipo && <CornerDownRight className="size-3.5 text-primary/60" aria-hidden />}
                             {conSubtipos && (
                               <button
                                 type="button"
@@ -241,6 +242,7 @@ export function SeccionTiposDocumentales() {
                           </span>
                           <span className="block text-xs font-normal text-muted-foreground">
                             {tipo ? tipo.gerenciaIds.map(codigoDe).join(', ') : ''}
+                            {esSubtipo ? ` · subtipo de ${grupo.nombre}` : ''}
                             {conSubtipos ? `${tipo ? ' · ' : ''}${grupo.subtipos.length} ${grupo.subtipos.length === 1 ? 'subtipo' : 'subtipos'}` : ''}
                           </span>
                         </TableCell>
