@@ -4,11 +4,13 @@ Es **opcional**: el frontend no depende de esta carpeta y funciona igual sin ell
 
 ## Arrancarlo
 
-Requiere el SDK de .NET 11. Desde esta carpeta:
+Requiere el SDK de .NET 11 (`dotnet --list-sdks` debe mostrar una versión 11). Desde esta carpeta:
 
 ```bash
 dotnet run
 ```
+
+Si sale «No .NET SDKs were found», usar el SDK por su ruta completa, por ejemplo `"C:\Users\gsv7\.dotnet\dotnet.exe" run`.
 
 Abrir <http://localhost:5100>: hay una página de prueba para pasar solicitudes de etapa.
 

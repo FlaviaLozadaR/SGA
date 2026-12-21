@@ -81,14 +81,22 @@ docs/            Contexto, pendientes y Excel de prueba (docs/ejemplos/)
 
 En [backend/](backend/) hay una primera parte en C# (.NET 11) con datos en JSON: leer solicitudes y documentos y pasar de etapa, con sus reglas. Es opcional y el frontend todavía no lo usa. Arranca vacío, igual que el frontend.
 
-Cómo correrlo (requiere el SDK de .NET 11; se comprueba con `dotnet --version`):
+Cómo correrlo (requiere el SDK de .NET 11; se comprueba con `dotnet --list-sdks`, que debe mostrar una versión 11):
 
 ```bash
 cd backend
 dotnet run          # http://localhost:5100, con una página de prueba
 ```
 
-Para detenerlo, `Ctrl + C` en esa ventana. Los cambios se guardan en `backend/datos-locales/`; `POST /api/restablecer` los borra.
+Para detenerlo, `Ctrl + C` en esa ventana.
+
+Si sale «No .NET SDKs were found», el `dotnet` que ve la terminal es solo el que ejecuta programas y no trae el SDK. Se usa el SDK por su ruta completa (en esta máquina está en `C:\Users\gsv7\.dotnet`):
+
+```bash
+"C:\Users\gsv7\.dotnet\dotnet.exe" run
+```
+
+Lo mismo vale para `dotnet test`. Para no escribir la ruta, se puede poner esa carpeta al principio del `PATH` de Windows. Los cambios se guardan en `backend/datos-locales/`; `POST /api/restablecer` los borra.
 
 Pruebas automáticas (79, usan una copia temporal de los datos):
 
