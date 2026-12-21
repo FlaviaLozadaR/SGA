@@ -8,7 +8,7 @@ import { CAMPOS_DE_NOMBRE, MAXIMO_DE_NIVELES, SEPARADORES, valorDeSeparador, typ
 
 /** Cómo se ve una pieza (ficha) de un nombre. */
 export function etiquetaDeParte(p: ParteDeNombre): string {
-  return p.tipo === 'campo' ? (CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta ?? p.campo) : p.tipo === 'columna' ? p.columna : p.texto
+  return p.tipo === 'campo' ? (CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta ?? p.campo) : p.tipo === 'columna' ? p.columna : p.tipo === 'dato' ? p.etiqueta : p.texto
 }
 
 /** «[Codigo de Barras]_[Código de Documento]»: el patrón de un nivel o de un nombre, con sus piezas entre corchetes. */
@@ -115,7 +115,7 @@ function Fichas({ partes, columnas, alCambiar, sufijo, separador }: { partes: Pa
       {partes.map((p, i) => (
         <span key={i} className="inline-flex items-center gap-1">
         <span
-          className={`group inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs ${p.tipo === 'columna' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : p.tipo === 'campo' ? 'border-sky-200 bg-sky-50 text-sky-900' : 'border-neutral-200 bg-white text-neutral-700'}`}
+          className={`group inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs ${p.tipo === 'columna' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : p.tipo === 'campo' || p.tipo === 'dato' ? 'border-sky-200 bg-sky-50 text-sky-900' : 'border-neutral-200 bg-white text-neutral-700'}`}
         >
           {etiquetaDeParte(p)}
           {partes.length > 1 && (

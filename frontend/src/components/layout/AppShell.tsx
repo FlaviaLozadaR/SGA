@@ -18,6 +18,7 @@ const PANTALLAS_ANCHAS: Record<string, string> = {
   'busqueda-repositorio': 'lg:py-4',
   'detalle-documento-entrega': 'lg:py-8',
   'archivo-final': 'lg:py-8',
+  'descarga-masiva': 'lg:py-8',
   etiqueta: 'lg:py-6',
   indicadores: 'lg:py-8',
   cajas: 'lg:py-8',

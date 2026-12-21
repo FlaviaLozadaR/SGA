@@ -1094,6 +1094,8 @@ export function PantallaNuevoDocumento() {
               exigidas={exigidas}
               opcionesDeCaja={opcionesDeCaja}
               puedeCrearCajas={puedeEnCajas('crear', actor.rol, actor.esReemplazo)}
+              gerenciaDeLaSolicitud={solicitudBase?.gerenciaId ?? null}
+              alCrearCaja={() => consulta.reintentar()}
               codigoDeBarras={codigoDeBarras}
               folio={solicitud && !fisico ? folioDeLoDigital : (folioDePaginas ?? folio)}
               pdfDelFolio={folioDePaginas ? { conPdf: documentosDeLaSolicitud.filter((d) => d.pdf).length, total: documentosDeLaSolicitud.length } : null}

@@ -1,7 +1,9 @@
 import { Box, Check, Layers, Lock, Package, UserRound } from 'lucide-react'
+import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { DialogoDeCajaNueva } from './DialogoDeCajaNueva'
 import { ETAPAS_DE_TRABAJO, TITULOS_DE_CAJA, type CajaYContenedor, type ClaveDeAnotacion, type DestinoDeArchivo } from '@/modelo'
 import type { OpcionDeCaja } from './EstadoEnElFlujo'
 import { ETAPAS_CON_CAJA_DE_TRABAJO, TITULOS_DE_ETAPA, type EtapaDelPanel } from '@/modelo/reglas/etapasDelFlujo'
@@ -11,6 +13,10 @@ interface Props {
   opcionesDeCaja: readonly OpcionDeCaja[]
   /** El Supervisor crea las cajas en el menú Caja. */
   puedeCrearCajas: boolean
+  /** La gerencia de la solicitud: la caja nueva sale de ella. */
+  gerenciaDeLaSolicitud?: string | null
+  /** Se creó una caja desde la lista: hay que volver a leer las cajas. */
+  alCrearCaja?: () => void
   /** Código de la solicitud de la que el documento hereda la etapa; `null` mientras no se elige una. */
   codigoSolicitud: string | null
   etapaActual: EtapaDelPanel | null
@@ -36,6 +42,7 @@ interface Props {
   pdfDelFolio?: { conPdf: number; total: number } | null
 }
 
+const NUEVA_CAJA = '__nueva_caja__'
 const vacio = (valor: string | undefined) => (valor ?? '').trim() === ''
 
 /** La caja y el contenedor (número de cosido) de un lugar: se eligen de las cajas que el Supervisor ya creó. */
@@ -47,7 +54,10 @@ function CajaYContenedorDe({
   intentado,
   opcionesDeCaja,
   puedeCrearCajas,
-}: Pick<Props, 'cajas' | 'alCambiarCaja' | 'intentado' | 'opcionesDeCaja' | 'puedeCrearCajas'> & { clave: ClaveDeAnotacion; obligatoria: boolean }) {
+  gerenciaDeLaSolicitud = null,
+  alCrearCaja,
+}: Pick<Props, 'cajas' | 'alCambiarCaja' | 'intentado' | 'opcionesDeCaja' | 'puedeCrearCajas' | 'gerenciaDeLaSolicitud' | 'alCrearCaja'> & { clave: ClaveDeAnotacion; obligatoria: boolean }) {
+  const [creando, setCreando] = useState(false)
   const caja = cajas[clave]?.caja ?? ''
   const contenedor = cajas[clave]?.contenedor ?? ''
   const elegida = opcionesDeCaja.find((o) => o.numero === caja)
@@ -69,6 +79,10 @@ function CajaYContenedorDe({
             id={`caja-${clave}`}
             value={caja}
             onChange={(e) => {
+              if (e.target.value === NUEVA_CAJA) {
+                setCreando(true)
+                return
+              }
               alCambiarCaja(clave, 'caja', e.target.value)
               // Otra caja, otros contenedores: el de antes ya no vale.
               alCambiarCaja(clave, 'contenedor', '')
@@ -82,6 +96,7 @@ function CajaYContenedorDe({
                 {n}
               </option>
             ))}
+            {puedeCrearCajas && <option value={NUEVA_CAJA}>+ Nueva caja</option>}
           </select>
         </div>
         {faltaCaja && <p className="mt-1 text-xs text-destructive">Elige la caja donde está el documento.</p>}
@@ -107,7 +122,19 @@ function CajaYContenedorDe({
         </div>
         {faltaContenedor && <p className="mt-1 text-xs text-destructive">Escribe el contenedor: el número de cosido.</p>}
       </div>
-      {numeros.length === 0 && <p className="text-xs text-muted-foreground">{puedeCrearCajas ? 'Crea la caja en el menú «Caja».' : 'Pídele al Supervisor que cree la caja en el menú «Caja».'}</p>}
+      {numeros.length === 0 && <p className="text-xs text-muted-foreground">{puedeCrearCajas ? 'Elige «+ Nueva caja» en la lista para crearla.' : 'Pídele al Supervisor que cree la caja en el menú «Caja».'}</p>}
+      {creando && (
+        <DialogoDeCajaNueva
+          gerenciaId={gerenciaDeLaSolicitud}
+          alCerrar={() => setCreando(false)}
+          alCrear={(creada) => {
+            setCreando(false)
+            alCambiarCaja(clave, 'caja', creada.numero)
+            alCambiarCaja(clave, 'contenedor', '')
+            alCrearCaja?.()
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -117,7 +144,7 @@ function CajaYContenedorDe({
  * `EstadoEnElFlujo`, que es el que se ve cuando el OCR no está activado. Cada etapa por separado. En lo físico, desde Producción cada una anota su caja, su contenedor
  * (número de cosido) y el folio; se habilita la de la etapa en que está la solicitud, y las anteriores muestran lo anotado.
  */
-export function EstadoEnElFlujoOcr({ codigoSolicitud, etapaActual, fisico, cajas, alCambiarCaja, exigidas, intentado, destinoDeArchivo, responsable, totalCampos, codigoDeBarras, folio, alCambiarFolio, pdfDelFolio, opcionesDeCaja, puedeCrearCajas, totalDocumentos }: Props) {
+export function EstadoEnElFlujoOcr({ codigoSolicitud, etapaActual, fisico, cajas, alCambiarCaja, exigidas, intentado, destinoDeArchivo, responsable, totalCampos, codigoDeBarras, folio, alCambiarFolio, pdfDelFolio, opcionesDeCaja, puedeCrearCajas, gerenciaDeLaSolicitud, alCrearCaja, totalDocumentos }: Props) {
   const conCajas = fisico && codigoSolicitud !== null
   const concluido = etapaActual === 'archivo'
   const trabajo = cajas.trabajo
@@ -200,7 +227,7 @@ export function EstadoEnElFlujoOcr({ codigoSolicitud, etapaActual, fisico, cajas
                   {detalle && paso.clave && (
                     <div className="mt-2 overflow-hidden rounded-lg border bg-card shadow-sm [&>:first-child]:border-t-0">
                       {fisico && (
-                        <CajaYContenedorDe clave={paso.clave} cajas={cajas} alCambiarCaja={alCambiarCaja} obligatoria={exigidas.includes(paso.clave)} intentado={intentado} opcionesDeCaja={opcionesDeCaja} puedeCrearCajas={puedeCrearCajas} />
+                        <CajaYContenedorDe clave={paso.clave} cajas={cajas} alCambiarCaja={alCambiarCaja} obligatoria={exigidas.includes(paso.clave)} intentado={intentado} opcionesDeCaja={opcionesDeCaja} puedeCrearCajas={puedeCrearCajas} gerenciaDeLaSolicitud={gerenciaDeLaSolicitud} alCrearCaja={alCrearCaja} />
                       )}
                       <div className={cn('space-y-1 bg-background/60 px-3 py-3', fisico && 'border-t')}>
                         <Label htmlFor="folio-hojas" className="flex items-center gap-1.5 text-xs">

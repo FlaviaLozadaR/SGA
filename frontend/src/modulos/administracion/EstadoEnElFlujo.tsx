@@ -1,7 +1,9 @@
 import { Box, Check, Layers, Lock, Package } from 'lucide-react'
+import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { DialogoDeCajaNueva } from './DialogoDeCajaNueva'
 import { ETAPAS_DE_TRABAJO, TITULOS_DE_CAJA, type CajaYContenedor, type ClaveDeAnotacion, type DestinoDeArchivo } from '@/modelo'
 import { ETAPAS_CON_CAJA_DE_TRABAJO, TITULOS_DE_ETAPA, type EtapaDelPanel } from '@/modelo/reglas/etapasDelFlujo'
 
@@ -18,6 +20,10 @@ interface Props {
   opcionesDeCaja: readonly OpcionDeCaja[]
   /** El Supervisor crea las cajas en el menú Caja. */
   puedeCrearCajas: boolean
+  /** La gerencia de la solicitud: la caja nueva sale de ella. */
+  gerenciaDeLaSolicitud?: string | null
+  /** Se creó una caja desde la lista: hay que volver a leer las cajas. */
+  alCrearCaja?: () => void
   /** Código de la solicitud de la que el documento hereda la etapa; `null` mientras no se elige una. */
   codigoSolicitud: string | null
   etapaActual: EtapaDelPanel | null
@@ -43,6 +49,7 @@ interface Props {
   pdfDelFolio?: { conPdf: number; total: number } | null
 }
 
+const NUEVA_CAJA = '__nueva_caja__'
 const vacio = (valor: string | undefined) => (valor ?? '').trim() === ''
 
 /** La caja y el contenedor (número de cosido) de un lugar: se eligen de las cajas que el Supervisor ya creó. */
@@ -54,7 +61,10 @@ function CajaYContenedorDe({
   intentado,
   opcionesDeCaja,
   puedeCrearCajas,
-}: Pick<Props, 'cajas' | 'alCambiarCaja' | 'intentado' | 'opcionesDeCaja' | 'puedeCrearCajas'> & { clave: ClaveDeAnotacion; obligatoria: boolean }) {
+  gerenciaDeLaSolicitud = null,
+  alCrearCaja,
+}: Pick<Props, 'cajas' | 'alCambiarCaja' | 'intentado' | 'opcionesDeCaja' | 'puedeCrearCajas' | 'gerenciaDeLaSolicitud' | 'alCrearCaja'> & { clave: ClaveDeAnotacion; obligatoria: boolean }) {
+  const [creando, setCreando] = useState(false)
   const caja = cajas[clave]?.caja ?? ''
   const contenedor = cajas[clave]?.contenedor ?? ''
   const elegida = opcionesDeCaja.find((o) => o.numero === caja)
@@ -65,56 +75,69 @@ function CajaYContenedorDe({
   const clases = 'h-9 w-full min-w-0 rounded-md border bg-background px-2 font-mono text-xs disabled:cursor-not-allowed disabled:opacity-60'
 
   return (
-    <div className="space-y-2 border-t bg-background/60 px-3 py-2.5">
-      <div>
-        <div className="flex items-center gap-2">
-          <Box className="size-4 shrink-0 text-primary" aria-hidden />
-          <Label htmlFor={`caja-${clave}`} className="w-20 shrink-0 text-xs">
-            Caja{obligatoria && <span className="text-destructive"> *</span>}
-          </Label>
-          <select
-            id={`caja-${clave}`}
-            value={caja}
-            onChange={(e) => {
-              alCambiarCaja(clave, 'caja', e.target.value)
-              // Otra caja, otros contenedores: el de antes ya no vale.
-              alCambiarCaja(clave, 'contenedor', '')
-            }}
-            aria-invalid={faltaCaja || undefined}
-            className={cn(clases, faltaCaja && 'border-destructive')}
-          >
-            <option value="">{numeros.length === 0 ? 'No hay cajas de esta gerencia' : 'Elige la caja…'}</option>
-            {numeros.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </div>
-        {faltaCaja && <p className="mt-1 pl-[7.5rem] text-xs text-destructive">Elige la caja donde está el documento.</p>}
-        {elegida?.detalle && <p className="mt-1 pl-[7.5rem] text-xs text-muted-foreground">{elegida.detalle}</p>}
+    <div className="space-y-3 border-t bg-background/60 px-3 py-3">
+      <div className="space-y-1">
+        <Label htmlFor={`caja-${clave}`} className="flex items-center gap-1.5 text-xs">
+          <Box className="size-3.5 shrink-0 text-primary" aria-hidden />
+          Caja{obligatoria && <span className="text-destructive"> *</span>}
+        </Label>
+        <select
+          id={`caja-${clave}`}
+          value={caja}
+          onChange={(e) => {
+            if (e.target.value === NUEVA_CAJA) {
+              setCreando(true)
+              return
+            }
+            alCambiarCaja(clave, 'caja', e.target.value)
+            // Otra caja, otros contenedores: el de antes ya no vale.
+            alCambiarCaja(clave, 'contenedor', '')
+          }}
+          aria-invalid={faltaCaja || undefined}
+          className={cn(clases, faltaCaja && 'border-destructive')}
+        >
+          <option value="">{numeros.length === 0 ? 'No hay cajas de esta gerencia' : 'Elige la caja…'}</option>
+          {numeros.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+          {puedeCrearCajas && <option value={NUEVA_CAJA}>+ Nueva caja</option>}
+        </select>
+        {faltaCaja && <p className="text-xs text-destructive">Elige la caja donde está el documento.</p>}
+        {elegida?.detalle && <p className="text-xs text-muted-foreground">{elegida.detalle}</p>}
       </div>
-      <div>
-        <div className="flex items-center gap-2">
-          <Package className="size-4 shrink-0 text-primary" aria-hidden />
-          <Label htmlFor={`contenedor-${clave}`} className="w-20 shrink-0 text-xs">
-            Contenedor{obligatoria && <span className="text-destructive"> *</span>}
-          </Label>
-          <Input
-            id={`contenedor-${clave}`}
-            value={contenedor}
-            onChange={(e) => alCambiarCaja(clave, 'contenedor', e.target.value)}
-            disabled={caja === ''}
-            maxLength={20}
-            autoComplete="off"
-            placeholder={caja === '' ? 'Primero la caja' : 'Número de cosido'}
-            aria-invalid={faltaContenedor || undefined}
-            className={cn('h-9 font-mono text-xs', faltaContenedor && 'border-destructive')}
-          />
-        </div>
-        {faltaContenedor && <p className="mt-1 pl-[7.5rem] text-xs text-destructive">Escribe el contenedor: el número de cosido.</p>}
+      <div className="space-y-1">
+        <Label htmlFor={`contenedor-${clave}`} className="flex items-center gap-1.5 text-xs">
+          <Package className="size-3.5 shrink-0 text-primary" aria-hidden />
+          Contenedor{obligatoria && <span className="text-destructive"> *</span>}
+        </Label>
+        <Input
+          id={`contenedor-${clave}`}
+          value={contenedor}
+          onChange={(e) => alCambiarCaja(clave, 'contenedor', e.target.value)}
+          disabled={caja === ''}
+          maxLength={20}
+          autoComplete="off"
+          placeholder={caja === '' ? 'Primero la caja' : 'Número de cosido'}
+          aria-invalid={faltaContenedor || undefined}
+          className={cn('h-9 font-mono text-xs', faltaContenedor && 'border-destructive')}
+        />
+        {faltaContenedor && <p className="text-xs text-destructive">Escribe el contenedor: el número de cosido.</p>}
       </div>
-      {numeros.length === 0 && <p className="text-xs text-muted-foreground">{puedeCrearCajas ? 'Crea la caja en el menú «Caja».' : 'Pídele al Supervisor que cree la caja en el menú «Caja».'}</p>}
+      {numeros.length === 0 && <p className="text-xs text-muted-foreground">{puedeCrearCajas ? 'Elige «+ Nueva caja» en la lista para crearla.' : 'Pídele al Supervisor que cree la caja en el menú «Caja».'}</p>}
+      {creando && (
+        <DialogoDeCajaNueva
+          gerenciaId={gerenciaDeLaSolicitud}
+          alCerrar={() => setCreando(false)}
+          alCrear={(creada) => {
+            setCreando(false)
+            alCambiarCaja(clave, 'caja', creada.numero)
+            alCambiarCaja(clave, 'contenedor', '')
+            alCrearCaja?.()
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -123,7 +146,7 @@ function CajaYContenedorDe({
  * El panel «Estado en el flujo»: cada etapa por separado. En lo físico, desde Producción cada una anota su caja, su contenedor
  * (número de cosido) y el folio; se habilita la de la etapa en que está la solicitud, y las anteriores muestran lo anotado.
  */
-export function EstadoEnElFlujo({ codigoSolicitud, etapaActual, fisico, cajas, alCambiarCaja, exigidas, intentado, destinoDeArchivo, responsable, totalCampos, codigoDeBarras, folio, alCambiarFolio, pdfDelFolio, opcionesDeCaja, puedeCrearCajas, totalDocumentos }: Props) {
+export function EstadoEnElFlujo({ codigoSolicitud, etapaActual, fisico, cajas, alCambiarCaja, exigidas, intentado, destinoDeArchivo, responsable, totalCampos, codigoDeBarras, folio, alCambiarFolio, pdfDelFolio, opcionesDeCaja, puedeCrearCajas, gerenciaDeLaSolicitud, alCrearCaja, totalDocumentos }: Props) {
   const conCajas = fisico && codigoSolicitud !== null
   const concluido = etapaActual === 'archivo'
   const trabajo = cajas.trabajo
@@ -172,7 +195,7 @@ export function EstadoEnElFlujo({ codigoSolicitud, etapaActual, fisico, cajas, a
               {clave && !actual && anotado(clave)}
               {clave && actual && codigoSolicitud !== null && (fisico || clave === 'produccion') && (
                 <>
-                  {fisico && <CajaYContenedorDe clave={clave} cajas={cajas} alCambiarCaja={alCambiarCaja} obligatoria={exigidas.includes(clave)} intentado={intentado} opcionesDeCaja={opcionesDeCaja} puedeCrearCajas={puedeCrearCajas} />}
+                  {fisico && <CajaYContenedorDe clave={clave} cajas={cajas} alCambiarCaja={alCambiarCaja} obligatoria={exigidas.includes(clave)} intentado={intentado} opcionesDeCaja={opcionesDeCaja} puedeCrearCajas={puedeCrearCajas} gerenciaDeLaSolicitud={gerenciaDeLaSolicitud} alCrearCaja={alCrearCaja} />}
                   <div className="border-t bg-background/60 px-3 pb-2.5">
                     <div className="flex items-center gap-2 pt-2.5">
                       <Layers className="size-4 shrink-0 text-primary" aria-hidden />

@@ -1,4 +1,4 @@
-import { Bookmark, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,38 +27,6 @@ export function Arbol({ nodos, nivel }: { nodos: NodoDeArbol[]; nivel: number })
         </div>
       ))}
     </>
-  )
-}
-
-export function BotonDePlantilla({ alGuardar }: { alGuardar: (nombre: string) => void }) {
-  const [abierto, setAbierto] = useState(false)
-  const [nombre, setNombre] = useState('')
-  if (!abierto) {
-    return (
-      <Button type="button" variant="outline" size="sm" onClick={() => setAbierto(true)}>
-        <Bookmark aria-hidden /> Guardar esta configuración como Plantilla
-      </Button>
-    )
-  }
-  return (
-    <form
-      className="flex items-center gap-2"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (nombre.trim() === '') return
-        alGuardar(nombre.trim())
-        setNombre('')
-        setAbierto(false)
-      }}
-    >
-      <Input autoFocus className="h-8 w-56" placeholder="Nombre de la plantilla" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-      <Button type="submit" size="sm">
-        Guardar
-      </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={() => setAbierto(false)}>
-        Cancelar
-      </Button>
-    </form>
   )
 }
 
@@ -94,8 +62,8 @@ export function ConstructorDeNivel({ titulo, numero, nivel, alCambiar, alQuitar,
         {nivel.partes.length === 0 && <span className="text-xs text-muted-foreground">Agrega al menos un dato.</span>}
         {nivel.partes.map((p, i) => (
           <span key={i} className="inline-flex items-center gap-1 rounded-md border bg-white px-2 py-0.5 text-xs">
-            <span className="text-[10px] font-semibold text-primary">{p.tipo === 'campo' ? 'SGA' : p.tipo === 'columna' ? 'XLS' : 'T'}</span>
-            {p.tipo === 'campo' ? CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta : p.tipo === 'columna' ? p.columna : p.texto}
+            <span className="text-[10px] font-semibold text-primary">{p.tipo === 'campo' || p.tipo === 'dato' ? 'SGA' : p.tipo === 'columna' ? 'XLS' : 'T'}</span>
+            {p.tipo === 'campo' ? CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta : p.tipo === 'columna' ? p.columna : p.tipo === 'dato' ? p.etiqueta : p.texto}
             <button type="button" aria-label="Quitar" className="text-muted-foreground hover:text-foreground" onClick={() => alCambiar({ ...nivel, partes: nivel.partes.filter((_, j) => j !== i) })}>
               ×
             </button>

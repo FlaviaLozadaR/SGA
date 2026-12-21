@@ -286,10 +286,10 @@ export function PanelImagenDelDocumento({ documento, responsable, enDigitalizaci
             }}
             onDragLeave={() => setArrastrando(false)}
             onDrop={soltar}
-            className={`mx-auto mt-0 max-w-xl rounded-xl border bg-card p-6 text-center ${vista ? 'mt-4' : ''}`}
+            className={`rounded-xl border bg-card text-center ${vista ? 'mx-auto mt-4 max-w-xl p-6' : 'flex min-h-[65vh] flex-col items-center justify-center p-10'}`}
           >
-            <FileUp className="mx-auto size-8 text-primary" aria-hidden />
-            <p className="mt-3 font-medium">{faltaElArchivo ? 'El archivo no está guardado en este computador' : pdf ? 'Ya hay un PDF cargado' : 'Aquí se visualizará el documento PDF una vez cargado'}</p>
+            <FileUp className={`mx-auto text-primary ${vista ? 'size-8' : 'size-16'}`} aria-hidden />
+            <p className={`mt-3 font-medium ${vista ? '' : 'text-xl'}`}>{faltaElArchivo ? 'El archivo no está guardado en este computador' : pdf ? 'Ya hay un PDF cargado' : 'Aquí se visualizará el documento PDF una vez cargado'}</p>
             {faltaElArchivo && (
               <p className="mt-1 text-sm text-muted-foreground">
                 Quedó anotado su nombre, pero no el archivo. {puedeCargar ? 'Cárgalo otra vez con «Reemplazar documento PDF» para verlo.' : 'Para verlo, quien digitaliza lo tiene que cargar otra vez.'}
@@ -313,7 +313,7 @@ export function PanelImagenDelDocumento({ documento, responsable, enDigitalizaci
                 </p>
               </div>
             ) : (
-              <p className="mt-3 text-xs text-muted-foreground">{enDigitalizacion ? 'Solo quien digitaliza esta solicitud, o el Supervisor, puede cargar el PDF.' : 'El PDF se carga cuando el documento llega a Digitalización.'}</p>
+              <p className={`mt-3 text-muted-foreground ${vista ? 'text-xs' : 'text-sm'}`}>{enDigitalizacion ? 'Solo quien digitaliza esta solicitud, o el Supervisor, puede cargar el PDF.' : 'El PDF se carga cuando el documento llega a Digitalización.'}</p>
             )}
           </div>
         )}

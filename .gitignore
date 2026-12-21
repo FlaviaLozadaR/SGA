@@ -11,6 +11,9 @@ __pycache__
 modelos
 
 almacen*
+# Estos dos sí van al repositorio (el patrón de arriba los tapaba).
+!backend/Almacen.cs
+!frontend/src/modulos/descargaMasiva/almacenDeDescargas.ts
 escaneos_prueba
 escaneos_control
 escaneos_ejemplo

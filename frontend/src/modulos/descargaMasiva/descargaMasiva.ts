@@ -101,7 +101,8 @@ export type CampoDeNombre = (typeof CAMPOS_DE_NOMBRE)[number]['id']
 
 /** Una pieza de un nombre: un dato del documento o un texto fijo. */
 /** `columna` solo existe al descargar desde un Excel: toma el valor de esa columna del Excel para ese documento. */
-export type ParteDeNombre = { tipo: 'campo'; campo: CampoDeNombre } | { tipo: 'texto'; texto: string } | { tipo: 'columna'; columna: string }
+/** `dato` es un campo propio del tipo documental (No. Asiento Contable, Orden de Servicio…): toma su valor del documento. */
+export type ParteDeNombre = { tipo: 'campo'; campo: CampoDeNombre } | { tipo: 'texto'; texto: string } | { tipo: 'columna'; columna: string } | { tipo: 'dato'; campoId: string; etiqueta: string }
 
 export const SEPARADORES = [
   { id: 'guion_bajo', etiqueta: 'Guion bajo (_)', valor: '_' },
@@ -170,7 +171,7 @@ export function valorDelCampo(campo: CampoDeNombre, d: Documento, ctx: ContextoD
 }
 
 export function nombreDeNivel(nivel: NivelDeCarpeta, d: Documento, ctx: ContextoDeDescarga, columnas?: Record<string, string>): string {
-  const textos = nivel.partes.map((p) => (p.tipo === 'campo' ? valorDelCampo(p.campo, d, ctx) : p.tipo === 'columna' ? (columnas?.[p.columna] ?? '').trim() : p.texto.trim())).filter((t) => t !== '')
+  const textos = nivel.partes.map((p) => (p.tipo === 'campo' ? valorDelCampo(p.campo, d, ctx) : p.tipo === 'columna' ? (columnas?.[p.columna] ?? '').trim() : p.tipo === 'dato' ? (d.valoresCampos?.[p.campoId] ?? '').trim() : p.texto.trim())).filter((t) => t !== '')
   return nombreSeguro(textos.join(valorDeSeparador(nivel.separador)))
 }
 
@@ -232,7 +233,7 @@ export function arbolDelPaquete(rutas: Iterable<string>): NodoDeArbol[] {
 }
 
 /** Un ejemplo del patrón con los nombres de los campos, para el encabezado de la vista previa. */
-export const patronEnTexto = (nivel: NivelDeCarpeta): string => nivel.partes.map((p) => (p.tipo === 'campo' ? `[${CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta}]` : p.tipo === 'columna' ? `[Excel: ${p.columna}]` : p.texto)).join(valorDeSeparador(nivel.separador))
+export const patronEnTexto = (nivel: NivelDeCarpeta): string => nivel.partes.map((p) => (p.tipo === 'campo' ? `[${CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta}]` : p.tipo === 'columna' ? `[Excel: ${p.columna}]` : p.tipo === 'dato' ? `[${p.etiqueta}]` : p.texto)).join(valorDeSeparador(nivel.separador))
 
 // ---------- Lo que lleva el paquete ----------
 
@@ -291,4 +292,65 @@ export function caratulaDeEntrega(d: DatosDeCaratula): string {
     'El detalle de cada documento está en 00_Indice_Maestro_Documentos.xlsx.',
     '',
   ].join('\r\n')
+}
+
+// ---------- Nombres de archivo automáticos por tipo documental (como el prototipo de Mariela) ----------
+
+const sinTildes = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
+export interface ReglaDeNombre {
+  archivo: NivelDeCarpeta
+  /** Cuántos niveles de carpeta usa este tipo; sin indicar, los de la estructura. */
+  niveles?: number
+}
+
+/**
+ * El nombre de archivo que se propone para un tipo documental, antes de que alguien lo cambie:
+ * Asiento Contable → AC_[Nro. de asiento]_[Código]; Fiscalización → FISC_[Orden de Servicio]_[Código];
+ * Contrato Jurídico → CONTRATO_[Contrato Marco/Pedido]_[No. AJUR]; Adenda → ADENDA_[Addenda No.]_[Contrato];
+ * Resumen Ejecutivo → RE_[Contrato]_[Código]; Reportes → REP_[Orden de Servicio]_[Código].
+ * Se prefiere la columna del Excel que tenga ese dato; si no hay, el campo del propio tipo. Cualquier otro tipo:
+ * [Tipo documental]_[primera columna del Excel]_[Código]. Si la primera carpeta es el contrato, los de contrato van en ella.
+ */
+export function reglaDeNombrePorDefecto(subtipo: string, columnasDelExcel: readonly string[], camposDelTipo: readonly { id: string; nombre: string }[], niveles: readonly NivelDeCarpeta[]): ReglaDeNombre {
+  const norm = sinTildes(subtipo)
+  const columnaCon = (claves: string[]): string => columnasDelExcel.find((c) => claves.some((k) => sinTildes(c).includes(k))) ?? ''
+  const campoDelTipo = (nombre: string) => camposDelTipo.find((c) => sinTildes(c.nombre) === sinTildes(nombre))
+  const columnaAsiento = columnaCon(['asiento', 'contable'])
+  const columnaOrden = columnaCon(['orden', 'servicio', 'os'])
+  const columnaContrato = columnaCon(['contrato', 'marco', 'pedido'])
+  const primera = columnasDelExcel[0] ?? ''
+
+  const texto = (t: string): ParteDeNombre => ({ tipo: 'texto', texto: t })
+  const columna = (c: string): ParteDeNombre => ({ tipo: 'columna', columna: c })
+  const codigo: ParteDeNombre = { tipo: 'campo', campo: 'codigo' }
+  const dato = (nombre: string): ParteDeNombre[] => {
+    const campo = campoDelTipo(nombre)
+    return campo ? [{ tipo: 'dato', campoId: campo.id, etiqueta: campo.nombre }] : []
+  }
+  const regla = (partes: ParteDeNombre[], enLaCarpetaDelContrato = false): ReglaDeNombre => {
+    const nivel: NivelDeCarpeta = { partes, separador: 'guion_bajo' }
+    return enLaCarpetaDelContrato && primeraCarpetaEsElContrato(niveles) ? { archivo: nivel, niveles: 1 } : { archivo: nivel }
+  }
+
+  if (norm.includes('asiento contable')) return regla([texto('AC'), ...(columnaAsiento ? [columna(columnaAsiento)] : dato('No. Asiento Contable')), codigo])
+  if (norm.includes('fiscalizacion')) return regla([texto('FISC'), ...(columnaOrden ? [columna(columnaOrden)] : dato('Orden de Servicio')), codigo])
+  if (norm.includes('contrato juridico') || norm.includes('contrato jur')) {
+    const ajur = dato('No. AJUR')
+    return regla([texto('CONTRATO'), ...(columnaContrato ? [columna(columnaContrato)] : []), ...(ajur.length > 0 ? ajur : [codigo])], true)
+  }
+  if (norm.includes('adenda') || norm.includes('addenda')) return regla([texto('ADENDA'), ...dato('Addenda No.'), ...(columnaContrato ? [columna(columnaContrato)] : []), codigo], true)
+  if (norm.includes('resumen ejecutivo')) return regla([texto('RE'), ...(columnaContrato ? [columna(columnaContrato)] : dato('Contrato Marco/Pedido')), codigo], true)
+  if (norm === 'reportes' || norm === 're') return regla([texto('REP'), ...(columnaOrden ? [columna(columnaOrden)] : primera ? [columna(primera)] : []), codigo])
+  return regla([{ tipo: 'campo', campo: 'tipo' }, ...(primera ? [columna(primera)] : []), codigo])
+}
+
+/** ¿La primera carpeta del paquete es el contrato (o contrato marco/pedido)? */
+function primeraCarpetaEsElContrato(niveles: readonly NivelDeCarpeta[]): boolean {
+  const usados = niveles.filter((n) => n.partes.length > 0)
+  if (usados.length < 2) return false
+  return usados[0]!.partes.some((p) => {
+    const t = sinTildes(p.tipo === 'campo' ? (CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta ?? '') : p.tipo === 'columna' ? p.columna : p.tipo === 'dato' ? p.etiqueta : p.texto)
+    return t.includes('contrato') || t === 'cm'
+  })
 }

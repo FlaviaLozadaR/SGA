@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Documento } from '@/modelo'
-import { arbolDelPaquete, nombreDeNivel, codigosPegados, ESTRUCTURA_INICIAL, FILTROS_VACIOS, filtrarParaDescarga, nombreSeguro, rutasDelPaquete, type ContextoDeDescarga } from './descargaMasiva'
+import { arbolDelPaquete, nombreDeNivel, codigosPegados, ESTRUCTURA_INICIAL, FILTROS_VACIOS, filtrarParaDescarga, nombreSeguro, patronEnTexto, reglaDeNombrePorDefecto, rutasDelPaquete, type ContextoDeDescarga, type NivelDeCarpeta } from './descargaMasiva'
 
 const ctx = {
   gerencias: [{ id: 'g1', codigo: 'PEB', nombre: 'PEB', padreId: null, nivel: 1 }],
@@ -73,5 +73,58 @@ describe('descarga masiva', () => {
     const arbol = arbolDelPaquete(['B/x.pdf', 'a.pdf', 'B/y.pdf'])
     expect(arbol.map((n) => n.nombre)).toEqual(['B', 'a.pdf'])
     expect(arbol[0]?.hijos.map((n) => n.nombre)).toEqual(['x.pdf', 'y.pdf'])
+  })
+})
+
+describe('nombres automáticos por tipo documental', () => {
+  const campos = [
+    { id: 'c-asiento', nombre: 'No. Asiento Contable' },
+    { id: 'c-os', nombre: 'Orden de Servicio' },
+    { id: 'c-ajur', nombre: 'No. AJUR' },
+    { id: 'c-adenda', nombre: 'Addenda No.' },
+    { id: 'c-cm', nombre: 'Contrato Marco/Pedido' },
+  ]
+  const texto = (subtipo: string, columnas: string[], propios = campos, niveles: NivelDeCarpeta[] = []) => {
+    const r = reglaDeNombrePorDefecto(subtipo, columnas, propios, niveles)
+    return { nombre: patronEnTexto(r.archivo), niveles: r.niveles }
+  }
+
+  it('Asiento Contable: AC_[asiento]_[código], con la columna del Excel o el campo del tipo', () => {
+    expect(texto('Asiento Contable', ['Nro Asiento', 'Otra']).nombre).toBe('AC_[Excel: Nro Asiento]_[Código de Documento]')
+    expect(texto('Asiento Contable', ['Otra']).nombre).toBe('AC_[No. Asiento Contable]_[Código de Documento]')
+    expect(texto('Asiento Contable', ['Otra'], []).nombre).toBe('AC_[Código de Documento]')
+  })
+
+  it('Fiscalización, Resumen Ejecutivo y Reportes', () => {
+    expect(texto('Fiscalización de Contrato', ['Orden de Servicio']).nombre).toBe('FISC_[Excel: Orden de Servicio]_[Código de Documento]')
+    expect(texto('Fiscalización de Contrato', ['x']).nombre).toBe('FISC_[Orden de Servicio]_[Código de Documento]')
+    expect(texto('Resumen Ejecutivo', ['x']).nombre).toBe('RE_[Contrato Marco/Pedido]_[Código de Documento]')
+    expect(texto('Reportes', ['Primera', 'Otra']).nombre).toBe('REP_[Excel: Primera]_[Código de Documento]')
+  })
+
+  it('Contrato Jurídico y Adenda llevan el contrato y el dato propio del tipo', () => {
+    expect(texto('Contrato Jurídico', ['Contrato Marco']).nombre).toBe('CONTRATO_[Excel: Contrato Marco]_[No. AJUR]')
+    expect(texto('Contrato Jurídico', ['x']).nombre).toBe('CONTRATO_[No. AJUR]')
+    expect(texto('Respaldos Adenda', ['Contrato Marco']).nombre).toBe('ADENDA_[Addenda No.]_[Excel: Contrato Marco]_[Código de Documento]')
+  })
+
+  it('si la primera carpeta es el contrato, los de contrato van en ella', () => {
+    const niveles: NivelDeCarpeta[] = [
+      { partes: [{ tipo: 'columna', columna: 'Contrato Marco' }], separador: 'guion_bajo' },
+      { partes: [{ tipo: 'columna', columna: 'Orden de Servicio' }], separador: 'guion_bajo' },
+    ]
+    expect(texto('Resumen Ejecutivo', ['Contrato'], campos, niveles).niveles).toBe(1)
+    expect(texto('Resumen Ejecutivo', ['Contrato'], campos, niveles.slice(0, 1)).niveles).toBeUndefined()
+    expect(texto('Asiento Contable', ['x'], campos, niveles).niveles).toBeUndefined()
+  })
+
+  it('cualquier otro tipo: [Tipo]_[primera columna]_[código]', () => {
+    expect(texto('Cartas', ['Ref', 'Otra']).nombre).toBe('[Tipo Documental]_[Excel: Ref]_[Código de Documento]')
+  })
+
+  it('un dato propio del tipo sale en el nombre del archivo', () => {
+    const r = reglaDeNombrePorDefecto('Asiento Contable', ['x'], campos, [])
+    const d = doc('1', { valoresCampos: { 'c-asiento': '45' } })
+    expect(nombreDeNivel(r.archivo, d, ctx)).toBe('AC_45_DOC-1')
   })
 })
