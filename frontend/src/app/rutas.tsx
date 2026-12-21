@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ETIQUETAS_ROL } from '@/modelo'
 import { PantallaAdministracion } from '@/modulos/administracion/PantallaAdministracion'
 import { PantallaCatalogoCampos } from '@/modulos/administracion/PantallaCatalogoCampos'
-import { PantallaIndicadores } from '@/modulos/administracion/PantallaIndicadores'
+import { PantallaReportes } from '@/modulos/reportes/PantallaReportes'
 import { PantallaCajas } from '@/modulos/administracion/PantallaCajas'
 import { PantallaDescargaMasiva } from '@/modulos/descargaMasiva/PantallaDescargaMasiva'
 import { PantallaArchivoFinal } from '@/modulos/administracion/PantallaArchivoFinal'
@@ -74,7 +74,7 @@ const PANTALLAS_CONSTRUIDAS: Partial<Record<string, ComponentType>> = {
   prestamos: PantallaPrestamos,
   'mis-prestamos': PantallaMisPrestamos,
   cajas: PantallaCajas,
-  indicadores: PantallaIndicadores,
+  indicadores: PantallaReportes,
   'configuracion-sistema': PantallaConfiguracionSistema,
   busqueda: PantallaBusqueda,
   inicio: PantallaInicio,
