@@ -353,6 +353,7 @@ export function RevisionDeArchivos({
   alEditar,
   alRestablecer,
   alRestablecerTodos,
+  enSharepoint = false,
 }: {
   filas: FilaDeRevision[]
   editados: Readonly<Record<string, string>>
@@ -360,6 +361,8 @@ export function RevisionDeArchivos({
   alEditar: (documentoId: string, nombre: string) => void
   alRestablecer?: (documentoId: string) => void
   alRestablecerTodos?: () => void
+  /** La entrega va a SharePoint: la columna de carpeta lo dice. */
+  enSharepoint?: boolean
 }) {
   const [filtro, setFiltro] = useState('')
   const editadosCount = Object.values(editados).filter((v) => v.trim() !== '').length
@@ -392,7 +395,7 @@ export function RevisionDeArchivos({
               <th className="px-2 py-2.5">Fila</th>
               <th className="px-2 py-2.5">Cód. Doc</th>
               <th className="px-2 py-2.5">Tipo Documental</th>
-              <th className="px-2 py-2.5">Carpeta Destino en .ZIP</th>
+              <th className="px-2 py-2.5">Carpeta Destino en {enSharepoint ? 'SharePoint' : '.ZIP'}</th>
               <th className="px-2 py-2.5">Nombre de Archivo Final (editable)</th>
             </tr>
           </thead>
