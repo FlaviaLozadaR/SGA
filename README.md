@@ -39,7 +39,8 @@ No hay inicio de sesión: el selector de arriba («Usuario», «Auxiliar»…) c
 | Búsqueda | Encontrar documentos, ver su log y su imagen, descargar y pedir préstamo |
 | Nuevo documento | Catalogar, cargar el PDF y pasar de etapa (con o sin OCR) |
 | Operaciones | Seguimiento por etapa, Etiquetas, Cajas, Carpetas y Préstamos |
-| Archivo Final y Reportes | Lo despachado y los indicadores |
+| Archivo Final | Lo despachado |
+| Reportes | Lista de documentos con filtros, columnas a elegir (layouts) y descarga para Excel |
 | Descarga Masiva | Cargar un Excel de auditoría, validar qué documentos hay, armar carpetas y nombres, y bajar un .ZIP o guardarlo en SharePoint (SharePoint es una maqueta, sin conexión real) |
 | Configuración | Roles y usuarios, gerencias, categorías, tipos documentales y tipos de carpeta |
 
