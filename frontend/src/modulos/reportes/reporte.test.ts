@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   armarFilas,
   aCsv,
+  aFilasDeTexto,
   codigosConSubareas,
   COLUMNAS,
   CRITERIOS_VACIOS,
@@ -12,6 +13,7 @@ import {
   filtrarFilas,
   idDeDisposicion,
   nombreDeCsv,
+  nombreDeExcel,
   ordenarFilas,
   totalDeFolios,
   type FilaDeReporte,
@@ -148,6 +150,11 @@ describe('Reportes: tabla y descarga', () => {
     const [cabecera, linea] = csv.slice(1).split('\r\n')
     expect(cabecera).toBe('Cód. Documento;Documento / Descripción;Fecha Ingreso')
     expect(linea).toBe('000000001;"Dice ""hola""; adiós";05/03/2026')
+  })
+  it('el Excel lleva los títulos y cada fila como texto, con el código sin perder ceros', () => {
+    const filas = aFilasDeTexto([fila({ documentCode: '000000001', title: 'Contrato', intakeDate: '2026-03-05' })], ['documentCode', 'title', 'intakeDate'])
+    expect(filas).toEqual([['Cód. Documento', 'Documento / Descripción', 'Fecha Ingreso'], ['000000001', 'Contrato', '05/03/2026']])
+    expect(nombreDeExcel('Vista General', '2026-11-05')).toBe('Reporte_Documentos_Vista_General_20261105.xlsx')
   })
   it('el nombre del archivo no lleva tildes ni espacios', () => {
     expect(nombreDeCsv('Cajas y Ubicación Física', '2026-11-05')).toBe('Reporte_Documentos_Cajas_y_Ubicacion_Fisica_20261105.csv')

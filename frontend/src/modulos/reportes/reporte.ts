@@ -505,6 +505,16 @@ export function aCsv(filas: readonly FilaDeReporte[], columnas: readonly Columna
   return `\uFEFF${lineas.join('\r\n')}`
 }
 
+/** La tabla como filas de texto (títulos y datos), para el archivo .xlsx. */
+export function aFilasDeTexto(filas: readonly FilaDeReporte[], columnas: readonly ColumnaId[]): string[][] {
+  const defs = columnas.map((id) => COLUMNA_POR_ID.get(id)).filter((c): c is Columna => Boolean(c))
+  return [defs.map((c) => c.encabezado), ...filas.map((f) => defs.map((c) => textoDeCelda(c, f)))]
+}
+
+export function nombreDeExcel(disposicion: string, hoy: string): string {
+  return nombreDeCsv(disposicion, hoy).replace(/\.csv$/, '.xlsx')
+}
+
 export function nombreDeCsv(disposicion: string, hoy: string): string {
   const limpio = disposicion
     .normalize('NFD')

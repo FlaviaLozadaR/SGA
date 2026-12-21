@@ -3,13 +3,14 @@ import { toast } from 'sonner'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConsulta } from '@/hooks/useConsulta'
-import { fechaLocalHoy } from '@/lib/fechas'
+import { fechaLocalHoy, formatearFecha } from '@/lib/fechas'
 import { ETIQUETAS_ROL } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
+import { armarExcelDelReporte } from './excelDelReporte'
 import { ModificarDisposicion } from './ModificarDisposicion'
 import {
-  aCsv,
+  aFilasDeTexto,
   armarFilas,
   codigosConSubareas,
   columnasValidas,
@@ -19,7 +20,7 @@ import {
   filtrarFilas,
   ID_DISPOSICION_GENERAL,
   idDeDisposicion,
-  nombreDeCsv,
+  nombreDeExcel,
   type Criterios,
   type Disposicion,
   type FilaDeReporte,
@@ -138,21 +139,22 @@ export function PantallaReportes() {
     toast.success(`Se guardó el layout «${guardada.nombre}».`)
   }
 
-  function exportar(visibles: FilaDeReporte[]) {
+  async function exportar(visibles: FilaDeReporte[]) {
     if (visibles.length === 0) {
       toast.error('No hay registros para descargar con estos criterios.')
       return
     }
-    const blob = new Blob([aCsv(visibles, actual.columnas)], { type: 'text/csv;charset=utf-8' })
+    const buffer = await armarExcelDelReporte(aFilasDeTexto(visibles, actual.columnas), `Reporte de documentos — ${actual.nombre}`, `Generado el ${formatearFecha(hoy)} · ${visibles.length} ${visibles.length === 1 ? 'registro' : 'registros'}`)
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
     const url = URL.createObjectURL(blob)
     const enlace = document.createElement('a')
     enlace.href = url
-    enlace.download = nombreDeCsv(actual.nombre, hoy)
+    enlace.download = nombreDeExcel(actual.nombre, hoy)
     document.body.appendChild(enlace)
     enlace.click()
     enlace.remove()
     URL.revokeObjectURL(url)
-    toast.success('Se descargó el reporte para Excel (CSV).')
+    toast.success('Se descargó el reporte en Excel (.xlsx).')
   }
 
   return (
