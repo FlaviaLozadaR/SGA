@@ -2,15 +2,21 @@ import { describe, expect, it } from 'vitest'
 import type { Documento } from '@/modelo'
 import type { ContextoDeDescarga } from './descargaMasiva'
 import {
+  activosDeCelda,
+  alternarCandidato,
+  alternarExclusion,
   camposParaCruzar,
+  candidatosDeCelda,
+  claveDeCelda,
+  criterioEjecutado,
   columnaDeTipoDocumental,
   columnasPorDocumento,
   cruzar,
   documentosDelCruce,
-  eleccionesIniciales,
   excelEnriquecido,
   normalizarClave,
   resumenDelCruce,
+  SIN_DECISIONES,
   tablaDeFaltantes,
   tablaDesdeMatriz,
   tablaDesdeTexto,
@@ -133,29 +139,55 @@ describe('el cruce (BUSCARX)', () => {
     expect(cruzar(t, 0, 'solicitud', docs, ctx, true)[0]!.documentos).toHaveLength(3)
   })
 
-  it('lo encontrado 1 a 1 entra de entrada y las múltiples esperan que se elija', () => {
+  it('de entrada entra todo lo encontrado, también todos los documentos de una múltiple', () => {
     const t = tablaDesdeMatriz([['Asiento'], ['45'], ['DOC']])!
-    const r = cruzar(tabla, 0, 'codigo', docs, ctx, true)
-    expect(eleccionesIniciales(r).map((e) => e.incluir)).toEqual([true, false, false, true])
     const m = cruzar(t, 0, 'c:c-no-asiento-contable', docs, ctx, true)
-    expect(eleccionesIniciales(m)[0]).toEqual({ incluir: false, documentoId: null })
+    expect(documentosDelCruce(m, [null], SIN_DECISIONES).map((x) => x.documento.id)).toEqual(['1', '2'])
+    expect(activosDeCelda(m[0]!, null, SIN_DECISIONES).map((d) => d.id)).toEqual(['1', '2'])
   })
 
-  it('el paquete lleva los elegidos en el orden del Excel, sin repetir un documento pedido dos veces', () => {
+  it('el paquete lleva los documentos en el orden del Excel, sin repetir uno pedido dos veces', () => {
     const t = tablaDesdeMatriz([['Codigo'], ['DOC-FIN-0003'], ['DOC-FIN-0001'], ['DOC-FIN-0003']])!
     const r = cruzar(t, 0, 'codigo', docs, ctx, true)
-    const e = eleccionesIniciales(r)
-    expect(documentosDelCruce(r, e).map((x) => [x.documento.id, x.fila])).toEqual([['3', 0], ['1', 1]])
-    e[1]!.incluir = false
-    expect(documentosDelCruce(r, e).map((x) => x.documento.id)).toEqual(['3'])
+    expect(documentosDelCruce(r, [null], SIN_DECISIONES).map((x) => [x.documento.id, x.fila])).toEqual([['3', 0], ['1', 1]])
+    const sin = alternarExclusion(SIN_DECISIONES, claveDeCelda(1, null))
+    expect(documentosDelCruce(r, [null], sin).map((x) => x.documento.id)).toEqual(['3'])
   })
 
-  it('una múltiple se incluye al elegir uno de sus documentos', () => {
+  it('excluir una celda la saca del paquete y volver a incluirla la devuelve', () => {
+    const t = tablaDesdeMatriz([['Codigo'], ['DOC-FIN-0001']])!
+    const r = cruzar(t, 0, 'codigo', docs, ctx, true)
+    const clave = claveDeCelda(0, null)
+    const excluida = alternarExclusion(SIN_DECISIONES, clave)
+    expect(excluida.excluidas).toEqual([clave])
+    expect(activosDeCelda(r[0]!, null, excluida)).toEqual([])
+    expect(activosDeCelda(r[0]!, null, alternarExclusion(excluida, clave))).toHaveLength(1)
+  })
+
+  it('en una múltiple se desmarcan documentos y los demás siguen entrando', () => {
     const t = tablaDesdeMatriz([['Asiento'], ['45']])!
     const r = cruzar(t, 0, 'c:c-no-asiento-contable', docs, ctx, true)
-    const e = [{ incluir: true, documentoId: '2' }]
-    expect(documentosDelCruce(r, e).map((x) => x.documento.id)).toEqual(['2'])
-    expect(documentosDelCruce(r, [{ incluir: true, documentoId: 'otro' }])).toEqual([])
+    const clave = claveDeCelda(0, null)
+    const sin1 = alternarCandidato(SIN_DECISIONES, clave, ['1', '2'], '1')
+    expect(activosDeCelda(r[0]!, null, sin1).map((d) => d.id)).toEqual(['2'])
+    const ninguno = alternarCandidato(sin1, clave, ['1', '2'], '2')
+    expect(documentosDelCruce(r, [null], ninguno)).toEqual([])
+    expect(activosDeCelda(r[0]!, null, alternarCandidato(ninguno, clave, ['1', '2'], '1')).map((d) => d.id)).toEqual(['1'])
+  })
+
+  it('con columnas por tipo, cada celda ve solo los documentos de su tipo', () => {
+    const mezcla = [doc('1', { codigoDocumento: 'X-1' }), doc('2', { codigoDocumento: 'X-1', tipoDocumentalId: 't2' })]
+    const t = tablaDesdeMatriz([['Codigo'], ['X-1']])!
+    const r = cruzar(t, 0, 'codigo', mezcla, ctx, true)
+    expect(candidatosDeCelda(r[0]!, 't1').map((d) => d.id)).toEqual(['1'])
+    expect(candidatosDeCelda(r[0]!, 't2').map((d) => d.id)).toEqual(['2'])
+    const sinT2 = alternarExclusion(SIN_DECISIONES, claveDeCelda(0, 't2'))
+    expect(documentosDelCruce(r, ['t1', 't2'], sinT2).map((x) => x.documento.id)).toEqual(['1'])
+  })
+
+  it('el criterio ejecutado dice qué se buscó', () => {
+    expect(criterioEjecutado('Código de Documento', ' 000123 ')).toBe('Código de Documento = 000123')
+    expect(criterioEjecutado('Código de Documento', '', 'Contrato')).toBe('Código de Documento = (vacío) · Tipo: Contrato')
   })
 
   it('devuelve solo las filas que no se encontraron', () => {
@@ -184,7 +216,7 @@ describe('lo que sale del cruce', () => {
   const docs = [doc('1'), doc('2')]
   const tabla = tablaDesdeMatriz([['Codigo', 'Carpeta'], ['DOC-FIN-0001', 'A'], ['NO-EXISTE', 'B'], ['DOC-FIN-0002', 'C']])!
   const r = cruzar(tabla, 0, 'codigo', docs, ctx, true)
-  const elegidos = documentosDelCruce(r, eleccionesIniciales(r))
+  const elegidos = documentosDelCruce(r, [null], SIN_DECISIONES)
 
   it('las columnas del Excel quedan disponibles para cada documento', () => {
     const m = columnasPorDocumento(tabla, elegidos)
@@ -198,6 +230,16 @@ describe('lo que sale del cruce', () => {
     expect(fila[1]).toEqual(['DOC-FIN-0001', 'A', 'Encontrado', 'DOC-FIN-0001', 'Asiento 1', 'A/uno.pdf', 'Sí'])
     expect(fila[2]).toEqual(['NO-EXISTE', 'B', 'No encontrado', '', '', '', ''])
     expect(fila[3]![6]).toBe('No')
+  })
+
+  it('una fila con varios documentos sale en varias líneas del Excel enriquecido', () => {
+    const t = tablaDesdeMatriz([['Asiento'], ['45']])!
+    const m = cruzar(t, 0, 'c:c-no-asiento-contable', [doc('1', { valoresCampos: { 'c-no-asiento-contable': '45' } }), doc('2', { valoresCampos: { 'c-no-asiento-contable': '45' } })], ctx, true)
+    const el = documentosDelCruce(m, [null], SIN_DECISIONES)
+    const lineas = excelEnriquecido(t, m, el, new Map([['1', 'A/1.pdf'], ['2', 'A/2.pdf']]), new Set())
+    expect(lineas).toHaveLength(3)
+    expect(lineas[1]![1]).toBe('Múltiples coincidencias')
+    expect(lineas.slice(1).map((l) => l[4])).toEqual(['A/1.pdf', 'A/2.pdf'])
   })
 })
 

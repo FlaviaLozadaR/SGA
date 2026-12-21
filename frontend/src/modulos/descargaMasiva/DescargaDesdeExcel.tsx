@@ -11,15 +11,21 @@ import { useSesion } from '@/sesion/sesion'
 import type { DescargaHecha } from './almacenDeDescargas'
 import { Etiqueta, selectClase } from './componentesDeDescarga'
 import {
+  activosDeCelda,
+  alternarCandidato,
+  alternarExclusion,
   camposParaCruzar,
+  candidatosDeCelda,
+  claveDeCelda,
+  criterioEjecutado,
   columnaDeTipoDocumental,
   columnasPorDocumento,
   cruzar,
   documentosDelCruce,
-  eleccionesIniciales,
   excelEnriquecido,
   leerArchivoDeExcel,
   resumenDelCruce,
+  SIN_DECISIONES,
   tablaDeFaltantes,
   tipoDocumentalExiste,
   tiposQueNoExisten,
@@ -27,7 +33,7 @@ import {
   universoDeCruce,
   UNIVERSO_COMPLETO,
   type AcotarUniverso,
-  type Eleccion,
+  type DecisionesDeCeldas,
   type EstadoDeCruce,
   type TablaDeExcel,
 } from './cruceDeExcel'
@@ -84,7 +90,8 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
   const [campo, setCampo] = useState('codigo')
   const [flexible, setFlexible] = useState(true)
   const [acotar, setAcotar] = useState<AcotarUniverso>(UNIVERSO_COMPLETO)
-  const [elecciones, setElecciones] = useState<Eleccion[]>([])
+  const [decisiones, setDecisiones] = useState<DecisionesDeCeldas>(SIN_DECISIONES)
+  const [celdaAbierta, setCeldaAbierta] = useState<string | null>(null)
   const [estructura, setEstructura] = useState<EstructuraDeDescarga>(ESTRUCTURA_DEL_EXCEL)
   // Como en el prototipo del cliente: el paquete se llama «output», sin motivo escrito, y siempre lleva la matriz y la carátula.
   const conIndice = false
@@ -109,14 +116,35 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
   const resultados = useMemo(() => (tabla ? cruzar(tabla, columna, campo, universo, ctx, flexible, columnaDeTipo) : []), [tabla, columna, campo, universo, ctx, flexible, columnaDeTipo])
   const resumen = useMemo(() => resumenDelCruce(resultados), [resultados])
   const tiposInexistentes = useMemo(() => (tabla ? tiposQueNoExisten(tabla, columnaDeTipo, ctx) : []), [tabla, columnaDeTipo, ctx])
-  useEffect(() => setElecciones(eleccionesIniciales(resultados)), [resultados])
-  const elegidosCruce = useMemo(() => documentosDelCruce(resultados, elecciones), [resultados, elecciones])
+  useEffect(() => {
+    setDecisiones(SIN_DECISIONES)
+    setCeldaAbierta(null)
+  }, [resultados])
+  const idsDeColumnas = useMemo(() => columnasDeTipo.map((t) => t?.id ?? null), [columnasDeTipo])
+  const elegidosCruce = useMemo(() => documentosDelCruce(resultados, idsDeColumnas, decisiones), [resultados, idsDeColumnas, decisiones])
   // Los que de verdad van al paquete: los del cruce menos los que se desmarcan en la revisión (paso 3).
   const elegidos = useMemo(() => elegidosCruce.filter((e) => !excluidos.includes(e.documento.id)), [elegidosCruce, excluidos])
   const documentosElegidos = useMemo(() => elegidos.map((e) => e.documento), [elegidos])
   const columnas = useMemo(() => (tabla ? columnasPorDocumento(tabla, elegidosCruce) : new Map<string, Record<string, string>>()), [tabla, elegidosCruce])
   const rutas = useMemo(() => rutasDelPaquete(documentosElegidos, estructura, ctx, columnas, { porTipo, nombres }), [documentosElegidos, estructura, ctx, columnas, porTipo, nombres])
   const rutasTodas = useMemo(() => rutasDelPaquete(elegidosCruce.map((e) => e.documento), estructura, ctx, columnas, { porTipo, nombres }), [elegidosCruce, estructura, ctx, columnas, porTipo, nombres])
+  const gerenciaDe = (d: Documento) => ctx.gerencias.find((g) => g.id === d.gerenciaId)?.codigo ?? ''
+  const celdaInspeccionada = useMemo(() => {
+    if (!tabla || celdaAbierta === null) return null
+    for (const r of resultados) {
+      for (const t of columnasDeTipo) {
+        const tipoId = t?.id ?? null
+        const clave = claveDeCelda(r.fila, tipoId)
+        if (clave !== celdaAbierta) continue
+        const candidatos = candidatosDeCelda(r, tipoId)
+        const pedidoTexto = columnaDeTipo === null ? '' : (tabla.filas[r.fila]![columnaDeTipo] ?? '').trim()
+        const tipoNoExiste = candidatos.length === 0 && pedidoTexto !== '' && !tipoDocumentalExiste(pedidoTexto, ctx)
+        const criterio = criterioEjecutado(camposDeCruce.find((c) => c.id === campo)?.etiqueta ?? campo, tabla.filas[r.fila]![columna] ?? '', pedidoTexto)
+        return { r, clave, candidatos, activos: activosDeCelda(r, tipoId, decisiones), excluida: decisiones.excluidas.includes(clave), nombre: t ? subtipoDelTipo(t) : (tabla.columnas[columna] ?? 'Documento SGA'), pedidoTexto, tipoNoExiste, criterio }
+      }
+    }
+    return null
+  }, [tabla, celdaAbierta, resultados, columnasDeTipo, columnaDeTipo, ctx, camposDeCruce, campo, columna, decisiones])
   const paquete = 'output'
   // La carpeta raíz que propone el sistema para SharePoint (el .ZIP siempre se llama «output»).
   const raizPropuesta = nombreDelPaquete('PEB', fechaLocalHoy())
@@ -414,7 +442,6 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
                 </thead>
                 <tbody className="divide-y">
                   {resultados.filter((r) => verSolo === 'todos' || r.estado === verSolo).map((r) => {
-                    const e = elecciones[r.fila] ?? { incluir: false, documentoId: null }
                     return (
                       <tr key={r.fila}>
                         <td className="px-4 py-3 text-xs text-muted-foreground">{r.fila + 1}</td>
@@ -424,64 +451,57 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
                           </td>
                         ))}
                         {columnasDeTipo.map((t) => {
-                          const docs = r.documentos.filter((d) => !t || d.tipoDocumentalId === t.id)
+                          const tipoId = t?.id ?? null
+                          const clave = claveDeCelda(r.fila, tipoId)
+                          const candidatos = candidatosDeCelda(r, tipoId)
+                          const activos = activosDeCelda(r, tipoId, decisiones)
+                          const abierta = celdaAbierta === clave
+                          const excluida = decisiones.excluidas.includes(clave)
                           const nombre = t ? subtipoDelTipo(t) : 'Sin coincidencia'
                           const pedidoTexto = columnaDeTipo === null ? '' : (tabla.filas[r.fila]![columnaDeTipo] ?? '').trim()
-                          if (docs.length === 0 && pedidoTexto !== '' && !tipoDocumentalExiste(pedidoTexto, ctx))
+                          const alAbrir = () => setCeldaAbierta(abierta ? null : clave)
+                          const base = 'w-full max-w-64 rounded-md border px-2.5 py-1.5 text-left text-xs'
+                          if (candidatos.length === 0 && pedidoTexto !== '' && !tipoDocumentalExiste(pedidoTexto, ctx))
                             return (
-                              <td key={t?.id ?? 'todos'} className="px-3 py-2">
-                                <div className="rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800">
+                              <td key={clave} className="px-3 py-2">
+                                <button type="button" aria-pressed={abierta} aria-label={`Ver la celda de la fila ${r.fila + 1}: el tipo no existe`} onClick={alAbrir} className={`${base} ${abierta ? 'border-rose-500 bg-rose-100 ring-1 ring-rose-300' : 'border-rose-300 bg-rose-50 hover:bg-rose-100'} text-rose-800`}>
                                   <span className="flex items-center gap-1 font-bold">
                                     <AlertCircle className="size-3" aria-hidden /> Tipo no existe
                                   </span>
                                   <span className="block max-w-36 truncate text-[11px]" title={pedidoTexto}>{pedidoTexto}</span>
-                                </div>
+                                </button>
                               </td>
                             )
-                          if (docs.length === 0)
+                          if (candidatos.length === 0)
                             return (
-                              <td key={t?.id ?? 'todos'} className="px-3 py-2">
-                                <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
+                              <td key={clave} className="px-3 py-2">
+                                <button type="button" aria-pressed={abierta} aria-label={`Ver la celda de la fila ${r.fila + 1}: faltante`} onClick={alAbrir} className={`${base} ${abierta ? 'border-red-500 bg-red-100' : 'border-red-200 bg-red-50 hover:bg-red-100'} text-red-700`}>
                                   <span className="flex items-center gap-1 font-medium">
                                     <XCircle className="size-3" aria-hidden /> Faltante
                                   </span>
-                                  <span className="text-[11px] opacity-80">{nombre}</span>
-                                </div>
+                                  <span className="block truncate text-[11px] opacity-80">{nombre}</span>
+                                </button>
                               </td>
                             )
-                          if (r.estado === 'multiple')
+                          if (candidatos.length > 1)
                             return (
-                              <td key={t?.id ?? 'todos'} className="px-3 py-2">
-                                <select
-                                  aria-label={`Elegir el documento de la fila ${r.fila + 1}`}
-                                  className="h-9 max-w-64 rounded-md border border-amber-300 bg-amber-50 px-2 text-xs"
-                                  value={e.documentoId ?? ''}
-                                  onChange={(ev) => setElecciones((l) => l.map((x, i) => (i === r.fila ? { incluir: ev.target.value !== '', documentoId: ev.target.value || null } : x)))}
-                                >
-                                  <option value="">Elige uno de {r.documentos.length}…</option>
-                                  {r.documentos.map((d) => (
-                                    <option key={d.id} value={d.id}>
-                                      {d.codigoDocumento ?? d.codigoBarras} · {d.titulo}
-                                    </option>
-                                  ))}
-                                </select>
+                              <td key={clave} className="px-3 py-2">
+                                <button type="button" aria-pressed={abierta} aria-label={`Ver los ${candidatos.length} documentos de la fila ${r.fila + 1}`} onClick={alAbrir} className={`${base} ${excluida ? 'border-neutral-200 bg-neutral-50 opacity-50' : abierta ? 'border-amber-500 bg-amber-100 ring-1 ring-amber-300' : 'border-amber-300 bg-amber-50 hover:bg-amber-100'} text-amber-800`}>
+                                  <span className="flex items-center gap-1 font-bold">
+                                    <AlertTriangle className="size-3" aria-hidden /> {activos.length}/{candidatos.length} docs
+                                  </span>
+                                  <span className="block truncate text-[11px] opacity-80">{t ? nombre : 'Varias coincidencias'}</span>
+                                </button>
                               </td>
                             )
-                          const d = docs[0]!
-                          const incluido = e.incluir && e.documentoId === d.id
+                          const d = candidatos[0]!
                           return (
-                            <td key={t?.id ?? 'todos'} className="px-3 py-2">
-                              <button
-                                type="button"
-                                aria-pressed={incluido}
-                                aria-label={`${incluido ? 'Excluir' : 'Incluir'} el documento de la fila ${r.fila + 1}`}
-                                onClick={() => setElecciones((l) => l.map((x, i) => (i === r.fila ? { incluir: !incluido, documentoId: d.id } : x)))}
-                                className={`w-full max-w-64 rounded-md border px-2.5 py-1.5 text-left text-xs ${incluido ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-neutral-200 bg-neutral-50 text-neutral-500 line-through'}`}
-                              >
+                            <td key={clave} className="px-3 py-2">
+                              <button type="button" aria-pressed={abierta} aria-label={`Ver el documento de la fila ${r.fila + 1}`} onClick={alAbrir} className={`${base} ${excluida ? 'border-neutral-200 bg-neutral-50 text-neutral-500 line-through opacity-60' : abierta ? 'border-emerald-500 bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300' : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>
                                 <span className="flex items-center gap-1 font-mono font-semibold">
                                   <CheckCircle2 className="size-3" aria-hidden /> {d.codigoDocumento ?? d.codigoBarras}
                                 </span>
-                                <span className="block truncate text-[11px] opacity-80">{incluido ? d.titulo : 'Excluido'}</span>
+                                <span className="block truncate text-[11px] opacity-80">{excluida ? 'Excluido' : t ? nombre : d.titulo}</span>
                               </button>
                             </td>
                           )
@@ -493,6 +513,72 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
               </table>
               {verSolo !== 'todos' && !resultados.some((r) => r.estado === verSolo) && <p className="px-4 py-6 text-center text-sm text-muted-foreground">Ninguna fila está en ese estado.</p>}
             </div>
+            {celdaInspeccionada && (
+              <div className="space-y-3 border-t bg-muted/30 px-6 py-4" aria-label="Detalle de la celda">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold">
+                      Fila #{celdaInspeccionada.r.fila + 1} · {celdaInspeccionada.nombre}
+                      {celdaInspeccionada.tipoNoExiste ? ` (${celdaInspeccionada.pedidoTexto} — No existe en el SGA)` : ''}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {celdaInspeccionada.tipoNoExiste ? (
+                        <span className="font-medium text-rose-700">{celdaInspeccionada.criterio}</span>
+                      ) : (
+                        <>
+                          Criterio ejecutado: <span className="font-mono">{celdaInspeccionada.criterio}</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {celdaInspeccionada.candidatos.length > 0 && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => setDecisiones((d) => alternarExclusion(d, celdaInspeccionada.clave))}>
+                        {celdaInspeccionada.excluida ? 'Volver a incluir celda' : 'Excluir esta celda'}
+                      </Button>
+                    )}
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setCeldaAbierta(null)}>
+                      Cerrar
+                    </Button>
+                  </div>
+                </div>
+                {celdaInspeccionada.tipoNoExiste ? (
+                  <p className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800">
+                    El tipo documental <strong>«{celdaInspeccionada.pedidoTexto}»</strong> no existe en el catálogo del SGA. Corrige el nombre en tu archivo Excel usando el nombre oficial exacto del SGA y vuelve a cargarlo.
+                  </p>
+                ) : celdaInspeccionada.candidatos.length === 0 ? (
+                  <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                    No se encontró ningún documento de tipo <strong>{celdaInspeccionada.nombre}</strong> con <strong>{celdaInspeccionada.criterio}</strong>. Puedes ajustar la búsqueda o descargar el Excel de faltantes.
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {celdaInspeccionada.candidatos.map((c) => {
+                      const marcado = celdaInspeccionada.activos.some((a) => a.id === c.id)
+                      return (
+                        <li key={c.id}>
+                          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border bg-card p-2.5 text-xs">
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              {celdaInspeccionada.candidatos.length > 1 && (
+                                <input
+                                  type="checkbox"
+                                  className="size-3.5 accent-primary"
+                                  checked={marcado}
+                                  aria-label={`Incluir ${c.codigoDocumento ?? c.codigoBarras}`}
+                                  onChange={() => setDecisiones((d) => alternarCandidato(d, celdaInspeccionada.clave, celdaInspeccionada.candidatos.map((x) => x.id), c.id))}
+                                />
+                              )}
+                              <span className="font-mono font-bold text-primary">{c.codigoDocumento ?? c.codigoBarras}</span>
+                              <span className="truncate font-medium">{c.titulo}</span>
+                            </span>
+                            <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{gerenciaDe(c)}</span>
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
           </section>
           <div className="flex justify-between">
             <Button type="button" variant="outline" onClick={() => setPaso(1)}>

@@ -191,16 +191,53 @@ export function cruzar(tabla: TablaDeExcel, columna: number, campo: string, univ
   })
 }
 
-export interface Eleccion {
-  /** Las filas desmarcadas no entran al paquete. */
-  incluir: boolean
-  /** En «múltiples coincidencias»: cuál documento se elige. */
-  documentoId: string | null
+/**
+ * Lo que decide quien revisa, celda por celda. Una celda es una fila del Excel en una columna de tipo documental
+ * (`claveDeCelda`). De entrada entra todo lo encontrado; se puede excluir una celda entera o, si encontró varios
+ * documentos, desmarcar los que no se quieren.
+ */
+export interface DecisionesDeCeldas {
+  /** Las celdas que no entran al paquete. */
+  excluidas: readonly string[]
+  /** Las celdas con varios documentos donde se marcó cuáles entran; las que no están aquí entran con todos. */
+  elegidos: Readonly<Record<string, readonly string[]>>
 }
 
-/** Lo que se marca de entrada: lo encontrado 1 a 1 entra; las múltiples esperan que se elija un documento. */
-export function eleccionesIniciales(resultados: readonly ResultadoDeFila[]): Eleccion[] {
-  return resultados.map((r) => ({ incluir: r.estado === 'encontrado', documentoId: r.estado === 'encontrado' ? r.documentos[0]!.id : null }))
+export const SIN_DECISIONES: DecisionesDeCeldas = { excluidas: [], elegidos: {} }
+
+export const claveDeCelda = (fila: number, tipoId: string | null): string => `${fila}::${tipoId ?? 'todos'}`
+
+/** Los documentos que encontró una fila para esa columna de tipo (`null`: sin separar por tipo). */
+export function candidatosDeCelda(r: ResultadoDeFila, tipoId: string | null): Documento[] {
+  return tipoId === null ? r.documentos : r.documentos.filter((d) => d.tipoDocumentalId === tipoId)
+}
+
+/** Los documentos de la celda que sí van al paquete, según lo decidido. */
+export function activosDeCelda(r: ResultadoDeFila, tipoId: string | null, decisiones: DecisionesDeCeldas): Documento[] {
+  const candidatos = candidatosDeCelda(r, tipoId)
+  const clave = claveDeCelda(r.fila, tipoId)
+  if (decisiones.excluidas.includes(clave)) return []
+  if (candidatos.length <= 1) return candidatos
+  const marcados = decisiones.elegidos[clave]
+  return marcados ? candidatos.filter((d) => marcados.includes(d.id)) : candidatos
+}
+
+/** Marca o desmarca un documento de una celda con varias coincidencias. */
+export function alternarCandidato(decisiones: DecisionesDeCeldas, clave: string, todos: readonly string[], documentoId: string): DecisionesDeCeldas {
+  const actuales = decisiones.elegidos[clave] ?? todos
+  const siguientes = actuales.includes(documentoId) ? actuales.filter((id) => id !== documentoId) : [...actuales, documentoId]
+  return { ...decisiones, elegidos: { ...decisiones.elegidos, [clave]: siguientes } }
+}
+
+/** Excluye una celda o la vuelve a incluir. */
+export function alternarExclusion(decisiones: DecisionesDeCeldas, clave: string): DecisionesDeCeldas {
+  const excluidas = decisiones.excluidas.includes(clave) ? decisiones.excluidas.filter((c) => c !== clave) : [...decisiones.excluidas, clave]
+  return { ...decisiones, excluidas }
+}
+
+/** Qué se buscó, para mostrarlo en el panel de la celda: «Código de Documento = 000123 · Tipo: Contrato». */
+export function criterioEjecutado(campo: string, valor: string, tipoPedido = ''): string {
+  return `${campo} = ${valor.trim() || '(vacío)'}${tipoPedido.trim() ? ` · Tipo: ${tipoPedido.trim()}` : ''}`
 }
 
 export interface DocumentoDeFila {
@@ -208,17 +245,21 @@ export interface DocumentoDeFila {
   fila: number
 }
 
-/** Los documentos que van al paquete, en el orden del Excel. Si dos filas piden el mismo documento, entra una sola vez. */
-export function documentosDelCruce(resultados: readonly ResultadoDeFila[], elecciones: readonly Eleccion[]): DocumentoDeFila[] {
+/**
+ * Los documentos que van al paquete, en el orden del Excel. `tipos` son las columnas de tipo que se ven (`[null]` si no se
+ * separa por tipo). Si dos filas piden el mismo documento, entra una sola vez.
+ */
+export function documentosDelCruce(resultados: readonly ResultadoDeFila[], tipos: readonly (string | null)[], decisiones: DecisionesDeCeldas): DocumentoDeFila[] {
   const vistos = new Set<string>()
   const salida: DocumentoDeFila[] = []
   for (const r of resultados) {
-    const e = elecciones[r.fila]
-    if (!e?.incluir || !e.documentoId) continue
-    const documento = r.documentos.find((d) => d.id === e.documentoId)
-    if (!documento || vistos.has(documento.id)) continue
-    vistos.add(documento.id)
-    salida.push({ documento, fila: r.fila })
+    for (const tipo of tipos) {
+      for (const documento of activosDeCelda(r, tipo, decisiones)) {
+        if (vistos.has(documento.id)) continue
+        vistos.add(documento.id)
+        salida.push({ documento, fila: r.fila })
+      }
+    }
   }
   return salida
 }
@@ -256,15 +297,16 @@ export function excelEnriquecido(
   rutas: ReadonlyMap<string, string>,
   conPdf: ReadonlySet<string>,
 ): (string | number)[][] {
-  const porFila = new Map(elegidos.map((e) => [e.fila, e.documento]))
-  return [
-    [...tabla.columnas, ...ENCABEZADOS_ENRIQUECIDOS],
-    ...tabla.filas.map((f, i) => {
-      const r = resultados[i]!
-      const d = porFila.get(i)
-      return [...f, ETIQUETA_DE_ESTADO[r.estado], d ? (d.codigoDocumento ?? d.codigoBarras) : '', d?.titulo ?? '', d ? (rutas.get(d.id) ?? '') : '', d ? (conPdf.has(d.id) ? 'Sí' : 'No') : '']
-    }),
-  ]
+  const porFila = new Map<number, Documento[]>()
+  for (const e of elegidos) porFila.set(e.fila, [...(porFila.get(e.fila) ?? []), e.documento])
+  const lineas = tabla.filas.flatMap((f, i): (string | number)[][] => {
+    const r = resultados[i]!
+    const docs = porFila.get(i) ?? []
+    // Una fila con varios documentos sale en varias líneas: así cada documento tiene su ruta y su PDF.
+    if (docs.length === 0) return [[...f, ETIQUETA_DE_ESTADO[r.estado], '', '', '', '']]
+    return docs.map((d) => [...f, ETIQUETA_DE_ESTADO[r.estado], d.codigoDocumento ?? d.codigoBarras, d.titulo, rutas.get(d.id) ?? '', conPdf.has(d.id) ? 'Sí' : 'No'])
+  })
+  return [[...tabla.columnas, ...ENCABEZADOS_ENRIQUECIDOS], ...lineas]
 }
 
 /** Los valores de las columnas del Excel para cada documento elegido (para armar carpetas y nombres con ellas). */
