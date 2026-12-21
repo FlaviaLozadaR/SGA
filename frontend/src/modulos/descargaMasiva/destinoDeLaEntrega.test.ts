@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DESTINO_INICIAL, faltaParaElDestino, raizDeLaEntrega, rutaEnSharepoint, SI_YA_EXISTE, SITIO_OTRO, SITIOS_DE_SHAREPOINT } from './destinoDeLaEntrega'
+import { DESTINO_INICIAL, enlaceDeSharepoint, faltaParaElDestino, raizDeLaEntrega, rutaEnSharepoint, SI_YA_EXISTE, SITIO_OTRO, SITIOS_DE_SHAREPOINT } from './destinoDeLaEntrega'
 
 const PROPUESTA = 'PEB_Entrega_2026-12-21'
 
@@ -35,5 +35,16 @@ describe('destino de la entrega', () => {
   it('arma la ruta de la entrega', () => {
     expect(rutaEnSharepoint(DESTINO_INICIAL, PROPUESTA)).toBe(`Auditorías Externas PEB/Entregas2026/${PROPUESTA}`)
     expect(rutaEnSharepoint({ ...DESTINO_INICIAL, sitio: SITIO_OTRO, url: ' https://x.sharepoint.com/a ' }, PROPUESTA)).toBe(`https://x.sharepoint.com/a/${PROPUESTA}`)
+  })
+})
+
+describe('enlace para compartir la carpeta', () => {
+  it('usa la dirección del sitio y la carpeta raíz de la entrega', () => {
+    const e = enlaceDeSharepoint({ ...DESTINO_INICIAL, tipo: 'sharepoint', raiz: 'Auditoria 2026' }, PROPUESTA)
+    expect(e).toBe('https://petrobrasbo.sharepoint.com/sites/AuditoriasPEB/Shared%20Documents/Entregas%202026/Auditoria%202026')
+  })
+  it('con «Otra carpeta» usa la dirección pegada y, sin raíz escrita, la que propone el sistema', () => {
+    const e = enlaceDeSharepoint({ ...DESTINO_INICIAL, tipo: 'sharepoint', sitio: SITIO_OTRO, url: 'https://x.sharepoint.com/sites/A/' }, PROPUESTA)
+    expect(e).toBe(`https://x.sharepoint.com/sites/A/${PROPUESTA}`)
   })
 })

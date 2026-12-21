@@ -106,11 +106,13 @@ export type ParteDeNombre = { tipo: 'campo'; campo: CampoDeNombre } | { tipo: 't
 export const SEPARADORES = [
   { id: 'guion_bajo', etiqueta: 'Guion bajo (_)', valor: '_' },
   { id: 'guion', etiqueta: 'Guion (-)', valor: '-' },
+  { id: 'raya', etiqueta: 'Raya (–)', valor: '–' },
   { id: 'espacio', etiqueta: 'Espacio', valor: ' ' },
   { id: 'punto', etiqueta: 'Punto (.)', valor: '.' },
+  { id: 'ninguno', etiqueta: 'Ninguno', valor: '' },
 ] as const
 export type IdSeparador = (typeof SEPARADORES)[number]['id']
-const valorDeSeparador = (id: IdSeparador) => SEPARADORES.find((s) => s.id === id)?.valor ?? '_'
+export const valorDeSeparador = (id: IdSeparador) => SEPARADORES.find((s) => s.id === id)?.valor ?? '_'
 
 export interface NivelDeCarpeta {
   partes: ParteDeNombre[]
@@ -172,14 +174,25 @@ export function nombreDeNivel(nivel: NivelDeCarpeta, d: Documento, ctx: Contexto
   return nombreSeguro(textos.join(valorDeSeparador(nivel.separador)))
 }
 
+/** Ajustes finos de las rutas (solo al descargar desde un Excel): por tipo documental y por archivo. */
+export interface AjustesDeRutas {
+  /** Por tipo documental: otro nombre de archivo y/o cuántos niveles de carpeta usa (0 = en la raíz). */
+  porTipo?: Readonly<Record<string, { archivo?: NivelDeCarpeta; niveles?: number }>>
+  /** Por documento: el nombre final escrito a mano (sin «.pdf»). Manda sobre todo lo demás. */
+  nombres?: Readonly<Record<string, string>>
+}
+
 /** La ruta dentro del .ZIP, con una sola copia de cada nombre aunque dos documentos se llamen igual. */
-export function rutasDelPaquete(documentos: readonly Documento[], estructura: EstructuraDeDescarga, ctx: ContextoDeDescarga, columnasPorDocumento?: ReadonlyMap<string, Record<string, string>>): Map<string, string> {
+export function rutasDelPaquete(documentos: readonly Documento[], estructura: EstructuraDeDescarga, ctx: ContextoDeDescarga, columnasPorDocumento?: ReadonlyMap<string, Record<string, string>>, ajustes: AjustesDeRutas = {}): Map<string, string> {
   const rutas = new Map<string, string>()
   const usados = new Set<string>()
   for (const d of documentos) {
     const columnas = columnasPorDocumento?.get(d.id)
-    const carpetas = estructura.niveles.filter((n) => n.partes.length > 0).map((n) => nombreDeNivel(n, d, ctx, columnas))
-    const base = nombreDeNivel(estructura.archivo, d, ctx, columnas)
+    const delTipo = ajustes.porTipo?.[d.tipoDocumentalId]
+    const niveles = estructura.niveles.filter((n) => n.partes.length > 0).slice(0, delTipo?.niveles ?? MAXIMO_DE_NIVELES)
+    const carpetas = niveles.map((n) => nombreDeNivel(n, d, ctx, columnas))
+    const escrito = ajustes.nombres?.[d.id]
+    const base = escrito !== undefined && escrito.trim() !== '' ? nombreSeguro(escrito) : nombreDeNivel(delTipo?.archivo ?? estructura.archivo, d, ctx, columnas)
     let ruta = [...carpetas, `${base}.pdf`].join('/')
     for (let n = 2; usados.has(ruta.toLowerCase()); n++) ruta = [...carpetas, `${base} (${n}).pdf`].join('/')
     usados.add(ruta.toLowerCase())

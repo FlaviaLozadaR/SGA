@@ -39,3 +39,15 @@ export function rutaEnSharepoint(destino: DestinoDeLaEntrega, propuesta: string)
   const base = destino.sitio === SITIO_OTRO ? destino.url.trim() : destino.sitio
   return `${base}/${raizDeLaEntrega(destino, propuesta)}`
 }
+
+const DIRECCIONES_DE_EJEMPLO: Record<string, string> = {
+  [SITIOS_DE_SHAREPOINT[0]]: 'https://petrobrasbo.sharepoint.com/sites/AuditoriasPEB/Shared%20Documents/Entregas%202026',
+  [SITIOS_DE_SHAREPOINT[1]]: 'https://petrobrasbo.sharepoint.com/sites/GestionArchivoPEB/Respaldos%20Masivos',
+  [SITIOS_DE_SHAREPOINT[2]]: 'https://petrobrasbo.sharepoint.com/sites/ContratosPEB/Auditorias',
+}
+
+/** La dirección para compartir la carpeta de la entrega (de ejemplo: SharePoint es una maqueta sin conexión). */
+export function enlaceDeSharepoint(destino: DestinoDeLaEntrega, propuesta: string): string {
+  const base = destino.sitio === SITIO_OTRO ? destino.url.trim().replace(/\/+$/, '') : (DIRECCIONES_DE_EJEMPLO[destino.sitio] ?? '')
+  return `${base}/${encodeURIComponent(raizDeLaEntrega(destino, propuesta))}`
+}

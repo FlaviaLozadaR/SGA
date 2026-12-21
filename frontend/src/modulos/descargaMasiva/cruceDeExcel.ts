@@ -117,6 +117,23 @@ export function columnaDeTipoDocumental(tabla: TablaDeExcel): number | null {
   return i >= 0 ? i : null
 }
 
+/** ¿Ese texto es un tipo documental que existe en el SGA? (Igual de estricto que el cruce: sin importar mayúsculas ni tildes.) */
+export function tipoDocumentalExiste(valor: string, ctx: ContextoDeDescarga): boolean {
+  const pedido = normalizarClave(valor, false)
+  return pedido === '' || ctx.tipos.some((t) => [t.nombre, subtipoDelTipo(t)].some((n) => normalizarClave(n, false) === pedido))
+}
+
+/** Los tipos documentales escritos en el Excel que no existen en el SGA (sin repetir, tal como se escribieron). */
+export function tiposQueNoExisten(tabla: TablaDeExcel, columnaDeTipo: number | null, ctx: ContextoDeDescarga): string[] {
+  if (columnaDeTipo === null) return []
+  const vistos = new Map<string, string>()
+  for (const f of tabla.filas) {
+    const v = (f[columnaDeTipo] ?? '').trim()
+    if (v !== '' && !tipoDocumentalExiste(v, ctx) && !vistos.has(normalizarClave(v, false))) vistos.set(normalizarClave(v, false), v)
+  }
+  return [...vistos.values()]
+}
+
 export interface AcotarUniverso {
   categoria: string
   tipoId: string

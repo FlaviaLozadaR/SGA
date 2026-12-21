@@ -14,6 +14,7 @@ import {
   tablaDeFaltantes,
   tablaDesdeMatriz,
   tablaDesdeTexto,
+  tiposQueNoExisten,
   universoDeCruce,
   UNIVERSO_COMPLETO,
 } from './cruceDeExcel'
@@ -219,5 +220,15 @@ describe('varios tipos documentales a la vez', () => {
     const r = cruzar(t, 0, 'pedido', docs, ctx, true, 1)
     expect(r.map((x) => x.documentos.map((d) => d.id))).toEqual([['2'], ['1'], ['1', '2']])
     expect(r.map((x) => x.estado)).toEqual(['encontrado', 'encontrado', 'multiple'])
+  })
+})
+
+describe('tipos documentales del Excel que no existen en el SGA', () => {
+  it('lista cada tipo mal escrito una sola vez y deja pasar los oficiales sin importar tildes ni mayúsculas', () => {
+    const tabla = { columnas: ['Codigo', 'Tipo Documental'], filas: [['1', 'Asiento Contable'], ['2', 'asiento contable'], ['3', 'Contrato JUR'], ['4', 'Contrato JUR'], ['5', ''], ['6', 'Cartas']] }
+    expect(tiposQueNoExisten(tabla, 1, ctx)).toEqual(['Contrato JUR'])
+  })
+  it('sin columna de tipo no hay nada que revisar', () => {
+    expect(tiposQueNoExisten({ columnas: ['Codigo'], filas: [['1']] }, null, ctx)).toEqual([])
   })
 })

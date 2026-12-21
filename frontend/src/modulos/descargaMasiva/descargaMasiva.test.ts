@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Documento } from '@/modelo'
-import { arbolDelPaquete, codigosPegados, ESTRUCTURA_INICIAL, FILTROS_VACIOS, filtrarParaDescarga, nombreSeguro, rutasDelPaquete, type ContextoDeDescarga } from './descargaMasiva'
+import { arbolDelPaquete, nombreDeNivel, codigosPegados, ESTRUCTURA_INICIAL, FILTROS_VACIOS, filtrarParaDescarga, nombreSeguro, rutasDelPaquete, type ContextoDeDescarga } from './descargaMasiva'
 
 const ctx = {
   gerencias: [{ id: 'g1', codigo: 'PEB', nombre: 'PEB', padreId: null, nivel: 1 }],
@@ -49,6 +49,24 @@ describe('descarga masiva', () => {
   it('sin subcarpetas todo queda en la raíz', () => {
     const rutas = rutasDelPaquete([doc('1')], { ...ESTRUCTURA_INICIAL, niveles: [] }, ctx)
     expect([...rutas.values()]).toEqual(['DOC-1_Titulo 1.pdf'])
+  })
+
+  it('cada tipo documental puede usar su propio nombre de archivo y menos niveles de carpeta', () => {
+    const porTipo = { t1: { archivo: { partes: [{ tipo: 'texto' as const, texto: 'AC' }, { tipo: 'campo' as const, campo: 'codigo' as const }], separador: 'guion' as const }, niveles: 1 } }
+    const rutas = rutasDelPaquete([doc('1')], ESTRUCTURA_INICIAL, ctx, undefined, { porTipo })
+    expect([...rutas.values()]).toEqual(['Financiera y Contable/AC-DOC-1.pdf'])
+    expect([...rutasDelPaquete([doc('1')], ESTRUCTURA_INICIAL, ctx, undefined, { porTipo: { t1: { niveles: 0 } } }).values()]).toEqual(['DOC-1_Titulo 1.pdf'])
+  })
+
+  it('un nombre escrito a mano manda, se limpia y no se repite', () => {
+    const rutas = rutasDelPaquete([doc('1'), doc('1b', { codigoDocumento: 'DOC-1b' })], { ...ESTRUCTURA_INICIAL, niveles: [] }, ctx, undefined, { nombres: { '1': 'Mi: archivo', '1b': 'Mi archivo' } })
+    expect([...rutas.values()]).toEqual(['Mi archivo.pdf', 'Mi archivo (2).pdf'])
+  })
+
+  it('el separador «ninguno» junta las piezas y la «raya» usa –', () => {
+    const partes = [{ tipo: 'texto' as const, texto: 'A' }, { tipo: 'texto' as const, texto: 'B' }]
+    expect(nombreDeNivel({ partes, separador: 'ninguno' }, doc('1'), ctx)).toBe('AB')
+    expect(nombreDeNivel({ partes, separador: 'raya' }, doc('1'), ctx)).toBe('A–B')
   })
 
   it('el árbol pone primero las carpetas', () => {

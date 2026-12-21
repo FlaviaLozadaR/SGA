@@ -17,7 +17,6 @@ import { useSesion } from '@/sesion/sesion'
 import { anotarDescarga, guardarPlantillas, leerHistorial, leerPlantillas, type DescargaHecha, type PlantillaDeDescarga } from './almacenDeDescargas'
 import {
   arbolDelPaquete,
-  ATAJOS_DE_ESTRUCTURA,
   categoriaDelTipo,
   ESTRUCTURA_INICIAL,
   ETIQUETA_DE_ETAPA,
@@ -507,14 +506,6 @@ function NuevaDescarga({ documentos, ctx, paso, setPaso, estructura, setEstructu
 
         <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
           <div className="space-y-4">
-            <section className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm" aria-label="Atajos">
-              <span className="mr-auto font-medium text-muted-foreground">Atajos rápidos de estructura:</span>
-              {ATAJOS_DE_ESTRUCTURA.map((a) => (
-                <Button key={a.etiqueta} type="button" size="sm" variant="outline" onClick={() => setEstructura({ ...estructura, niveles: a.niveles })}>
-                  {a.etiqueta}
-                </Button>
-              ))}
-            </section>
             <section className="space-y-3 rounded-xl border bg-card p-4" aria-label="Estructura de carpetas">
               <div>
                 <h2 className="flex items-center gap-2 font-semibold">

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Cloud, Download, FileSpreadsheet, FileText, FolderArchive, FolderTree, GitCompareArrows, SlidersHorizontal, Upload, XCircle } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Cloud, Copy, Download, FileSpreadsheet, FileText, FolderArchive, FolderTree, GitCompareArrows, Link2, Loader2, SlidersHorizontal, Upload, XCircle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { CampoFecha } from '@/components/comunes/CampoFecha'
@@ -9,7 +9,7 @@ import { fechaLocalHoy, formatearFecha } from '@/lib/fechas'
 import type { Documento } from '@/modelo'
 import { useSesion } from '@/sesion/sesion'
 import type { DescargaHecha } from './almacenDeDescargas'
-import { Arbol, ConstructorDeNivel, Etiqueta, selectClase } from './componentesDeDescarga'
+import { Etiqueta, selectClase } from './componentesDeDescarga'
 import {
   camposParaCruzar,
   columnaDeTipoDocumental,
@@ -21,11 +21,14 @@ import {
   leerArchivoDeExcel,
   resumenDelCruce,
   tablaDeFaltantes,
+  tipoDocumentalExiste,
+  tiposQueNoExisten,
   tablaDesdeTexto,
   universoDeCruce,
   UNIVERSO_COMPLETO,
   type AcotarUniverso,
   type Eleccion,
+  type EstadoDeCruce,
   type TablaDeExcel,
 } from './cruceDeExcel'
 import {
@@ -33,15 +36,15 @@ import {
   carpetasDelPaquete,
   categoriaDelTipo,
   ESTRUCTURA_INICIAL,
-  MAXIMO_DE_NIVELES,
   nombreDelPaquete,
-  patronEnTexto,
   rutasDelPaquete,
   subtipoDelTipo,
   type ContextoDeDescarga,
   type EstructuraDeDescarga,
+  type NivelDeCarpeta,
 } from './descargaMasiva'
-import { DESTINO_INICIAL, faltaParaElDestino, raizDeLaEntrega, rutaEnSharepoint, SI_YA_EXISTE, SITIO_OTRO, SITIOS_DE_SHAREPOINT, type DestinoDeLaEntrega, type SiYaExiste } from './destinoDeLaEntrega'
+import { DESTINO_INICIAL, enlaceDeSharepoint, faltaParaElDestino, raizDeLaEntrega, rutaEnSharepoint, SI_YA_EXISTE, SITIO_OTRO, SITIOS_DE_SHAREPOINT, type DestinoDeLaEntrega, type SiYaExiste } from './destinoDeLaEntrega'
+import { EstructuraDeCarpetas, RenombradoPorTipo, RevisionDeArchivos, VistaPreviaDelZip, type FilaDeRevision, type TipoParaRenombrar } from './estructuraDeExcel'
 import { armarPaquete } from './paquete'
 
 type Paso = 1 | 2 | 3 | 4
@@ -83,15 +86,21 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
   const [acotar, setAcotar] = useState<AcotarUniverso>(UNIVERSO_COMPLETO)
   const [elecciones, setElecciones] = useState<Eleccion[]>([])
   const [estructura, setEstructura] = useState<EstructuraDeDescarga>(ESTRUCTURA_DEL_EXCEL)
-  const [conIndice, setConIndice] = useState(true)
-  const [conCaratula, setConCaratula] = useState(true)
-  const [conEnriquecido, setConEnriquecido] = useState(true)
-  const [nombreEscrito, setNombreEscrito] = useState<string | null>(null)
-  const [motivo, setMotivo] = useState('')
+  // Como en el prototipo del cliente: el paquete se llama «output», sin motivo escrito, y siempre lleva la matriz y la carátula.
+  const conIndice = false
+  const conCaratula = true
+  const conEnriquecido = true
+  const motivo = ''
   const [bajando, setBajando] = useState(false)
+  const [progreso, setProgreso] = useState({ porcentaje: 0, mensaje: '' })
+  const [enlaceCopiado, setEnlaceCopiado] = useState(false)
   const [ajustes, setAjustes] = useState(false)
+  const [porTipo, setPorTipo] = useState<Record<string, { archivo?: NivelDeCarpeta; niveles?: number }>>({})
+  const [nombres, setNombres] = useState<Record<string, string>>({})
+  const [excluidos, setExcluidos] = useState<string[]>([])
+  const [verSolo, setVerSolo] = useState<'todos' | EstadoDeCruce>('todos')
   const [destino, setDestino] = useState<DestinoDeLaEntrega>(DESTINO_INICIAL)
-  const [resultadoFinal, setResultadoFinal] = useState<{ incluidos: number; total: number } | null>(null)
+  const [resultadoFinal, setResultadoFinal] = useState<{ incluidos: number; total: number; bytes: number; carpetas: number; faltantes: number } | null>(null)
 
   const columnasDeTipo = useMemo(() => (acotar.tiposIds.length > 0 ? ctx.tipos.filter((t) => acotar.tiposIds.includes(t.id)).sort((a, b) => subtipoDelTipo(a).localeCompare(subtipoDelTipo(b), 'es')) : [null]), [acotar.tiposIds, ctx.tipos])
   const camposDeCruce = useMemo(() => camposParaCruzar(ctx), [ctx])
@@ -99,12 +108,18 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
   const columnaDeTipo = useMemo(() => (tabla ? columnaDeTipoDocumental(tabla) : null), [tabla])
   const resultados = useMemo(() => (tabla ? cruzar(tabla, columna, campo, universo, ctx, flexible, columnaDeTipo) : []), [tabla, columna, campo, universo, ctx, flexible, columnaDeTipo])
   const resumen = useMemo(() => resumenDelCruce(resultados), [resultados])
+  const tiposInexistentes = useMemo(() => (tabla ? tiposQueNoExisten(tabla, columnaDeTipo, ctx) : []), [tabla, columnaDeTipo, ctx])
   useEffect(() => setElecciones(eleccionesIniciales(resultados)), [resultados])
-  const elegidos = useMemo(() => documentosDelCruce(resultados, elecciones), [resultados, elecciones])
+  const elegidosCruce = useMemo(() => documentosDelCruce(resultados, elecciones), [resultados, elecciones])
+  // Los que de verdad van al paquete: los del cruce menos los que se desmarcan en la revisión (paso 3).
+  const elegidos = useMemo(() => elegidosCruce.filter((e) => !excluidos.includes(e.documento.id)), [elegidosCruce, excluidos])
   const documentosElegidos = useMemo(() => elegidos.map((e) => e.documento), [elegidos])
-  const columnas = useMemo(() => (tabla ? columnasPorDocumento(tabla, elegidos) : new Map<string, Record<string, string>>()), [tabla, elegidos])
-  const rutas = useMemo(() => rutasDelPaquete(documentosElegidos, estructura, ctx, columnas), [documentosElegidos, estructura, ctx, columnas])
-  const paquete = nombreEscrito ?? nombreDelPaquete('PEB', fechaLocalHoy())
+  const columnas = useMemo(() => (tabla ? columnasPorDocumento(tabla, elegidosCruce) : new Map<string, Record<string, string>>()), [tabla, elegidosCruce])
+  const rutas = useMemo(() => rutasDelPaquete(documentosElegidos, estructura, ctx, columnas, { porTipo, nombres }), [documentosElegidos, estructura, ctx, columnas, porTipo, nombres])
+  const rutasTodas = useMemo(() => rutasDelPaquete(elegidosCruce.map((e) => e.documento), estructura, ctx, columnas, { porTipo, nombres }), [elegidosCruce, estructura, ctx, columnas, porTipo, nombres])
+  const paquete = 'output'
+  // La carpeta raíz que propone el sistema para SharePoint (el .ZIP siempre se llama «output»).
+  const raizPropuesta = nombreDelPaquete('PEB', fechaLocalHoy())
 
   const categorias = [...new Set(ctx.tipos.filter((t) => t.visibleEnSelector !== false).map(categoriaDelTipo))].sort((a, b) => a.localeCompare(b, 'es'))
   const tiposDeLaCategoria = ctx.tipos.filter((t) => t.visibleEnSelector !== false && (!acotar.categoria || categoriaDelTipo(t) === acotar.categoria))
@@ -115,15 +130,34 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
     setNombreArchivo(nombre)
     setColumna(guess >= 0 ? guess : 0)
     setCampo('codigo')
-    setEstructura(ESTRUCTURA_DEL_EXCEL)
+    // Como en el modelo del cliente: arranca con un nivel con la columna clave del Excel.
+    setEstructura({ ...ESTRUCTURA_DEL_EXCEL, niveles: [{ partes: [{ tipo: 'columna', columna: nueva.columnas[guess >= 0 ? guess : 0]! }], separador: 'guion_bajo' }] })
     setResultadoFinal(null)
+    setPorTipo({})
+    setNombres({})
+    setExcluidos([])
+    setVerSolo('todos')
+  }
+
+  async function avanzar(porcentaje: number, mensaje: string, espera = 0) {
+    setProgreso({ porcentaje, mensaje })
+    await new Promise((r) => setTimeout(r, espera))
   }
 
   async function descargar() {
     if (!tabla) return
     setBajando(true)
+    setEnlaceCopiado(false)
     try {
       const enSharepoint = destino.tipo === 'sharepoint'
+      const nCarpetas = carpetasDelPaquete(rutas.values())
+      if (enSharepoint) {
+        await avanzar(8, 'Conectando con la biblioteca de SharePoint…', 180)
+        await avanzar(20, `Creando ${nCarpetas || 1} carpeta(s) sin comprimir en «${raizDeLaEntrega(destino, raizPropuesta)}»…`, 200)
+      } else {
+        await avanzar(10, 'Preparando carpetas y archivos renombrados…', 30)
+      }
+      await avanzar(45, enSharepoint ? `Publicando ${documentosElegidos.length} archivo(s) sin comprimir…` : `Empaquetando y renombrando respaldos (${documentosElegidos.length})…`, 30)
       const r = await armarPaquete(documentosElegidos, rutas, ctx, {
         nombre: paquete,
         motivo,
@@ -133,10 +167,12 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
         conCaratula,
         excelEnriquecido: conEnriquecido ? (conPdf) => excelEnriquecido(tabla, resultados, elegidos, rutas, conPdf) : undefined,
       })
+      await avanzar(92, enSharepoint ? 'Publicando la matriz y la carátula en la carpeta raíz…' : 'Comprimiendo paquete .ZIP…', 120)
       // SharePoint es una maqueta: no hay conexión real; se anota la entrega y no se baja nada.
       if (!enSharepoint) bajarBlob(r.zip, `${paquete}.zip`)
-      alDescargar({ id: `d-${Date.now()}`, fecha: new Date().toISOString(), paquete: enSharepoint ? raizDeLaEntrega(destino, paquete) : paquete, motivo, quien: usuario.nombre, total: r.total, incluidos: r.incluidos })
-      setResultadoFinal({ incluidos: r.incluidos, total: r.total })
+      alDescargar({ id: `d-${Date.now()}`, fecha: new Date().toISOString(), paquete: enSharepoint ? raizDeLaEntrega(destino, raizPropuesta) : paquete, motivo, quien: usuario.nombre, total: r.total, incluidos: r.incluidos })
+      setResultadoFinal({ incluidos: r.incluidos, total: r.total, bytes: r.zip.size, carpetas: nCarpetas, faltantes: resumen.noEncontrados })
+      setProgreso({ porcentaje: 100, mensaje: '' })
       toast.success(enSharepoint ? 'Entrega guardada en SharePoint (simulado).' : 'Paquete descargado.')
     } catch {
       toast.error('No se pudo armar el paquete. Inténtalo otra vez.')
@@ -144,6 +180,53 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
       setBajando(false)
     }
   }
+
+  async function descargarFaltantes() {
+    if (!tabla) return
+    const f = tablaDeFaltantes(tabla, resultados)
+    await bajarExcel([f.columnas, ...f.filas], 'Faltantes_del_Cruce.xlsx', 'Faltantes')
+  }
+
+  function copiarEnlace() {
+    void navigator.clipboard?.writeText(enlaceDeSharepoint(destino, raizPropuesta))
+    setEnlaceCopiado(true)
+    setTimeout(() => setEnlaceCopiado(false), 3000)
+  }
+
+  async function descargarReporte() {
+    if (!tabla) return
+    const conPdf = new Set(documentosElegidos.filter((d) => d.pdf).map((d) => d.id))
+    await bajarExcel(excelEnriquecido(tabla, resultados, elegidos, rutas, conPdf), '00_Matriz_Auditoria_Respuesta.xlsx', 'Matriz')
+  }
+
+  function descargarZip() {
+    setResultadoFinal(null)
+    setPaso(4)
+    void descargar()
+  }
+
+  const nivelesUsados = estructura.niveles.filter((n) => n.partes.length > 0)
+  const tiposParaRenombrar: TipoParaRenombrar[] = useMemo(() => {
+    const ids = [...new Set(elegidosCruce.map((e) => e.documento.tipoDocumentalId))]
+    return ids
+      .map((id) => {
+        const tipo = ctx.tipos.find((t) => t.id === id)
+        const primero = elegidosCruce.find((e) => e.documento.tipoDocumentalId === id)!.documento
+        const ruta = rutas.get(primero.id) ?? rutasTodas.get(primero.id) ?? ''
+        const cambios = porTipo[id]
+        return { id, nombre: subtipoDelTipo(tipo), ejemplo: ruta.split('/').at(-1) ?? '', niveles: cambios?.niveles ?? nivelesUsados.length, archivo: cambios?.archivo ?? estructura.archivo, conCambios: !!cambios }
+      })
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  }, [elegidosCruce, ctx.tipos, rutas, rutasTodas, porTipo, nivelesUsados.length, estructura.archivo])
+  const filasDeRevision: FilaDeRevision[] = useMemo(
+    () =>
+      elegidosCruce.map((e) => {
+        const incluido = !excluidos.includes(e.documento.id)
+        const partes = ((incluido ? rutas : rutasTodas).get(e.documento.id) ?? '').split('/')
+        return { documento: e.documento, fila: e.fila, tipo: subtipoDelTipo(ctx.tipos.find((t) => t.id === e.documento.tipoDocumentalId)), carpeta: partes.slice(0, -1).join('/'), nombre: (partes.at(-1) ?? '').replace(/\.pdf$/i, ''), incluido }
+      }),
+    [elegidosCruce, excluidos, rutas, rutasTodas, ctx.tipos],
+  )
 
   const pasos = [
     { n: 1, titulo: 'Carga de Requerimiento', Icono: FileSpreadsheet },
@@ -169,13 +252,15 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
         ))}
       </ol>
 
-      {paso === 1 && <DestinoDeLaEntregaBloque destino={destino} setDestino={setDestino} propuesta={paquete} />}
+      {paso === 1 && <DestinoDeLaEntregaBloque destino={destino} setDestino={setDestino} propuesta={raizPropuesta} />}
 
       {paso === 1 && (
         <PasoCargar
           alPlantilla={() => void bajarExcel([['Código de Documento', 'Tipo Documental', 'Descripción', 'Carpeta']], 'Plantilla_Requerimiento_Auditoria.xlsx', 'Requerimiento')}
           tabla={tabla}
           columnaDeTipo={columnaDeTipo}
+          tiposInexistentes={tiposInexistentes}
+          tipoExiste={(v) => tipoDocumentalExiste(v, ctx)}
           tipos={ctx.tipos.filter((t) => t.visibleEnSelector !== false).map((t) => ({ id: t.id, nombre: subtipoDelTipo(t) })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))}
           tiposElegidos={acotar.tiposIds}
           alElegirTipos={(tiposIds) => setAcotar({ ...acotar, tiposIds })}
@@ -258,18 +343,36 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
           </section>
           )}
 
+          {tiposInexistentes.length > 0 && (
+            <section role="alert" className="space-y-1.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800" aria-label="Tipos que no existen">
+              <p className="flex items-center gap-2 font-bold text-red-700">
+                <AlertCircle className="size-4 shrink-0" aria-hidden /> Se detectaron {tiposInexistentes.length} tipo(s) documental(es) en el Excel que no existen en el SGA:
+              </p>
+              <p className="flex flex-wrap gap-1.5 pl-6">
+                {tiposInexistentes.map((t) => (
+                  <span key={t} className="rounded border border-red-300 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-red-700">
+                    «{t}» — No existe en el SGA
+                  </span>
+                ))}
+              </p>
+              <p className="pl-6 text-[11px]">
+                Es obligatorio escribir cada tipo documental tal como está registrado en el SGA. Estas celdas se marcarán como <strong>Tipo no existe</strong> en la tabla.
+              </p>
+            </section>
+          )}
+
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Tarjeta titulo="Solicitados" valor={resumen.total} clase="border-neutral-900 bg-card" />
-            <Tarjeta titulo="Encontrados" valor={resumen.encontrados} clase="bg-card" colorValor="text-emerald-700" Icono={CheckCircle2} />
-            <Tarjeta titulo="Múltiples" valor={resumen.multiples} clase="bg-card" colorValor="text-amber-600" Icono={AlertTriangle} />
-            <Tarjeta titulo="Faltantes" valor={resumen.noEncontrados} clase={resumen.noEncontrados > 0 ? 'border-red-200 bg-red-50/50' : 'bg-card'} colorValor="text-red-600" Icono={XCircle} />
+            <Tarjeta titulo="Solicitados" valor={resumen.total} tono="neutro" activa={verSolo === 'todos'} alTocar={() => setVerSolo('todos')} />
+            <Tarjeta titulo="Encontrados" valor={resumen.encontrados} tono="verde" Icono={CheckCircle2} activa={verSolo === 'encontrado'} alTocar={() => setVerSolo(verSolo === 'encontrado' ? 'todos' : 'encontrado')} />
+            <Tarjeta titulo="Múltiples" valor={resumen.multiples} tono="ambar" Icono={AlertTriangle} activa={verSolo === 'multiple'} alTocar={() => setVerSolo(verSolo === 'multiple' ? 'todos' : 'multiple')} />
+            <Tarjeta titulo={tiposInexistentes.length > 0 ? 'Faltantes / No existen' : 'Faltantes'} valor={resumen.noEncontrados} tono="rojo" Icono={XCircle} activa={verSolo === 'no_encontrado'} alTocar={() => setVerSolo(verSolo === 'no_encontrado' ? 'todos' : 'no_encontrado')} />
           </div>
 
           <section className="overflow-hidden rounded-xl border bg-card" aria-label="Resultado del cruce">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
               <div>
                 <h2 className="font-semibold">
-                  Documentos Encontrados — <span className="font-mono text-primary">{elegidos.length} archivos únicos</span>
+                  Documentos Encontrados — <span className="font-mono text-primary">{elegidosCruce.length} archivos únicos</span>
                 </h2>
                 <p className="text-xs text-muted-foreground">Haz clic en cualquier celda para inspeccionar el documento, excluirlo o elegir entre múltiples coincidencias.</p>
               </div>
@@ -310,7 +413,7 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {resultados.map((r) => {
+                  {resultados.filter((r) => verSolo === 'todos' || r.estado === verSolo).map((r) => {
                     const e = elecciones[r.fila] ?? { incluir: false, documentoId: null }
                     return (
                       <tr key={r.fila}>
@@ -323,6 +426,18 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
                         {columnasDeTipo.map((t) => {
                           const docs = r.documentos.filter((d) => !t || d.tipoDocumentalId === t.id)
                           const nombre = t ? subtipoDelTipo(t) : 'Sin coincidencia'
+                          const pedidoTexto = columnaDeTipo === null ? '' : (tabla.filas[r.fila]![columnaDeTipo] ?? '').trim()
+                          if (docs.length === 0 && pedidoTexto !== '' && !tipoDocumentalExiste(pedidoTexto, ctx))
+                            return (
+                              <td key={t?.id ?? 'todos'} className="px-3 py-2">
+                                <div className="rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800">
+                                  <span className="flex items-center gap-1 font-bold">
+                                    <AlertCircle className="size-3" aria-hidden /> Tipo no existe
+                                  </span>
+                                  <span className="block max-w-36 truncate text-[11px]" title={pedidoTexto}>{pedidoTexto}</span>
+                                </div>
+                              </td>
+                            )
                           if (docs.length === 0)
                             return (
                               <td key={t?.id ?? 'todos'} className="px-3 py-2">
@@ -376,14 +491,15 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
                   })}
                 </tbody>
               </table>
+              {verSolo !== 'todos' && !resultados.some((r) => r.estado === verSolo) && <p className="px-4 py-6 text-center text-sm text-muted-foreground">Ninguna fila está en ese estado.</p>}
             </div>
           </section>
           <div className="flex justify-between">
             <Button type="button" variant="outline" onClick={() => setPaso(1)}>
               <ArrowLeft aria-hidden /> Volver al Excel
             </Button>
-            <Button type="button" disabled={elegidos.length === 0} onClick={() => setPaso(3)}>
-              Siguiente: Carpetas y Renombrado ({elegidos.length}) <ArrowRight aria-hidden />
+            <Button type="button" disabled={elegidosCruce.length === 0} onClick={() => setPaso(3)}>
+              Siguiente: Carpetas y Renombrado ({elegidosCruce.length}) <ArrowRight aria-hidden />
             </Button>
           </div>
         </>
@@ -391,181 +507,201 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
 
       {paso === 3 && tabla && (
         <>
-          <section className="space-y-4 rounded-xl border bg-card p-4" aria-label="Paquete">
-            <h2 className="flex items-center gap-2 font-semibold">
-              <FolderArchive className="size-4 text-primary" aria-hidden /> Identificación del Paquete y Entregables Adicionales
-            </h2>
-            <div className="grid gap-3 lg:grid-cols-2">
-              <Etiqueta texto="Nombre del Paquete (.zip)">
-                <Input className="h-10 font-mono text-xs" value={paquete} onChange={(e) => setNombreEscrito(e.target.value)} />
-              </Etiqueta>
-              <Etiqueta texto="Motivo / Auditoría Solicitante (para trazabilidad)">
-                <Input className="h-10" placeholder="Ej. Auditoría Externa Asientos Contables Q4 2026" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-              </Etiqueta>
-            </div>
-            <div className="flex flex-wrap gap-5 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="size-4 accent-primary" checked={conEnriquecido} onChange={(e) => setConEnriquecido(e.target.checked)} /> Incluir tu Excel enriquecido con el resultado del cruce
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="size-4 accent-primary" checked={conIndice} onChange={(e) => setConIndice(e.target.checked)} /> Incluir Índice Maestro en Excel (.xlsx)
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="size-4 accent-primary" checked={conCaratula} onChange={(e) => setConCaratula(e.target.checked)} /> Incluir Carátula / Acta de Entrega (.txt)
-              </label>
-            </div>
-          </section>
-
-          <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+          <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
             <div className="space-y-4">
-              <section className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm" aria-label="Atajos">
-                <span className="mr-auto font-medium text-muted-foreground">Atajos rápidos de estructura:</span>
-                {tabla.columnas.slice(0, 4).map((c) => (
-                  <Button key={c} type="button" size="sm" variant="outline" onClick={() => setEstructura({ ...estructura, niveles: [{ partes: [{ tipo: 'columna', columna: c }], separador: 'guion_bajo' }] })}>
-                    Por {c}
-                  </Button>
-                ))}
-                <Button type="button" size="sm" variant="outline" onClick={() => setEstructura({ ...estructura, niveles: ESTRUCTURA_INICIAL.niveles })}>
-                  Categoría / Tipo
-                </Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => setEstructura({ ...estructura, niveles: [] })}>
-                  Sin subcarpetas (raíz)
-                </Button>
-              </section>
-              <section className="space-y-3 rounded-xl border bg-card p-4" aria-label="Estructura de carpetas">
-                <div>
-                  <h2 className="flex items-center gap-2 font-semibold">
-                    <FolderTree className="size-4 text-primary" aria-hidden /> Estructura de Carpetas en el .ZIP
-                  </h2>
-                  <p className="text-xs text-muted-foreground">Combina columnas de tu Excel (XLS), datos del documento (SGA) y texto fijo (T).</p>
-                </div>
-                {estructura.niveles.map((nivel, i) => (
-                  <ConstructorDeNivel
-                    key={i}
-                    numero={i + 1}
-                    titulo={`Carpeta Nivel ${i + 1}${i === 0 ? ' (Principal)' : i === 1 ? ' (Subcarpeta)' : ''}`}
-                    nivel={nivel}
-                    columnas={tabla.columnas}
-                    alCambiar={(n) => setEstructura({ ...estructura, niveles: estructura.niveles.map((x, j) => (j === i ? n : x)) })}
-                    alQuitar={() => setEstructura({ ...estructura, niveles: estructura.niveles.filter((_, j) => j !== i) })}
-                  />
-                ))}
-                {estructura.niveles.length < MAXIMO_DE_NIVELES && (
-                  <Button type="button" size="sm" onClick={() => setEstructura({ ...estructura, niveles: [...estructura.niveles, { partes: [{ tipo: 'columna', columna: tabla.columnas[0]! }], separador: 'guion_bajo' }] })}>
-                    + Agregar Nivel ({estructura.niveles.length}/{MAXIMO_DE_NIVELES})
-                  </Button>
-                )}
-                <ConstructorDeNivel titulo="Nombre del Archivo PDF" nivel={estructura.archivo} columnas={tabla.columnas} alCambiar={(archivo) => setEstructura({ ...estructura, archivo })} />
-              </section>
+              <EstructuraDeCarpetas
+                niveles={estructura.niveles}
+                columnas={tabla.columnas}
+                archivo={estructura.archivo}
+                alCambiar={(niveles) => setEstructura({ ...estructura, niveles })}
+              />
+              <RenombradoPorTipo
+                tipos={tiposParaRenombrar}
+                nivelesDelPaquete={estructura.niveles.filter((n) => n.partes.length > 0)}
+                columnas={tabla.columnas}
+                alCambiarNiveles={(id, niveles) => setPorTipo((p) => ({ ...p, [id]: { ...p[id], niveles } }))}
+                alCambiarArchivo={(id, archivo) => setPorTipo((p) => ({ ...p, [id]: { ...p[id], archivo } }))}
+                alRestablecer={(id) =>
+                  setPorTipo((p) => {
+                    const { [id]: _quitado, ...resto } = p
+                    return resto
+                  })
+                }
+              />
             </div>
-
-            <section className="rounded-xl border bg-card p-4" aria-label="Vista previa">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 font-semibold">
-                  <FolderTree className="size-4 text-primary" aria-hidden /> Vista Previa en Vivo del .ZIP
-                </h2>
-                <span className="font-mono text-xs text-muted-foreground">{elegidos.length} PDF(s)</span>
-              </div>
-              <p className="mb-2 rounded-lg border bg-muted/30 p-2 font-mono text-[11px] text-muted-foreground">
-                Carpetas: {estructura.niveles.length ? estructura.niveles.map(patronEnTexto).join(' / ') : '(todo en la raíz)'}
-                <br />
-                Archivo: {patronEnTexto(estructura.archivo)}.pdf
-              </p>
-              <div className="max-h-96 overflow-auto rounded-lg bg-neutral-900 p-3 font-mono text-xs text-neutral-100">
-                <p className="text-emerald-300">{paquete}.zip/</p>
-                {conEnriquecido && <p className="pl-3">00_Excel_Enriquecido.xlsx</p>}
-                {conIndice && <p className="pl-3">00_Indice_Maestro_Documentos.xlsx</p>}
-                {conCaratula && <p className="pl-3">00_Caratula_Entrega_Auditoria.txt</p>}
-                <Arbol nodos={arbolDelPaquete(rutas.values())} nivel={1} />
-              </div>
-              <div className="mt-2 flex justify-between text-[11px] text-muted-foreground">
-                <span>Carpetas en muestra: {carpetasDelPaquete(rutas.values())}</span>
-                <span>Colisiones de nombre se numeran automáticamente (2), (3)…</span>
-              </div>
-            </section>
+            <div className="lg:sticky lg:top-4">
+              <VistaPreviaDelZip
+                raiz={`${paquete}.zip`}
+                extras={[conEnriquecido && '00_Matriz_Auditoria_Respuesta.xlsx', conIndice && '00_Indice_Maestro_Documentos.xlsx', conCaratula && '00_Caratula_Entrega_Auditoria.txt'].filter((x): x is string => !!x)}
+                arbol={arbolDelPaquete(rutas.values())}
+                archivos={elegidos.length}
+                carpetas={carpetasDelPaquete(rutas.values())}
+              />
+            </div>
           </div>
 
-          <div className="flex justify-between">
+          <RevisionDeArchivos
+            filas={filasDeRevision}
+            editados={nombres}
+            alAlternar={(id) => setExcluidos((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))}
+            alEditar={(id, nombre) => setNombres((n) => ({ ...n, [id]: nombre }))}
+            alRestablecer={(id) =>
+              setNombres((n) => {
+                const { [id]: _quitado, ...resto } = n
+                return resto
+              })
+            }
+            alRestablecerTodos={() => setNombres({})}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-4">
             <Button type="button" variant="outline" onClick={() => setPaso(2)}>
-              <ArrowLeft aria-hidden /> Volver al Cruce
+              <ArrowLeft aria-hidden /> Volver a Validación
             </Button>
-            <Button
-              type="button"
-              disabled={elegidos.length === 0 || paquete.trim() === ''}
-              onClick={() => {
-                setResultadoFinal(null)
-                setPaso(4)
-              }}
-            >
-              Continuar a Ejecutar Descarga <ArrowRight aria-hidden />
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" disabled={elegidos.length === 0} onClick={() => void descargarReporte()}>
+                <FileText aria-hidden /> Descargar Reporte Excel
+              </Button>
+              <Button type="button" disabled={elegidos.length === 0 || faltaParaElDestino(destino, raizPropuesta) !== null} onClick={descargarZip}>
+                <Download aria-hidden /> {destino.tipo === 'sharepoint' ? 'Guardar en SharePoint' : 'Descargar .ZIP'}
+              </Button>
+            </div>
           </div>
         </>
       )}
 
       {paso === 4 && tabla && (
-        <>
-          <section className="space-y-4 rounded-xl border bg-card p-5" aria-label="Resumen">
-            <h2 className="flex items-center gap-2 font-semibold">
-              <Download className="size-4 text-primary" aria-hidden /> Resumen del paquete
-            </h2>
-            <dl className="grid gap-3 text-sm sm:grid-cols-5">
-              {[
-                destino.tipo === 'sharepoint' ? ['Guardar en SharePoint', rutaEnSharepoint(destino, paquete)] : ['Paquete', `${paquete}.zip`],
-                ['Filas del Excel', String(tabla.filas.length)],
-                ['Documentos', String(elegidos.length)],
-                ['Con PDF cargado', String(documentosElegidos.filter((d) => d.pdf).length)],
-                ['Sin PDF cargado', String(documentosElegidos.filter((d) => !d.pdf).length)],
-              ].map(([k, v]) => (
-                <div key={k} className="rounded-lg border px-3 py-2">
-                  <dt className="text-[11px] text-muted-foreground">{k}</dt>
-                  <dd className="mt-0.5 font-medium break-all">{v}</dd>
+        <section className="mx-auto max-w-2xl space-y-6 rounded-xl border bg-card p-8 text-center" aria-label="Resultado">
+          {bajando ? (
+            <>
+              <span className={`mx-auto flex size-14 items-center justify-center rounded-2xl ${destino.tipo === 'sharepoint' ? 'bg-sky-100 text-sky-700' : 'bg-primary/10 text-primary'}`}>
+                <Loader2 className="size-7 animate-spin" aria-hidden />
+              </span>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold">{destino.tipo === 'sharepoint' ? 'Publicando carpetas y archivos en SharePoint…' : 'Generando Paquete de Auditoría…'}</h2>
+                <p role="status" className="text-xs break-all text-muted-foreground">{progreso.mensaje}</p>
+              </div>
+              <div className="mx-auto max-w-md space-y-2">
+                <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={progreso.porcentaje} aria-valuemin={0} aria-valuemax={100}>
+                  <div className={`h-full rounded-full transition-all duration-200 ${destino.tipo === 'sharepoint' ? 'bg-sky-600' : 'bg-primary'}`} style={{ width: `${progreso.porcentaje}%` }} />
                 </div>
-              ))}
-            </dl>
-            {resumen.noEncontrados + resumen.multiples > 0 && (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                {tabla.filas.length - elegidos.length} fila(s) del Excel no entran al paquete (no encontradas, sin elegir o repetidas): {conEnriquecido ? 'quedan marcadas en tu Excel enriquecido.' : 'actívalo en el paso 3 para verlas marcadas.'}
-              </p>
-            )}
-            {documentosElegidos.some((d) => !d.pdf) && (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                {documentosElegidos.filter((d) => !d.pdf).length} documento(s) no tienen PDF cargado en este computador: no entran al .ZIP, pero figuran en los Excel marcados como «No».
-              </p>
-            )}
-            {faltaParaElDestino(destino, paquete) && (
-              <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                {faltaParaElDestino(destino, paquete)} Se corrige en el paso 1.
-              </p>
-            )}
-            {resultadoFinal && (
-              <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-                {destino.tipo === 'sharepoint' ? 'Listo (simulado, sin conexión real a SharePoint)' : 'Listo: se descargó el paquete'} con {resultadoFinal.incluidos} de {resultadoFinal.total} PDF. Queda anotado en el Historial.
-              </p>
-            )}
-          </section>
-          <div className="flex justify-between">
-            <Button type="button" variant="outline" disabled={bajando} onClick={() => setPaso(3)}>
-              <ArrowLeft aria-hidden /> Volver a Carpetas y Renombrado
-            </Button>
-            <Button type="button" disabled={bajando || faltaParaElDestino(destino, paquete) !== null} aria-busy={bajando} onClick={() => void descargar()}>
-              <FileText aria-hidden /> {bajando ? 'Armando el paquete…' : destino.tipo === 'sharepoint' ? 'Guardar en SharePoint' : 'Descargar paquete .ZIP'}
-            </Button>
-          </div>
-        </>
+                <p className={`font-mono text-xs font-bold ${destino.tipo === 'sharepoint' ? 'text-sky-700' : 'text-primary'}`}>{progreso.porcentaje}%</p>
+              </div>
+            </>
+          ) : !resultadoFinal ? (
+            <p role="status" className="py-10 text-sm text-muted-foreground">No se pudo armar el paquete.</p>
+          ) : destino.tipo === 'sharepoint' ? (
+            <>
+              <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
+                <Cloud className="size-7" aria-hidden />
+              </span>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold">Documentos publicados en SharePoint (sin comprimir)</h2>
+                <p className="text-xs text-muted-foreground">Se crearon las carpetas y se depositaron los PDFs renombrados, listos para compartir con auditoría. (Maqueta: aún sin conexión real a SharePoint.)</p>
+              </div>
+              <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-left">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-sky-900">
+                    <Link2 className="size-3.5" aria-hidden /> Carpeta creada en SharePoint
+                  </span>
+                  <span className="rounded border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-sky-700">Sin comprimir</span>
+                </div>
+                <p className="font-mono text-xs font-semibold break-all">{rutaEnSharepoint(destino, raizPropuesta)}/</p>
+                <p className="font-mono text-[11px] break-all text-sky-700">{enlaceDeSharepoint(destino, raizPropuesta)}</p>
+              </div>
+              <ResumenDeLaEntrega r={resultadoFinal} etiquetas={['PDFs Publicados', 'Carpetas Creadas', 'Volumen Total', 'Faltantes']} />
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" className="bg-sky-700 text-white hover:bg-sky-800" onClick={copiarEnlace}>
+                  {enlaceCopiado ? <Check aria-hidden /> : <Copy aria-hidden />} {enlaceCopiado ? 'Enlace copiado al portapapeles' : 'Copiar enlace de SharePoint'}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => void descargarReporte()}>
+                  <FileSpreadsheet aria-hidden /> Descargar Matriz Respuesta (.xlsx)
+                </Button>
+                {resumen.noEncontrados > 0 && (
+                  <Button type="button" variant="outline" className="border-red-200 bg-red-50 text-red-700 hover:bg-red-100" onClick={() => void descargarFaltantes()}>
+                    <FileText aria-hidden /> Descargar Faltantes (.xlsx)
+                  </Button>
+                )}
+                <Button type="button" variant="outline" onClick={() => setPaso(3)}>
+                  <FolderTree aria-hidden /> Ajustar Carpetas / Renombrado
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <CheckCircle2 className="size-7" aria-hidden />
+              </span>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold">Paquete .ZIP generado y descargado correctamente</h2>
+                <p className="text-xs text-muted-foreground">
+                  Archivo: <span className="font-mono font-semibold text-primary">{paquete}.zip</span>
+                </p>
+              </div>
+              <ResumenDeLaEntrega r={resultadoFinal} etiquetas={['PDFs Empaquetados', 'Carpetas Creadas', 'Tamaño .ZIP', 'Faltantes']} />
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" onClick={() => void descargar()}>
+                  <Download aria-hidden /> Volver a descargar .ZIP
+                </Button>
+                <Button type="button" variant="outline" onClick={() => void descargarReporte()}>
+                  <FileSpreadsheet aria-hidden /> Descargar Matriz Respuesta (.xlsx)
+                </Button>
+                {resumen.noEncontrados > 0 && (
+                  <Button type="button" variant="outline" className="border-red-200 bg-red-50 text-red-700 hover:bg-red-100" onClick={() => void descargarFaltantes()}>
+                    <FileText aria-hidden /> Descargar Faltantes (.xlsx)
+                  </Button>
+                )}
+                <Button type="button" variant="outline" onClick={() => setPaso(3)}>
+                  <FolderTree aria-hidden /> Ajustar Carpetas / Renombrado
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
       )}
     </>
   )
 }
 
-function Tarjeta({ titulo, valor, clase, colorValor = '', Icono }: { titulo: string; valor: number; clase: string; colorValor?: string; Icono?: typeof CheckCircle2 }) {
+function ResumenDeLaEntrega({ r, etiquetas }: { r: { incluidos: number; carpetas: number; bytes: number; faltantes: number }; etiquetas: [string, string, string, string] }) {
+  const valores = [String(r.incluidos), String(r.carpetas || 1), `${Math.max(1, Math.round(r.bytes / 1024))} KB`, String(r.faltantes)]
   return (
-    <div className={`flex items-center justify-between rounded-xl border px-4 py-3.5 ${clase}`}>
-      <p className={`flex items-center gap-1.5 text-sm ${colorValor || 'text-muted-foreground'}`}>
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {etiquetas.map((k, i) => (
+        <div key={k} className="rounded-xl border bg-muted/30 p-3">
+          <dt className="text-[11px] text-muted-foreground">{k}</dt>
+          <dd className={`mt-0.5 font-mono text-lg font-bold ${i === 3 ? (r.faltantes > 0 ? 'text-red-600' : 'text-primary') : ''}`}>{valores[i]}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+type TonoDeTarjeta = 'neutro' | 'verde' | 'ambar' | 'rojo'
+
+const TONOS: Record<TonoDeTarjeta, { activa: string; texto: string }> = {
+  neutro: { activa: 'border-neutral-400 bg-neutral-100/70 ring-1 ring-neutral-300', texto: 'text-foreground' },
+  verde: { activa: 'border-emerald-400 bg-emerald-50 ring-1 ring-emerald-200', texto: 'text-emerald-700' },
+  ambar: { activa: 'border-amber-400 bg-amber-50 ring-1 ring-amber-200', texto: 'text-amber-600' },
+  rojo: { activa: 'border-red-400 bg-red-50 ring-1 ring-red-200', texto: 'text-red-600' },
+}
+
+/** Cada tarjeta es también un filtro de la tabla: al tocarla solo se ven las filas de ese estado, y se tiñe de su color. */
+function Tarjeta({ titulo, valor, tono, Icono, activa, alTocar }: { titulo: string; valor: number; tono: TonoDeTarjeta; Icono?: typeof CheckCircle2; activa: boolean; alTocar: () => void }) {
+  const t = TONOS[tono]
+  return (
+    <button
+      type="button"
+      aria-pressed={activa}
+      aria-label={`Ver ${titulo.toLowerCase()}: ${valor}`}
+      onClick={alTocar}
+      className={`flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3.5 text-left shadow-xs transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${activa ? `${t.activa} shadow-sm` : 'bg-card hover:border-neutral-300 hover:shadow-sm'}`}
+    >
+      <span className={`flex items-center gap-1.5 text-sm ${tono === 'neutro' ? 'text-muted-foreground' : t.texto} ${activa ? 'font-medium' : ''}`}>
         {Icono && <Icono className="size-3.5" aria-hidden />} {titulo}
-      </p>
-      <p className={`font-mono text-2xl font-bold ${colorValor}`}>{valor}</p>
-    </div>
+      </span>
+      <span className={`font-mono text-2xl font-bold ${tono === 'neutro' ? '' : t.texto} ${valor === 0 && !activa ? 'opacity-50' : ''}`}>{valor}</span>
+    </button>
   )
 }
 
@@ -573,6 +709,8 @@ function PasoCargar({
   alPlantilla,
   tabla,
   columnaDeTipo,
+  tiposInexistentes,
+  tipoExiste,
   tipos,
   tiposElegidos,
   alElegirTipos,
@@ -583,6 +721,8 @@ function PasoCargar({
   alPlantilla: () => void
   tabla: TablaDeExcel | null
   columnaDeTipo: number | null
+  tiposInexistentes: string[]
+  tipoExiste: (valor: string) => boolean
   tipos: { id: string; nombre: string }[]
   tiposElegidos: string[]
   alElegirTipos: (ids: string[]) => void
@@ -725,6 +865,14 @@ function PasoCargar({
             ) : (
               <p className="font-medium">Tu Excel incluye la columna «{tabla.columnas[columnaDeTipo]}»: cada fila se busca solo en su tipo documental.</p>
             )}
+            {tiposInexistentes.length > 0 && (
+              <p role="alert" className="flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>
+                  <strong>Tipos documentales no encontrados en el SGA:</strong> {tiposInexistentes.map((t) => `«${t}»`).join(', ')}. Deben escribirse exactamente como figuran en el SGA; al ejecutar el cruce aparecerán marcados como <strong>Tipo no existe</strong>.
+                </span>
+              </p>
+            )}
           </div>
           <div className="max-h-72 overflow-auto">
             <table className="w-full text-sm">
@@ -742,11 +890,20 @@ function PasoCargar({
                 {tabla.filas.slice(0, 100).map((f, i) => (
                   <tr key={i}>
                     <td className="px-4 py-2 text-xs text-muted-foreground">{i + 1}</td>
-                    {f.map((v, j) => (
-                      <td key={j} className="px-2 py-2 font-mono text-xs">
-                        {v}
-                      </td>
-                    ))}
+                    {f.map((v, j) => {
+                      const malEscrito = j === columnaDeTipo && v.trim() !== '' && !tipoExiste(v)
+                      return (
+                        <td key={j} className={`px-2 py-2 font-mono text-xs ${malEscrito ? 'bg-rose-50 font-semibold text-rose-800' : ''}`} title={malEscrito ? `El tipo documental «${v}» no existe en el SGA` : undefined}>
+                          {malEscrito ? (
+                            <span className="inline-flex items-center gap-1">
+                              <AlertCircle className="size-3 shrink-0" aria-hidden /> {v} <span className="text-[10px] font-normal">(No existe)</span>
+                            </span>
+                          ) : (
+                            v
+                          )}
+                        </td>
+                      )
+                    })}
                   </tr>
                 ))}
               </tbody>
