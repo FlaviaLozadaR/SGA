@@ -313,7 +313,7 @@ describe('guardar un borrador', () => {
     const documentos = (await listarTodo(servicios.documentos)).length
     const casos: [Partial<DatosDocumento>, RegExp][] = [
       [{ gerenciaId: 'g-no-existe' }, /gerencia/],
-      [{ proveedorId: 'pr-no-existe', tipoDocumentalId: 'td-entrada-de-material' }, /proveedor/],
+      [{ proveedorId: 'pr-no-existe', tipoDocumentalId: 'td-informacion-tecnica' }, /proveedor/],
       [{ cajaId: 'cx-no-existe' }, /caja indicada no existe/],
       [{ cajaId: 'cx-405' }, /otra gerencia/],
       [{ tipoDocumentalId: 'td-inventado' }, /tipo documental/],

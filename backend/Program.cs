@@ -78,7 +78,8 @@ api.MapPost("/solicitudes/{id}/asignar", (Flujo f, HttpRequest r, string id, str
 api.MapPost("/solicitudes/{id}/devolver-a-produccion", (Flujo f, HttpRequest r, string id, string? motivo) => f.DevolverAProduccion(id, Quien(r), motivo));
 api.MapPost("/solicitudes/{id}/terminar-ingreso", (Flujo f, HttpRequest r, string id) => f.TerminarIngreso(id, Quien(r)));
 api.MapPost("/solicitudes/{id}/enviar-a-calidad", (Flujo f, HttpRequest r, string id, string? documentos) => f.EnviarACalidad(id, Quien(r), documentos));
-api.MapPost("/solicitudes/{id}/verificar", (Flujo f, HttpRequest r, string id) => f.Verificar(id, Quien(r)));
+api.MapPost("/solicitudes/{id}/verificar", (Flujo f, HttpRequest r, string id, bool? conforme) => f.Verificar(id, Quien(r), conforme ?? true));
+api.MapPost("/solicitudes/{id}/reabrir-registro", (Flujo f, HttpRequest r, string id) => f.ReabrirRegistro(id, Quien(r)));
 api.MapPost("/solicitudes/{id}/enviar-a-digitalizacion", (Flujo f, HttpRequest r, string id, string? responsableId, string? documentos) => f.EnviarADigitalizacion(id, Quien(r), responsableId, documentos));
 api.MapPost("/solicitudes/{id}/enviar-al-archivo", (Flujo f, HttpRequest r, string id, string? responsableId, string? caja, string? contenedor, string? documentos) => f.EnviarAlArchivo(id, Quien(r), responsableId, caja, contenedor, documentos));
 api.MapPost("/solicitudes/{id}/documentos", (Registro reg, HttpRequest r, string id, NuevoDocumento nuevo) => reg.Registrar(id, Quien(r), nuevo));

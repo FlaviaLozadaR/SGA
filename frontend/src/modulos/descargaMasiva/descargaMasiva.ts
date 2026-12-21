@@ -9,6 +9,8 @@ export interface ContextoDeDescarga {
   carpetas: readonly Carpeta[]
   solicitudes: readonly Solicitud[]
   cajas: readonly Caja[]
+  /** Los campos del catálogo (id y nombre): sirven para cruzar un Excel contra cualquier campo de búsqueda. */
+  campos?: readonly { id: string; nombre: string }[]
 }
 
 export const ETIQUETA_DE_ETAPA: Record<Etapa, string> = {
@@ -98,7 +100,8 @@ export const CAMPOS_DE_NOMBRE = [
 export type CampoDeNombre = (typeof CAMPOS_DE_NOMBRE)[number]['id']
 
 /** Una pieza de un nombre: un dato del documento o un texto fijo. */
-export type ParteDeNombre = { tipo: 'campo'; campo: CampoDeNombre } | { tipo: 'texto'; texto: string }
+/** `columna` solo existe al descargar desde un Excel: toma el valor de esa columna del Excel para ese documento. */
+export type ParteDeNombre = { tipo: 'campo'; campo: CampoDeNombre } | { tipo: 'texto'; texto: string } | { tipo: 'columna'; columna: string }
 
 export const SEPARADORES = [
   { id: 'guion_bajo', etiqueta: 'Guion bajo (_)', valor: '_' },
@@ -164,18 +167,19 @@ export function valorDelCampo(campo: CampoDeNombre, d: Documento, ctx: ContextoD
   }
 }
 
-export function nombreDeNivel(nivel: NivelDeCarpeta, d: Documento, ctx: ContextoDeDescarga): string {
-  const textos = nivel.partes.map((p) => (p.tipo === 'campo' ? valorDelCampo(p.campo, d, ctx) : p.texto.trim())).filter((t) => t !== '')
+export function nombreDeNivel(nivel: NivelDeCarpeta, d: Documento, ctx: ContextoDeDescarga, columnas?: Record<string, string>): string {
+  const textos = nivel.partes.map((p) => (p.tipo === 'campo' ? valorDelCampo(p.campo, d, ctx) : p.tipo === 'columna' ? (columnas?.[p.columna] ?? '').trim() : p.texto.trim())).filter((t) => t !== '')
   return nombreSeguro(textos.join(valorDeSeparador(nivel.separador)))
 }
 
 /** La ruta dentro del .ZIP, con una sola copia de cada nombre aunque dos documentos se llamen igual. */
-export function rutasDelPaquete(documentos: readonly Documento[], estructura: EstructuraDeDescarga, ctx: ContextoDeDescarga): Map<string, string> {
+export function rutasDelPaquete(documentos: readonly Documento[], estructura: EstructuraDeDescarga, ctx: ContextoDeDescarga, columnasPorDocumento?: ReadonlyMap<string, Record<string, string>>): Map<string, string> {
   const rutas = new Map<string, string>()
   const usados = new Set<string>()
   for (const d of documentos) {
-    const carpetas = estructura.niveles.filter((n) => n.partes.length > 0).map((n) => nombreDeNivel(n, d, ctx))
-    const base = nombreDeNivel(estructura.archivo, d, ctx)
+    const columnas = columnasPorDocumento?.get(d.id)
+    const carpetas = estructura.niveles.filter((n) => n.partes.length > 0).map((n) => nombreDeNivel(n, d, ctx, columnas))
+    const base = nombreDeNivel(estructura.archivo, d, ctx, columnas)
     let ruta = [...carpetas, `${base}.pdf`].join('/')
     for (let n = 2; usados.has(ruta.toLowerCase()); n++) ruta = [...carpetas, `${base} (${n}).pdf`].join('/')
     usados.add(ruta.toLowerCase())
@@ -215,7 +219,7 @@ export function arbolDelPaquete(rutas: Iterable<string>): NodoDeArbol[] {
 }
 
 /** Un ejemplo del patrón con los nombres de los campos, para el encabezado de la vista previa. */
-export const patronEnTexto = (nivel: NivelDeCarpeta): string => nivel.partes.map((p) => (p.tipo === 'campo' ? `[${CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta}]` : p.texto)).join(valorDeSeparador(nivel.separador))
+export const patronEnTexto = (nivel: NivelDeCarpeta): string => nivel.partes.map((p) => (p.tipo === 'campo' ? `[${CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta}]` : p.tipo === 'columna' ? `[Excel: ${p.columna}]` : p.texto)).join(valorDeSeparador(nivel.separador))
 
 // ---------- Lo que lleva el paquete ----------
 

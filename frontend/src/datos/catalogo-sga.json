@@ -1130,12 +1130,11 @@
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId",
+          "control": "texto",
           "obligatorio": true
         },
         {
-          "etiqueta": "Referencia",
+          "etiqueta": "Objeto",
           "control": "texto",
           "obligatorio": true
         }
@@ -1178,7 +1177,7 @@
           "control": "numero"
         },
         {
-          "etiqueta": "Referencia",
+          "etiqueta": "Objeto",
           "control": "texto",
           "obligatorio": true
         }
@@ -1207,7 +1206,8 @@
           "obligatorio": true
         },
         {
-          "etiqueta": "RefGestión",
+          "etiqueta": "Gestión",
+          "id": "gestion",
           "control": "numero",
           "obligatorio": true
         }
@@ -1274,13 +1274,37 @@
         },
         {
           "etiqueta": "Proveedor",
-          "control": "proveedor",
-          "base": "proveedorId"
+          "control": "texto"
         },
         {
-          "etiqueta": "RefGestión",
+          "etiqueta": "Gestión",
+          "id": "gestion",
           "control": "numero",
           "obligatorio": true
+        },
+        {
+          "etiqueta": "Periodicidad",
+          "id": "biblioteca-jur-periodicidad",
+          "control": "lista",
+          "opciones": [
+            "Mensual",
+            "Trimestral",
+            "Semestral",
+            "Anual",
+            "Eventual"
+          ]
+        },
+        {
+          "etiqueta": "Tipo de Reunión",
+          "id": "biblioteca-jur-tipo-de-reunion",
+          "control": "lista",
+          "opciones": [
+            "Directorio",
+            "Comité Operativo",
+            "Asamblea de Accionistas",
+            "Comité Técnico",
+            "Reunión Interinstitucional"
+          ]
         },
         {
           "etiqueta": "Tiempo de vigencia",

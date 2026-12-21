@@ -26,7 +26,7 @@ Desde `Pruebas/`: `dotnet test` (usa una copia temporal de `datos/`).
 | `GET /api/historial/{id}` | Lo anotado por este backend |
 | `POST /api/solicitudes/{id}/terminar-ingreso` | Ingreso → Producción |
 | `POST /api/solicitudes/{id}/enviar-a-calidad` | Producción → Control de Calidad |
-| `POST /api/solicitudes/{id}/verificar` | Verificación del Supervisor |
+| `POST /api/solicitudes/{id}/verificar?conforme=` | Verificación del Supervisor (`conforme=false` la quita) |
 | `POST /api/solicitudes/{id}/enviar-a-digitalizacion?responsableId=` | Calidad → Digitalización |
 | `POST /api/solicitudes/{id}/enviar-al-archivo?responsableId=` | Digitalización → Archivo Intermedio |
 | `POST /api/documentos/{id}/datos` | Guarda `nivelSeguridad`, `folio`, `caja` y `contenedor` (cosido); todos opcionales |
@@ -38,13 +38,14 @@ Desde `Pruebas/`: `dotnet test` (usa una copia temporal de `datos/`).
 | `POST /api/solicitudes/{id}/recibir?ubicacion=&fechaHora=&recolectadoPorId=&observacion=` | Recolección → Ingreso |
 | `POST /api/solicitudes/{id}/corregir-recoleccion?fechaHora=` | Corrige la fecha y hora de recolección (Supervisor) |
 | `POST /api/solicitudes/{id}/observaciones?motivo=&texto=&etapa=` | Anota qué demoró la solicitud (Supervisor y Auxiliar) |
+| `POST /api/solicitudes/{id}/reabrir-registro` | Digitalización → Producción |
 | `POST /api/solicitudes/{id}/asignar?responsableId=` | Asignar o cambiar responsable |
 | `POST /api/solicitudes/{id}/devolver-a-produccion?motivo=` | Calidad → Producción |
 | `GET /api/tipos` y `GET /api/tipos/{id}/campos` | Tipos documentales y lo que pide cada uno |
 | `POST /api/solicitudes/{id}/documentos` | Registra un documento (queda en borrador) |
 | `POST /api/documentos/{id}/corregir` | Cambia los datos de un documento |
 | `POST /api/documentos/{id}/anular?motivo=` | Lo anula (no se borra). **Regla de ejemplo, por confirmar:** solo Supervisor y antes de archivar |
-| `POST /api/restablecer` | Vuelve a los datos de ejemplo |
+| `POST /api/restablecer` | Vuelve a los datos iniciales (sin solicitudes ni documentos) |
 | `POST /api/documentos/{id}/pdf?nombre=&paginas=` | Anota que el documento ya tiene PDF (no recibe el archivo) |
 
 Los tres envíos admiten `documentos=` (ids separados por comas) para pasar solo algunos: la solicitud queda «repartida» hasta que vuelven a coincidir.
@@ -59,7 +60,7 @@ Los envíos reciben quién actúa en la cabecera `X-Usuario` (por ejemplo, `u-lu
 - `Revision.cs`: lo que se revisa en cada documento.
 - `Reparto.cs`: envíos de solo algunos documentos.
 - `Registro.cs`: registrar documentos nuevos y sus códigos.
-- `Almacen.cs`: lee y guarda los JSON. `datos/` son los de ejemplo; los cambios van a `datos-locales/`.
+- `Almacen.cs`: lee y guarda los JSON. `datos/` es lo inicial: personas, roles, gerencias, tipos y campos, **sin solicitudes ni documentos** (se crean al usar el sistema); los cambios van a `datos-locales/`. Las pruebas usan su propio ejemplo en `Pruebas/DatosDeEjemplo/`.
 - `Modelo.cs` y `Program.cs`: los datos y las rutas.
 
 ## Lo que todavía no hace

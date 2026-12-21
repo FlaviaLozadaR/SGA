@@ -30,4 +30,12 @@ public partial class Flujo
         s.UbicacionTemporal = nueva;
         Anotar(s, u, "Cambió la ubicación temporal", anterior, nueva);
     });
+
+    /// <summary>Digitalización → Producción: se vuelve a abrir el registro. Lo hace el equipo de archivo; una completada ya no se reabre.</summary>
+    public Solicitud ReabrirRegistro(string id, string? usuarioId) => Aplicar(id, usuarioId, (s, u) =>
+    {
+        Exigir(EsDelFlujo(u), $"{s.CodigoGenerico}: Tu rol no permite hacer esta acción en esta solicitud.");
+        ExigirEstado(s, $"{s.CodigoGenerico}: Solo se puede reabrir el registro de una solicitud que está en digitalización: si ya está completada, no se reabre.", "en_digitalizacion");
+        Cambiar(s, u, "en_proceso", "Reabrió el registro");
+    });
 }

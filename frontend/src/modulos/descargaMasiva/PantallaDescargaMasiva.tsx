@@ -18,7 +18,6 @@ import { anotarDescarga, guardarPlantillas, leerHistorial, leerPlantillas, type 
 import {
   arbolDelPaquete,
   ATAJOS_DE_ESTRUCTURA,
-  CAMPOS_DE_NOMBRE,
   categoriaDelTipo,
   ESTRUCTURA_INICIAL,
   ETIQUETA_DE_ETAPA,
@@ -30,32 +29,29 @@ import {
   nombreDelPaquete,
   patronEnTexto,
   rutasDelPaquete,
-  SEPARADORES,
   subtipoDelTipo,
   valorDelCampo,
-  type CampoDeNombre,
   type ContextoDeDescarga,
   type EstructuraDeDescarga,
   type FiltrosDeDescarga,
-  type IdSeparador,
-  type NivelDeCarpeta,
-  type NodoDeArbol,
 } from './descargaMasiva'
+import { DescargaDesdeExcel } from './DescargaDesdeExcel'
 import { armarPaquete } from './paquete'
+import { Arbol, BotonDePlantilla, ConstructorDeNivel, Etiqueta, selectClase } from './componentesDeDescarga'
 
 type Pestana = 'nueva' | 'plantillas' | 'historial'
 type Paso = 1 | 2 | 3
-
-const selectClase = 'h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring'
+type Modo = 'excel' | 'filtros'
 
 /** «Descarga Masiva»: elige documentos con filtros, arma carpetas y nombres, y baja todo en un .ZIP con su índice en Excel. */
 export function PantallaDescargaMasiva() {
-  const { gerencias, tiposDocumentales } = useDatosComunes()
+  const { gerencias, tiposDocumentales, campos } = useDatosComunes()
   const consulta = useConsulta(async () => {
     const [documentos, carpetas, solicitudes, cajas] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.carpetas), listarTodo(servicios.solicitudes), listarTodo(servicios.cajas)])
     return { documentos, carpetas, solicitudes, cajas }
   }, 'descarga-masiva')
   const [pestana, setPestana] = useState<Pestana>('nueva')
+  const [modo, setModo] = useState<Modo>('excel')
   const [paso, setPaso] = useState<Paso>(1)
   const [plantillas, setPlantillas] = useState<PlantillaDeDescarga[]>(() => leerPlantillas())
   const [historial, setHistorial] = useState<DescargaHecha[]>(() => leerHistorial())
@@ -65,8 +61,8 @@ export function PantallaDescargaMasiva() {
   const [cuantos, setCuantos] = useState(0)
 
   const ctx: ContextoDeDescarga = useMemo(
-    () => ({ gerencias, tipos: tiposDocumentales, carpetas: consulta.datos?.carpetas ?? [], solicitudes: consulta.datos?.solicitudes ?? [], cajas: consulta.datos?.cajas ?? [] }),
-    [gerencias, tiposDocumentales, consulta.datos],
+    () => ({ gerencias, tipos: tiposDocumentales, carpetas: consulta.datos?.carpetas ?? [], solicitudes: consulta.datos?.solicitudes ?? [], cajas: consulta.datos?.cajas ?? [], campos: campos.map((c) => ({ id: c.id, nombre: c.nombre })) }),
+    [gerencias, tiposDocumentales, campos, consulta.datos],
   )
 
   const usarPlantilla = (p: PlantillaDeDescarga) => {
@@ -81,33 +77,21 @@ export function PantallaDescargaMasiva() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-            Descarga Masiva
-          </h1>
-          <p className="text-sm text-muted-foreground">Cruce automático desde Excel de auditoría, organización libre en carpetas, renombrado masivo y descarga en paquete .ZIP sin macros externas.</p>
-        </div>
-        <div role="tablist" aria-label="Descarga Masiva" className="flex gap-1 rounded-lg border bg-card p-1 text-sm">
-          {(
-            [
-              ['nueva', 'Nueva Descarga', Download, ''],
-              ['plantillas', 'Plantillas', Bookmark, ` (${plantillas.length})`],
-              ['historial', 'Historial', History, ` (${historial.length})`],
-            ] as const
-          ).map(([id, texto, Icono, cuenta]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={pestana === id}
-              onClick={() => setPestana(id)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors ${pestana === id ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              <Icono className="size-3.5" aria-hidden />
-              {texto}
-              {cuenta}
-            </button>
-          ))}
+        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
+          Descarga Masiva
+        </h1>
+        <div className="flex flex-wrap gap-2">
+          {pestana !== 'nueva' && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setPestana('nueva')}>
+              <Download aria-hidden /> Nueva Descarga
+            </Button>
+          )}
+          <Button type="button" variant="outline" size="sm" aria-pressed={pestana === 'plantillas'} className={pestana === 'plantillas' ? 'border-primary/50 text-primary' : ''} onClick={() => setPestana('plantillas')}>
+            <Bookmark aria-hidden /> Plantillas ({plantillas.length})
+          </Button>
+          <Button type="button" variant="outline" size="sm" aria-pressed={pestana === 'historial'} className={pestana === 'historial' ? 'border-primary/50 text-primary' : ''} onClick={() => setPestana('historial')}>
+            <History aria-hidden /> Historial ({historial.length})
+          </Button>
         </div>
       </div>
 
@@ -183,29 +167,44 @@ export function PantallaDescargaMasiva() {
 
       {pestana === 'nueva' && (
         <>
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="flex items-start gap-3 rounded-xl border bg-card p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <FileSpreadsheet className="size-5" aria-hidden />
-              </span>
-              <div>
-                <p className="font-semibold">
-                  Desde Excel de Auditoría <span className="ml-1 rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">Reemplaza Macros</span> <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">Próximamente</span>
-                </p>
-                <p className="text-sm text-muted-foreground">Sube o pega el Excel del auditor, haz cruce tipo BUSCARX contra el SGA, arma carpetas y renombra PDFs usando tus propias columnas.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 rounded-xl border border-primary/50 bg-primary/5 p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Filter className="size-5" aria-hidden />
-              </span>
-              <div>
-                <p className="font-semibold">Por Filtros del Repositorio</p>
-                <p className="text-sm text-muted-foreground">Selecciona documentos directamente por Gerencia, Categoría, Tipo Documental, Carpeta de Proceso, fechas o lista de códigos.</p>
-              </div>
-            </div>
+          <div role="radiogroup" aria-label="Cómo elegir los documentos" className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Elegir los documentos:</span>
+            {(
+              [
+                ['excel', FileSpreadsheet, 'Desde Excel de Auditoría'],
+                ['filtros', Filter, 'Por Filtros del Repositorio'],
+              ] as const
+            ).map(([id, Icono, titulo]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={modo === id}
+                onClick={() => setModo(id)}
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-medium transition-colors ${modo === id ? 'border-primary/50 bg-primary/5 text-primary' : 'bg-card text-muted-foreground hover:border-primary/30'}`}
+              >
+                <Icono className="size-3.5" aria-hidden /> {titulo}
+              </button>
+            ))}
           </div>
 
+          {modo === 'excel' && (
+            <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-64 w-full rounded-xl" role="status" aria-label="Cargando" />}>
+              {({ documentos }) => (
+                <DescargaDesdeExcel
+                  documentos={documentos}
+                  ctx={ctx}
+                  alDescargar={(d) => {
+                    anotarDescarga(d)
+                    setHistorial(leerHistorial())
+                  }}
+                />
+              )}
+            </EstadoBloque>
+          )}
+
+          {modo === 'filtros' && (
+            <>
           <ol className="grid gap-3 md:grid-cols-3" aria-label="Pasos">
             {(
               [
@@ -255,6 +254,8 @@ export function PantallaDescargaMasiva() {
               />
             )}
           </EstadoBloque>
+            </>
+          )}
         </>
       )}
     </div>
@@ -624,129 +625,5 @@ function NuevaDescarga({ documentos, ctx, paso, setPaso, estructura, setEstructu
         </Button>
       </div>
     </>
-  )
-}
-
-function Etiqueta({ texto, children }: { texto: string; children: React.ReactNode }) {
-  return (
-    <label className="block space-y-1 text-xs font-medium text-muted-foreground">
-      {texto}
-      <div className="text-sm font-normal text-foreground">{children}</div>
-    </label>
-  )
-}
-
-function Arbol({ nodos, nivel }: { nodos: NodoDeArbol[]; nivel: number }) {
-  return (
-    <>
-      {nodos.map((n, i) => (
-        <div key={`${n.nombre}-${i}`}>
-          <p className={n.esCarpeta ? 'text-amber-300' : ''} style={{ paddingLeft: `${nivel * 0.75}rem` }}>
-            {n.esCarpeta ? `${n.nombre}/` : n.nombre}
-          </p>
-          {n.esCarpeta && <Arbol nodos={n.hijos} nivel={nivel + 1} />}
-        </div>
-      ))}
-    </>
-  )
-}
-
-function BotonDePlantilla({ alGuardar }: { alGuardar: (nombre: string) => void }) {
-  const [abierto, setAbierto] = useState(false)
-  const [nombre, setNombre] = useState('')
-  if (!abierto) {
-    return (
-      <Button type="button" variant="outline" size="sm" onClick={() => setAbierto(true)}>
-        <Bookmark aria-hidden /> Guardar esta configuración como Plantilla
-      </Button>
-    )
-  }
-  return (
-    <form
-      className="flex items-center gap-2"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (nombre.trim() === '') return
-        alGuardar(nombre.trim())
-        setNombre('')
-        setAbierto(false)
-      }}
-    >
-      <Input autoFocus className="h-8 w-56" placeholder="Nombre de la plantilla" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-      <Button type="submit" size="sm">
-        Guardar
-      </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={() => setAbierto(false)}>
-        Cancelar
-      </Button>
-    </form>
-  )
-}
-
-/** Un nivel de carpeta (o el nombre del archivo): piezas (dato del documento o texto fijo) y su separador. */
-function ConstructorDeNivel({ titulo, numero, nivel, alCambiar, alQuitar }: { titulo: string; numero?: number; nivel: NivelDeCarpeta; alCambiar: (n: NivelDeCarpeta) => void; alQuitar?: () => void }) {
-  const [campo, setCampo] = useState<CampoDeNombre>('codigo')
-  const [texto, setTexto] = useState('')
-  return (
-    <div className="space-y-2 rounded-xl border p-3">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="flex items-center gap-2 font-medium">
-          {numero !== undefined && <span className="flex size-5 items-center justify-center rounded border text-[11px] text-muted-foreground">{numero}</span>}
-          {titulo}
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Separador:</span>
-          <select aria-label="Separador" className="h-8 rounded-md border bg-background px-2 text-xs" value={nivel.separador} onChange={(e) => alCambiar({ ...nivel, separador: e.target.value as IdSeparador })}>
-            {SEPARADORES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.etiqueta}
-              </option>
-            ))}
-          </select>
-          {alQuitar && (
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar ${titulo}`} onClick={alQuitar}>
-              <Trash2 className="size-4" aria-hidden />
-            </Button>
-          )}
-        </span>
-      </div>
-      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border bg-muted/30 p-2">
-        {nivel.partes.length === 0 && <span className="text-xs text-muted-foreground">Agrega al menos un dato.</span>}
-        {nivel.partes.map((p, i) => (
-          <span key={i} className="inline-flex items-center gap-1 rounded-md border bg-white px-2 py-0.5 text-xs">
-            <span className="text-[10px] font-semibold text-primary">{p.tipo === 'campo' ? 'SGA' : 'T'}</span>
-            {p.tipo === 'campo' ? CAMPOS_DE_NOMBRE.find((c) => c.id === p.campo)?.etiqueta : p.texto}
-            <button type="button" aria-label="Quitar" className="text-muted-foreground hover:text-foreground" onClick={() => alCambiar({ ...nivel, partes: nivel.partes.filter((_, j) => j !== i) })}>
-              ×
-            </button>
-          </span>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Dato del SGA" className="h-8 rounded-md border bg-background px-2 text-xs" value={campo} onChange={(e) => setCampo(e.target.value as CampoDeNombre)}>
-          {CAMPOS_DE_NOMBRE.map((c) => (
-            <option key={c.id} value={c.id}>
-              SGA: {c.etiqueta}
-            </option>
-          ))}
-        </select>
-        <Button type="button" size="sm" className="bg-neutral-800 text-white hover:bg-neutral-700" onClick={() => alCambiar({ ...nivel, partes: [...nivel.partes, { tipo: 'campo', campo }] })}>
-          + SGA
-        </Button>
-        <Input aria-label="Texto fijo" className="h-8 w-40 text-xs" placeholder="Texto fijo (ej. OS)" value={texto} onChange={(e) => setTexto(e.target.value)} />
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={texto.trim() === ''}
-          onClick={() => {
-            alCambiar({ ...nivel, partes: [...nivel.partes, { tipo: 'texto', texto: texto.trim() }] })
-            setTexto('')
-          }}
-        >
-          + Texto
-        </Button>
-      </div>
-    </div>
   )
 }

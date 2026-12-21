@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { datos } from '@/datos'
-import { listarTodo, servicios } from '.'
+import { listarTodo } from '.'
+import { crearServiciosMock } from './mock'
 import { ErrorServicio } from './errores'
 import { CODIGOS_ERROR_OCR, ErrorOcr } from './ocr/contrato'
 import { OcrSimulado } from './ocr/ocr-simulado'
+
+const servicios = crearServiciosMock(new OcrSimulado(datos.ejemplosOcr, 0))
 
 describe('repositorio simulado', () => {
   it('pagina los resultados', async () => {

@@ -83,8 +83,7 @@ Se hicieron a mano: unas con la página de prueba (en el navegador) y otras con 
 ### Solicitudes
 - Tiempos estándar y fijar el estándar. (La recolección física y las observaciones ya están.)
 - Corregir el folio de una solicitud digital y la fecha de recolección (la cantidad y la ubicación ya están).
-- Reabrir el registro desde Digitalización.
-- Quitar la verificación de Calidad; anotar **quién atendió** en Calidad (hoy solo queda quien actuó).
+- Anotar **quién atendió** en Calidad (hoy solo queda quien actuó). (Reabrir el registro y quitar la verificación ya están.)
 - Asignar y enviar varias solicitudes a la vez (Seguimiento).
 - El Auxiliar reemplazante (`designarReemplazos`).
 
@@ -119,6 +118,6 @@ Se hicieron a mano: unas con la página de prueba (en el navegador) y otras con 
 
 1. Arrancar el backend (ver [backend/README.md](../backend/README.md)) y abrir <http://localhost:5100>.
 2. Elegir con quién se actúa («Estoy actuando como») y abrir una solicitud.
-3. Para empezar de cero: «Volver a los datos de ejemplo» (borra solo lo probado en `backend/datos-locales/`).
+3. Para empezar de cero: «Restablecer» (borra solo lo probado en `backend/datos-locales/`). El backend arranca sin solicitudes ni documentos; las pruebas automáticas usan su propio ejemplo en `backend/Pruebas/DatosDeEjemplo/`.
 4. Para no tocar esos datos: copiar `backend/datos` a otra carpeta y arrancar con `--contentRoot <carpeta> --urls http://localhost:5199`.
 5. Cada caso de la lista de arriba se hace en la página; el mensaje en negrita es el que devuelve el backend.

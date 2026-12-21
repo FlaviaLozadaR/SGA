@@ -77,12 +77,15 @@ public partial class Flujo(Almacen almacen, Revision revision)
         Anotar(s, u, s.Repartida ? "Envió documentos a Control de Calidad" : "Envió la solicitud a Control de Calidad", antes, s.Estado);
     });
 
-    public Solicitud Verificar(string id, string? usuarioId) => Aplicar(id, usuarioId, (s, u) =>
+    /// <summary>Da la solicitud por conforme en Calidad; con `conforme: false` quita esa verificación. Sin cambio, no anota nada.</summary>
+    public Solicitud Verificar(string id, string? usuarioId, bool conforme = true) => Aplicar(id, usuarioId, (s, u) =>
     {
         Exigir(EsSupervisor(u), "Solo los Supervisores verifican en Control de Calidad.");
         if (!HayEnCalidad(s)) throw new ReglaNoCumplida($"{s.CodigoGenerico}: no está en Control de Calidad.");
-        s.VerificacionDeCalidad = new Verificacion(u.Id, Ahora());
-        Anotar(s, u, "Verificó la solicitud en Control de Calidad", "sin verificar", "verificada");
+        if ((s.VerificacionDeCalidad is not null) == conforme) return;
+        s.VerificacionDeCalidad = conforme ? new Verificacion(u.Id, Ahora()) : null;
+        Anotar(s, u, conforme ? "Verificó la solicitud en Control de Calidad" : "Quitó la verificación de Control de Calidad",
+            conforme ? "sin verificar" : "verificada", conforme ? "verificada" : "sin verificar");
     });
 
     public Solicitud EnviarADigitalizacion(string id, string? usuarioId, string? responsableId, string? documentoIds) => Aplicar(id, usuarioId, (s, u) =>

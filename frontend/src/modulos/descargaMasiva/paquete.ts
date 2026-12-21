@@ -9,6 +9,8 @@ export interface OpcionesDelPaquete {
   fecha: string
   conIndice: boolean
   conCaratula: boolean
+  /** Desde un Excel: arma el Excel del auditor con lo encontrado; recibe cuáles documentos entraron con su PDF. */
+  excelEnriquecido?: (conPdf: ReadonlySet<string>) => (string | number)[][]
 }
 
 export interface ResultadoDelPaquete {
@@ -43,6 +45,13 @@ export async function armarPaquete(documentos: readonly Documento[], rutas: Read
     const libro = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(libro, hoja, 'Índice')
     zip.file('00_Indice_Maestro_Documentos.xlsx', XLSX.write(libro, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
+  }
+  if (opciones.excelEnriquecido) {
+    const XLSX = await import('xlsx')
+    const hoja = XLSX.utils.aoa_to_sheet(opciones.excelEnriquecido(incluidos))
+    const libro = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(libro, hoja, 'Cruce')
+    zip.file('00_Excel_Enriquecido.xlsx', XLSX.write(libro, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
   }
   if (opciones.conCaratula) {
     zip.file('00_Caratula_Entrega_Auditoria.txt', caratulaDeEntrega({ paquete: opciones.nombre, motivo: opciones.motivo, quien: opciones.quien, fecha: opciones.fecha, total: documentos.length, incluidos: incluidos.size }))

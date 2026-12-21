@@ -236,6 +236,13 @@ describe('los obligatorios que muestra el mockup', () => {
     expect(etiquetasDe('td-libro-contable')).toEqual(['Gestión', 'Libro Contable', 'Período - Mes', 'Sociedad', 'Volumen/Tomo'])
     expect(etiquetasDe('td-informacion-tecnica')).toEqual(['No. AJUR', 'Nro. Solicitud', 'Objeto', 'Proveedor', 'RefGestión'])
     expect(etiquetasDe('td-documentos-sms')).toEqual(['Proveedor', 'Bloque', 'Gestión', 'Objeto'])
+    expect(etiquetasDe('td-entrada-de-material')).toEqual(['BRM', 'Código de Proveedor', 'Contrato Marco/Pedido', 'Orden de Servicio', 'Proveedor', 'Objeto'])
+    expect(etiquetasDe('td-formulario-recepcion-entrega-de-materiales')).toEqual(['Bloque', 'Nro. Aviso', 'Nro. Formulario', 'Nro. OT', 'Nro. Pedido de Compra', 'Objeto'])
+    expect(etiquetasDe('td-salida-de-material')).toEqual(['Código Material', 'Número de Documento', 'Orden Material/Nro. Reserva', 'Gestión'])
+    expect(etiquetasDe('td-biblioteca-jur')).toHaveLength(15)
+    const reunion = tipoPor('td-biblioteca-jur').campos.find((c) => c.etiqueta === 'Tipo de Reunión')
+    expect(reunion?.opciones).toEqual(['Directorio', 'Comité Operativo', 'Asamblea de Accionistas', 'Comité Técnico', 'Reunión Interinstitucional'])
+    expect(tipoPor('td-biblioteca-jur').campos.find((c) => c.etiqueta === 'Periodicidad')?.opciones).toEqual(['Mensual', 'Trimestral', 'Semestral', 'Anual', 'Eventual'])
   })
 
   it('Emisor en Cartas es una lista sin cambiar el campo Emisor de otros tipos', () => {
@@ -267,11 +274,16 @@ describe('los obligatorios que muestra el mockup', () => {
 })
 
 describe('cómo se arman los campos', () => {
-  it('el proveedor es el mismo selector en todos los tipos que lo tienen', () => {
-    // Financiera y Contable (Estados Financieros y Asiento Contable) lo pide como texto libre, tal como lo definió el cliente.
-    const conProveedor = catalogo.tipos.filter((t) => t.grupo !== 'Financiera y Contable' && !['td-contrato-juridico', 'td-contrato-sap', 'td-fiscalizacion-de-contrato', 'td-anexos-procesos', 'td-respaldos-adenda', 'td-informacion-administrativa', 'td-respaldos-magneticos-principal', 'td-publicidad-y-marca', 'td-documentos-tecnicos', 'td-reportes', 'td-documentos-sms'].includes(t.id) && t.campos.some((c) => c.etiqueta === 'Proveedor'))
-    expect(conProveedor.length).toBeGreaterThan(1)
-    for (const tipo of conProveedor) expect(tipo.campos.find((c) => c.etiqueta === 'Proveedor'), tipo.nombre).toMatchObject({ control: 'proveedor', base: 'proveedorId' })
+  it('el cliente pide el proveedor como texto libre: el selector de proveedores solo queda en tipos ocultos', () => {
+    for (const tipo of catalogo.tipos) {
+      const proveedor = tipo.campos.find((c) => c.etiqueta === 'Proveedor')
+      if (!proveedor) continue
+      if (tipo.visibleEnSelector === false) {
+        if (proveedor.control === 'proveedor') expect(proveedor, tipo.nombre).toMatchObject({ base: 'proveedorId' })
+      } else {
+        expect(proveedor.control, tipo.nombre).not.toBe('proveedor')
+      }
+    }
   })
 
   it('Número, Fecha y Texto salen del tipo de campo del archivo', () => {

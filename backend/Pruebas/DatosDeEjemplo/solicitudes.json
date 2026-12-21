@@ -1,0 +1,269 @@
+[
+  {
+    "id": "s-414",
+    "codigoGenerico": "2026-0141",
+    "fechaRecepcion": "2026-11-05",
+    "gerenciaId": "g-cas",
+    "solicitante": "Mariela Escalante Dominguez",
+    "solicitanteId": "u-paola",
+    "tipoDocumentalIds": [
+      "td-contrato-juridico"
+    ],
+    "cantidadDocumentos": 1,
+    "formato": "digital",
+    "nivelSeguridad": "corporativa",
+    "responsableId": null,
+    "estado": "enviada",
+    "ubicacionTemporal": null,
+    "observaciones": "Boletines de septiembre del contrato de mantenimiento.",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-412",
+    "codigoGenerico": "2026-0140",
+    "fechaRecepcion": "2026-11-04",
+    "gerenciaId": "g-peb-pro-omsan",
+    "solicitante": "Beatriz Paniagua",
+    "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-fiscalizacion-de-contrato",
+      "td-anexos-procesos"
+    ],
+    "cantidadDocumentos": 14,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": null,
+    "estado": "recibida",
+    "ubicacionTemporal": "Vagón 2",
+    "observaciones": "Contrato de Mantenimiento Oleoducto",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-413",
+    "codigoGenerico": "2026-0139",
+    "fechaRecepcion": "2026-11-04",
+    "gerenciaId": "g-fin",
+    "solicitante": "Óscar",
+    "solicitanteId": "u-oscar",
+    "tipoDocumentalIds": [
+      "td-fiscalizacion-de-contrato",
+      "td-estados-financieros"
+    ],
+    "cantidadDocumentos": 3,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": null,
+    "estado": "recibida",
+    "ubicacionTemporal": "Vagón 1",
+    "observaciones": "Estados financieros del cierre de gestión",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-409",
+    "codigoGenerico": "2026-0138",
+    "fechaRecepcion": "2026-11-03",
+    "gerenciaId": "g-peb-pro-omsan",
+    "solicitante": "Óscar",
+    "solicitanteId": "u-oscar",
+    "tipoDocumentalIds": [
+      "td-fiscalizacion-de-contrato",
+      "td-anexos-procesos"
+    ],
+    "cantidadDocumentos": 8,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": "u-daniela",
+    "estado": "asignada",
+    "ubicacionTemporal": "Vagón 3",
+    "observaciones": "Informe Mensual Integridad Ductos",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-405",
+    "codigoGenerico": "2026-0137",
+    "fechaRecepcion": "2026-10-30",
+    "gerenciaId": "g-sup",
+    "solicitante": "Claudia Rocabado",
+    "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-fiscalizacion-de-contrato",
+      "td-anexos-procesos",
+      "td-respaldos-adenda",
+      "td-contrato-sap"
+    ],
+    "cantidadDocumentos": 12,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": "u-marco",
+    "estado": "en_proceso",
+    "ubicacionTemporal": "Vagón Producción",
+    "observaciones": "Respaldos y adendas del contrato de servicios",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-404",
+    "codigoGenerico": "2026-0136",
+    "fechaRecepcion": "2026-10-29",
+    "gerenciaId": "g-rrhh",
+    "solicitante": "Mónica Arteaga",
+    "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-informacion-administrativa"
+    ],
+    "cantidadDocumentos": 2,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": null,
+    "estado": "cancelada",
+    "ubicacionTemporal": null,
+    "observaciones": "Información administrativa de servicios generales",
+    "motivoCancelacion": "La gerencia retiró el pedido antes de entregar los documentos."
+  },
+  {
+    "id": "s-401",
+    "codigoGenerico": "2026-0135",
+    "fechaRecepcion": "2026-10-28",
+    "gerenciaId": "g-peb-pro-omsan",
+    "solicitante": "Fernando Limachi",
+    "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-fiscalizacion-de-contrato"
+    ],
+    "cantidadDocumentos": 10,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": "u-daniela",
+    "estado": "en_digitalizacion",
+    "ubicacionTemporal": "Vagón Producción",
+    "observaciones": "Fiscalización de contratos de mantenimiento de planta",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-396",
+    "codigoGenerico": "2026-0134",
+    "fechaRecepcion": "2026-10-23",
+    "gerenciaId": "g-peb-pro-omsan",
+    "solicitante": "Iván Rojas",
+    "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-anexos-procesos",
+      "td-fiscalizacion-de-contrato",
+      "td-contrato-sap"
+    ],
+    "cantidadDocumentos": 8,
+    "formato": "fisico",
+    "nivelSeguridad": "publica",
+    "responsableId": "u-marco",
+    "estado": "en_proceso",
+    "ubicacionTemporal": null,
+    "observaciones": "Anexos y contratos SAP del proceso de contratación",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-390",
+    "codigoGenerico": "2026-0133",
+    "fechaRecepcion": "2026-10-20",
+    "gerenciaId": "g-cas",
+    "solicitante": "Beatriz Paniagua",
+    "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-fiscalizacion-de-contrato",
+      "td-anexos-procesos",
+      "td-respaldos-adenda"
+    ],
+    "cantidadDocumentos": 15,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": "u-daniela",
+    "estado": "en_proceso",
+    "ubicacionTemporal": null,
+    "observaciones": "Revisión de tarifas y respaldos de adenda",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-380",
+    "codigoGenerico": "2026-0132",
+    "fechaRecepcion": "2026-10-05",
+    "gerenciaId": "g-peb-pro-omsan",
+    "solicitante": "Claudia Rocabado",
+    "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-fiscalizacion-de-contrato",
+      "td-contrato-sap",
+      "td-anexos-procesos",
+      "td-respaldos-adenda",
+      "td-cartas"
+    ],
+    "cantidadDocumentos": 22,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": "u-marco",
+    "estado": "completada",
+    "ubicacionTemporal": null,
+    "observaciones": "Contratos SAP y anexos de procesos cerrados",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-368",
+    "codigoGenerico": "2026-0131",
+    "fechaRecepcion": "2026-09-08",
+    "gerenciaId": "g-peb-pro-omsan",
+    "solicitante": "Óscar",
+    "solicitanteId": "u-oscar",
+    "tipoDocumentalIds": [
+      "td-fiscalizacion-de-contrato",
+      "td-estados-financieros",
+      "td-contrato-sap"
+    ],
+    "cantidadDocumentos": 18,
+    "formato": "fisico",
+    "nivelSeguridad": "reservada",
+    "responsableId": "u-daniela",
+    "estado": "completada",
+    "ubicacionTemporal": null,
+    "observaciones": "Estados financieros y contratos de la gestión anterior",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-355",
+    "codigoGenerico": "2026-0130",
+    "fechaRecepcion": "2026-08-11",
+    "gerenciaId": "g-peb-pro-omsan",
+    "solicitante": "Óscar",
+    "solicitanteId": "u-oscar",
+    "tipoDocumentalIds": [
+      "td-anexos-procesos",
+      "td-fiscalizacion-de-contrato",
+      "td-contrato-sap",
+      "td-correspondencia",
+      "td-comprobante-rt-y-epp"
+    ],
+    "cantidadDocumentos": 20,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": "u-marco",
+    "estado": "completada",
+    "ubicacionTemporal": null,
+    "observaciones": "Anexos de procesos y fiscalización de contrato",
+    "motivoCancelacion": null
+  },
+  {
+    "id": "s-349",
+    "codigoGenerico": "2026-0129",
+    "fechaRecepcion": "2026-07-21",
+    "gerenciaId": "g-rrhh",
+    "solicitante": "Mónica Arteaga",
+    "solicitanteId": null,
+    "tipoDocumentalIds": [
+      "td-informacion-administrativa"
+    ],
+    "cantidadDocumentos": 9,
+    "formato": "fisico",
+    "nivelSeguridad": "corporativa",
+    "responsableId": "u-daniela",
+    "estado": "completada",
+    "ubicacionTemporal": null,
+    "observaciones": "Información administrativa archivada de 2025",
+    "motivoCancelacion": null
+  }
+]

@@ -21,6 +21,8 @@ public sealed class Escenario : IDisposable
     {
         _raiz = Path.Combine(Path.GetTempPath(), "archivo-api-pruebas-" + Guid.NewGuid().ToString("N"));
         CopiarCarpeta(Path.Combine(CarpetaDelBackend(), "datos"), Path.Combine(_raiz, "datos"));
+        // `datos/` real arranca sin solicitudes ni documentos; las pruebas ponen encima su propio ejemplo.
+        CopiarCarpeta(Path.Combine(CarpetaDelBackend(), "Pruebas", "DatosDeEjemplo"), Path.Combine(_raiz, "datos"));
         if (estados.Length > 0)
         {
             var ruta = Path.Combine(_raiz, "datos", "solicitudes.json");
@@ -43,7 +45,7 @@ public sealed class Escenario : IDisposable
     private static void CopiarCarpeta(string origen, string destino)
     {
         Directory.CreateDirectory(destino);
-        foreach (var f in Directory.GetFiles(origen)) File.Copy(f, Path.Combine(destino, Path.GetFileName(f)));
+        foreach (var f in Directory.GetFiles(origen)) File.Copy(f, Path.Combine(destino, Path.GetFileName(f)), overwrite: true);
     }
 
     /// <summary>Hace un pedido POST como esa persona. Devuelve el código y el texto de la respuesta.</summary>

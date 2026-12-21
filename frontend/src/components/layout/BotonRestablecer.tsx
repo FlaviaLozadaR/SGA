@@ -24,7 +24,7 @@ export function tomarAvisoPendiente(): string | null {
   }
 }
 
-/** Vuelve a los datos de ejemplo iniciales. Solo existe en el mockup. */
+/** Vuelve a los datos iniciales (sin solicitudes ni documentos). Solo existe en el mockup. */
 export function BotonRestablecer() {
   const [abierto, setAbierto] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -33,7 +33,7 @@ export function BotonRestablecer() {
     setEnviando(true)
     await servicios.restablecerDatos()
     try {
-      sessionStorage.setItem(CLAVE_AVISO, 'Se restablecieron los datos de ejemplo.')
+      sessionStorage.setItem(CLAVE_AVISO, 'Se restablecieron los datos.')
     } catch {
       // Sin aviso: la recarga igual muestra los datos iniciales.
     }
@@ -46,19 +46,19 @@ export function BotonRestablecer() {
       <Button
         variant="ghost"
         size="sm"
-        aria-label="Restablecer datos de ejemplo"
-        title="Restablecer datos de ejemplo"
+        aria-label="Restablecer datos"
+        title="Restablecer datos"
         onClick={() => setAbierto(true)}
       >
         <RotateCcw aria-hidden />
-        <span className="hidden xl:inline">Restablecer datos de ejemplo</span>
+        <span className="hidden xl:inline">Restablecer datos</span>
       </Button>
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>¿Restablecer los datos de ejemplo?</DialogTitle>
+            <DialogTitle>¿Restablecer los datos?</DialogTitle>
             <DialogDescription>
-              Se perderán las solicitudes creadas y los cambios hechos en este navegador. La demo vuelve a su estado inicial.
+              Se perderán las solicitudes, los documentos y los cambios hechos en este navegador. Queda solo la configuración inicial (personas, roles, gerencias y tipos documentales).
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
