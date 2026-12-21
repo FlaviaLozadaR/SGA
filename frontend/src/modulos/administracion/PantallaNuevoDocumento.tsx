@@ -1,6 +1,6 @@
 import { Check, ChevronDown, FileText, Files, HardDrive, Link2, Plus, Printer, ScanLine, TriangleAlert, Undo2, Eye, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ConPdf } from '@/components/comunes/ConPdf'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -86,7 +86,6 @@ const ENVIOS_ETAPA: Record<EtapaDeEnvio, string> = { en_proceso: 'Producción', 
 
 export function PantallaNuevoDocumento() {
   const actor = useActor()
-  const navegar = useNavigate()
   // Desde Operaciones se llega con la solicitud y el documento ya elegidos.
   const [parametros] = useSearchParams()
   const solicitudPedida = parametros.get('solicitud')
@@ -1266,7 +1265,7 @@ export function PantallaNuevoDocumento() {
                   : `${solicitud.codigoGenerico}: pasaron ${documentoIds!.length} al Archivo; quedan ${pendientes.length - documentoIds!.length} en Digitalización.`,
               )
               setEnviandoAlArchivo(false)
-              navegar(rutaDe({ pantallaId: 'operaciones', filtros: { etapa: 'archivo' } }))
+              consulta.reintentar()
             } catch (e) {
               toast.error(e instanceof Error ? e.message : 'No se pudo enviar al Archivo.')
             }
@@ -1290,7 +1289,7 @@ export function PantallaNuevoDocumento() {
               await servicios.solicitudes.enviarADigitalizacion(solicitud.id, responsableId, actor, atendieronIds)
               toast.success(`${solicitud.codigoGenerico}: enviada a Digitalización.`)
               setEnviandoADigitalizacion(false)
-              navegar(rutaDe({ pantallaId: 'operaciones', filtros: { etapa: 'digitalizacion' } }))
+              consulta.reintentar()
             } catch (e) {
               toast.error(e instanceof Error ? e.message : 'No se pudo enviar a Digitalización.')
             }
@@ -1317,7 +1316,7 @@ export function PantallaNuevoDocumento() {
                     await servicios.solicitudes.enviarACalidad(solicitud.id, actor)
                     toast.success(`${solicitud.codigoGenerico}: enviada a Control de Calidad.`)
                     setEnviandoACalidad(false)
-                    navegar(rutaDe({ pantallaId: 'operaciones', filtros: { etapa: 'calidad' } }))
+                    consulta.reintentar()
                   } catch (e) {
                     toast.error(e instanceof Error ? e.message : 'No se pudo enviar a Control de Calidad.')
                   }
