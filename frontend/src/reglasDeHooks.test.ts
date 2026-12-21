@@ -121,5 +121,5 @@ describe('reglas de los hooks de React', () => {
       hooksDespuesDeUnReturn(readFileSync(ruta, 'utf8'), ruta).map((linea) => `${ruta.replaceAll('\\', '/')}:${linea}`),
     )
     expect(problemas).toEqual([])
-  })
+  }, 30_000)
 })

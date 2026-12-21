@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Download, Cloud, FileSpreadsheet, FileText, FolderArchive, FolderTree, GitCompareArrows, Upload, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Cloud, Download, FileSpreadsheet, FileText, FolderArchive, FolderTree, GitCompareArrows, SlidersHorizontal, Upload, XCircle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { CampoFecha } from '@/components/comunes/CampoFecha'
@@ -26,7 +26,6 @@ import {
   UNIVERSO_COMPLETO,
   type AcotarUniverso,
   type Eleccion,
-  type EstadoDeCruce,
   type TablaDeExcel,
 } from './cruceDeExcel'
 import {
@@ -72,12 +71,6 @@ function bajarBlob(blob: Blob, nombre: string) {
   setTimeout(() => URL.revokeObjectURL(enlace.href), 10_000)
 }
 
-const ETIQUETA_DE_ESTADO: Record<EstadoDeCruce, { texto: string; clase: string }> = {
-  encontrado: { texto: 'Encontrado', clase: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  multiple: { texto: 'Múltiples', clase: 'bg-amber-50 text-amber-700 border-amber-200' },
-  no_encontrado: { texto: 'No encontrado', clase: 'bg-red-50 text-red-700 border-red-200' },
-}
-
 /** «Desde Excel de Auditoría»: carga el Excel del auditor, cruza (BUSCARX) contra el sistema, arma carpetas con sus columnas y baja el .ZIP. */
 export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
   const { usuario } = useSesion()
@@ -96,9 +89,11 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
   const [nombreEscrito, setNombreEscrito] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
   const [bajando, setBajando] = useState(false)
+  const [ajustes, setAjustes] = useState(false)
   const [destino, setDestino] = useState<DestinoDeLaEntrega>(DESTINO_INICIAL)
   const [resultadoFinal, setResultadoFinal] = useState<{ incluidos: number; total: number } | null>(null)
 
+  const columnasDeTipo = useMemo(() => (acotar.tiposIds.length > 0 ? ctx.tipos.filter((t) => acotar.tiposIds.includes(t.id)).sort((a, b) => subtipoDelTipo(a).localeCompare(subtipoDelTipo(b), 'es')) : [null]), [acotar.tiposIds, ctx.tipos])
   const camposDeCruce = useMemo(() => camposParaCruzar(ctx), [ctx])
   const universo = useMemo(() => universoDeCruce(documentos, acotar, ctx), [documentos, acotar, ctx])
   const columnaDeTipo = useMemo(() => (tabla ? columnaDeTipoDocumental(tabla) : null), [tabla])
@@ -154,7 +149,7 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
     { n: 1, titulo: 'Carga de Requerimiento', Icono: FileSpreadsheet },
     { n: 2, titulo: 'Validación de Documentos', Icono: GitCompareArrows },
     { n: 3, titulo: 'Carpetas y Renombrado', Icono: FolderTree },
-    { n: 4, titulo: 'Ejecutar Descarga', Icono: Download },
+    { n: 4, titulo: destino.tipo === 'sharepoint' ? 'Publicar en SharePoint' : 'Ejecutar Descarga', Icono: destino.tipo === 'sharepoint' ? Cloud : Download },
   ] as const
 
   return (
@@ -192,6 +187,7 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
 
       {paso === 2 && tabla && (
         <>
+          {ajustes && (
           <section className="space-y-4 rounded-xl border bg-card p-4" aria-label="Configuración del cruce">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-semibold">
@@ -260,26 +256,31 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
               </div>
             </div>
           </section>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Tarjeta titulo="Total Filas del Excel" valor={resumen.total} clase="border-neutral-900 bg-card" />
-            <Tarjeta titulo="Encontrados (1 a 1)" valor={resumen.encontrados} clase="bg-card" colorValor="text-emerald-700" Icono={CheckCircle2} />
-            <Tarjeta titulo="Múltiples Coincidencias" valor={resumen.multiples} clase="bg-card" colorValor="text-amber-600" Icono={AlertTriangle} />
-            <Tarjeta titulo="No Encontrados" valor={resumen.noEncontrados} clase={resumen.noEncontrados > 0 ? 'border-red-200 bg-red-50/50' : 'bg-card'} colorValor="text-red-600" Icono={XCircle} />
+            <Tarjeta titulo="Solicitados" valor={resumen.total} clase="border-neutral-900 bg-card" />
+            <Tarjeta titulo="Encontrados" valor={resumen.encontrados} clase="bg-card" colorValor="text-emerald-700" Icono={CheckCircle2} />
+            <Tarjeta titulo="Múltiples" valor={resumen.multiples} clase="bg-card" colorValor="text-amber-600" Icono={AlertTriangle} />
+            <Tarjeta titulo="Faltantes" valor={resumen.noEncontrados} clase={resumen.noEncontrados > 0 ? 'border-red-200 bg-red-50/50' : 'bg-card'} colorValor="text-red-600" Icono={XCircle} />
           </div>
 
           <section className="overflow-hidden rounded-xl border bg-card" aria-label="Resultado del cruce">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
               <div>
                 <h2 className="font-semibold">
-                  Resultado del Cruce — <span className="font-mono text-primary">{elegidos.length} PDF(s)</span> listos para organizar
+                  Documentos Encontrados — <span className="font-mono text-primary">{elegidos.length} archivos únicos</span>
                 </h2>
-                <p className="text-xs text-muted-foreground">Puede desmarcar filas puntuales o elegir qué documento incluir cuando existan múltiples coincidencias.</p>
+                <p className="text-xs text-muted-foreground">Haz clic en cualquier celda para inspeccionar el documento, excluirlo o elegir entre múltiples coincidencias.</p>
               </div>
               <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" aria-expanded={ajustes} onClick={() => setAjustes((v) => !v)}>
+                  <SlidersHorizontal aria-hidden /> Ajustes de búsqueda
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
+                  size="sm"
                   className="border-red-200 text-red-700 hover:bg-red-50"
                   disabled={resumen.noEncontrados === 0}
                   onClick={() => {
@@ -289,76 +290,87 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
                 >
                   <Download aria-hidden /> Descargar Faltantes ({resumen.noEncontrados})
                 </Button>
-                <Button type="button" disabled={elegidos.length === 0} onClick={() => setPaso(3)}>
-                  Configurar Carpetas y Renombrado <ArrowRight aria-hidden />
-                </Button>
               </div>
             </div>
             <div className="max-h-[26rem] overflow-auto">
               <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-card">
-                  <tr className="border-b bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
-                    <th className="w-12 px-4 py-2.5">Inc.</th>
-                    <th className="px-2 py-2.5">#</th>
+                <thead className="sticky top-0 z-10">
+                  <tr className="border-b text-left text-xs font-semibold text-muted-foreground">
+                    <th className="bg-amber-50 px-4 py-2.5">#</th>
                     {tabla.columnas.map((c, i) => (
-                      <th key={i} className={`px-2 py-2.5 ${i === columna ? 'text-primary' : ''}`}>
+                      <th key={i} className={`bg-amber-50 px-3 py-2.5 ${i === columna ? 'text-foreground' : ''}`}>
                         {c}
-                        {i === columna ? ' ★' : ''}
                       </th>
                     ))}
-                    <th className="px-2 py-2.5">Estado Cruce</th>
-                    <th className="px-2 py-2.5">Documento(s) SGA Identificado(s)</th>
+                    {columnasDeTipo.map((t) => (
+                      <th key={t?.id ?? 'todos'} className="bg-emerald-50 px-3 py-2.5 text-emerald-800">
+                        {t ? subtipoDelTipo(t) : 'Documento SGA'}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {resultados.map((r) => {
                     const e = elecciones[r.fila] ?? { incluir: false, documentoId: null }
-                    const puedeIncluir = r.estado !== 'no_encontrado' && e.documentoId !== null
-                    const estado = ETIQUETA_DE_ESTADO[r.estado]
                     return (
-                      <tr key={r.fila} className={r.estado === 'no_encontrado' ? 'bg-red-50/40' : r.estado === 'multiple' ? 'bg-amber-50/40' : ''}>
-                        <td className="px-4 py-2">
-                          <input
-                            type="checkbox"
-                            aria-label={`Incluir la fila ${r.fila + 1}`}
-                            className="size-4 accent-primary"
-                            disabled={!puedeIncluir}
-                            checked={e.incluir && puedeIncluir}
-                            onChange={() => setElecciones((l) => l.map((x, i) => (i === r.fila ? { ...x, incluir: !x.incluir } : x)))}
-                          />
-                        </td>
-                        <td className="px-2 py-2 text-xs text-muted-foreground">{r.fila + 1}</td>
+                      <tr key={r.fila}>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">{r.fila + 1}</td>
                         {tabla.filas[r.fila]!.map((v, i) => (
-                          <td key={i} className={`px-2 py-2 font-mono text-xs ${i === columna ? 'font-semibold text-primary' : ''}`}>
+                          <td key={i} className="px-3 py-3 font-mono text-xs">
                             {v}
                           </td>
                         ))}
-                        <td className="px-2 py-2">
-                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${estado.clase}`}>{estado.texto}</span>
-                        </td>
-                        <td className="px-2 py-2 text-xs">
-                          {r.estado === 'no_encontrado' && <span className="text-red-700">Sin coincidencia en el universo actual</span>}
-                          {r.estado === 'encontrado' && (
-                            <span>
-                              <span className="font-mono font-semibold text-primary">{r.documentos[0]!.codigoDocumento ?? r.documentos[0]!.codigoBarras}</span> · {r.documentos[0]!.titulo}
-                            </span>
-                          )}
-                          {r.estado === 'multiple' && (
-                            <select
-                              aria-label={`Elegir el documento de la fila ${r.fila + 1}`}
-                              className="h-8 max-w-72 rounded-md border bg-background px-2 text-xs"
-                              value={e.documentoId ?? ''}
-                              onChange={(ev) => setElecciones((l) => l.map((x, i) => (i === r.fila ? { incluir: ev.target.value !== '', documentoId: ev.target.value || null } : x)))}
-                            >
-                              <option value="">Elige uno de {r.documentos.length}…</option>
-                              {r.documentos.map((d) => (
-                                <option key={d.id} value={d.id}>
-                                  {d.codigoDocumento ?? d.codigoBarras} · {d.titulo}
-                                </option>
-                              ))}
-                            </select>
-                          )}
-                        </td>
+                        {columnasDeTipo.map((t) => {
+                          const docs = r.documentos.filter((d) => !t || d.tipoDocumentalId === t.id)
+                          const nombre = t ? subtipoDelTipo(t) : 'Sin coincidencia'
+                          if (docs.length === 0)
+                            return (
+                              <td key={t?.id ?? 'todos'} className="px-3 py-2">
+                                <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
+                                  <span className="flex items-center gap-1 font-medium">
+                                    <XCircle className="size-3" aria-hidden /> Faltante
+                                  </span>
+                                  <span className="text-[11px] opacity-80">{nombre}</span>
+                                </div>
+                              </td>
+                            )
+                          if (r.estado === 'multiple')
+                            return (
+                              <td key={t?.id ?? 'todos'} className="px-3 py-2">
+                                <select
+                                  aria-label={`Elegir el documento de la fila ${r.fila + 1}`}
+                                  className="h-9 max-w-64 rounded-md border border-amber-300 bg-amber-50 px-2 text-xs"
+                                  value={e.documentoId ?? ''}
+                                  onChange={(ev) => setElecciones((l) => l.map((x, i) => (i === r.fila ? { incluir: ev.target.value !== '', documentoId: ev.target.value || null } : x)))}
+                                >
+                                  <option value="">Elige uno de {r.documentos.length}…</option>
+                                  {r.documentos.map((d) => (
+                                    <option key={d.id} value={d.id}>
+                                      {d.codigoDocumento ?? d.codigoBarras} · {d.titulo}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                            )
+                          const d = docs[0]!
+                          const incluido = e.incluir && e.documentoId === d.id
+                          return (
+                            <td key={t?.id ?? 'todos'} className="px-3 py-2">
+                              <button
+                                type="button"
+                                aria-pressed={incluido}
+                                aria-label={`${incluido ? 'Excluir' : 'Incluir'} el documento de la fila ${r.fila + 1}`}
+                                onClick={() => setElecciones((l) => l.map((x, i) => (i === r.fila ? { incluir: !incluido, documentoId: d.id } : x)))}
+                                className={`w-full max-w-64 rounded-md border px-2.5 py-1.5 text-left text-xs ${incluido ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-neutral-200 bg-neutral-50 text-neutral-500 line-through'}`}
+                              >
+                                <span className="flex items-center gap-1 font-mono font-semibold">
+                                  <CheckCircle2 className="size-3" aria-hidden /> {d.codigoDocumento ?? d.codigoBarras}
+                                </span>
+                                <span className="block truncate text-[11px] opacity-80">{incluido ? d.titulo : 'Excluido'}</span>
+                              </button>
+                            </td>
+                          )
+                        })}
                       </tr>
                     )
                   })}
@@ -368,10 +380,10 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
           </section>
           <div className="flex justify-between">
             <Button type="button" variant="outline" onClick={() => setPaso(1)}>
-              <ArrowLeft aria-hidden /> Cambiar Excel
+              <ArrowLeft aria-hidden /> Volver al Excel
             </Button>
             <Button type="button" disabled={elegidos.length === 0} onClick={() => setPaso(3)}>
-              Siguiente: Carpetas y Renombrado <ArrowRight aria-hidden />
+              Siguiente: Carpetas y Renombrado ({elegidos.length}) <ArrowRight aria-hidden />
             </Button>
           </div>
         </>
@@ -548,11 +560,11 @@ export function DescargaDesdeExcel({ documentos, ctx, alDescargar }: Props) {
 
 function Tarjeta({ titulo, valor, clase, colorValor = '', Icono }: { titulo: string; valor: number; clase: string; colorValor?: string; Icono?: typeof CheckCircle2 }) {
   return (
-    <div className={`rounded-xl border px-4 py-3 ${clase}`}>
-      <p className={`flex items-center gap-1.5 text-xs ${colorValor || 'text-muted-foreground'}`}>
+    <div className={`flex items-center justify-between rounded-xl border px-4 py-3.5 ${clase}`}>
+      <p className={`flex items-center gap-1.5 text-sm ${colorValor || 'text-muted-foreground'}`}>
         {Icono && <Icono className="size-3.5" aria-hidden />} {titulo}
       </p>
-      <p className={`mt-1 font-mono text-3xl font-bold ${colorValor}`}>{valor}</p>
+      <p className={`font-mono text-2xl font-bold ${colorValor}`}>{valor}</p>
     </div>
   )
 }
