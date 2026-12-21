@@ -16,18 +16,20 @@ import { useSesion } from '@/sesion/sesion'
 import { COLOR_ETAPA, archivadosDelMes, ETAPAS, etapaDe, resumir } from './etapas'
 import { BienvenidaDelInicio, EtapasDelFlujo, TarjetasDelFlujo } from './InicioFlujo'
 import { crearContadoresDelFlujo } from './contadores'
+import { AlertasDePrestamos, CargaDelEquipo, ColaDeCalidad, DistribucionPorCategoria } from './PanelesDelInicio'
 import { BotonReemplazante } from './TarjetaReemplazos'
 
 export function InicioCompartido() {
   const { usuario, rol } = useSesion()
   const { gerencias, tiposDocumentales, usuarios, configuracion } = useDatosComunes()
   const consulta = useConsulta(async () => {
-    const [solicitudes, documentos, lotes] = await Promise.all([
+    const [solicitudes, documentos, lotes, prestamos] = await Promise.all([
       listarTodo(servicios.solicitudes, { orden: { campo: 'fechaRecepcion', direccion: 'desc' } }),
       listarTodo(servicios.documentos),
       listarTodo(servicios.lotes),
+      listarTodo(servicios.prestamos),
     ])
-    return { solicitudes, documentos, lotes }
+    return { solicitudes, documentos, lotes, prestamos }
   }, `inicio-compartido:${rol}`)
 
   const descripcion =
@@ -105,6 +107,12 @@ export function InicioCompartido() {
                 usuarios={usuarios}
                 enCalidad={resumen.enCalidad}
               />
+              <div className="grid gap-5 lg:grid-cols-2">
+                <ColaDeCalidad documentos={datos.documentos} solicitudes={datos.solicitudes} usuarios={usuarios} gerencias={gerencias} />
+                <AlertasDePrestamos prestamos={datos.prestamos} documentos={datos.documentos} usuarios={usuarios} gerencias={gerencias} />
+                <CargaDelEquipo solicitudes={datos.solicitudes} usuarios={usuarios} />
+                <DistribucionPorCategoria documentos={datos.documentos} tipos={tiposDocumentales} />
+              </div>
             </>
           )
         }}

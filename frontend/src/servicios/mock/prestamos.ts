@@ -67,6 +67,8 @@ export function crearRepositorioPrestamos(almacen: Almacen, ahora: () => string)
             recibidoPor: null,
             fechaEntrega: null,
             fechaDevolucion: null,
+            fechaRequerida: datos.fechaRequerida || null,
+            fechaLimite: null,
           }
           almacen.datos.prestamos = [...almacen.datos.prestamos, prestamo]
           anotar(prestamo, actor, 'Pidió prestado', prestamo.motivo || undefined)
@@ -141,8 +143,8 @@ export function crearRepositorioPrestamos(almacen: Almacen, ahora: () => string)
           const recibidoPor = limpiar(datos.recibidoPor)
           if (destino === '') throw datosInvalidos('Indica adónde se presta el documento (oficina, gerencia o piso).')
           if (recibidoPor === '') throw datosInvalidos('Indica quién lo recibe.')
-          const nuevo: Prestamo = { ...prestamo, estado: 'entregado', destino, recibidoPor, fechaEntrega: ahora().slice(0, 19) }
-          anotar(nuevo, actor, 'Entregó el préstamo', `Revisó ${listos.length} de ${prestamo.items.length} ${prestamo.items.length === 1 ? 'documento' : 'documentos'}. A ${destino} · recibió ${recibidoPor}.`, listos.map((i) => i.documentoId))
+          const nuevo: Prestamo = { ...prestamo, estado: 'entregado', destino, recibidoPor, fechaEntrega: (datos.fechaEntrega || ahora()).slice(0, 19), fechaLimite: datos.fechaLimite || null }
+          anotar(nuevo, actor, 'Entregó el préstamo', `Revisó ${listos.length} de ${prestamo.items.length} ${prestamo.items.length === 1 ? 'documento' : 'documentos'}. A ${destino} · recibió ${recibidoPor}.${datos.fechaLimite ? ` Plazo hasta el ${datos.fechaLimite.split('-').reverse().join('/')}.` : ''}`, listos.map((i) => i.documentoId))
           return guardar(nuevo)
         }),
       )

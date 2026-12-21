@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { useConsulta } from '@/hooks/useConsulta'
 import { toast } from 'sonner'
-import { recorridoDelPedido } from '@/modelo/prestamo'
+import { PLAZOS_DE_PRESTAMO, recorridoDelPedido, sumarDiasHabiles } from '@/modelo/prestamo'
 import { SelectorConBuscador } from '@/components/comunes/SelectorConBuscador'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
-import { formatearFechaHora } from '@/lib/fechas'
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 import { esOperativo, ETIQUETAS_ESTADO_ITEM_PRESTAMO, ETIQUETAS_ESTADO_PRESTAMO, type Caja, type Documento, type Id, type ItemDePrestamo, type Prestamo } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
 import { listarTodo, servicios } from '@/servicios'
@@ -31,11 +31,19 @@ const error = (e: unknown, por: string) => (e instanceof Error ? e.message : por
 /** El pedido por dentro: dónde está cada documento, cómo va y lo que Archivo hace en cada paso. */
 export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, alCerrar }: Props) {
   const actor = useActor()
-  const { usuarios } = useDatosComunes()
+  const { usuarios, configuracion } = useDatosComunes()
   const nombre = (id: Id | null) => usuarios.find((u) => u.id === id)?.nombre ?? '—'
   const [entregando, setEntregando] = useState(false)
   const [destino, setDestino] = useState('')
   const [recibe, setRecibe] = useState('')
+  // Plazo máximo de devolución: 5 o 10 días hábiles, o una fecha a elección.
+  const hoy = configuracion.fechaReferencia
+  const [fechaEntrega, setFechaEntrega] = useState('')
+  const [plazo, setPlazo] = useState<string>('estandar')
+  const [fechaPropia, setFechaPropia] = useState('')
+  const entregaDia = (fechaEntrega || `${hoy}T09:00`).slice(0, 10)
+  const diasDelPlazo = PLAZOS_DE_PRESTAMO.find((p) => p.id === plazo)?.dias
+  const fechaLimite = diasDelPlazo ? sumarDiasHabiles(entregaDia, diasDelPlazo) : fechaPropia
   const [ocupado, setOcupado] = useState(false)
   // Todo el recorrido del pedido, de quien lo pidió a quien lo recibe de vuelta (lo que cada paso anotó en el historial).
   const recorrido = useConsulta(() => listarTodo(servicios.historial, { filtros: { entidad: 'prestamo', entidadId: prestamo.id } }), `recorrido-prestamo:${prestamo.id}:${prestamo.estado}:${prestamo.items.map((i) => i.estado).join('')}`)
@@ -339,6 +347,32 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
               Quién lo recibe
               <Input value={recibe} onChange={(e) => setRecibe(e.target.value)} placeholder="Nombre de quien retira" />
             </label>
+            <label className="block space-y-1.5 text-sm font-medium">
+              Fecha y hora de entrega
+              <Input type="datetime-local" value={fechaEntrega || `${hoy}T09:00`} onChange={(e) => setFechaEntrega(e.target.value)} />
+            </label>
+            <label className="block space-y-1.5 text-sm font-medium">
+              Plazo máximo de devolución
+              <select className="h-9 w-full rounded-md border bg-background px-2 text-sm font-normal" value={plazo} onChange={(e) => setPlazo(e.target.value)}>
+                {PLAZOS_DE_PRESTAMO.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.titulo} ({p.ayuda})
+                  </option>
+                ))}
+                <option value="personalizado">Personalizado (elegir fecha)</option>
+              </select>
+            </label>
+            {plazo === 'personalizado' ? (
+              <label className="block space-y-1.5 text-sm font-medium">
+                Fecha límite
+                <Input type="date" min={entregaDia} value={fechaPropia} onChange={(e) => setFechaPropia(e.target.value)} />
+              </label>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Vence el <span className="font-medium text-foreground">{formatearFecha(fechaLimite)}</span>
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">Entrega: {nombre(prestamo.atendidoPorId ?? actor.usuarioId)}</p>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setEntregando(false)} disabled={ocupado}>
@@ -346,9 +380,9 @@ export function DetalleDelPrestamo({ prestamo, datos, puedeAtender, alCambiar, a
             </Button>
             <Button
               type="button"
-              disabled={ocupado || destino.trim() === '' || recibe.trim() === ''}
+              disabled={ocupado || destino.trim() === '' || recibe.trim() === '' || !fechaLimite}
               onClick={async () => {
-                if (await hacer(() => servicios.prestamos.entregar(prestamo.id, { destino, recibidoPor: recibe }, actor), 'Préstamo entregado.', 'No se pudo entregar.')) setEntregando(false)
+                if (await hacer(() => servicios.prestamos.entregar(prestamo.id, { destino, recibidoPor: recibe, fechaLimite, fechaEntrega: fechaEntrega || `${hoy}T09:00` }, actor), 'Préstamo entregado.', 'No se pudo entregar.')) setEntregando(false)
               }}
             >
               {ocupado ? 'Entregando…' : 'Entregar'}

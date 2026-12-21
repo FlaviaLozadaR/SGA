@@ -1,45 +1,51 @@
-import { HandHelping, X } from 'lucide-react'
+import { Clock, FileText, MapPin, Send, ShoppingBasket, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import type { Documento, Id } from '@/modelo'
 import { servicios } from '@/servicios'
+import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor } from '@/sesion/sesion'
 
 interface Props {
-  /** Los documentos que se fueron agregando al pedido, todos pedibles. */
+  /** Los documentos que se fueron agregando a la cesta, todos pedibles. */
   documentos: readonly Documento[]
   codigo: (d: Documento) => string
+  ubicacion: (d: Documento) => string
+  abierto: boolean
+  alCambiarAbierto: (abierto: boolean) => void
   alQuitar: (id: Id) => void
   alVaciar: () => void
-  /** Se llama al enviar la solicitud, para volver a consultar y vaciar el pedido. */
+  /** Se llama al enviar la solicitud, para volver a consultar y vaciar la cesta. */
   alEnviar: () => void
 }
 
 /**
- * Un botón flotante, abajo a la derecha, que aparece en cuanto se agrega un documento: «Continuar con la solicitud». Abre la lista de
- * lo agregado (se puede quitar uno o vaciar todo), el motivo opcional y el envío, que sale como un solo pedido.
+ * La «Cesta de Préstamo»: un panel a la derecha (se abre con el botón de arriba) con lo agregado, el motivo (obligatorio), la fecha
+ * requerida y el envío, que sale como un solo pedido.
  */
-export function BarraDePrestamo({ documentos, codigo, alQuitar, alVaciar, alEnviar }: Props) {
+export function BarraDePrestamo({ documentos, codigo, ubicacion, abierto, alCambiarAbierto, alQuitar, alVaciar, alEnviar }: Props) {
   const actor = useActor()
-  const [abierto, setAbierto] = useState(false)
+  const { usuarios } = useDatosComunes()
   const [motivo, setMotivo] = useState('')
+  const [fechaRequerida, setFechaRequerida] = useState('')
   const [enviando, setEnviando] = useState(false)
-  // Si se quita el último, la ventana se cierra sola.
+  // Si se quita el último, el panel se cierra solo.
   useEffect(() => {
-    if (documentos.length === 0) setAbierto(false)
-  }, [documentos.length])
-  if (documentos.length === 0) return null
+    if (documentos.length === 0) alCambiarAbierto(false)
+  }, [documentos.length, alCambiarAbierto])
 
   async function pedir() {
     setEnviando(true)
     try {
-      const pedido = await servicios.prestamos.solicitar({ documentoIds: documentos.map((d) => d.id), motivo }, actor)
+      const pedido = await servicios.prestamos.solicitar({ documentoIds: documentos.map((d) => d.id), motivo: motivo.trim(), fechaRequerida: fechaRequerida || null }, actor)
       toast.success(`Solicitud de préstamo enviada (${pedido.codigo}): ${documentos.length} ${documentos.length === 1 ? 'documento' : 'documentos'} en un solo pedido.`)
-      setAbierto(false)
+      alCambiarAbierto(false)
       setMotivo('')
+      setFechaRequerida('')
       alEnviar()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo enviar la solicitud.')
@@ -48,54 +54,83 @@ export function BarraDePrestamo({ documentos, codigo, alQuitar, alVaciar, alEnvi
     }
   }
 
+  const n = documentos.length
   return (
-    <>
-      <Button type="button" size="lg" className="fixed right-6 bottom-6 z-40 h-12 gap-2 rounded-full px-5 shadow-lg" onClick={() => setAbierto(true)}>
-        <HandHelping aria-hidden />
-        Continuar con la solicitud
-        <span className="grid min-w-6 place-items-center rounded-full bg-white px-1.5 text-xs font-semibold text-primary">{documentos.length}</span>
-      </Button>
-
-      <Dialog open={abierto} onOpenChange={(a) => !enviando && setAbierto(a)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Tu solicitud de préstamo</DialogTitle>
-            <DialogDescription>Se envía un solo pedido con todo lo que agregaste. {documentos.some((d) => d.formato !== 'digital') && 'Archivo buscará el papel en sus cajas y te avisará dónde retirarlo. '}{documentos.some((d) => d.formato === 'digital') && 'Los digitales podrás verlos cuando Archivo los apruebe.'}</DialogDescription>
-          </DialogHeader>
-          <ul className="max-h-60 divide-y overflow-y-auto rounded-md border">
-            {documentos.map((d) => (
-              <li key={d.id} className="flex items-start gap-2 px-3 py-2 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="font-mono text-xs font-semibold text-primary">{codigo(d)}</p>
-                  <p className="truncate">{d.titulo}</p>
-                </div>
-                <Button type="button" variant="ghost" size="icon-sm" title="Quitar de la solicitud" aria-label={`Quitar ${codigo(d)} de la solicitud`} disabled={enviando} onClick={() => alQuitar(d.id)}>
-                  <X aria-hidden />
-                </Button>
-              </li>
-            ))}
-          </ul>
+    <Sheet open={abierto} onOpenChange={(a) => !enviando && alCambiarAbierto(a)}>
+      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
+        <div className="border-b px-5 py-4">
+          <SheetTitle className="flex items-center gap-2">
+            <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
+              <ShoppingBasket className="size-5" aria-hidden />
+            </span>
+            Cesta de Préstamo Físico
+          </SheetTitle>
+          <SheetDescription>
+            {n} {n === 1 ? 'documento' : 'documentos'} en una solicitud agrupada.
+          </SheetDescription>
+        </div>
+        <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+          <div className="flex items-center justify-between text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <span>Documentos seleccionados ({n})</span>
+            {n > 0 && (
+              <button type="button" className="inline-flex items-center gap-1 font-medium normal-case hover:text-foreground" onClick={alVaciar} disabled={enviando}>
+                <Trash2 className="size-3.5" aria-hidden />
+                Vaciar cesta
+              </button>
+            )}
+          </div>
+          {n === 0 ? (
+            <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">La cesta está vacía. Agrega documentos con «Agregar a préstamo» en los resultados.</p>
+          ) : (
+            <ul className="space-y-2">
+              {documentos.map((d) => (
+                <li key={d.id} className="flex items-start gap-3 rounded-lg border bg-muted/20 px-3 py-3 text-sm">
+                  <FileText className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{d.titulo}</p>
+                    <p className="font-mono text-xs text-primary">
+                      <span className="text-muted-foreground">{codigo(d)} · </span>
+                      <MapPin className="mb-0.5 inline size-3" aria-hidden /> {ubicacion(d)}
+                    </p>
+                  </div>
+                  <Button type="button" variant="ghost" size="icon-sm" title="Quitar de la cesta" aria-label={`Quitar ${codigo(d)} de la cesta`} disabled={enviando} onClick={() => alQuitar(d.id)}>
+                    <X aria-hidden />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="space-y-1.5">
             <label htmlFor="motivo-prestamo-varios" className="text-sm font-medium">
-              Motivo del préstamo <span className="font-normal text-muted-foreground">(opcional)</span>
+              Motivo / justificación del préstamo <span className="text-red-600">*</span>
             </label>
-            <Textarea id="motivo-prestamo-varios" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por ejemplo: revisión para una auditoría" />
+            <Textarea id="motivo-prestamo-varios" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Describe el requerimiento, auditoría o proceso para estos documentos…" />
           </div>
-          <DialogFooter className="sm:justify-between">
-            <Button type="button" variant="ghost" onClick={alVaciar} disabled={enviando}>
-              Vaciar todo
-            </Button>
-            <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={() => setAbierto(false)} disabled={enviando}>
-                Seguir buscando
-              </Button>
-              <Button type="button" onClick={pedir} disabled={enviando}>
-                {enviando ? 'Enviando…' : 'Enviar solicitud'}
-              </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1.5 text-sm font-medium">
+              Solicitante
+              <Input readOnly value={usuarios.find((u) => u.id === actor.usuarioId)?.nombre ?? ''} className="bg-muted/40" />
+            </label>
+            <label className="space-y-1.5 text-sm font-medium">
+              Fecha requerida
+              <Input type="date" value={fechaRequerida} onChange={(e) => setFechaRequerida(e.target.value)} />
+            </label>
+          </div>
+          <p className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs text-muted-foreground">
+            <Clock className="size-3.5 text-primary" aria-hidden />
+            Plazo estándar PEB: 5 días hábiles por préstamo documental.
+          </p>
+        </div>
+        <div className="flex justify-end gap-2 border-t px-5 py-3">
+          <Button type="button" variant="outline" onClick={() => alCambiarAbierto(false)} disabled={enviando}>
+            Seguir buscando
+          </Button>
+          <Button type="button" className="gap-2" onClick={pedir} disabled={enviando || n === 0 || motivo.trim() === ''}>
+            <Send aria-hidden />
+            {enviando ? 'Enviando…' : `Enviar Solicitud (${n})`}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
   )
 }

@@ -485,6 +485,8 @@ export interface NuevoPrestamo {
   documentoIds: Id[]
   /** Para qué se necesitan; opcional. */
   motivo?: string
+  /** Para cuándo los necesita; opcional. */
+  fechaRequerida?: string | null
 }
 
 /** Los préstamos de documentos físicos: se piden desde Búsqueda y Archivo los atiende en Operaciones. */
@@ -498,7 +500,7 @@ export interface RepositorioPrestamos extends Repositorio<Prestamo> {
   /** Archivo anota cómo va cada documento: hallado y completo, o no (con el motivo). */
   marcarDocumento(id: Id, documentoId: Id, estado: EstadoItemDePrestamo, motivo: string | undefined, actor: Actor): Promise<Prestamo>
   /** Entrega los documentos listos; los no disponibles quedan fuera del préstamo. Exige indicar adónde van. */
-  entregar(id: Id, datos: { destino: string; recibidoPor: string }, actor: Actor): Promise<Prestamo>
+  entregar(id: Id, datos: { destino: string; recibidoPor: string; fechaLimite?: string | null; fechaEntrega?: string | null }, actor: Actor): Promise<Prestamo>
   /** Archivo recibe de vuelta lo prestado. */
   registrarDevolucion(id: Id, actor: Actor): Promise<Prestamo>
   /** Quien pidió (o Archivo) cancela un pedido que todavía no se entregó. */

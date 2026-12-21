@@ -72,7 +72,7 @@ export function PrestamoDelDocumento({ documento, prestamos, alCambiar, codigo, 
             ) : (
               <>
                 <HandHelping aria-hidden />
-                {pedirTexto}
+                {digital ? pedirTexto : 'Agregar a préstamo'}
               </>
             )}
           </Button>

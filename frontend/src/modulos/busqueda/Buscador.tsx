@@ -1,4 +1,4 @@
-import { Download, Eye, FileSearch, FileText, Funnel, MapPin, Search, X } from 'lucide-react'
+import { Download, Eye, FileSearch, FileText, Funnel, HandHelping, MapPin, Search, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -61,6 +61,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
   // El ojo muestra el log del documento.
   const [rastro, setRastro] = useState<Documento | null>(null)
   // Los documentos marcados para pedirlos prestados juntos, en un solo pedido.
+  const [cestaAbierta, setCestaAbierta] = useState(false)
   const [marcados, setMarcados] = useState<ReadonlySet<Id>>(new Set())
   // Buscar también en lo que dice cada documento por dentro (el texto leído de su PDF).
   const [conContenido, setConContenido] = useState(true)
@@ -133,7 +134,8 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
 
   return (
     <div className="w-full space-y-4">
-      <div>
+      <div className="flex items-start justify-between gap-3">
+       <div>
         <h1 tabIndex={-1} className="text-xl leading-7 font-semibold tracking-tight outline-none">
           {soloPublicados ? 'Búsqueda' : 'Búsqueda en Repositorio'}
         </h1>
@@ -142,6 +144,12 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
             ? `Consulta documentos archivados o en proceso de tu Gerencia asignada y sus subáreas${conAdicionales ? ', y de las gerencias adicionales que te dieron' : ''}.`
             : ''}
         </p>
+       </div>
+        <Button type="button" variant="outline" className="shrink-0 gap-2" onClick={() => setCestaAbierta(true)}>
+          <HandHelping aria-hidden />
+          Cesta de Préstamo
+          <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">{marcados.size}</span>
+        </Button>
       </div>
 
       {datos && sinGerencia && (
@@ -290,6 +298,9 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
             <BarraDePrestamo
               documentos={(datos?.documentos ?? []).filter((d) => marcados.has(d.id) && motivoNoSePuedePedir(d, datos?.prestamos ?? [], usuario.id) === null)}
               codigo={codigoDe}
+              ubicacion={(d) => ubicacionDe(d, datos?.cajas ?? [])}
+              abierto={cestaAbierta}
+              alCambiarAbierto={setCestaAbierta}
               alQuitar={alternarMarca}
               alVaciar={() => setMarcados(new Set())}
               alEnviar={() => {

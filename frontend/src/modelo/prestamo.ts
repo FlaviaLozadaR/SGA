@@ -55,6 +55,40 @@ export interface Prestamo {
   recibidoPor: string | null
   fechaEntrega: FechaISO | null
   fechaDevolucion: FechaISO | null
+  /** Para cuándo lo necesita quien lo pidió; opcional. */
+  fechaRequerida?: FechaISO | null
+  /** Hasta cuándo puede tenerlo: la fija Archivo al entregar. Los plazos son de ejemplo, por confirmar. */
+  fechaLimite?: FechaISO | null
+}
+
+/** Plazos de ejemplo al entregar (en días hábiles); son de ejemplo, por confirmar con el cliente. */
+export const PLAZOS_DE_PRESTAMO = [
+  { id: 'estandar', dias: 5, titulo: '5 Días Hábiles', ayuda: 'Plazo estándar' },
+  { id: 'extendido', dias: 10, titulo: '10 Días Hábiles', ayuda: 'Plazo extendido' },
+] as const
+
+const aMs = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`)
+const aIso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+/** Suma días hábiles (de lunes a viernes) a una fecha AAAA-MM-DD. Los feriados no se descuentan. */
+export function sumarDiasHabiles(iso: string, dias: number): string {
+  let ms = aMs(iso)
+  let faltan = dias
+  while (faltan > 0) {
+    ms += 86_400_000
+    const dia = new Date(ms).getUTCDay()
+    if (dia !== 0 && dia !== 6) faltan -= 1
+  }
+  return aIso(ms)
+}
+
+export type PlazoDelPrestamo = { tipo: 'sin_plazo' } | { tipo: 'vigente'; dias: number; fechaLimite: FechaISO } | { tipo: 'vencido'; dias: number; fechaLimite: FechaISO }
+
+/** Cómo va el plazo de un pedido entregado: cuántos días quedan o cuántos de retraso, contando desde `hoy`. */
+export function plazoDelPrestamo(prestamo: Pick<Prestamo, 'estado' | 'fechaLimite'>, hoy: FechaISO): PlazoDelPrestamo {
+  if (prestamo.estado !== 'entregado' || !prestamo.fechaLimite) return { tipo: 'sin_plazo' }
+  const diferencia = Math.round((aMs(prestamo.fechaLimite) - aMs(hoy)) / 86_400_000)
+  return diferencia >= 0 ? { tipo: 'vigente', dias: diferencia, fechaLimite: prestamo.fechaLimite } : { tipo: 'vencido', dias: -diferencia, fechaLimite: prestamo.fechaLimite }
 }
 
 export const FORMATO_CODIGO_PRESTAMO = /^PRE-\d{4,}$/
