@@ -1,6 +1,6 @@
 # Archivo Digital (nombre provisional)
 
-Mockup navegable de gestión de archivos: lleva un documento desde que se entrega hasta quedar digitalizado, archivado y buscable. Los datos son de ejemplo y el frontend no necesita backend. El área de TIC podría tomar este frontend como base.
+Mockup navegable de gestión de archivos: lleva un documento desde que se entrega hasta quedar digitalizado, archivado y buscable. El frontend no necesita backend y arranca vacío (sin solicitudes ni documentos): quedan cargados las personas y roles, las gerencias, las categorías, los tipos documentales y sus campos. El área de TIC podría tomar este frontend como base.
 
 Las reglas y decisiones vigentes están en [CLAUDE.md](CLAUDE.md). El análisis original está en [docs/contexto.md](docs/contexto.md): no se edita y en varios puntos quedó atrás.
 
@@ -24,7 +24,7 @@ npm run ocr:instalar   # una sola vez: instala las dependencias y baja el modelo
 npm run dev:todo       # frontend + servicio de OCR
 ```
 
-No hay inicio de sesión: el selector de arriba («Usuario», «Auxiliar»…) cambia de perfil. «Restablecer datos de ejemplo» vuelve al estado inicial.
+No hay inicio de sesión: el selector de arriba («Usuario», «Auxiliar»…) cambia de perfil. «Restablecer datos» (arriba a la derecha) borra lo creado en este navegador y vuelve al estado vacío.
 
 ## El flujo
 
@@ -40,6 +40,7 @@ No hay inicio de sesión: el selector de arriba («Usuario», «Auxiliar»…) c
 | Nuevo documento | Catalogar, cargar el PDF y pasar de etapa (con o sin OCR) |
 | Operaciones | Seguimiento por etapa, Etiquetas, Cajas, Carpetas y Préstamos |
 | Archivo Final y Reportes | Lo despachado y los indicadores |
+| Descarga Masiva | Cargar un Excel de auditoría, validar qué documentos hay, armar carpetas y nombres, y bajar un .ZIP o guardarlo en SharePoint (SharePoint es una maqueta, sin conexión real) |
 | Configuración | Roles y usuarios, gerencias, categorías, tipos documentales y tipos de carpeta |
 
 Roles: Administrador, Supervisor, Auxiliar, Gestor y Usuario. Gestor y Usuario ven solo las gerencias que se les asignan. Sin «Ver Imagen», ven y descargan únicamente lo que tienen prestado.
@@ -73,12 +74,30 @@ frontend/        La aplicación (React)
   scripts/       Arranque del OCR
 backend/         Backend de ejemplo en C# (opcional)
 servicio-ocr/    Servicio de OCR en Python (FastAPI)
-docs/            Contexto y pendientes
+docs/            Contexto, pendientes y Excel de prueba (docs/ejemplos/)
 ```
 
 ## Backend de ejemplo
 
-En [backend/](backend/) hay una primera parte en C# (.NET 11) con datos en JSON: leer solicitudes y documentos y pasar de etapa, con sus reglas. Es opcional y el frontend todavía no lo usa. Cómo arrancarlo y qué le falta: [backend/README.md](backend/README.md). Pruebas hechas y pendientes: [docs/backend.md](docs/backend.md).
+En [backend/](backend/) hay una primera parte en C# (.NET 11) con datos en JSON: leer solicitudes y documentos y pasar de etapa, con sus reglas. Es opcional y el frontend todavía no lo usa. Arranca vacío, igual que el frontend.
+
+Cómo correrlo (requiere el SDK de .NET 11; se comprueba con `dotnet --version`):
+
+```bash
+cd backend
+dotnet run          # http://localhost:5100, con una página de prueba
+```
+
+Para detenerlo, `Ctrl + C` en esa ventana. Los cambios se guardan en `backend/datos-locales/`; `POST /api/restablecer` los borra.
+
+Pruebas automáticas (79, usan una copia temporal de los datos):
+
+```bash
+cd backend/Pruebas
+dotnet test
+```
+
+Las rutas y lo que le falta: [backend/README.md](backend/README.md). Pruebas hechas y pendientes: [docs/backend.md](docs/backend.md).
 
 ## Cómo conectar una API real
 

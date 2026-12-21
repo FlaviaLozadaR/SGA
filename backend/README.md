@@ -14,7 +14,7 @@ Abrir <http://localhost:5100>: hay una página de prueba para pasar solicitudes 
 
 ## Probarlo
 
-Desde `Pruebas/`: `dotnet test` (usa una copia temporal de `datos/`).
+Desde `Pruebas/`: `dotnet test` (79 pruebas; usan una copia temporal de `datos/`).
 
 ## Qué hace
 
@@ -71,6 +71,5 @@ Los envíos reciben quién actúa en la cabecera `X-Usuario` (por ejemplo, `u-lu
 - Comprobar que la caja sea de la misma gerencia.
 - Préstamos, cajas, carpetas y configuración.
 - Base de datos: para usar SQL Server se reemplaza `Almacen.cs`.
-- Pruebas automáticas.
 
 El frontend (`frontend/src/servicios`) todavía no llama a este backend. La fuente de las reglas completas es `frontend/src/modelo` y `frontend/src/servicios/mock`.
