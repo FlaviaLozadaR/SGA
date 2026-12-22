@@ -142,11 +142,6 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
         <h1 tabIndex={-1} className="text-xl leading-7 font-semibold tracking-tight outline-none">
           {'Búsqueda Corporativa en Repositorio'}
         </h1>
-        <p className="text-sm text-muted-foreground">
-          {esGestor
-            ? `Consulta documentos archivados o en proceso de tu Gerencia asignada y sus subáreas${conAdicionales ? ', y de las gerencias adicionales que te dieron' : ''}.`
-            : ''}
-        </p>
        </div>
         <div className="flex shrink-0 gap-2">
         {(rol === 'usuario' || rol === 'gestor') && (

@@ -1,5 +1,5 @@
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
-import { CalendarDays, ArrowRight, ChevronDown, FileText, ScrollText, Plus, Printer, Search } from 'lucide-react'
+import { CalendarDays, ArrowRight, ChevronDown, FileText, ScrollText, Plus, Search } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
@@ -11,11 +11,10 @@ import { COLOR_ORIGEN, ETIQUETAS_ESTADO_SOLICITUD, ETIQUETAS_FORMATO_SOLICITUD, 
 import { formatearFecha } from '@/lib/fechas'
 import { rutaGerencia } from '@/lib/gerencias'
 import { normalizarTexto } from '@/lib/texto'
-import { puedeCrearSolicitud, puedeEnCajas, type Documento, type Solicitud } from '@/modelo'
+import { puedeCrearSolicitud, type Documento, type Solicitud } from '@/modelo'
 import { cargarVistaDeLaGerencia } from '@/modulos/inicio/gerenciaDelGestor'
 import { listarTodo, servicios } from '@/servicios'
 import { rutaDe } from '@/navegacion/destinos'
-import { destinoEtiquetaDeDocumento } from '@/modulos/documentos/etiquetas'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
 import { fechaParaBuscar, nombreDeEtapa, palabrasBuscadas, SINONIMOS_DE_ETAPA } from '../busqueda/motorDeBusqueda'
@@ -42,7 +41,6 @@ export function PantallaEntregaDocumental() {
   const [parametros] = useSearchParams()
   const esUsuario = rol === 'usuario'
   const esGestor = rol === 'gestor'
-  const puedeImprimirEtiquetas = puedeEnCajas('imprimir_etiqueta', rol)
   const puedeNuevaEntrega = esUsuario || esGestor || puedeCrearSolicitud(rol)
   const estados = (parametros.get('estado') ?? '').split(',').filter(Boolean)
   const etapaSolicitada = parametros.get('etapa')
@@ -50,7 +48,7 @@ export function PantallaEntregaDocumental() {
   const [origen, setOrigen] = useState<Origen>('todas')
   // La solicitud abierta en el panel de detalle.
   const [abierta, setAbierta] = useState<Solicitud | null>(null)
-  const [solicitudExpandida, setSolicitudExpandida] = useState<string | null>(null)
+  const [solicitudesExpandidas, setSolicitudesExpandidas] = useState<Set<string>>(new Set())
   const [logAbierto, setLogAbierto] = useState<{ solicitud: Solicitud; documento: Documento } | null>(null)
 
   const consulta = useConsulta(async () => {
@@ -177,7 +175,7 @@ export function PantallaEntregaDocumental() {
                 <tbody>
                   {paginas.filas.map((s) => {
                     const documentos = documentosDe(s.id)
-                    const expandida = solicitudExpandida === s.id
+                    const expandida = solicitudesExpandidas.has(s.id)
                     const etapa = ETAPAS.find((e) => e.id === etapaDe(s, consulta.datos!.enCalidad))
                     const Icono = etapa?.icono
                     return (
@@ -233,7 +231,12 @@ export function PantallaEntregaDocumental() {
                               aria-label={`Documentos de ${codigoVisible(s.codigoGenerico)}: ${documentos.length}${s.cantidadDocumentos > 0 ? ` de ${s.cantidadDocumentos}` : ''}`}
                               onClick={(e) => {
                                 e.stopPropagation()
-                                setSolicitudExpandida(expandida ? null : s.id)
+                                setSolicitudesExpandidas((actuales) => {
+                                  const siguientes = new Set(actuales)
+                                  if (expandida) siguientes.delete(s.id)
+                                  else siguientes.add(s.id)
+                                  return siguientes
+                                })
                               }}
                             >
                               <FileText className="size-3.5" aria-hidden />
@@ -281,14 +284,6 @@ export function PantallaEntregaDocumental() {
                                             <td className="min-w-48 px-3 py-2 text-xs">{documento.titulo}</td>
                                             <td className="whitespace-nowrap px-3 py-2 text-right">
                                               <div className="flex justify-end gap-1">
-                                                {puedeImprimirEtiquetas && documento.formato === 'fisico' && (
-                                                  <Button asChild variant="ghost" size="xs">
-                                                    <Link to={rutaDe(destinoEtiquetaDeDocumento(documento.codigoBarras))}>
-                                                      <Printer className="size-3" aria-hidden />
-                                                      Etiqueta
-                                                    </Link>
-                                                  </Button>
-                                                )}
                                                 <Button
                                                   type="button"
                                                   variant="ghost"

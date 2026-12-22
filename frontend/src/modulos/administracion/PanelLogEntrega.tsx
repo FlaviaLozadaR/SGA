@@ -1,6 +1,6 @@
 import { sinRepetidos } from '@/modelo/historial'
 import { textoSinResponsable } from '@/modelo'
-import { Building2, FileText, ScrollText, Inbox, User } from 'lucide-react'
+import { Building2, Check, FileText, ScrollText, Inbox, User } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { EsqueletoFilas } from '@/components/comunes/EsqueletoFilas'
@@ -95,16 +95,16 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
                 {(filas) => (
                   <ol className="space-y-0">
                     {filas.map((evento, indice) => (
-                      <li key={evento.id} className="relative pb-5 pl-7 last:pb-0">
-                        {indice < filas.length - 1 && <span className="absolute top-4 -bottom-1 left-[5px] w-0.5 rounded-full bg-gradient-to-b from-primary/40 to-border" aria-hidden />}
-                        <span
-                          className={`absolute top-1 left-0 size-3 rounded-full ring-4 ring-background ${indice === filas.length - 1 ? 'bg-primary shadow-[0_0_0_3px_rgba(0,133,66,0.18)]' : 'border-2 border-primary/60 bg-background'}`}
-                          aria-hidden
-                        />
+                      <li key={evento.id} className="relative pb-5 pl-11 last:pb-0">
+                        {indice < filas.length - 1 && <span className="absolute top-7 -bottom-0 left-[13px] w-0.5 bg-primary" aria-hidden />}
+                        <span className="absolute top-0 left-0 flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground" aria-hidden>
+                          <Check className="size-4" />
+                        </span>
                         <div>
-                          <p className="font-mono text-xs text-muted-foreground">{formatearFechaHora(evento.fecha)}</p>
-                          <p className="mt-0.5 text-sm leading-5 font-semibold">{evento.accion}</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">Por: {nombreUsuario(evento.usuarioId)}</p>
+                          <p className="text-sm leading-5 font-semibold">{evento.accion}</p>
+                          <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                            {formatearFechaHora(evento.fecha)} · {nombreUsuario(evento.usuarioId)}
+                          </p>
                           {evento.detalle && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{evento.detalle}</p>}
                         </div>
                       </li>
