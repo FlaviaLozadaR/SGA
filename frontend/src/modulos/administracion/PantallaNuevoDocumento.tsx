@@ -43,6 +43,8 @@ import { DialogoDeEnvio, ENVIOS } from './DialogoDeEnvio'
 import { DialogoEnviarAEtapa } from './DialogoEnviarAEtapa'
 import { ObservacionesDeEtapa } from '../solicitudes/ObservacionesDeEtapa'
 import { ultimaCajaAnotada } from './SelectoresDeCaja'
+import { HistorialDeTratamiento } from '../cajas/PanelLogDocumento'
+import { COLOR_ETAPA, ETAPAS } from '../inicio/etapas'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { PanelImagenDelDocumento } from './PanelImagenDelDocumento'
 import { EstadoEnElFlujo } from './EstadoEnElFlujo'
@@ -145,7 +147,7 @@ export function PantallaNuevoDocumento() {
   const [terminandoIngreso, setTerminandoIngreso] = useState(false)
   const [devolviendo, setDevolviendo] = useState(false)
   const [imprimiendo, setImprimiendo] = useState(false)
-  const [pestana, setPestana] = useState<'datos' | 'imagen'>(parametros.get('ver') === 'imagen' ? 'imagen' : 'datos')
+  const [pestana, setPestana] = useState<'datos' | 'imagen' | 'historial'>(parametros.get('ver') === 'imagen' ? 'imagen' : 'datos')
   const [error, setError] = useState<unknown>(null)
 
   const solicitudes = useMemo(
@@ -730,7 +732,7 @@ export function PantallaNuevoDocumento() {
   const bloqueDelDocumento = (
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-96 w-full rounded-xl" role="status" aria-label="Cargando" />}>
         {() => (
-          <div className={`grid grid-cols-1 gap-6 ${ocrDividido ? '' : listaAbierta ? 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[18rem_minmax(0,1fr)_22rem]' : 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[2.5rem_minmax(0,1fr)_22rem]'} ${pestana === 'imagen' ? 'hidden' : ''}`}>
+          <div className={`grid grid-cols-1 gap-6 ${ocrDividido ? '' : listaAbierta ? 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[18rem_minmax(0,1fr)_22rem]' : 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[2.5rem_minmax(0,1fr)_22rem]'} ${pestana !== 'datos' ? 'hidden' : ''}`}>
             {/* Los documentos de la solicitud, a un lado: el recuadro mide lo que ocupan y, si pasan del alto de las otras secciones, se desplazan. */}
             {ocrDividido && (
               <button
@@ -1123,6 +1125,7 @@ export function PantallaNuevoDocumento() {
       {desde === 'prestamos' && <BotonVolver a={rutaDe({ pantallaId: 'prestamos', filtros: prestamoDeOrigen ? { prestamo: prestamoDeOrigen } : {} })}>Volver a Préstamos</BotonVolver>}
       {desde === 'archivo' && <BotonVolver a={rutaDe({ pantallaId: 'archivo-final' })}>Volver a Archivo Final</BotonVolver>}
       {desde === 'entrega' && <BotonVolver a={rutaDe({ pantallaId: 'entrega-documental' })}>Volver a Entrega documental</BotonVolver>}
+      {desde === 'busqueda' && <BotonVolver a={rutaDe({ pantallaId: 'busqueda-repositorio' })}>Volver a Búsqueda</BotonVolver>}
       <div>
         <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
           {conOcr ? 'Nuevo documento con lectura OCR' : 'Nuevo documento (catalogación operativa)'}
@@ -1133,7 +1136,7 @@ export function PantallaNuevoDocumento() {
       {(
         <div className="flex flex-wrap items-end justify-between gap-3 border-b">
         <div role="tablist" aria-label="Documento" className="flex gap-1">
-          {(['datos', 'imagen'] as const).map((id) => {
+          {(['datos', 'imagen', 'historial'] as const).map((id) => {
             return (
               <button
                 key={id}
@@ -1143,7 +1146,7 @@ export function PantallaNuevoDocumento() {
                 onClick={() => setPestana(id)}
                 className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${pestana === id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
               >
-                {id === 'datos' ? 'Datos del documento' : 'Imagen'}
+                {id === 'datos' ? 'Datos del documento' : id === 'imagen' ? 'Imagen' : 'Historial de Tratamiento'}
               </button>
             )
           })}
@@ -1159,6 +1162,20 @@ export function PantallaNuevoDocumento() {
         </div>
         </div>
       )}
+
+      {pestana === 'historial' && (documentoEditado ? <HistorialDeTratamiento
+        documento={documentoEditado}
+        solicitud={solicitud?.codigoGenerico.replace(/^SOL-/, '') ?? ''}
+        etapa={ETAPAS.find((e) => e.id === (etapaActual === 'produccion' ? 'procesamiento' : etapaActual))?.titulo.replace(/^\d+\.\s*/, '') ?? 'Archivo'}
+        colorEtapa={etapaActual ? (COLOR_ETAPA[(etapaActual === 'produccion' ? 'procesamiento' : etapaActual) as keyof typeof COLOR_ETAPA] ?? '') : ''}
+        gerencia={rutaGerencia(documentoEditado.gerenciaId, gerencias).replace(/\s*\/\s*/g, '/')}
+        solicitante={solicitud?.solicitante ?? '—'}
+        iconoEtapa={ETAPAS.find((e) => e.id === (etapaActual === 'produccion' ? 'procesamiento' : etapaActual))?.icono ?? FileText}
+        descripcion={solicitud ? descripcionDeLaSolicitud(solicitud, tiposDocumentales) : ''}
+        colorOrigen={COLOR_ORIGEN[documentoEditado.formato]}
+        responsable={responsable}
+        fechaIngreso={solicitud ? formatearFecha(solicitud.fechaRecepcion) : '—'}
+      /> : <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Guarda o abre un documento para ver su historial.</p>)}
 
       {pestana === 'imagen' && !documentoEditado && <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Guarda o abre un documento para ver y cargar su imagen.</p>}
 

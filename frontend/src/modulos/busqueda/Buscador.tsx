@@ -1,4 +1,4 @@
-import { Download, Eye, FileSearch, Image as ImageIcon, ImageOff, FileText, ShoppingBag, History, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Image as ImageIcon, ImageOff, FileText, ShoppingBag, History, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { rutaDe } from '@/navegacion/destinos'
@@ -27,7 +27,6 @@ import { COLOR_ETAPA, ETAPAS, type Etapa } from '../inicio/etapas'
 import { contenidosVisibles, gerenciasConVerImagen, gerenciasVisibles, veTodo } from '@/modelo/reglas/visualizacion'
 import { anioDeGestion } from './busqueda'
 import { buscar, delMismoContrato, empresaDe, fechaDe, numeroDeContrato, palabrasBuscadas, relacionados, SIN_FILTROS, type FiltrosDelBuscador } from './motorDeBusqueda'
-import { descargarDoc } from './descargarDocumento'
 import { DetalleDelDocumento } from './DetalleDelDocumento'
 import { BarraDePrestamo } from './BarraDePrestamo'
 import { PrestamoDelDocumento } from './PrestamoDelDocumento'
@@ -178,10 +177,10 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
               onChange={(e) => cambiar({ texto: e.target.value })}
             />
           </div>
-          <Button type="button" variant={masFiltros ? 'secondary' : 'outline'} className="h-12 px-5" aria-expanded={masFiltros} onClick={() => setMasFiltros(!masFiltros)}>
+          <Button type="button" variant={masFiltros ? 'default' : 'outline'} className="h-12 px-5" aria-expanded={masFiltros} onClick={() => setMasFiltros(!masFiltros)}>
             <SlidersHorizontal aria-hidden />
             Búsqueda Avanzada
-            {enMasFiltros.length > 0 && <span className="rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground">{enMasFiltros.length}</span>}
+            {enMasFiltros.length > 0 && <span className={`rounded-full px-1.5 text-xs font-medium ${masFiltros ? 'bg-primary-foreground text-primary' : 'bg-primary text-primary-foreground'}`}>{enMasFiltros.length}</span>}
           </Button>
         </div>
 
@@ -345,7 +344,6 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                 {paginas.filas.map((h) => {
                   const d = h.documento
                   const codigo = codigoDe(d)
-                  const verDocumento = puedeVer(d)
                   const empresa = empresaDe(d, proveedores)
                   const contrato = numeroDeContrato(d)
                   const gestor = limitado ? '' : (usuarios.find((u) => u.id === d.gestorId)?.nombre ?? '')
@@ -353,7 +351,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                     <li key={d.id} className="px-4 py-3 hover:bg-muted/30">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-                          <button type="button" onClick={() => (limitado ? navegar(rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: d.id }, filtros: { desde: 'busqueda' } })) : (setCompleta(null), setFicha(d.id)))} className="text-left text-[15px] font-semibold text-sky-700 hover:underline">
+                          <button type="button" onClick={() => (limitado ? navegar(rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: d.id }, filtros: { desde: 'busqueda' } })) : navegar(rutaDe({ pantallaId: 'nuevo-documento', filtros: { solicitud: d.solicitudId, documento: d.id, desde: 'busqueda' } })))} className="text-left text-[15px] font-semibold text-sky-700 hover:underline">
                             <Resaltado texto={d.titulo} palabras={palabras} />
                           </button>
                           <span className={`inline-flex items-center gap-1 text-xs font-semibold ${d.formato === 'digital' ? 'text-sky-700' : 'text-muted-foreground'}`}>
@@ -372,23 +370,6 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <PrestamoDelDocumento compacto documento={d} prestamos={datos?.prestamos ?? []} alCambiar={consulta.reintentar} codigo={codigo} marcado={marcados.has(d.id)} alAlternar={() => alternarMarca(d.id)} yaPuedeVer={puedeVer(d)} />
-                          {!limitado && (
-                            <Button type="button" variant="ghost" size="icon-sm" title="Log del documento" aria-label={`Ver log de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setRastro(d)}>
-                              <Eye aria-hidden />
-                            </Button>
-                          )}
-                          {verDocumento && (
-                            <>
-                              <Button type="button" variant="ghost" size="icon-sm" title="Ver documento" aria-label={`Ver documento ${codigo}`} onClick={() => { setCompleta('imagen'); setFicha(d.id) }}>
-                                <FileSearch aria-hidden />
-                              </Button>
-                              {!limitado && (
-                                <Button type="button" variant="ghost" size="icon-sm" title="Descargar" aria-label={`Descargar ${codigo}`} onClick={() => void descargarDoc(d, tiposDocumentales)}>
-                                  <Download aria-hidden />
-                                </Button>
-                              )}
-                            </>
-                          )}
                         </div>
                       </div>
 
@@ -471,12 +452,12 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
               tipo={tipoDe}
               codigo={codigoDe}
               alAbrirRelacionado={setFicha}
+              alVerDocumento={puedeVer(elegido) ? () => navegar(rutaDe({ pantallaId: 'nuevo-documento', filtros: { solicitud: elegido.solicitudId, documento: elegido.id, desde: 'busqueda' } })) : undefined}
               delContrato={delMismoContrato(elegido, datos.documentos)}
               alVerContrato={(numero) => {
                 cambiar({ texto: numero })
                 setFicha(null)
               }}
-              alVerDocumento={puedeVer(elegido) ? () => setCompleta('imagen') : undefined}
               prestamos={datos.prestamos}
               alCambiarPrestamos={consulta.reintentar}
               marcadoParaPrestamo={marcados.has(elegido.id)}

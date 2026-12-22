@@ -465,7 +465,7 @@ const MENU_DEL_FLUJO: EntradaMenu[] = [
   { id: 'inicio' },
   { id: 'entrega-documental' },
   { id: 'busqueda-repositorio' },
-  { id: 'nuevo-documento', paso: 2 },
+  { id: 'nuevo-documento', paso: 2, separada: true },
   // Las cuatro van dentro del desplegable «Operaciones».
   { id: 'operaciones', enOperaciones: 'Seguimiento', icono: Activity },
   { id: 'etiqueta', paso: 2, enOperaciones: 'Etiquetas', icono: Printer },
