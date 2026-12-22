@@ -1,6 +1,7 @@
-import { HandHelping, Search, Undo2 } from 'lucide-react'
+import { ArrowLeft, HandHelping, Search, Undo2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { rutaDe } from '@/navegacion/destinos'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
 import { Button } from '@/components/ui/button'
@@ -102,6 +103,12 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
 
   return (
     <div className="space-y-5">
+      {soloMios && (
+        <Link to={rutaDe({ pantallaId: actor.rol === 'gestor' ? 'busqueda-repositorio' : 'busqueda' })} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+          <ArrowLeft className="size-4" aria-hidden />
+          Volver a Búsqueda
+        </Link>
+      )}
       <div>
         <div>
           <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
@@ -150,7 +157,7 @@ export function PantallaPrestamos({ soloMios = false }: { soloMios?: boolean }) 
 
       <div className="relative w-full" role="search">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input type="search" aria-label="Buscar pedidos" placeholder="Buscar por pedido, persona, destino o documento…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <Input type="search" aria-label="Buscar pedidos" placeholder="Buscar por cualquier dato: pedido, persona, documento, fecha, destino, estado…" className="h-10 pl-9" value={texto} onChange={(e) => setTexto(e.target.value)} />
       </div>
 
       <EstadoBloque consulta={consulta} esqueleto={<Skeleton className="h-40 w-full rounded-xl" role="status" aria-label="Cargando" />}>

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, FileText, Inbox, UploadCloud } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -18,7 +18,7 @@ import { fechaLocalHoy, formatearFecha } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
 import { estadoInicialPara, PRIORIDADES_SOLICITUD } from '@/modelo'
 import { rutaDe } from '@/navegacion/destinos'
-import { servicios } from '@/servicios'
+import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useActor, useSesion } from '@/sesion/sesion'
 import { aNuevaSolicitud, crearEsquemaSolicitud, MAXIMO_OBSERVACIONES, type ValoresSolicitud } from './esquema'
@@ -114,6 +114,23 @@ export function PantallaNuevaSolicitud() {
     }
   }
 
+  // El código que recibirá la próxima solicitud: el año y el número que sigue al más alto que existe.
+  const [codigoAGenerar, setCodigoAGenerar] = useState<string | null>(null)
+  useEffect(() => {
+    let vigente = true
+    void listarTodo(servicios.solicitudes).then((todas) => {
+      const anio = fechaLocalHoy().slice(0, 4)
+      const numeros = todas.map((x) => {
+        const c = /^(?:SOL-)?(\d{4})-(\d{4})$/.exec(x.codigoGenerico)
+        return c?.[1] === anio ? Number(c[2]) : 0
+      })
+      if (vigente) setCodigoAGenerar(`${anio}-${String(Math.max(0, ...numeros) + 1).padStart(4, '0')}`)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [])
+
   // Vuelve a la pantalla de la que se vino (Entrega documental, Inicio…); si se abrió directo, a Entrega documental.
   const volver = () => {
     const desdeOtraPantalla = typeof window.history.state?.idx === 'number' && window.history.state.idx > 0
@@ -127,7 +144,15 @@ export function PantallaNuevaSolicitud() {
         <ArrowLeft aria-hidden />
         Volver
       </Button>
-      <EncabezadoPagina titulo="Nueva entrega" descripcion="Elige cómo llegan los documentos. El código y la fecha se generan solos al registrar." />
+      <EncabezadoPagina
+        titulo="Nueva entrega"
+        descripcion="Elige cómo llegan los documentos. El código y la fecha se generan solos al registrar."
+        acciones={
+          <div className="rounded-lg border bg-card px-4 py-2 font-mono text-xs text-muted-foreground">
+            Código a generar: <span className="font-semibold text-primary">{codigoAGenerar ?? '…'}</span>
+          </div>
+        }
+      />
 
       <Card>
         <CardContent>

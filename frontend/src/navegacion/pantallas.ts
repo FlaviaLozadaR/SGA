@@ -329,6 +329,9 @@ export const PANTALLAS: readonly Pantalla[] = [
     titulo: 'Préstamos',
     descripcion: 'Los documentos físicos que pediste prestados: cómo va cada pedido y, si te equivocaste, retirarlo.',
     roles: ['gestor', 'usuario'],
+    fueraDelMenu: true,
+    // Se llega con el botón «Histórico» de Búsqueda.
+    activaEn: { gestor: 'busqueda-repositorio', usuario: 'busqueda' },
     seccion: 'Vista general',
     icono: HandHelping,
     anchoCompleto: true,
@@ -484,8 +487,8 @@ const MENU_DE_CONFIGURACION: EntradaMenu[] = [
 ]
 
 const MENU_POR_ROL: Record<Rol, EntradaMenu[]> = {
-  gestor: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda-repositorio' }, { id: 'mis-prestamos' }],
-  usuario: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda' }, { id: 'mis-prestamos' }],
+  gestor: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda-repositorio' }],
+  usuario: [{ id: 'inicio' }, { id: 'entrega-documental' }, { id: 'busqueda' }],
   colaborador: MENU_DEL_FLUJO,
   auxiliar: MENU_DEL_FLUJO,
   administrador: [...MENU_DEL_FLUJO, ...MENU_DE_CONFIGURACION],

@@ -15,6 +15,7 @@ import { SelectorDeRol } from './SelectorDeRol'
 const PANTALLAS_ANCHAS: Record<string, string> = {
   inicio: 'lg:py-8',
   'entrega-documental': 'lg:py-6',
+  'mis-prestamos': 'lg:py-8',
   'busqueda-repositorio': 'lg:py-4',
   'detalle-documento-entrega': 'lg:py-8',
   'archivo-final': 'lg:py-8',

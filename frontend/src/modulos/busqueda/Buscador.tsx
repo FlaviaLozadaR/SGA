@@ -1,6 +1,6 @@
-import { Download, Eye, FileSearch, FileText, Funnel, HandHelping, MapPin, Search, X } from 'lucide-react'
+import { Download, Eye, FileSearch, FileText, Funnel, HandHelping, History, MapPin, Search, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { CampoFecha } from '@/components/comunes/CampoFecha'
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
@@ -48,6 +48,7 @@ const CLASE_SELECT = 'h-10 w-full rounded-md border border-input bg-background p
  */
 export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean }) {
   const { usuario, rol } = useSesion()
+  const navegar = useNavigate()
   const esGestor = rol === 'gestor' && !soloPublicados
   const limitado = !veTodo(rol)
   const { gerencias, tiposDocumentales, proveedores, usuarios } = useDatosComunes()
@@ -145,11 +146,19 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
             : ''}
         </p>
        </div>
-        <Button type="button" variant="outline" className="shrink-0 gap-2" onClick={() => setCestaAbierta(true)}>
+        <div className="flex shrink-0 gap-2">
+        {(rol === 'usuario' || rol === 'gestor') && (
+          <Button type="button" variant="outline" className="gap-2" onClick={() => navegar('/mis-prestamos')}>
+            <History aria-hidden />
+            Histórico
+          </Button>
+        )}
+        <Button type="button" variant="outline" className="gap-2" onClick={() => setCestaAbierta(true)}>
           <HandHelping aria-hidden />
           Cesta de Préstamo
           <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">{marcados.size}</span>
         </Button>
+        </div>
       </div>
 
       {datos && sinGerencia && (
@@ -210,6 +219,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
 
         <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-xs">
           <Checkbox aria-label="Incluir búsqueda en contenido OCR" checked={conContenido} onCheckedChange={(valor) => setConContenido(valor === true)} />
+          <Search className="size-4 text-primary" aria-hidden />
           <span className="font-medium">Incluir búsqueda en contenido OCR</span>
           {datos && (
             <span className="text-muted-foreground">
@@ -299,6 +309,8 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
               documentos={(datos?.documentos ?? []).filter((d) => marcados.has(d.id) && motivoNoSePuedePedir(d, datos?.prestamos ?? [], usuario.id) === null)}
               codigo={codigoDe}
               ubicacion={(d) => ubicacionDe(d, datos?.cajas ?? [])}
+              candidatos={(datos?.documentos ?? []).filter((d) => motivoNoSePuedePedir(d, datos?.prestamos ?? [], usuario.id) === null)}
+              alAgregar={alternarMarca}
               abierto={cestaAbierta}
               alCambiarAbierto={setCestaAbierta}
               alQuitar={alternarMarca}

@@ -1,5 +1,5 @@
-import { Clock, FileText, MapPin, Send, ShoppingBasket, Trash2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Clock, Search, FileText, MapPin, Send, ShoppingBasket, Trash2, X } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +17,9 @@ interface Props {
   ubicacion: (d: Documento) => string
   abierto: boolean
   alCambiarAbierto: (abierto: boolean) => void
+  /** Documentos que se pueden pedir y aún no están en la cesta, para buscarlos desde aquí. */
+  candidatos: readonly Documento[]
+  alAgregar: (id: Id) => void
   alQuitar: (id: Id) => void
   alVaciar: () => void
   /** Se llama al enviar la solicitud, para volver a consultar y vaciar la cesta. */
@@ -27,16 +30,16 @@ interface Props {
  * La «Cesta de Préstamo»: un panel a la derecha (se abre con el botón de arriba) con lo agregado, el motivo (obligatorio), la fecha
  * requerida y el envío, que sale como un solo pedido.
  */
-export function BarraDePrestamo({ documentos, codigo, ubicacion, abierto, alCambiarAbierto, alQuitar, alVaciar, alEnviar }: Props) {
+export function BarraDePrestamo({ documentos, codigo, ubicacion, abierto, alCambiarAbierto, candidatos, alAgregar, alQuitar, alVaciar, alEnviar }: Props) {
   const actor = useActor()
   const { usuarios } = useDatosComunes()
   const [motivo, setMotivo] = useState('')
   const [fechaRequerida, setFechaRequerida] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [busca, setBusca] = useState('')
+  const q = busca.trim().toLowerCase()
+  const encontrados = q === '' ? [] : candidatos.filter((d) => !documentos.some((x) => x.id === d.id) && `${codigo(d)} ${d.titulo}`.toLowerCase().includes(q)).slice(0, 8)
   // Si se quita el último, el panel se cierra solo.
-  useEffect(() => {
-    if (documentos.length === 0) alCambiarAbierto(false)
-  }, [documentos.length, alCambiarAbierto])
 
   async function pedir() {
     setEnviando(true)
@@ -69,7 +72,31 @@ export function BarraDePrestamo({ documentos, codigo, ubicacion, abierto, alCamb
             {n} {n === 1 ? 'documento' : 'documentos'} en una solicitud agrupada.
           </SheetDescription>
         </div>
-        <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+        <div className="flex flex-1 flex-col overflow-y-auto">
+         <div className="flex-1 space-y-3 px-5 py-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input type="search" aria-label="Buscar documentos para agregar" placeholder="Buscar un documento para agregar…" className="pl-9" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          </div>
+          {q !== '' && (
+            <ul className="divide-y rounded-lg border">
+              {encontrados.length === 0 ? (
+                <li className="px-3 py-3 text-sm text-muted-foreground">Ningún documento coincide.</li>
+              ) : (
+                encontrados.map((d) => (
+                  <li key={d.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{d.titulo}</p>
+                      <p className="font-mono text-xs text-muted-foreground">{codigo(d)}</p>
+                    </div>
+                    <Button type="button" size="sm" variant="outline" onClick={() => alAgregar(d.id)}>
+                      Agregar
+                    </Button>
+                  </li>
+                ))
+              )}
+            </ul>
+          )}
           <div className="flex items-center justify-between text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             <span>Documentos seleccionados ({n})</span>
             {n > 0 && (
@@ -100,6 +127,8 @@ export function BarraDePrestamo({ documentos, codigo, ubicacion, abierto, alCamb
               ))}
             </ul>
           )}
+         </div>
+        <div className="space-y-4 border-t px-5 pt-4 pb-2">
           <div className="space-y-1.5">
             <label htmlFor="motivo-prestamo-varios" className="text-sm font-medium">
               Motivo / justificación del préstamo <span className="text-red-600">*</span>
@@ -120,6 +149,7 @@ export function BarraDePrestamo({ documentos, codigo, ubicacion, abierto, alCamb
             <Clock className="size-3.5 text-primary" aria-hidden />
             Plazo estándar PEB: 5 días hábiles por préstamo documental.
           </p>
+        </div>
         </div>
         <div className="flex justify-end gap-2 border-t px-5 py-3">
           <Button type="button" variant="outline" onClick={() => alCambiarAbierto(false)} disabled={enviando}>

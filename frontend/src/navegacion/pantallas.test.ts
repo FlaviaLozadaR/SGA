@@ -53,9 +53,9 @@ describe('catálogo de pantallas', () => {
     expect(menuParaRol('usuario').map((x) => x.id)).not.toContain('nuevo-documento')
   })
 
-  it('el Usuario ve solo cuatro pantallas: Inicio, Entrega documental, Búsqueda y Préstamos', () => {
+  it('el Usuario ve solo tres pantallas: Inicio, Entrega documental y Búsqueda', () => {
     const ids = menuParaRol('usuario').map((p) => p.id)
-    expect(ids.sort()).toEqual(['busqueda', 'entrega-documental', 'inicio', 'mis-prestamos'])
+    expect(ids.sort()).toEqual(['busqueda', 'entrega-documental', 'inicio'])
     // «Nueva solicitud» existe para él, pero se llega desde «Nueva entrega»: no sale en su menú.
     expect(PANTALLAS.find((p) => p.id === 'nueva-solicitud')!.roles).toContain('usuario')
     expect(idDelMenuActivo(PANTALLAS.find((p) => p.id === 'nueva-solicitud'), 'usuario')).toBe('entrega-documental')
@@ -126,7 +126,7 @@ describe('catálogo de pantallas', () => {
     expect(PANTALLAS.find((p) => p.id === 'configuracion-sistema')).toMatchObject({ ruta: '/vista-general/configuracion', fueraDelMenu: true, activaEn: 'seguridad' })
     expect(Settings).toBeDefined()
 
-    expect(menuParaRol('usuario').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda', 'mis-prestamos'])
+    expect(menuParaRol('usuario').map((p) => p.id)).toEqual(['inicio', 'entrega-documental', 'busqueda'])
     expect(menuParaRol('auxiliar').map((p) => p.id)).toContain('indicadores')
     // Cada paso del proceso va en su orden.
     const pasos = menuParaRol('colaborador').flatMap((p) => (p.paso ? [p.paso] : []))
