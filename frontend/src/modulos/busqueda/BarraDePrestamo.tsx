@@ -1,4 +1,4 @@
-import { Clock, Search, FileText, MapPin, Send, ShoppingBasket, Trash2, X } from 'lucide-react'
+import { Clock, Search, FileText, MapPin, Send, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -64,7 +64,7 @@ export function BarraDePrestamo({ documentos, codigo, ubicacion, abierto, alCamb
         <div className="border-b px-5 py-4">
           <SheetTitle className="flex items-center gap-2">
             <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
-              <ShoppingBasket className="size-5" aria-hidden />
+              <ShoppingBag className="size-5" aria-hidden />
             </span>
             Cesta de Préstamo Físico
           </SheetTitle>

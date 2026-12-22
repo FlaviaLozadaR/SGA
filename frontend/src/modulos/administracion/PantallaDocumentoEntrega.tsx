@@ -1,6 +1,9 @@
-import { ArrowLeft, Check, FileText, Link2, LockKeyhole, UserRound } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Check, FileText, Files, Link2, LockKeyhole, UserRound } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { EstadoBloque } from '@/components/comunes/Bloque'
+import { ConPdf } from '@/components/comunes/ConPdf'
+import { normalizarTexto } from '@/lib/texto'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -30,6 +33,12 @@ const ETIQUETAS_CONTROL: Record<ControlCampo, string> = {
 export function PantallaDocumentoEntrega() {
   const { documentoId = '' } = useParams()
   const navegar = useNavigate()
+  // Desde Búsqueda se vuelve a Búsqueda; desde Entrega documental, a la lista de solicitudes.
+  const [parametros] = useSearchParams()
+  const deBusqueda = parametros.get('desde') === 'busqueda'
+  // Como en «Nuevo documento»: la lista de documentos de la solicitud empieza plegada y se abre con su icono.
+  const [listaAbierta, setListaAbierta] = useState(false)
+  const [buscado, setBuscado] = useState('')
   const { campos, gerencias, proveedores, tiposDocumentales, usuarios } = useDatosComunes()
   const { usuario, rol } = useSesion()
   const consulta = useConsulta(async () => {
@@ -98,11 +107,11 @@ export function PantallaDocumentoEntrega() {
             <header className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <Link
-                  to={rutaDe({ pantallaId: 'entrega-documental' })}
+                  to={deBusqueda ? rutaDe({ pantallaId: rol === 'gestor' ? 'busqueda-repositorio' : 'busqueda' }) : rutaDe({ pantallaId: 'entrega-documental' })}
                   className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline"
                 >
                   <ArrowLeft className="size-4" aria-hidden />
-                  Volver a Solicitudes
+                  {deBusqueda ? 'Volver a Búsqueda' : 'Volver a Solicitudes'}
                 </Link>
                 <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
                   Documento <span className="font-mono">{codigoDocumento}</span>
@@ -127,7 +136,48 @@ export function PantallaDocumentoEntrega() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className={`grid grid-cols-1 gap-6 ${listaAbierta ? 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[18rem_minmax(0,1fr)_22rem]' : 'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[2.5rem_minmax(0,1fr)_22rem]'}`}>
+              <div className="relative flex min-w-0 flex-col lg:col-span-2 2xl:col-span-1">
+                <button
+                  type="button"
+                  aria-expanded={listaAbierta}
+                  aria-label={`${listaAbierta ? 'Ocultar' : 'Mostrar'} los documentos de la solicitud (${documentosSolicitud.length})`}
+                  title={listaAbierta ? 'Ocultar los documentos' : 'Mostrar los documentos de la solicitud'}
+                  onClick={() => setListaAbierta(!listaAbierta)}
+                  className={`grid size-10 shrink-0 place-items-center self-start rounded-lg border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${listaAbierta ? 'absolute top-3 left-3 z-10 border-primary/40 bg-primary/10' : 'bg-card hover:bg-muted/40'}`}
+                >
+                  <Files className="size-5 text-primary" aria-hidden />
+                </button>
+                <div className={!listaAbierta ? 'hidden' : 'min-w-0 2xl:relative 2xl:min-h-80 2xl:flex-1'}>
+                  <section className="flex max-h-80 flex-col overflow-hidden rounded-xl border bg-card text-sm 2xl:absolute 2xl:inset-x-0 2xl:top-0 2xl:max-h-full" aria-label="Documentos de la solicitud">
+                    <div className="space-y-2 border-b p-4">
+                      <p className="min-h-10 pl-11">
+                        Documentos ya vinculados a <strong className="font-mono text-primary">{codigoSolicitud}</strong>: <strong>{documentosSolicitud.length}</strong>
+                      </p>
+                      <Input type="search" aria-label="Buscar en los documentos de la solicitud" placeholder="Buscar código o descripción…" className="h-9" value={buscado} onChange={(e) => setBuscado(e.target.value)} />
+                    </div>
+                    <ul className="min-h-0 flex-1 divide-y overflow-y-auto" aria-label="Documentos registrados en esta solicitud">
+                      {documentosSolicitud
+                        .filter((d) => normalizarTexto(`${d.codigoDocumento ?? ''} ${d.codigoBarras} ${d.titulo}`).includes(normalizarTexto(buscado)))
+                        .map((d) => (
+                          <li key={d.id} className={`flex border-l-4 ${d.id === documento.id ? 'border-primary bg-primary/10' : 'border-transparent hover:bg-muted/60'}`}>
+                            <Link
+                              to={rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: d.id }, filtros: deBusqueda ? { desde: 'busqueda' } : {} })}
+                              aria-current={d.id === documento.id ? 'true' : undefined}
+                              className="block w-full space-y-0.5 px-4 py-2.5 text-left"
+                            >
+                              <span className="block font-mono text-xs font-semibold text-primary">
+                                {d.codigoDocumento ?? d.codigoBarras}
+                                {d.pdf && <ConPdf />}
+                              </span>
+                              <span className="line-clamp-2 text-[13px] leading-snug">{d.titulo}</span>
+                            </Link>
+                          </li>
+                        ))}
+                    </ul>
+                  </section>
+                </div>
+              </div>
               <section className="min-w-0 rounded-xl border bg-card p-6">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -144,7 +194,7 @@ export function PantallaDocumentoEntrega() {
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <Select
                       value={documento.id}
-                      onValueChange={(id) => navegar(rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: id } }))}
+                      onValueChange={(id) => navegar(rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: id }, filtros: deBusqueda ? { desde: 'busqueda' } : {} }))}
                     >
                       <SelectTrigger aria-label="Documento de la solicitud" className="h-11! w-full min-w-0 bg-muted/30 text-sm">
                         <SelectValue />

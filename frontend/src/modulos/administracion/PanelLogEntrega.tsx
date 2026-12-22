@@ -48,29 +48,29 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
 
   return (
     <Sheet open={abierto} onOpenChange={(open) => !open && alCerrar()}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[390px]">
+      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[440px]">
         {abierto && (
           <>
-            <div className="border-b px-5 pt-3 pb-2 pr-12">
-              <p className="font-mono text-xs font-medium text-primary">
+            <div className="border-b bg-muted/30 px-5 pt-4 pb-3 pr-12">
+              <p className="font-mono text-xs font-semibold text-primary">
                 {codigoVisible(solicitud.codigoGenerico)} <span className="px-1 text-muted-foreground">·</span> {documento.codigoDocumento ?? documento.codigoBarras}
               </p>
               <SheetTitle className="mt-1 text-lg leading-6">{documento.titulo}</SheetTitle>
               <SheetDescription asChild>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                   <span className={`inline-flex items-center gap-1 ${colorDeEtapaPorNombre(etapa)}`}>
-                    <Inbox className="size-3" aria-hidden />
+                    <Inbox className="size-4" aria-hidden />
                     {etapa}
                   </span>
                   <span className={`inline-flex items-center gap-1 ${COLOR_ORIGEN[documento.formato]}`}>
-                    <FileText className="size-3" aria-hidden />
+                    <FileText className="size-4" aria-hidden />
                     {ETIQUETAS_FORMATO_SOLICITUD[documento.formato]}
                   </span>
                 </div>
               </SheetDescription>
             </div>
 
-            <dl className="mx-5 my-2 divide-y rounded-lg border px-3 text-sm">
+            <dl className="mx-5 my-3 divide-y rounded-lg border bg-card px-3 text-sm">
               <DatoLog etiqueta="Tipo Documental" icono={FileText}>
                 {nombreTipo}
               </DatoLog>
@@ -82,8 +82,8 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
               </DatoLog>
             </dl>
 
-            <section className="min-h-0 flex-1 overflow-y-auto border-t px-5 py-2">
-              <h3 className="mb-2 text-sm font-semibold">
+            <section className="min-h-0 flex-1 overflow-y-auto border-t px-5 py-3">
+              <h3 className="mb-3 text-sm font-semibold">
                 Historial del Proceso ({eventos.length})
               </h3>
               <EstadoBloque
@@ -95,16 +95,18 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
                 {(filas) => (
                   <ol className="space-y-0">
                     {filas.map((evento, indice) => (
-                      <li key={evento.id} className="relative pb-2 pl-5 last:pb-0">
-                        {indice < filas.length - 1 && <span className="absolute top-2 bottom-0 left-[3px] w-px bg-border" aria-hidden />}
+                      <li key={evento.id} className="relative pb-5 pl-7 last:pb-0">
+                        {indice < filas.length - 1 && <span className="absolute top-4 -bottom-1 left-[5px] w-0.5 rounded-full bg-gradient-to-b from-primary/40 to-border" aria-hidden />}
                         <span
-                          className={`absolute top-1 left-0 size-2 rounded-full ring-2 ring-background ${indice === filas.length - 1 ? 'bg-primary' : 'bg-muted-foreground/50'}`}
+                          className={`absolute top-1 left-0 size-3 rounded-full ring-4 ring-background ${indice === filas.length - 1 ? 'bg-primary shadow-[0_0_0_3px_rgba(0,133,66,0.18)]' : 'border-2 border-primary/60 bg-background'}`}
                           aria-hidden
                         />
-                        <p className="font-mono text-xs text-muted-foreground">{formatearFechaHora(evento.fecha)}</p>
-                        <p className="mt-0.5 text-sm font-semibold leading-5">{evento.accion}</p>
-                        <p className="text-xs text-muted-foreground">Por: {nombreUsuario(evento.usuarioId)}</p>
-                        {evento.detalle && <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{evento.detalle}</p>}
+                        <div>
+                          <p className="font-mono text-xs text-muted-foreground">{formatearFechaHora(evento.fecha)}</p>
+                          <p className="mt-0.5 text-sm leading-5 font-semibold">{evento.accion}</p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">Por: {nombreUsuario(evento.usuarioId)}</p>
+                          {evento.detalle && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{evento.detalle}</p>}
+                        </div>
                       </li>
                     ))}
                   </ol>
@@ -112,8 +114,8 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
               </EstadoBloque>
             </section>
 
-            <div className="border-t p-2">
-              <Button className="h-8 w-full text-sm" onClick={alCerrar}>
+            <div className="border-t p-3">
+              <Button className="h-9 w-full text-sm" onClick={alCerrar}>
                 <ScrollText className="size-3.5" aria-hidden />
                 Cerrar Log
               </Button>
@@ -127,9 +129,9 @@ export function PanelLogEntrega({ solicitud, documento, etapa, alCerrar }: Props
 
 function DatoLog({ etiqueta, icono: Icono, children }: { etiqueta: string; icono: typeof FileText; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 py-1">
+    <div className="flex items-start justify-between gap-3 py-1.5">
       <dt className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
-        <Icono className="size-3" aria-hidden />
+        <Icono className="size-4" aria-hidden />
         {etiqueta}
       </dt>
       <dd className="text-right font-medium">{children}</dd>

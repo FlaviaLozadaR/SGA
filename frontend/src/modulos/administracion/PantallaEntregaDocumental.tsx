@@ -58,14 +58,14 @@ export function PantallaEntregaDocumental() {
     // El Gestor ve las entregas de toda su Gerencia, no solo las que pidió él.
     if (esGestor) {
       const vista = await cargarVistaDeLaGerencia(servicios, usuario)
-      return { solicitudes: vista.solicitudes, documentos: vista.documentos, cajas, enCalidad: new Set(vista.documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)) }
+      return { gerenciaPrincipalId: vista.gerenciaId, solicitudes: vista.solicitudes, documentos: vista.documentos, cajas, enCalidad: new Set(vista.documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)) }
     }
     const [solicitudes, documentos] = await Promise.all([
       listarTodo(servicios.solicitudes, { orden: { campo: 'fechaRecepcion', direccion: 'desc' }, ...(esUsuario ? { filtros: { solicitanteId: usuario.id } } : {}) }),
       listarTodo(servicios.documentos),
     ])
-    return { solicitudes, documentos, cajas, enCalidad: new Set(documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)) }
-  }, `entrega-documental:${rol}:${usuario.id}`)
+    return { gerenciaPrincipalId: null as string | null, solicitudes, documentos, cajas, enCalidad: new Set(documentos.filter((d) => d.estado === 'en_calidad').map((d) => d.solicitudId)) }
+  }, `entrega-documental:${rol}:${usuario.id}:gerencia`)
 
   const descripcionDe = (tipoIds: readonly string[]) =>
     tipoIds.map((id) => tiposDocumentales.find((t) => t.id === id)?.nombre).filter(Boolean).join(', ') || 'Sin tipo documental'
@@ -120,10 +120,10 @@ export function PantallaEntregaDocumental() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 tabIndex={-1} className="text-xl leading-7 font-semibold tracking-tight outline-none">
-            Entrega documental
+            {esUsuario || esGestor ? 'Solicitudes Generadas' : 'Entrega documental'}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {esGestor ? 'Las entregas digitales y solicitudes de recolección física de tu Gerencia.' : esUsuario ? 'Tus entregas digitales y solicitudes de recolección física.' : 'Historial completo de entregas digitales y solicitudes de recolección física registradas.'}
+            {esGestor ? `Entregas documentales de la gerencia ${consulta.datos?.gerenciaPrincipalId ? rutaGerencia(consulta.datos.gerenciaPrincipalId, gerencias) : 'asignada'} (Gestor: ${usuario.nombre}).` : esUsuario ? `Historial de sus entregas digitales y solicitudes de recolección física registradas (${usuario.nombre}).` : 'Historial completo de entregas digitales y solicitudes de recolección física registradas.'}
           </p>
         </div>
         {puedeNuevaEntrega && (

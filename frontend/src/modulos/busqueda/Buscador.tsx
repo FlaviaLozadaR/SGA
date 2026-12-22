@@ -1,6 +1,7 @@
-import { Download, Eye, FileSearch, FileText, Funnel, HandHelping, History, MapPin, Search, X } from 'lucide-react'
+import { Download, Eye, FileSearch, Image as ImageIcon, ImageOff, FileText, ShoppingBag, History, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { rutaDe } from '@/navegacion/destinos'
 import { EstadoBloque } from '@/components/comunes/Bloque'
 import { CampoFecha } from '@/components/comunes/CampoFecha'
 import { Paginacion, usePaginas } from '@/components/comunes/Paginacion'
@@ -16,7 +17,7 @@ import { ETIQUETAS_FORMATO_SOLICITUD } from '@/lib/etiquetas'
 import { formatearFecha } from '@/lib/fechas'
 import { idsConAncestros, idsConSubareas, rutaGerencia } from '@/lib/gerencias'
 import { grupoDe, gruposVisiblesDeTipos, subtipoDe } from '@/lib/tiposDocumentales'
-import { documentosEntregadosA, ETIQUETAS_PROCESO_DE_CAJA, motivoNoSePuedePedir, type Caja, type Documento, type Id } from '@/modelo'
+import { exigePdf, documentosEntregadosA, ETIQUETAS_PROCESO_DE_CAJA, motivoNoSePuedePedir, type Caja, type Documento, type Id } from '@/modelo'
 import { listarTodo, servicios } from '@/servicios'
 import { useDatosComunes } from '@/sesion/datos-comunes'
 import { useSesion } from '@/sesion/sesion'
@@ -71,7 +72,8 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
     const [cajas, contenidos] = await Promise.all([listarTodo(servicios.cajas), servicios.documentos.contenidos()])
     // «Ver imagen» es un permiso por gerencia (y sus subáreas) que se da en Configuración. El administrador siempre puede.
     const permisos = rol === 'administrador' ? null : await listarTodo(servicios.permisos, { filtros: { usuarioId: usuario.id } })
-    const verImagen = permisos ? gerenciasConVerImagen(permisos, gerencias) : null
+    // Usuario y Gestor ven la imagen solo de lo que les prestaron (o les aprobaron): el permiso «Ver imagen» ya no abre nada para ellos.
+    const verImagen = permisos ? (rol === 'usuario' || rol === 'gestor' ? new Set<Id>() : gerenciasConVerImagen(permisos, gerencias)) : null
     const visibles = gerenciasVisibles(rol, permisos ?? [], gerencias)
     const [todos, solicitudes, prestamos] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.prestamos)])
     const documentos = todos.filter((d) => (!soloPublicados || d.estado === 'publicado') && (!visibles || visibles.has(d.gerenciaId)))
@@ -138,7 +140,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
       <div className="flex items-start justify-between gap-3">
        <div>
         <h1 tabIndex={-1} className="text-xl leading-7 font-semibold tracking-tight outline-none">
-          {soloPublicados ? 'Búsqueda' : 'Búsqueda en Repositorio'}
+          {'Búsqueda Corporativa en Repositorio'}
         </h1>
         <p className="text-sm text-muted-foreground">
           {esGestor
@@ -154,7 +156,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
           </Button>
         )}
         <Button type="button" variant="outline" className="gap-2" onClick={() => setCestaAbierta(true)}>
-          <HandHelping aria-hidden />
+          <ShoppingBag className="text-primary" aria-hidden />
           Cesta de Préstamo
           <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">{marcados.size}</span>
         </Button>
@@ -168,22 +170,53 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
       )}
 
       <section className="rounded-xl border bg-card p-3" role="search" aria-label="Buscar documentos">
-        <div className="grid items-center gap-2 lg:grid-cols-[1fr_15rem_15rem_auto_auto]">
+        <div className="grid items-center gap-2 lg:grid-cols-[1fr_auto]">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
               type="search"
               aria-label="Buscar documentos"
               autoComplete="off"
-              placeholder="Buscar por código, título, estado, fecha, empresa, caja, responsable o contenido…"
-              className="h-10 pl-9 text-sm"
+              placeholder="Escriba palabras clave, código de documento, título o descripción…"
+              className="h-12 pl-9 text-sm focus-visible:border-primary focus-visible:ring-primary/30"
               value={filtros.texto}
               onChange={(e) => cambiar({ texto: e.target.value })}
             />
           </div>
+          <Button type="button" variant={masFiltros ? 'secondary' : 'outline'} className="h-12 px-5" aria-expanded={masFiltros} onClick={() => setMasFiltros(!masFiltros)}>
+            <SlidersHorizontal aria-hidden />
+            Búsqueda Avanzada
+            {enMasFiltros.length > 0 && <span className="rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground">{enMasFiltros.length}</span>}
+          </Button>
+        </div>
+
+        <div className="mt-2 flex items-center justify-between gap-3">
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-xs">
+          <Checkbox aria-label="Incluir búsqueda en contenido OCR" checked={conContenido} onCheckedChange={(valor) => setConContenido(valor === true)} />
+          <Search className="size-4 text-primary" aria-hidden />
+          <span className="font-medium">Incluir búsqueda en contenido OCR</span>
+          {datos && (
+            <span className="text-muted-foreground">
+              · {conTexto} de {datos.documentos.length} documentos con texto leído
+            </span>
+          )}
+        </label>
+        <button
+          type="button"
+          onClick={limpiar}
+          disabled={!hayAlgo}
+          className="px-2 text-sm font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:opacity-40 disabled:no-underline"
+        >
+          Limpiar
+        </button>
+        </div>
+
+        {masFiltros && (
+          <div className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-5">
+            <Filtro titulo="Gerencia">
           <SelectorGerencia
             aria-label="Gerencia"
-            className="h-10 bg-background text-sm"
+            className="h-10 w-full bg-background text-sm"
             gerencias={gerenciasDelSelector}
             textoVacio={todasLasMias}
             valor={filtros.gerenciaId || null}
@@ -191,7 +224,8 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
             noElegible={(id) => (permitidas && !permitidas.has(id) ? 'Fuera del alcance asignado' : null)}
             deshabilitado={sinGerencia}
             permiteVaciar
-          />
+          />            </Filtro>
+            <Filtro titulo="Tipo documental">
           <SelectorFiltrable
             aria-label="Tipo documental"
             className="h-10 bg-background"
@@ -202,34 +236,7 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
             placeholderBusqueda="Buscar tipo documental…"
             textoSinResultados="No hay tipos con ese nombre."
           />
-          <Button type="button" variant={masFiltros ? 'secondary' : 'outline'} className="h-10" aria-expanded={masFiltros} onClick={() => setMasFiltros(!masFiltros)}>
-            <Funnel aria-hidden />
-            Más filtros
-            {enMasFiltros.length > 0 && <span className="rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground">{enMasFiltros.length}</span>}
-          </Button>
-          <button
-            type="button"
-            onClick={limpiar}
-            disabled={!hayAlgo}
-            className="px-2 text-sm font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:opacity-40 disabled:no-underline"
-          >
-            Limpiar
-          </button>
-        </div>
-
-        <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-xs">
-          <Checkbox aria-label="Incluir búsqueda en contenido OCR" checked={conContenido} onCheckedChange={(valor) => setConContenido(valor === true)} />
-          <Search className="size-4 text-primary" aria-hidden />
-          <span className="font-medium">Incluir búsqueda en contenido OCR</span>
-          {datos && (
-            <span className="text-muted-foreground">
-              · {conTexto} de {datos.documentos.length} documentos con texto leído
-            </span>
-          )}
-        </label>
-
-        {masFiltros && (
-          <div className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-5">
+            </Filtro>
             <Filtro titulo="Fecha documental desde">
               <CampoFecha id="buscar-desde" valor={filtros.desde} alCambiar={(iso) => cambiar({ desde: iso || '' })} className="h-10 w-full text-sm" />
             </Filtro>
@@ -305,6 +312,19 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                 ))}
               </div>
             </div>
+            {marcados.size > 0 && !cestaAbierta && (
+              <div role="status" className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-xl border bg-card px-5 py-3 shadow-lg">
+                <span className="text-sm font-medium">
+                  {marcados.size} {marcados.size === 1 ? 'documento seleccionado' : 'documentos seleccionados'}
+                </span>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setMarcados(new Set())}>
+                  Vaciar
+                </Button>
+                <Button type="button" size="sm" onClick={() => setCestaAbierta(true)}>
+                  Revisar y enviar
+                </Button>
+              </div>
+            )}
             <BarraDePrestamo
               documentos={(datos?.documentos ?? []).filter((d) => marcados.has(d.id) && motivoNoSePuedePedir(d, datos?.prestamos ?? [], usuario.id) === null)}
               codigo={codigoDe}
@@ -338,27 +358,40 @@ export function Buscador({ soloPublicados = false }: { soloPublicados?: boolean 
                     <li key={d.id} className="px-4 py-3 hover:bg-muted/30">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-                          <button type="button" onClick={() => { setCompleta(null); setFicha(d.id) }} className="text-left text-[15px] font-semibold text-primary hover:underline">
+                          <button type="button" onClick={() => (limitado ? navegar(rutaDe({ pantallaId: 'detalle-documento-entrega', parametros: { documentoId: d.id }, filtros: { desde: 'busqueda' } })) : (setCompleta(null), setFicha(d.id)))} className="text-left text-[15px] font-semibold text-sky-700 hover:underline">
                             <Resaltado texto={d.titulo} palabras={palabras} />
                           </button>
                           <span className={`inline-flex items-center gap-1 text-xs font-semibold ${d.formato === 'digital' ? 'text-sky-700' : 'text-muted-foreground'}`}>
                             <FileText className="size-3" aria-hidden />
                             {ETIQUETAS_FORMATO_SOLICITUD[d.formato]}
                           </span>
+                          {exigePdf(tiposDocumentales.find((t) => t.id === d.tipoDocumentalId), d.formato) ? (
+                            <ImageIcon className="size-4 text-primary" aria-label="Requiere digitalización" role="img">
+                              <title>Requiere digitalización</title>
+                            </ImageIcon>
+                          ) : (
+                            <ImageOff className="size-4 text-muted-foreground" aria-label="No requiere digitalización" role="img">
+                              <title>No requiere digitalización</title>
+                            </ImageOff>
+                          )}
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <PrestamoDelDocumento compacto documento={d} prestamos={datos?.prestamos ?? []} alCambiar={consulta.reintentar} codigo={codigo} marcado={marcados.has(d.id)} alAlternar={() => alternarMarca(d.id)} yaPuedeVer={puedeVer(d)} />
-                          <Button type="button" variant="ghost" size="icon-sm" title="Log del documento" aria-label={`Ver log de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setRastro(d)}>
-                            <Eye aria-hidden />
-                          </Button>
+                          {!limitado && (
+                            <Button type="button" variant="ghost" size="icon-sm" title="Log del documento" aria-label={`Ver log de ${codigo}`} className="text-primary hover:text-primary" onClick={() => setRastro(d)}>
+                              <Eye aria-hidden />
+                            </Button>
+                          )}
                           {verDocumento && (
                             <>
                               <Button type="button" variant="ghost" size="icon-sm" title="Ver documento" aria-label={`Ver documento ${codigo}`} onClick={() => { setCompleta('imagen'); setFicha(d.id) }}>
                                 <FileSearch aria-hidden />
                               </Button>
-                              <Button type="button" variant="ghost" size="icon-sm" title="Descargar" aria-label={`Descargar ${codigo}`} onClick={() => void descargarDoc(d, tiposDocumentales)}>
-                                <Download aria-hidden />
-                              </Button>
+                              {!limitado && (
+                                <Button type="button" variant="ghost" size="icon-sm" title="Descargar" aria-label={`Descargar ${codigo}`} onClick={() => void descargarDoc(d, tiposDocumentales)}>
+                                  <Download aria-hidden />
+                                </Button>
+                              )}
                             </>
                           )}
                         </div>

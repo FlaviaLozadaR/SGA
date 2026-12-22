@@ -24,7 +24,8 @@ export function PanelDetalleDeDocumento({ documento, alCerrar }: { documento: Do
     if (!actualId) return null
     const [documentos, solicitudes, cajas, contenidos, prestamos] = await Promise.all([listarTodo(servicios.documentos), listarTodo(servicios.solicitudes), listarTodo(servicios.cajas), servicios.documentos.contenidos(), listarTodo(servicios.prestamos)])
     const permisos = rol === 'administrador' ? null : await listarTodo(servicios.permisos, { filtros: { usuarioId: usuario.id } })
-    const verImagen = permisos ? gerenciasConVerImagen(permisos, gerencias) : null
+    // Usuario y Gestor ven la imagen solo de lo que les prestaron (o les aprobaron): el permiso «Ver imagen» ya no abre nada para ellos.
+    const verImagen = permisos ? (rol === 'usuario' || rol === 'gestor' ? new Set<Id>() : gerenciasConVerImagen(permisos, gerencias)) : null
     return { documentos, solicitudes, cajas, prestamos, verImagen, contenidos: contenidosVisibles(contenidos, documentos, verImagen) }
   }, `detalle-de-documento:${actualId ?? 'cerrado'}:${usuario.id}:${rol}`)
 

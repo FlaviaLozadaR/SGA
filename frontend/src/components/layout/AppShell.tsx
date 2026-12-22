@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { migasDeLaPantalla, NOMBRE_PRODUCTO } from '@/navegacion/pantallas'
 import { usePantallaActual } from '@/navegacion/usePantallaActual'
 import { BarraLateral } from './BarraLateral'
-import { BotonRestablecer, tomarAvisoPendiente } from './BotonRestablecer'
+import { tomarAvisoPendiente } from './BotonRestablecer'
 import { SelectorDeRol } from './SelectorDeRol'
 
 /** Las pantallas con el ancho del diseño de referencia, cada una con su margen de arriba y abajo. */
@@ -17,6 +17,7 @@ const PANTALLAS_ANCHAS: Record<string, string> = {
   'entrega-documental': 'lg:py-6',
   'mis-prestamos': 'lg:py-8',
   'busqueda-repositorio': 'lg:py-4',
+  busqueda: 'lg:py-4',
   'detalle-documento-entrega': 'lg:py-8',
   'archivo-final': 'lg:py-8',
   'descarga-masiva': 'lg:py-8',
@@ -85,7 +86,6 @@ export function AppShell() {
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <SelectorDeRol />
-            <BotonRestablecer />
           </div>
         </header>
 
